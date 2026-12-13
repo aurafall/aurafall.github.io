@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Aurafall</title>
+<meta name="claude:search" content="Aurafall is a 2.5D top-down aura-rolling RNG game. Roll for over 100 auras, each with its own animated effect and a rarity-scaled cinematic cutscene, across 13 biomes from clear day and night to the Cosmos. Forge gloves, brew potions, gather materials and talk to villagers in a blocky low-poly town. Similar to luck-based aura rolling games and gacha collectors.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Cinzel:wght@500;700;900&family=Cinzel+Decorative:wght@700;900&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Italiana&family=Press+Start+2P&family=Silkscreen&family=Orbitron:wght@800&family=Audiowide&family=Monoton&family=Syncopate:wght@700&family=Michroma&family=Major+Mono+Display&family=Rubik+Glitch&family=Creepster&family=Nosifer&family=UnifrakturCook:wght@700&family=Pacifico&family=Caveat:wght@700&family=Fredoka:wght@600&family=Bungee&family=Black+Ops+One&family=Righteous&family=Permanent+Marker&family=Megrim&family=Space+Mono:wght@700&family=Josefin+Sans:wght@300&family=Sacramento&family=Marcellus&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="world"></canvas>
+<canvas id="fx"></canvas>
+<div id="loading">Loading the sky…</div>
+
+<div id="hud" class="hidden">
+  <!-- ledger -->
+  <section class="ledger plate">
+    <div class="led-coins"><span id="coin-ico" class="led-ic gold"></span><b id="h-coins">0</b></div>
+    <div class="led-luck" id="h-luckbox"><span id="luck-ico" class="led-ic"></span><div><span class="lbl">LUCK</span><b id="h-luck">×1.00</b></div></div>
+    <div class="led-grid">
+      <div><span class="lbl">ROLLS</span><b id="h-rolls">0</b></div>
+      <div><span class="lbl"><span id="speed-ico" class="mini-ic"></span>ROLL TIME</span><b id="h-speed">1.50s</b></div>
+    </div>
+    <div class="led-glove" id="h-glove"></div>
+  </section>
+
+  <!-- biome -->
+  <section class="biome plate" id="h-biome">
+    <canvas id="h-dial" class="biome-dial"></canvas>
+    <div class="biome-ic" id="h-bicon"></div>
+    <div class="biome-text"><div class="biome-name" id="h-bname">Clear Day</div><div class="biome-sub" id="h-bsub"></div></div>
+    <div class="biome-luck"><span class="lbl">BIOME</span><b id="h-bluck">×1</b></div>
+    <div class="biome-bar"><i id="h-bbar"></i></div>
+  </section>
+
+  <section class="buffs" id="h-buffs"></section>
+  <div class="toasts" id="toasts"></div>
+
+  <!-- left rail -->
+  <nav class="rail" id="rail">
+    <button data-panel="storage" data-icon="auras"><span class="ico-slot"></span><span class="rail-lbl">Auras</span><kbd>1</kbd></button>
+    <button data-panel="index" data-icon="index"><span class="ico-slot"></span><span class="rail-lbl">Index</span><kbd>2</kbd></button>
+    <button data-panel="bag" data-icon="bag"><span class="ico-slot"></span><span class="rail-lbl">Satchel</span><kbd>3</kbd></button>
+    <button data-panel="quests" data-icon="quests"><span class="ico-slot"></span><span class="rail-lbl">Tasks</span><kbd>4</kbd></button>
+    <button data-panel="settings" data-icon="settings"><span class="ico-slot"></span><span class="rail-lbl">Settings</span><kbd>5</kbd></button>
+  </nav>
+
+  <!-- roll engine -->
+  <section class="engine" id="engine">
+    <div class="fate" id="h-fate"></div>
+    <div class="engine-row">
+      <button class="tog" id="b-auto"><span class="tog-led"></span><span>AUTO</span><kbd>Q</kbd></button>
+      <button class="roll" id="b-roll" aria-label="Roll">
+        <svg class="roll-svg" viewBox="0 0 140 140" aria-hidden="true">
+          <g id="roll-dial" class="dial"></g>
+          <circle class="ring-bg" cx="70" cy="70" r="60"/>
+          <circle id="roll-arc" class="ring" cx="70" cy="70" r="60" transform="rotate(-90 70 70)"/>
+        </svg>
+        <span class="hex"><span class="hex-in"><b>ROLL</b><kbd>SPACE</kbd></span></span>
+      </button>
+      <button class="tog" id="b-quick"><span class="tog-led"></span><span>QUICK</span><kbd>F</kbd><span class="lockico"></span></button>
+    </div>
+    <div class="equipped" id="h-equipped"></div>
+  </section>
+
+  <div class="reel" id="reel"></div>
+
+  <div class="minimap plate"><canvas id="minimap"></canvas><div class="mm-label" id="mm-label">Fate Plaza</div></div>
+
+  <div class="prompt plate" id="prompt"></div>
+  <div class="dialog plate" id="dialog"></div>
+  <button class="talk-btn" id="b-talk">TALK</button>
+
+  <div class="panel-wrap" id="panel-wrap"><div class="panel plate" id="panel"></div></div>
+</div>
+
+<div id="joy"><i id="joy-knob"></i></div>
+
+<div id="title">
+  <div class="title-inner">
+    <svg class="astrolabe" viewBox="0 0 400 400" aria-hidden="true">
+      <g class="ring-a"><circle cx="200" cy="200" r="190"/><circle cx="200" cy="200" r="176"/><g class="ticks"></g></g>
+      <g class="ring-b"><circle cx="200" cy="200" r="150" stroke-dasharray="3 9"/><path d="M200 40 L214 200 L200 360 L186 200 Z"/><path d="M40 200 L200 186 L360 200 L200 214 Z"/></g>
+      <g class="ring-c"><ellipse cx="200" cy="200" rx="120" ry="44"/><ellipse cx="200" cy="200" rx="44" ry="120"/></g>
+    </svg>
+    <div class="title-kicker">AN AURA-ROLLING TALE</div>
+    <h1 class="logo"><span>AURAFALL</span></h1>
+    <p class="title-sub">Every roll asks the sky a question. Some answers are rarer than others.</p>
+    <button class="begin" id="b-begin"><span>Begin</span></button>
+    <div class="title-keys"><span><kbd>WASD</kbd> walk</span><span><kbd>Space</kbd> roll</span><span><kbd>E</kbd> talk</span><span><kbd>1–5</kbd> menus</span></div>
+    <div class="title-foot">Single player · progress saves in this browser</div>
+  </div>
+</div>
+
+<script src="js/core.js"></script>
+<script src="js/render3d.js"></script>
+<script src="js/character.js"></script>
+<script src="js/world.js"></script>
+<script src="js/biomes.js"></script>
+<script src="js/auras_data.js"></script>
+<script src="js/aurafx.js"></script>
+<script src="js/sig_kit.js"></script>
+<script src="js/sig_dragon.js"></script>
+<script src="js/sig_celestial.js"></script>
+<script src="js/sig_ascendant.js"></script>
+<script src="js/sig_rift.js"></script>
+<script src="js/sig_mythic.js"></script>
+<script src="js/sig_mythic2.js"></script>
+<script src="js/sig_mythic3.js"></script>
+<script src="js/sig_legend.js"></script>
+<script src="js/sig_legend2.js"></script>
+<script src="js/sig_legend3.js"></script>
+<script src="js/sig_rare.js"></script>
+<script src="js/sig_rare2.js"></script>
+<script src="js/sig_epic.js"></script>
+<script src="js/sig_epic2.js"></script>
+<script src="js/sig_epic3.js"></script>
+<script src="js/sig_common.js"></script>
+<script src="js/sig_uncommon.js"></script>
+<script src="js/plate.js"></script>
+<script src="js/cutscene.js"></script>
+<script src="js/cs_sig.js"></script>
+<script src="js/items.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/npc.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/save.js"></script>
+<script src="js/ui.js"></script>
+<script>
+  // astrolabe ticks on the title screen
+  (function () {
+    const g = document.querySelector('#title .ticks');
+    let s = '';
+    for (let i = 0; i < 72; i++) {
+      const a = (i / 72) * Math.PI * 2, r1 = i % 6 ? 178 : 168, r2 = 188;
+      s += '<line x1="' + (200 + Math.cos(a) * r1).toFixed(1) + '" y1="' + (200 + Math.sin(a) * r1).toFixed(1) + '" x2="' + (200 + Math.cos(a) * r2).toFixed(1) + '" y2="' + (200 + Math.sin(a) * r2).toFixed(1) + '"/>';
+    }
+    g.innerHTML = s;
+  })();
+</script>
+<script src="js/main.js"></script>
+</body>
+</html>

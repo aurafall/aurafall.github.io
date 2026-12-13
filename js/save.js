@@ -1,0 +1,66 @@
+'use strict';
+/* Aurafall — save/load to localStorage (guarded) plus a portable export code. */
+(function () {
+  const A = window.A;
+  const KEY = 'aurafall.save.v1';
+  const S = (A.Save = {});
+
+  S.fresh = () => ({
+    v: 1, coins: 50, rolls: 0, nightRolls: 0,
+    auras: { faint: 1 }, found: { faint: 1 }, equipped: 'faint',
+    gloves: { worn: 1 }, glove: 'worn', mats: { clover: 2 }, pots: { lucky: 1 },
+    buffs: [], nextMult: 1, blessLeft: 0, blessCd: 0, quests: {},
+    stats: { mats: 0, gloves: 0, brews: 0, weathers: {}, best: 'faint', bestR: 2, biomesSeen: {} },
+    settings: { quick: false, auto: false, skipBelow: 2, master: 0.7, sfx: 0.8, music: 0.45, quality: 'high', autoEquip: true, shake: true, titles: true },
+    time: 0, x: 0, y: 8, created: Date.now(), shop: null,
+  });
+
+  const merge = (base, o) => {
+    for (const k in o) {
+      if (o[k] && typeof o[k] === 'object' && !Array.isArray(o[k]) && base[k] && typeof base[k] === 'object' && !Array.isArray(base[k])) merge(base[k], o[k]);
+      else base[k] = o[k];
+    }
+    return base;
+  };
+
+  S.load = () => {
+    let raw = null;
+    try { raw = window.localStorage.getItem(KEY); } catch (e) { raw = null; }
+    if (!raw) return S.fresh();
+    try {
+      const o = JSON.parse(raw);
+      return S.sanitize(merge(S.fresh(), o));
+    } catch (e) { return S.fresh(); }
+  };
+  S.sanitize = (st) => {
+    if (!A.AURA[st.equipped]) st.equipped = 'faint';
+    if (!A.GLOVE[st.glove] || !st.gloves[st.glove]) st.glove = 'worn';
+    for (const id in st.auras) if (!A.AURA[id]) delete st.auras[id];
+    for (const id in st.found) if (!A.AURA[id]) delete st.found[id];
+    st.buffs = (st.buffs || []).filter((b) => b && b.left > 0);
+    if (typeof st.coins !== 'number' || !isFinite(st.coins)) st.coins = 0;
+    return st;
+  };
+  S.ok = true;
+  S.save = (st) => {
+    try {
+      window.localStorage.setItem(KEY, JSON.stringify(st));
+      S.ok = true;
+    } catch (e) { S.ok = false; }
+    return S.ok;
+  };
+  S.wipe = () => { try { window.localStorage.removeItem(KEY); } catch (e) { /* ignore */ } };
+  S.exportCode = (st) => {
+    const json = JSON.stringify(st);
+    const b = btoa(unescape(encodeURIComponent(json)));
+    return 'AF1.' + b;
+  };
+  S.importCode = (code) => {
+    code = (code || '').trim();
+    if (!code.startsWith('AF1.')) throw new Error('That doesn\'t look like an Aurafall save code.');
+    const json = decodeURIComponent(escape(atob(code.slice(4))));
+    const o = JSON.parse(json);
+    if (!o || o.v !== 1) throw new Error('Unknown save version.');
+    return S.sanitize(merge(S.fresh(), o));
+  };
+})();
