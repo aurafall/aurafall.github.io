@@ -41,6 +41,8 @@
     if (typeof st.coins !== 'number' || !isFinite(st.coins)) st.coins = 0;
     return st;
   };
+  // a plain object (e.g. from the cloud) -> a complete, valid save
+  S.fromObject = (o) => S.sanitize(merge(S.fresh(), o || {}));
   S.ok = true;
   S.save = (st) => {
     try {

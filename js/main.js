@@ -436,7 +436,7 @@
 
   // ---------------- input ----------------
   const keys = {};
-  const typing = () => { const a = document.activeElement; return a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA'); };
+  const typing = () => { const a = document.activeElement; return a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT'); };
   window.addEventListener('keydown', (e) => {
     if (typing()) { if (e.key === 'Escape') document.activeElement.blur(); return; }
     const k = e.key.toLowerCase();
