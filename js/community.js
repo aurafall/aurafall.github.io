@@ -3,6 +3,8 @@
    Counts each player once (once per browser, when they press Begin) and shows how close the game
    is to its next milestone: a bar under the biome banner, a panel with every goal and an invite
    link, and a line on the title screen.
+   Also, never shown in the game: how many players play each day and each week (each browser once
+   per UTC day / ISO week), at /get/aurafall/day-YYYY-MM-DD and /get/aurafall/week-YYYY-wNN.
    This is temporary. To take it out: delete this file, its <script> tag in index.html, and the
    "community goal" block at the end of css/style.css. */
 (function () {
@@ -30,10 +32,10 @@
   { const c = parseInt(ls.get(LS_LAST), 10); if (c >= 0) count = c; }
 
   // ---------------- counter ----------------
-  const req = (op) => {
+  const req = (op, key = KEY) => {
     const ctl = typeof AbortController === 'function' ? new AbortController() : null;
     const to = setTimeout(() => ctl && ctl.abort(), 8000);
-    return fetch(API + '/' + op + '/' + NS + '/' + KEY, { cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+    return fetch(API + '/' + op + '/' + NS + '/' + key, { cache: 'no-store', signal: ctl ? ctl.signal : undefined })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error('counter ' + r.status))))
       .then((d) => { if (typeof d.value !== 'number') throw new Error('counter reply'); return d.value; })
       .finally(() => clearTimeout(to));
@@ -43,6 +45,24 @@
   const join = () => {
     if (ls.get(LS_COUNTED)) return refresh();
     return req('hit').then((v) => { ls.set(LS_COUNTED, '1'); got(v); }).catch(() => {});
+  };
+
+  // ---------------- hidden: daily and weekly players ----------------
+  const LS_SEEN = 'aurafall.seen';
+  const isoWeek = (d) => {
+    const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+    t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7));
+    const y = t.getUTCFullYear(), w = Math.ceil(((t - Date.UTC(y, 0, 1)) / 864e5 + 1) / 7);
+    return y + '-w' + String(w).padStart(2, '0');
+  };
+  const active = () => {
+    const now = new Date(), keys = { d: 'day-' + now.toISOString().slice(0, 10), w: 'week-' + isoWeek(now) };
+    let seen = {};
+    try { seen = JSON.parse(ls.get(LS_SEEN)) || {}; } catch (e) { seen = {}; }
+    for (const k in keys) {
+      if (seen[k] === keys[k]) continue;
+      req('hit', keys[k]).then(() => { seen[k] = keys[k]; ls.set(LS_SEEN, JSON.stringify(seen)); }).catch(() => {});
+    }
   };
 
   // ---------------- view ----------------
@@ -152,12 +172,13 @@
       G.begin = function () {
         const first = !G.started;
         const r = begin.apply(this, arguments);
-        if (first) { join(); setTimeout(place, 50); }
+        if (first) { join(); active(); setTimeout(place, 50); }
         return r;
       };
     }
     // keep the number fresh while someone is playing
-    setInterval(() => { if (document.visibilityState === 'visible' && A.Game && A.Game.started) refresh(); }, 120000);
+    // (and count today too if the game is still open after midnight UTC)
+    setInterval(() => { if (document.visibilityState === 'visible' && A.Game && A.Game.started) { refresh(); active(); } }, 120000);
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();
