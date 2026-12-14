@@ -85,6 +85,21 @@
   const keys = $('#title .title-keys');
   if (keys) keys.innerHTML = '<span>Left thumb: walk</span><span>Tap <b>ROLL</b></span><span>Tap <b>TALK</b> near villagers</span>';
 
+  // ---------------- menus: after picking something from a list, bring its details into view ----------------
+  // (only when the details sit under the list, i.e. a phone held upright)
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.split > .col-list > .scroll [data-id]')) return;
+    setTimeout(() => {
+      const split = document.querySelector('.panel-wrap.show .split'), d = split && split.querySelector('.col-detail');
+      if (!d) return;
+      const cs = getComputedStyle(split);
+      if (cs.overflowY !== 'auto' || cs.gridTemplateColumns.trim().split(/\s+/).length > 1) return;
+      // show the details from their top; their buttons stick to the bottom of the screen
+      const top = split.scrollTop + d.getBoundingClientRect().top - split.getBoundingClientRect().top - 6;
+      split.scrollTo({ top, behavior: 'smooth' });
+    }, 40);
+  });
+
   // ---------------- hook into the game once it exists ----------------
   const ready = () => {
     ['#b-roll', '#b-auto', '#b-quick', '#b-talk', '#m-full', '#m-menu'].forEach((s) => tap($(s)));

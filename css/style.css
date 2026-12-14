@@ -811,3 +811,49 @@ body.mobile .dialog { width: calc(100vw - 16px); bottom: 8px; }
 .title-acct:hover { color: var(--bone); }
 body.mobile .led-acct { display: none; }
 @media (max-width: 420px) { .acct { padding: 20px 18px 18px; } .acct-pick { grid-template-columns: 1fr; } }
+
+/* ---------- menus that fit the screen (phones, tablets, short laptop screens) ---------- */
+/* the menu is as tall as the screen, not as tall as its contents, so its lists can scroll */
+body.mobile .panel-wrap { grid-template-rows: minmax(0, 1fr); }
+body.mobile .panel { max-height: 100%; }
+body.mobile .p-head { padding: 12px 14px 8px 18px; gap: 12px; }
+body.mobile .p-title h2 { font-size: 22px; }
+body.mobile .p-body { padding: 0 12px 12px 16px; }
+/* narrow (portrait): the list keeps its own scroll, the details sit right under it */
+@media (max-width: 900px) {
+  body.mobile .split { display: flex; flex-direction: column; scroll-behavior: smooth; }
+  body.mobile .split > * { flex: 0 0 auto; }
+  body.mobile .split > .col-list > .scroll { flex: 0 0 auto; max-height: min(46vh, 460px); }
+  body.mobile .split .preview { height: 220px; }
+}
+/* short and wide (phone held sideways): list and details side by side, each scrolling */
+@media (orientation: landscape) and (max-height: 500px) {
+  body.mobile .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, 38%); overflow-y: auto; scroll-behavior: auto; }
+  body.mobile .split.craft { grid-template-columns: minmax(230px, 40%) minmax(0, 1fr); }
+  body.mobile .col-detail { overflow-y: auto; }
+  body.mobile .split > .col-list > .scroll { flex: 1 1 auto; min-height: 0; max-height: none; }
+  body.mobile .split .preview { height: 150px; }
+  body.mobile .cd-icon { width: 104px; height: 104px; }
+  body.mobile .p-head { padding: 8px 12px 4px 16px; }
+  body.mobile .p-title small { display: none; }
+  body.mobile .p-title h2 { font-size: 19px; }
+}
+/* the main buttons (Equip, Forge, Brew...) stay at the bottom of the details while they scroll */
+body.mobile .col-detail .ad-actions { position: sticky; bottom: 0; z-index: 2; margin-top: 0; padding: 12px 0 2px;
+  background: linear-gradient(180deg, rgba(13, 15, 23, 0), #0d0f17 12px); }
+/* item pictures shrink with their box on small screens instead of spilling over the text */
+.cd-icon > canvas, .cd-icon > img { max-width: 100%; max-height: 100%; }
+@media (orientation: landscape) and (max-height: 500px) {
+  body.mobile .cd-top { grid-template-columns: 96px 1fr; gap: 12px; }
+  body.mobile .cd-icon { width: 96px; height: 96px; }
+  body.mobile .cd-info h3 { font-size: 20px; }
+  body.mobile .cd-info p { font-size: 12px; margin: 2px 0 6px; }
+  body.mobile .ad-name { font-size: 22px; }
+  body.mobile .ad-desc { font-size: 12px; line-height: 1.4; }
+}
+/* short laptop screens (Chromebooks): a smaller preview so the buttons under it fit */
+@media (max-height: 720px) and (min-width: 901px) {
+  .preview { height: 200px; }
+  .cd-icon { width: 128px; height: 128px; }
+  .cd-top { grid-template-columns: 128px 1fr; }
+}
