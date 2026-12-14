@@ -52,7 +52,8 @@
   const snapshot = () => { G().save(); return JSON.stringify(G().state); };
 
   const upload = async (force) => {
-    if (!user || !profile || st.busy) return;
+    if (!user || !profile) return;
+    if (st.busy) { st.pending = st.pending || force || 'soft'; return; } // run again once this save is done
     const save = snapshot();
     if (!force && save === st.lastUp) return;
     st.busy = true; setMode('saving');
@@ -66,7 +67,10 @@
       setMode('saved');
     } catch (e) {
       setMode('error', e && e.code === 'permission-denied' ? 'The account service refused the save.' : 'Couldn\'t save to your account. Will retry.');
-    } finally { st.busy = false; }
+    } finally {
+      st.busy = false;
+      if (st.pending) { const f = st.pending === true; st.pending = null; upload(f); }
+    }
   };
   // after a rare roll, save soon; otherwise every couple of minutes while something changed
   let soon = null;
@@ -189,7 +193,13 @@
         '<p class="acct-small">' + AGE_NOTE + '</p>';
     }
     if (st.msg && !(user && profile)) h += '<p class="acct-msg">' + esc(st.msg) + '</p>';
+    // keep whatever was typed when the window redraws (an error message, a save finishing)
+    const keep = {};
+    box.querySelectorAll('input.acct-in').forEach((el) => { keep[el.id] = el.value; });
+    const focus = document.activeElement && box.contains(document.activeElement) ? document.activeElement.id : null;
     box.innerHTML = h;
+    for (const id in keep) { const el = box.querySelector('#' + id); if (el && keep[id]) el.value = keep[id]; }
+    if (focus) { const el = box.querySelector('#' + focus); if (el) el.focus(); }
     wire();
   }
   const say = (m) => { st.msg = m; render(); };
