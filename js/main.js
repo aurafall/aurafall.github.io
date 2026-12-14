@@ -893,8 +893,9 @@
     setTimeout(() => { if (ttl.classList.contains('gone')) ttl.style.display = 'none'; }, 1200);
     document.getElementById('hud').classList.remove('hidden');
     if (state.rolls === 0) {
-      setTimeout(() => UI.toast('<small>WELCOME</small><b>The Fate Spire is listening</b><span>Press <kbd>Space</kbd> or the ROLL button to roll an aura.</span>', { col: '#bcd2ff', icon: UI.svg('fate'), time: 7000 }), 600);
-      setTimeout(() => UI.toast('<b>Walk with WASD</b><span>Talk to villagers with <kbd>E</kbd>. Pick up glowing materials.</span>', { icon: UI.svg('bag'), time: 7000 }), 2200);
+      const m = A.mobile;
+      setTimeout(() => UI.toast('<small>WELCOME</small><b>The Fate Spire is listening</b><span>' + (m ? 'Tap the ROLL button to roll an aura.' : 'Press <kbd>Space</kbd> or the ROLL button to roll an aura.') + '</span>', { col: '#bcd2ff', icon: UI.svg('fate'), time: 7000 }), 600);
+      setTimeout(() => UI.toast(m ? '<b>Walk with your left thumb</b><span>Drag on the left side of the screen. Tap TALK near villagers. Pick up glowing materials.</span>' : '<b>Walk with WASD</b><span>Talk to villagers with <kbd>E</kbd>. Pick up glowing materials.</span>', { icon: UI.svg('bag'), time: 7000 }), 2200);
     }
   };
 

@@ -59,8 +59,10 @@
     pop = document.createElement('section');
     pop.className = 'goal-pop plate';
     pop.id = 'goal-pop';
-    hud.appendChild(bar);
-    hud.appendChild(pop);
+    // under open menus and dialogue, above the world
+    const under = document.getElementById('panel-wrap');
+    hud.insertBefore(bar, under);
+    hud.insertBefore(pop, under);
     bar.addEventListener('click', (e) => { e.stopPropagation(); toggle(); });
     pop.addEventListener('pointerdown', (e) => e.stopPropagation());
     document.addEventListener('pointerdown', (e) => { if (pop.classList.contains('show') && !bar.contains(e.target)) toggle(false); });

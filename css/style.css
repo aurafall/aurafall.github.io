@@ -651,3 +651,96 @@ body.touch #hud.talking .talk-btn { opacity: 0; }
 .gp-foot { margin-top: 10px; font-size: 11px; color: var(--faint); }
 .title-foot b { color: var(--brass); font-weight: 700; }
 @media (max-width: 900px) { .toasts { top: calc(var(--goal-bottom, 120px) + 10px); } }
+
+/* ---------- phones & tablets (js/mobile.js sets body.mobile when the main input is a finger) ---------- */
+body.mobile { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+body.mobile input { -webkit-user-select: text; user-select: text; }
+body.mobile #world, body.mobile #fx { touch-action: none; }
+body.mobile button { touch-action: manipulation; }
+body.mobile kbd { display: none !important; }
+body.mobile #hud { inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+body.mobile .title-keys span { padding: 4px 10px; border: 1px solid rgba(236, 228, 208, .14); }
+body.mobile .title-keys b { color: var(--bone); }
+/* top-left: just coins and luck */
+body.mobile .ledger { left: 10px; top: 10px; width: 100px; padding: 7px 9px; gap: 5px; --cut: 8px; transform: none; }
+body.mobile .led-grid, body.mobile .led-glove, body.mobile .led-luck .lbl { display: none; }
+body.mobile .led-coins { gap: 6px; }
+body.mobile .led-coins b { font-size: 16px; }
+body.mobile .led-ic, body.mobile .led-ic .ico { width: 17px; height: 17px; }
+body.mobile .led-luck { padding: 4px 7px; gap: 6px; }
+body.mobile .led-luck b { font-size: 17px; }
+/* top-centre: a slim biome pill */
+body.mobile .biome { top: 10px; left: 50%; bottom: auto; transform: translateX(-50%); width: max(112px, min(300px, calc(100vw - 236px))); min-width: 0;
+  grid-template-columns: 20px minmax(0, 1fr) auto; gap: 7px; padding: 6px 10px 9px 8px; --cut: 9px; }
+body.mobile .biome-dial, body.mobile .biome-sub { display: none; }
+body.mobile .biome-ic, body.mobile .biome-ic .ico { width: 20px; height: 20px; }
+body.mobile .biome-name { font-size: 14px; overflow: hidden; text-overflow: ellipsis; }
+body.mobile .biome-luck { padding-left: 7px; }
+body.mobile .biome-luck .lbl { display: none; }
+body.mobile .biome-luck b { font-size: 14px; }
+body.mobile .biome-bar { left: 8px; right: 8px; bottom: 3px; }
+/* top-right: fullscreen + menu; the menus drop down from here */
+.m-top { display: none; }
+body.mobile .m-top { display: flex; gap: 6px; position: absolute; right: 10px; top: 10px; }
+.m-btn { width: 40px; height: 40px; display: grid; place-items: center; border: none; padding: 0; cursor: pointer; color: var(--bone);
+  background: linear-gradient(180deg, #191d2b, #0e1018); box-shadow: inset 0 0 0 1px rgba(217, 178, 95, .45);
+  clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px); }
+.m-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.m-btn.pressed { filter: brightness(1.4); }
+body.mobile .rail { left: auto; right: 10px; top: 58px; bottom: auto; transform: translateY(-6px); opacity: 0; pointer-events: none; flex-direction: column; gap: 6px; z-index: 6; }
+body.mobile.rail-open .rail { transform: none; opacity: 1; pointer-events: auto; }
+body.mobile .rail button { width: 150px; height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 12px; }
+body.mobile .rail .ico-slot { position: relative; inset: auto; width: 22px; height: 22px; }
+body.mobile .rail-lbl { display: block; position: relative; z-index: 1; font-weight: 600; font-size: 14px; letter-spacing: .08em; color: var(--bone); }
+body.mobile .rail button:hover { transform: none; }
+body.mobile .rail-tip { display: none; }
+body.mobile .buffs { top: 58px; right: 10px; }
+body.mobile.rail-open .buffs { opacity: 0; }
+/* bottom-right: the roll engine sits under the right thumb */
+body.mobile .engine { left: auto; right: 12px; bottom: 12px; transform: none; align-items: flex-end; gap: 4px; }
+body.mobile .engine-row { display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; gap: 6px 8px; align-items: center; }
+body.mobile #b-auto { grid-column: 1; grid-row: 1; align-self: end; }
+body.mobile #b-quick { grid-column: 1; grid-row: 2; align-self: start; }
+body.mobile .roll { grid-column: 2; grid-row: 1 / 3; width: 104px; height: 104px; }
+body.mobile .roll.pressed .hex { transform: scale(.93); }
+body.mobile .hex { inset: 11px; }
+body.mobile .hex-in b { font-size: 18px; letter-spacing: .14em; padding-left: .14em; }
+body.mobile .tog { width: 58px; height: 40px; font-size: 11px; }
+body.mobile .tog.pressed { filter: brightness(1.35); }
+body.mobile .fate { padding: 2px 4px; transform: scale(.85); transform-origin: right bottom; }
+body.mobile .equipped, body.mobile .minimap { display: none; }
+body.mobile .reel { bottom: 150px; }
+body.mobile .reel-frame { min-width: 250px; padding: 8px 34px 7px; }
+body.mobile .reel-name { font-size: 24px; }
+body.mobile .talk-btn { display: block; position: absolute; right: 18px; bottom: 150px; width: 66px; height: 66px; border-radius: 50%; border: 2px solid var(--brass);
+  background: rgba(12, 14, 20, .82); color: var(--bone); font-weight: 700; letter-spacing: .14em; font-size: 12px; }
+body.mobile .talk-btn.pressed { filter: brightness(1.4); }
+body.mobile #hud.talking .talk-btn { opacity: 0; }
+/* notices: smaller, under the goal bar */
+body.mobile .toasts { right: 10px; width: 230px; top: calc(var(--goal-bottom, 100px) + 8px); }
+body.mobile .toasts .toast-body { font-size: 12px; }
+body.mobile .goal { width: min(330px, calc(100vw - 20px)); padding: 5px 10px 7px; }
+body.mobile .goal-name, body.mobile .goal-num { font-size: 12px; }
+body.mobile .goal-pop { width: min(360px, calc(100vw - 20px)); max-height: calc(100% - var(--goal-bottom, 100px) - 16px); overflow: auto; }
+/* menus fill the screen on a phone */
+body.mobile .panel { width: calc(100vw - 16px); height: calc(100% - 16px); --cut: 12px; }
+body.mobile .dialog { width: calc(100vw - 16px); bottom: 8px; }
+/* landscape phones: very little height, so the reel goes to the bottom middle and TALK beside ROLL */
+@media (orientation: landscape) and (max-height: 500px) {
+  body.mobile .reel { bottom: 10px; }
+  body.mobile .talk-btn { bottom: 22px; right: 200px; }
+  body.mobile .toasts { top: 58px; right: 10px; width: 210px; }
+  body.mobile .toasts .toast:nth-child(n+2) { display: none; }
+  body.mobile .goal { width: min(300px, calc(100vw - 420px)); }
+  body.mobile .dlg-portrait { display: none; }
+  body.mobile .dialog { grid-template-columns: 1fr; }
+  body.mobile .dlg-main { min-height: 0; padding: 10px 14px; }
+  body.mobile .dlg-text { font-size: 14px; margin: 4px 0 8px; min-height: 0; }
+}
+@media (max-width: 430px) {
+  body.mobile .biome-luck { display: none; }
+}
+@media (max-width: 360px) {
+  body.mobile .ledger { width: 92px; }
+  body.mobile .biome-luck { display: none; }
+}
