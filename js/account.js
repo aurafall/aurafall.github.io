@@ -1,8 +1,7 @@
 'use strict';
 /* Aurafall — accounts (Firebase Auth + Firestore).
    Optional: playing needs no account. Signing in keeps progress in the cloud so it follows the
-   player to any device. Accounts are for ages 13+ (a neutral birth-year check, remembered on the
-   device); younger players keep playing exactly as before, saved on their device.
+   player to any device. Accounts are for ages 13+, stated under the sign-in buttons.
    Data: one document per player, users/{uid} = { name, save (JSON text), rolls, bestR, created, updated }.
    Turned off while js/firebase-config.js has no apiKey. */
 (function () {
@@ -10,7 +9,7 @@
   const CFG = window.AURAFALL_FIREBASE;
   if (!CFG || !CFG.apiKey) return;
 
-  const LS_AGE = 'aurafall.age', LS_LINK = 'aurafall.linked';
+  const LS_LINK = 'aurafall.linked';
   const ls = {
     get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } },
@@ -154,24 +153,15 @@
   const chooseSave = (cloud) => { choice = cloud; view = 'choose'; build(); wrap.classList.add('show'); render(); };
   const setMode = (m, msg) => { st.mode = m; if (msg !== undefined) st.msg = msg; else if (m !== 'error') st.msg = ''; paintChip(); if (wrap && wrap.classList.contains('show')) render(); };
 
-  const AGE_NOTE = 'Accounts are for players 13 and older. Without one you can still play everything; your progress stays saved on this device.';
+  const AGE_NOTE = 'By signing in you confirm you\'re 13 or older. No account needed to play: your progress is always saved on this device.';
   function render() {
     if (!box) return;
-    const age = ls.get(LS_AGE);
     let h = '<button class="acct-x" aria-label="Close">&times;</button><div class="acct-k lbl">ACCOUNT</div>';
     if (view === 'choose' && choice) {
       const L = A.Game.state;
       h += '<h2>Which progress do you want?</h2><p class="acct-p">This device and your account have different progress. Pick one to keep. The other is replaced.</p>' +
         '<div class="acct-pick"><button class="acct-opt" data-pick="cloud"><b>Account</b><span>' + summary(choice) + '</span></button>' +
         '<button class="acct-opt" data-pick="local"><b>This device</b><span>' + summary(L) + '</span></button></div>';
-    } else if (age === 'young') {
-      h += '<h2>Play without an account</h2><p class="acct-p">' + AGE_NOTE + '</p>';
-    } else if (!age) {
-      const y = new Date().getFullYear();
-      let opts = '<option value="">Year</option>';
-      for (let i = y; i >= y - 100; i--) opts += '<option>' + i + '</option>';
-      h += '<h2>Save your progress to an account</h2><p class="acct-p">Sign in to keep your auras on any device. First, what year were you born?</p>' +
-        '<div class="acct-row"><select class="acct-in" id="acct-year" aria-label="Birth year">' + opts + '</select><button class="acct-btn" id="acct-age">Continue</button></div>';
     } else if (user && profile) {
       const s = A.Game.state;
       const when = st.lastAt ? Math.max(0, Math.round((Date.now() - st.lastAt) / 60000)) : null;
@@ -223,13 +213,6 @@
   function wire() {
     const on = (id, fn) => { const el = box.querySelector('#' + id); if (el) el.addEventListener('click', fn); };
     box.querySelector('.acct-x').addEventListener('click', close);
-    on('acct-age', () => {
-      const y = parseInt(val('acct-year'), 10);
-      if (!y) return say('Pick the year you were born.');
-      const now = new Date().getFullYear();
-      ls.set(LS_AGE, now - y >= 13 ? 'ok' : 'young');
-      st.msg = ''; render();
-    });
     on('acct-google', () => {
       if (!FB) return;
       FB.signInWithPopup(auth, new FB.GoogleAuthProvider()).catch(fail);

@@ -764,7 +764,6 @@ body.mobile .dialog { width: calc(100vw - 16px); bottom: 8px; }
   border-radius: 0; outline: none; transition: border-color .15s, box-shadow .15s; -webkit-user-select: text; user-select: text; }
 .acct-in:focus { border-color: var(--brass); box-shadow: 0 0 0 2px rgba(217, 178, 95, .18); }
 .acct-in::placeholder { color: var(--faint); }
-select.acct-in { cursor: pointer; }
 .acct-row { display: flex; gap: 8px; }
 .acct-row .acct-in { flex: 1; }
 .acct-row.two > * { flex: 1; }
