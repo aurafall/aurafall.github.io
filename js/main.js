@@ -535,7 +535,7 @@
     CS.update(rdt);
     B.update(dt);
     updatePlayer(dt);
-    host.x = player.x; host.y = player.y; host.z = player.z; host.yaw = player.yaw; host.moving = player.walkAmt;
+    host.x = player.x; host.y = player.y; host.z = player.z; host.yaw = player.yaw; host.moving = player.walkAmt; host.walk = player.walk;
     G.inst.update(dt, host);
     G.nearNpc = G.started ? NPC.update(dt, player) : (NPC.update(dt, player), null);
     for (const n of NPC.list) {
@@ -731,7 +731,7 @@
     // aura ground layer
     G.inst.draw(ctx, host, 'ground');
     // shadows
-    ctx.save(); ctx.translate(0, -player.z * R.C); A.Char.shadow(ctx, player.x, player.y, 1.5, 0.34); ctx.restore();
+    { const lf = Math.min(3, G.inst.lift || 0); ctx.save(); ctx.translate(0, -player.z * R.C); A.Char.shadow(ctx, player.x, player.y, 1.5 * (1 - lf * 0.12), 0.34 * (1 - lf * 0.16)); ctx.restore(); }
     for (const n of NPC.list) { ctx.save(); ctx.translate(0, -n.z * R.C); A.Char.shadow(ctx, n.x, n.y, 1.5, 0.3); ctx.restore(); }
     for (const p of G.pickups) A.Char.shadow(ctx, p.x, p.y, 0.6, 0.25 * p.born);
 

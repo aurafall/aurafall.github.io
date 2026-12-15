@@ -6,88 +6,14 @@
   const cl = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 
   // =====================================================================
-  // THE LAST LIGHT — every other light has gone out. You carry the one that stayed.
-  // The world falls dark; your lantern is held up in your hand; its beam goes where you
-  // face; your footsteps stay lit behind you; dead stars fall through the dark and catch
-  // fire again when they reach your light. Stand still and the lamps of the world relight.
+  // THE LAST LIGHT — every other light has gone out. You are the one that stayed.
+  // The world falls dark round you. You hang in the air, arms open, the last star burning
+  // in your chest; wings of light open from your back and a halo turns behind your head;
+  // a shaft of light finds you from far above. Dead stars fall through the dark and catch
+  // fire again when they reach you, and some stay, riding a ring round you. Where you pass
+  // stays lit a while. Stand still and the lamps of the world relight.
   // =====================================================================
   {
-    const LS = 0.4, RIBS = 8;
-    const ARM = 2.25; // raised forward and up
-    const brass = (ctx, y0, y1, a = 1) => {
-      const g = ctx.createLinearGradient(-1.2, y0, 1.2, y1);
-      g.addColorStop(0, A.rgb('#6a4a1a', a)); g.addColorStop(0.35, A.rgb('#e8c070', a)); g.addColorStop(0.55, A.rgb('#fff0c0', a)); g.addColorStop(0.8, A.rgb('#a8782a', a)); g.addColorStop(1, A.rgb('#4a3010', a));
-      return g;
-    };
-    const bulge = (y) => 1 + 0.13 * Math.cos(((y + 0.2) / 1.25) * (Math.PI / 2));
-    function ribs(ctx, rot, front) {
-      ctx.lineCap = 'round';
-      for (let i = 0; i < RIBS; i++) {
-        const a = rot + (i / RIBS) * TAU, s = Math.sin(a), c = Math.cos(a);
-        if ((c > 0) !== front) continue;
-        const k = 0.55 + 0.45 * c;
-        ctx.strokeStyle = front ? A.rgb(A.mix('#7a5418', '#ffe6a0', k)) : A.rgb('#3a2808', 0.85);
-        ctx.lineWidth = front ? 0.1 : 0.07;
-        ctx.beginPath();
-        for (let y = -1.4; y <= 1.0001; y += 0.12) { const x = s * bulge(y); y === -1.4 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
-        ctx.stroke();
-      }
-    }
-    // the lantern, drawn whole around its own centre in local units (ring at y = -2.72)
-    function lanternBody(ctx, t, rot, br) {
-      ctx.strokeStyle = '#4a3410'; ctx.lineWidth = 0.1;
-      ctx.beginPath(); ctx.ellipse(0, -1.4, 1.02, 0.24, 0, Math.PI, TAU); ctx.stroke();
-      ctx.beginPath(); ctx.ellipse(0, 1.0, 1.02, 0.24, 0, Math.PI, TAU); ctx.stroke();
-      ribs(ctx, rot, false);
-      const gg = ctx.createRadialGradient(0, -0.1, 0.1, 0, -0.1, 1.4);
-      gg.addColorStop(0, 'rgba(255,236,180,0.55)'); gg.addColorStop(1, 'rgba(160,100,30,0.3)');
-      ctx.fillStyle = gg;
-      ctx.beginPath(); ctx.moveTo(-bulge(-1.4), -1.4);
-      for (let y = -1.4; y <= 1.0001; y += 0.1) ctx.lineTo(-bulge(y), y);
-      for (let y = 1.0; y >= -1.4001; y -= 0.1) ctx.lineTo(bulge(y), y);
-      ctx.closePath(); ctx.fill();
-      // the flame: the last star, burning
-      K.add(ctx);
-      K.glow(ctx, '#ffcf6a', 0, -0.15, 1.7 * br, 0.7);
-      const fl = Math.sin(t * 6) * 0.05;
-      const g = ctx.createRadialGradient(0, -0.05, 0, 0, -0.2, 0.8);
-      g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,236,170,0.95)'); g.addColorStop(1, 'rgba(255,170,60,0)');
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.moveTo(fl, -1.0 * br); ctx.bezierCurveTo(0.34, -0.45, 0.44, 0.1, 0, 0.34); ctx.bezierCurveTo(-0.44, 0.1, -0.34, -0.45, fl, -1.0 * br); ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      K.flare(ctx, 0, -0.12, 0.7 * br, 0.1, 0); ctx.fill();
-      K.norm(ctx);
-      lanternFront(ctx, rot);
-    }
-    function lanternFront(ctx, rot) {
-      ribs(ctx, rot, true);
-      ctx.strokeStyle = '#3a2408'; ctx.lineWidth = 0.04;
-      ctx.fillStyle = brass(ctx, -1.6, -1.2);
-      ctx.beginPath(); ctx.ellipse(0, -1.4, 1.14, 0.27, 0, 0, Math.PI); ctx.lineTo(-1.14, -1.52); ctx.ellipse(0, -1.52, 1.14, 0.27, 0, Math.PI, 0, true); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = brass(ctx, -2.3, -1.5);
-      ctx.beginPath(); ctx.moveTo(-1.08, -1.55); ctx.bezierCurveTo(-0.95, -2.05, -0.4, -2.2, 0, -2.3); ctx.bezierCurveTo(0.4, -2.2, 0.95, -2.05, 1.08, -1.55); ctx.closePath(); ctx.fill(); ctx.stroke();
-      K.add(ctx);
-      for (let i = 0; i < 5; i++) { const x = -0.6 + i * 0.3; K.glow(ctx, '#ffd88a', x, -1.82 + Math.abs(x) * 0.12, 0.18, 0.9); }
-      K.norm(ctx);
-      ctx.fillStyle = brass(ctx, -2.7, -2.3);
-      ctx.beginPath(); ctx.moveTo(-0.18, -2.27); ctx.lineTo(0, -2.62); ctx.lineTo(0.18, -2.27); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.strokeStyle = '#c8a050'; ctx.lineWidth = 0.1; ctx.beginPath(); ctx.arc(0, -2.72, 0.16, 0, TAU); ctx.stroke();
-      ctx.fillStyle = brass(ctx, 0.9, 1.3); ctx.strokeStyle = '#3a2408'; ctx.lineWidth = 0.04;
-      ctx.beginPath(); ctx.ellipse(0, 1.0, 1.14, 0.27, 0, 0, Math.PI); ctx.lineTo(-1.14, 0.9); ctx.ellipse(0, 0.9, 1.14, 0.27, 0, Math.PI, 0, true); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = brass(ctx, 1.2, 2.0);
-      ctx.beginPath(); ctx.moveTo(-1.1, 1.18); ctx.bezierCurveTo(-0.9, 1.65, -0.35, 1.72, -0.16, 1.82); ctx.lineTo(0, 2.3); ctx.lineTo(0.16, 1.82); ctx.bezierCurveTo(0.35, 1.72, 0.9, 1.65, 1.1, 1.18); ctx.closePath(); ctx.fill(); ctx.stroke();
-    }
-    function drawLantern(ctx, I, L) {
-      // a short chain from the fist to the ring
-      ctx.strokeStyle = '#c8a050'; ctx.lineWidth = 0.05;
-      for (let k = 0; k < 3; k++) {
-        const u = (k + 0.5) / 3, x = A.lerp(L.hx, L.rx, u), y = A.lerp(L.hy, L.ry, u);
-        ctx.beginPath(); ctx.ellipse(x, y, k % 2 ? 0.025 : 0.06, 0.08, L.sway, 0, TAU); ctx.stroke();
-      }
-      ctx.save(); ctx.translate(L.x, L.y); ctx.rotate(L.sway); ctx.scale(LS, LS);
-      lanternBody(ctx, I.t, L.rot, L.br);
-      ctx.restore();
-    }
     const DKC = document.createElement('canvas'), DKX = DKC.getContext('2d');
     const angDiff = (a, b) => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
     // cut a soft hole into the dark, lying on the ground
@@ -104,7 +30,7 @@
       g.addColorStop(0, 'rgba(0,0,0,' + a + ')'); g.addColorStop(1, 'rgba(0,0,0,0)');
       d.fillStyle = g; d.beginPath(); d.arc(x, y, r, 0, TAU); d.fill();
     };
-    const BEAM = 15, BW = 0.21, SHROUD = 20;
+    const SHROUD = 20;
     // stars in the dome of night you carry
     const DOME = [];
     { const r = K.rng(4141); for (let i = 0; i < 46; i++) { const a = r() * TAU, d = 4 + Math.sqrt(r()) * (SHROUD * 0.8 - 4); DOME.push({ x: Math.cos(a) * d, y: Math.sin(a) * d, z: 1 + r() * 9, s: 0.5 + r(), ph: r() * TAU, gold: r() < 0.3 }); } }
@@ -113,111 +39,231 @@
       K.glow(ctx, '#ffd890', bx, by, p.sz * 3.2, a * 0.55 * tw);
       ctx.fillStyle = A.rgb('#fff6dc', a * tw); ctx.fillRect(bx - p.sz * 0.35, by - p.sz * 0.35, p.sz * 0.7, p.sz * 0.7);
     }
+    // the body's own points this frame: hips, chest, head, leaning as you glide
+    const bodyAt = (I, h) => {
+      const lf = I.lift || 0, cur = I.mant && I.mant.cur, lean = cur && cur.lean ? cur.lean : 0;
+      const d = K.dirs(h), hz = h.z + lf + 1.64, sl = Math.sin(lean), cl = Math.cos(lean);
+      const at = (r) => [h.x + d.fx * sl * r, h.y + d.fy * sl * r, hz + cl * r];
+      return { d, lean, bz: h.z + lf, chest: at(1.2), head: at(2.2), back: at(1.5) };
+    };
+    // ---- the wings: drawn in each wing's own plane (u runs out from the shoulder, v runs up), so
+    // they stay wings from every side. A leading edge rises to a high wrist and runs out to the tip;
+    // long flight feathers hang from it, and a row of short ones lies over their roots.
+    const WS = 0.95;
+    const ARM = [[0.1, 0.2], [1.0, 2.3], [3.0, 3.3], [5.2, 2.0]];
+    const armAt = (s) => {
+      const a = 1 - s, b0 = a * a * a, b1 = 3 * a * a * s, b2 = 3 * a * s * s, b3 = s * s * s;
+      return [b0 * ARM[0][0] + b1 * ARM[1][0] + b2 * ARM[2][0] + b3 * ARM[3][0], b0 * ARM[0][1] + b1 * ARM[1][1] + b2 * ARM[2][1] + b3 * ARM[3][1]];
+    };
+    const FLIGHT = [], COVERT = [];
+    for (let i = 0; i < 13; i++) { const s = 0.05 + 0.95 * (i / 12); FLIGHT.push({ s, p: armAt(s), a: -1.72 + 1.42 * Math.pow(s, 1.25), len: 2.0 + 1.3 * Math.sin(s * 2.4), w: 0.5 + 0.12 * s, i }); }
+    for (let i = 0; i < 10; i++) { const s = 0.03 + 0.83 * (i / 9); COVERT.push({ s, p: armAt(s), a: -1.62 + 1.3 * Math.pow(s, 1.2), len: 0.95 + 0.55 * s, w: 0.46, i }); }
+    // the outline of one wing (arm out to the tip, back along the feather ends), for the light it casts
+    const HULL = [];
+    for (let i = 0; i <= 10; i++) HULL.push(armAt(i / 10));
+    for (let i = FLIGHT.length - 1; i >= 0; i--) { const f = FLIGHT[i]; HULL.push([f.p[0] + Math.cos(f.a) * f.len, f.p[1] + Math.sin(f.a) * f.len]); }
+    // one feather, drawn once: cream at the root, gold toward a rounded tip, a bright shaft down the middle
+    let FEATHER = null;
+    const featherSprite = () => {
+      if (FEATHER) return FEATHER;
+      const c = document.createElement('canvas'); c.width = 192; c.height = 48;
+      const g = c.getContext('2d'), W = 192, H = 48, m = H / 2;
+      const gr = g.createLinearGradient(0, 0, W, 0);
+      gr.addColorStop(0, 'rgba(255,252,244,1)'); gr.addColorStop(0.4, 'rgba(255,240,206,1)'); gr.addColorStop(0.78, 'rgba(255,212,140,0.92)'); gr.addColorStop(1, 'rgba(246,176,92,0.55)');
+      g.fillStyle = gr;
+      const path = () => { g.beginPath(); g.moveTo(0, m - 7); g.bezierCurveTo(W * 0.3, 2, W * 0.8, 2, W - 2, m - 2); g.quadraticCurveTo(W, m, W - 2, m + 2); g.bezierCurveTo(W * 0.8, H - 2, W * 0.3, H - 2, 0, m + 7); g.closePath(); };
+      path(); g.fill();
+      g.strokeStyle = 'rgba(214,150,70,0.9)'; g.lineWidth = 2.5; path(); g.stroke();
+      // vanes: faint barbs, so it reads as a feather and not a petal
+      g.globalCompositeOperation = 'destination-out'; g.strokeStyle = 'rgba(0,0,0,0.28)'; g.lineWidth = 1.2;
+      for (let x = 30; x < W - 12; x += 11) { g.beginPath(); g.moveTo(x, m); g.lineTo(x + 14, 4); g.moveTo(x, m); g.lineTo(x + 14, H - 4); g.stroke(); }
+      g.globalCompositeOperation = 'source-over';
+      const sg = g.createLinearGradient(0, 0, W, 0); sg.addColorStop(0, 'rgba(255,255,255,1)'); sg.addColorStop(1, 'rgba(255,255,255,0.1)');
+      g.strokeStyle = sg; g.lineWidth = 2.2; g.beginPath(); g.moveTo(0, m); g.lineTo(W - 6, m); g.stroke();
+      return (FEATHER = c);
+    };
+    const wingOpen = (st) => st.open + st.beat * 0.5;
+    // the plane of one wing this frame, already scaled to the wing's design units
+    const wingFrame = (I, h, side) => {
+      const st = I.st, B = bodyAt(I, h), open = wingOpen(st);
+      const W = K.wingPlane({ x: B.back[0], y: B.back[1], yaw: h.yaw }, side, B.back[2] - 0.15, { sweep: 0.55 - open * 0.35, v: 1.2, back: 0.3, spread: 0.32 });
+      return { W, sc: WS * (0.84 + 0.2 * open), lift: 0.08 + 0.28 * st.beat - 0.12 * (1 - Math.min(1, open)) };
+    };
+    function wings(ctx, I, h, front) {
+      const st = I.st, t = I.t, FS = featherSprite();
+      K.add(ctx);
+      for (const side of [-1, 1]) {
+        const F = wingFrame(I, h, side);
+        if (F.W.front !== front) continue;
+        ctx.save(); ctx.transform(...F.W.m); ctx.scale(F.sc, F.sc); ctx.rotate(F.lift);
+        // the light the wing sits in
+        ctx.globalAlpha = 0.16 + 0.12 * st.beat;
+        ctx.drawImage(A.glowSprite('#ffd28a'), -1.4, -3.2, 10, 7);
+        K.norm(ctx);
+        // flight feathers, inner first; each sways a little behind the one before it
+        const fl = (set, al) => {
+          for (const f of set) {
+            const sw = Math.sin(t * 1.6 - f.i * 0.45) * 0.035 + st.beat * 0.12 * f.s;
+            ctx.save(); ctx.translate(f.p[0], f.p[1]); ctx.rotate(f.a + sw);
+            ctx.globalAlpha = al; ctx.drawImage(FS, 0, -f.w / 2, f.len, f.w);
+            ctx.restore();
+          }
+        };
+        fl(FLIGHT, 0.95);
+        fl(COVERT, 1);
+        ctx.globalAlpha = 1;
+        K.add(ctx);
+        // the leading edge: a line of white-gold fire
+        ctx.lineCap = 'round';
+        for (const [lw, c, al] of [[0.55, '#ffbe60', 0.22], [0.2, '#ffe6b0', 0.75], [0.07, '#ffffff', 1]]) {
+          ctx.strokeStyle = A.rgb(c, al); ctx.lineWidth = lw;
+          ctx.beginPath(); ctx.moveTo(ARM[0][0], ARM[0][1]); ctx.bezierCurveTo(ARM[1][0], ARM[1][1], ARM[2][0], ARM[2][1], ARM[3][0], ARM[3][1]); ctx.stroke();
+        }
+        ctx.restore();
+      }
+      K.norm(ctx);
+    }
+    function halo(ctx, I, h, front) {
+      const B = bodyAt(I, h), d = B.d, t = I.t;
+      const tl = 0.32 + B.lean;
+      const cx = B.head[0] - d.fx * 0.62 * Math.cos(B.lean), cy = B.head[1] - d.fy * 0.62 * Math.cos(B.lean), cz = B.head[2] + 0.25;
+      const isFront = cy >= h.y;
+      if (isFront !== front) return;
+      const a = [d.rx, d.ry, 0], b = [-d.fx * Math.sin(tl), -d.fy * Math.sin(tl), Math.cos(tl)];
+      K.add(ctx);
+      if (!front) K.glow(ctx, '#ffd890', cx, BY(cy, cz), 1.6, 0.25);
+      for (const [r, lw, c, al] of [[1.02, 0.3, '#ffb850', 0.22], [1.02, 0.1, '#ffe2a0', 0.85], [1.02, 0.035, '#ffffff', 1], [1.32, 0.03, '#ffd890', 0.45 + 0.2 * Math.sin(t * 2)]]) {
+        ctx.strokeStyle = A.rgb(c, al); ctx.lineWidth = lw;
+        ctx.beginPath(); K.ring3(ctx, cx, cy, cz, r, a, b, true, -1e9, 56); ctx.stroke();
+      }
+      // small rays round the rim
+      ctx.strokeStyle = A.rgb('#fff0c8', 0.6); ctx.lineWidth = 0.03;
+      ctx.beginPath();
+      for (let i = 0; i < 16; i++) {
+        const u = (i / 16) * TAU + t * 0.2, ln = i % 2 ? 0.22 : 0.42, cu = Math.cos(u), su = Math.sin(u);
+        for (const r of [1.12, 1.12 + ln]) {
+          const x = cx + (a[0] * cu + b[0] * su) * r, y = BY(cy + (a[1] * cu + b[1] * su) * r, cz + (a[2] * cu + b[2] * su) * r);
+          r === 1.12 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
+      }
+      ctx.stroke();
+      K.norm(ctx);
+    }
+    // what is behind you, drawn after the dark (so it burns in it) but still hidden by your body:
+    // painted into a layer of its own, your silhouette cut out of it, then laid on the screen
+    const BKC = document.createElement('canvas'), BKX = BKC.getContext('2d');
+    function behind(ctx, h, B, draw) {
+      const m = ctx.getTransform(), cv = ctx.canvas;
+      const top = BY(h.y - 5, B.bz + 10), bot = BY(h.y + 5, B.bz - 1);
+      const px0 = Math.max(0, Math.floor(m.a * (h.x - 10) + m.e)), px1 = Math.min(cv.width, Math.ceil(m.a * (h.x + 10) + m.e));
+      const py0 = Math.max(0, Math.floor(m.d * top + m.f)), py1 = Math.min(cv.height, Math.ceil(m.d * bot + m.f));
+      const w = px1 - px0, hh = py1 - py0;
+      if (w <= 0 || hh <= 0) return;
+      if (BKC.width < w || BKC.height < hh) { BKC.width = Math.max(BKC.width, w); BKC.height = Math.max(BKC.height, hh); }
+      const b = BKX;
+      b.setTransform(1, 0, 0, 1, 0, 0); b.globalCompositeOperation = 'source-over'; b.globalAlpha = 1; b.clearRect(0, 0, w, hh);
+      b.setTransform(m.a, m.b, m.c, m.d, m.e - px0, m.f - py0);
+      draw(b);
+      b.globalCompositeOperation = 'destination-out'; b.globalAlpha = 1;
+      if (h.faces && h.faces.length) R.drawSilhouette(b, h.faces, '#000');
+      b.globalCompositeOperation = 'source-over';
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+      ctx.drawImage(BKC, 0, 0, w, hh, px0, py0, w, hh);
+      ctx.restore();
+    }
+    // the stars you have relit, riding a tilted ring round you
+    function crownRing(I, h) {
+      const st = I.st, B = bodyAt(I, h), p = I.t * 0.12, tilt = 0.4;
+      const a = [Math.cos(p), Math.sin(p), 0], b = [-Math.sin(p) * Math.cos(tilt), Math.cos(p) * Math.cos(tilt), Math.sin(tilt)];
+      return { c: B.chest, r: 2.9 + 0.7 * st.calm, a, b };
+    }
+    function crown(ctx, I, h, front) {
+      const st = I.st, t = I.t, Rg = crownRing(I, h), [x, y, z] = Rg.c;
+      K.add(ctx);
+      ctx.strokeStyle = A.rgb('#ffd890', 0.3); ctx.lineWidth = 0.04;
+      ctx.beginPath(); K.ring3(ctx, x, y, z, Rg.r, Rg.a, Rg.b, front, y, 64); ctx.stroke();
+      ctx.strokeStyle = A.rgb('#ffb850', 0.12); ctx.lineWidth = 0.22;
+      ctx.beginPath(); K.ring3(ctx, x, y, z, Rg.r, Rg.a, Rg.b, front, y, 64); ctx.stroke();
+      const n = st.crown.length;
+      st.crown.forEach((c, i) => {
+        const u = st.crot + (i / Math.max(1, n)) * TAU, cu = Math.cos(u) * Rg.r, su = Math.sin(u) * Rg.r;
+        const wy = y + Rg.a[1] * cu + Rg.b[1] * su;
+        c.wx = x + Rg.a[0] * cu + Rg.b[0] * su; c.wy = wy; c.wz = z + Rg.a[2] * cu + Rg.b[2] * su + 0.18 * Math.sin(t * 1.7 + c.ph);
+        if ((wy >= y) !== front) return;
+        const sx = c.wx, sy = BY(c.wy, c.wz), tw = 0.75 + 0.25 * Math.sin(t * 3 + c.ph * 5), fresh = Math.max(0, 1 - (t - c.born) / 0.6);
+        K.glow(ctx, '#ffc860', sx, sy, 1.0 + fresh, 0.55 * c.k * tw);
+        ctx.fillStyle = A.rgb('#ffffff', 0.95 * c.k);
+        K.flare(ctx, sx, sy, (0.55 + 0.15 * tw + fresh * 0.6) * c.k, 0.12, 0); ctx.fill();
+        ctx.fillStyle = A.rgb('#ffe6a8', 0.5 * c.k);
+        K.flare(ctx, sx, sy, 0.3 * c.k, 0.2, Math.PI / 4); ctx.fill();
+      });
+      K.norm(ctx);
+    }
     SIG.lastlight = {
-      plateZ: 8.6,
-      view: { k: 0.62, y: -2.6 },
+      plateZ: 12.2,
+      view: { k: 0.5, y: -4.2 },
       init(I, st) {
-        st.age = 0; st.still = 0; st.calm = 1; st.R = 5.4; st.ba = null; st.sw = 0; st.swv = 0; st.lvx = 0;
-        st.trail = []; st.stepT = 0; st.side = 1; st.stars = []; st.puffs = []; st.spawn = 0; st.lamps = new Map();
-        st.moths = [0, 1, 2].map((i) => ({ a: i * 2.1, r: 0.55 + i * 0.14, ph: Math.random() * 10, sp: 2.2 + i * 0.5 }));
-        st.crown = []; st.cx = null; st.cy = null; st.crot = 0; st.dust = 0;
+        st.age = 0; st.still = 0; st.calm = 1; st.R = 6.5;
+        st.trail = []; st.stepT = 0; st.stars = []; st.puffs = []; st.spawn = 0; st.lamps = new Map();
+        st.moths = [0, 1, 2].map((i) => ({ a: i * 2.1, r: 0.7 + i * 0.16, ph: Math.random() * 10, sp: 2.2 + i * 0.5 }));
+        st.crown = []; st.crot = 0; st.dust = 0; st.open = 0.5; st.beat = 0; st.beatT = 4;
+        // you arrive already wearing your stars: they don't have to be earned by waiting
+        for (let i = 0; i < 8; i++) st.crown.push({ k: 1, ph: Math.random() * TAU, born: -9 });
       },
-      tint() { return { c: [255, 226, 176], k: 0.24, e: 0.2 }; },
-      light(I) { return { r: (I.st.R || 5) * 1.5, c: '#ffb060', f: 0.62 }; },
-      pose(I) { const st = I.st; return { armR: ARM + (st.sw || 0) * 0.15, armRside: -0.1 }; },
+      tint() { return { c: [255, 240, 210], k: 0.6, e: 0.5 }; },
+      light(I) { return { r: (I.st.R || 6) * 1.6, c: '#ffc070', f: 0.7 }; },
       update(I, dt, h) {
         const st = I.st, t = I.t;
         st.age += dt;
-        // standing still lets the light settle and grow
         const mv = (h.moving || 0) > 0.12;
         st.still = mv ? 0 : st.still + dt;
-        // (full by default: walking only dims it a little, stopping brings it straight back)
-        const target = st.still > 0.12 ? 1 : 0.62;
-        st.calm += (target - st.calm) * Math.min(1, dt * (target === 1 ? 4 : 1.5));
-        st.R = (5.2 + st.calm * 4) * (1 + 0.025 * Math.sin(t * 7.1) + 0.02 * Math.sin(t * 12.7));
-        // the hand holding it up, and the lantern swinging below
-        const s = 0.82, yaw = h.yaw === undefined ? Math.PI / 2 : h.yaw;
-        const fx = Math.cos(yaw), fy = Math.sin(yaw), rx = Math.sin(yaw), ry = -Math.cos(yaw);
-        const fwd = 1.42 * Math.sin(ARM), up = 3.75 - 1.42 * Math.cos(ARM);
-        const wx = h.x + (rx * 1.6 + fx * fwd) * s, wy = h.y + (ry * 1.6 + fy * fwd) * s, wz = h.z + up * s;
-        const vx = st.hwx === undefined ? 0 : (wx - st.hwx) / Math.max(dt, 1e-3);
-        const ax = (vx - st.lvx) / Math.max(dt, 1e-3);
-        st.hwx = wx; st.lvx = vx;
-        st.swv += (-14 * Math.sin(st.sw) - 2.2 * st.swv - A.clamp(ax, -60, 60) * 0.05) * dt;
-        st.sw += st.swv * dt;
-        const hx = wx, hy = BY(wy, wz), dist = (2.72 + 0.7) * LS;
-        const L = (st.L = { hx, hy, sway: st.sw, rot: t * 0.25, br: 0.92 + 0.08 * Math.sin(t * 1.7) + 0.05 * Math.sin(t * 9.3) });
-        L.x = hx - Math.sin(st.sw) * dist; L.y = hy + Math.cos(st.sw) * dist;
-        L.rx = L.x - Math.sin(st.sw) * -2.72 * LS; L.ry = L.y - Math.cos(st.sw) * 2.72 * LS;
-        L.gx = wx; L.gy = wy; L.wz = wz - dist; L.front = wy > h.y;
-        // the beam goes where you look; left alone, it searches like a lighthouse
-        const face = yaw;
-        if (st.ba === null) st.ba = face;
-        const goal = st.calm > 0.5 ? st.ba + dt * 0.55 : face;
-        st.ba += angDiff(goal, st.ba) * Math.min(1, dt * (st.calm > 0.5 ? 60 : 4));
-        st.bk = 1 - 0.25 * st.calm;
-        // footprints that stay lit
+        const target = st.still > 0.12 ? 1 : 0.65;
+        st.calm += (target - st.calm) * Math.min(1, dt * (target === 1 ? 3 : 1.5));
+        st.R = (6 + st.calm * 3.4) * (1 + 0.025 * Math.sin(t * 7.1) + 0.02 * Math.sin(t * 12.7));
+        // the wings breathe; stand still and every few seconds they beat once
+        st.open += ((mv ? 0.15 : 0.55 + 0.35 * Math.sin(t * 0.9)) - st.open) * Math.min(1, dt * 3);
+        st.beatT -= dt;
+        if (st.beatT <= 0 && !mv) { st.beatT = 5 + Math.random() * 2; st.beat = 1; }
+        st.beat = Math.max(0, st.beat - dt * 1.4);
+        // where you have been stays lit a while: a wake of light on the ground
         if (mv) {
           st.stepT -= dt;
-          if (st.stepT <= 0) {
-            st.stepT = 0.3; st.side = -st.side;
-            st.trail.push({ x: h.x + rx * 0.32 * st.side, y: h.y + ry * 0.32 * st.side, a: yaw, t: 0 });
-            if (st.trail.length > 40) st.trail.shift();
-          }
+          if (st.stepT <= 0) { st.stepT = 0.18; st.trail.push({ x: h.x, y: h.y, t: 0 }); if (st.trail.length > 46) st.trail.shift(); }
         }
         for (const f of st.trail) f.t += dt;
         while (st.trail.length && st.trail[0].t > 8) st.trail.shift();
-        // dead stars fall out of the dark; light catches them
-        st.spawn += dt * (h.preview ? 3 : 3.2) * I.q;
+        // dead stars fall out of the dark; your light catches them
+        st.spawn += dt * (h.preview ? 3 : 3.4) * I.q;
         while (st.spawn > 1) {
           st.spawn -= 1;
           const a = Math.random() * TAU, r = h.preview ? 1 + Math.random() * 5 : 3 + Math.random() * 15;
-          st.stars.push({ x: h.x + Math.cos(a) * r, y: h.y + Math.sin(a) * r * 0.9, z: h.z + (h.preview ? 9 : 13) + Math.random() * 6, vz: -(3.2 + Math.random() * 2), lit: 0, age: 0, ph: Math.random() * TAU });
+          st.stars.push({ x: h.x + Math.cos(a) * r, y: h.y + Math.sin(a) * r * 0.9, z: h.z + (h.preview ? 10 : 14) + Math.random() * 6, vz: -(3.2 + Math.random() * 2), lit: 0, age: 0, ph: Math.random() * TAU });
         }
         for (const p of st.stars) {
           if (!p.lit) {
             p.z += p.vz * dt;
-            const dx = p.x - L.gx, dy = p.y - L.gy, dd = Math.hypot(dx, dy);
-            const inBeam = dd < BEAM * st.bk && Math.abs(angDiff(Math.atan2(dy, dx), st.ba)) < BW && p.z < h.z + 7;
-            if ((dd < st.R * 0.85 && p.z < h.z + 9) || inBeam) { p.lit = 1; p.age = 0; p.vz = 0.6; }
+            if (Math.hypot(p.x - h.x, p.y - h.y) < st.R * 0.85 && p.z < h.z + 10) { p.lit = 1; p.age = 0; p.vz = 0.6; }
             else if (p.z <= h.z) { p.dead = 1; st.puffs.push({ x: p.x, y: p.y, z: h.z, t: 0 }); }
           } else {
             p.age += dt; p.vz += dt * 2.2; p.z += p.vz * dt;
             p.x += Math.cos(p.age * 3 + p.ph) * dt * 0.7; p.y += Math.sin(p.age * 3 + p.ph) * dt * 0.5;
+            // some of them stay: they join the ring round you
+            const cap = Math.round(7 + 6 * st.calm);
+            if (!p.go && p.age > 0.5 && st.crown.length < cap) { p.go = 1; p.dead = 1; st.crown.push({ k: 0, ph: Math.random() * TAU, born: t }); }
             if (p.age > 3.4) p.dead = 1;
           }
         }
         st.stars = st.stars.filter((p) => !p.dead);
-        // the stars you have relit gather around you: a small crown while you walk, a wide one when you stop
-        if (st.cx === null) {
-          st.cx = h.x; st.cy = h.y;
-          // you arrive already wearing a crown: it doesn't have to be earned by waiting
-          for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU; st.crown.push({ x: h.x + Math.cos(a) * 3, y: h.y + Math.sin(a) * 2.4, z: h.z + 6, k: 0, ph: Math.random() * TAU, born: t }); }
-        }
-        st.cx += (h.x - st.cx) * Math.min(1, dt * 2.6); st.cy += (h.y - st.cy) * Math.min(1, dt * 2.6);
-        st.crot += dt * (0.35 - 0.15 * st.calm);
-        const cap = Math.round(6 + 6 * st.calm), cr = 2.5 + 1.3 * st.calm;
-        for (const p of st.stars) {
-          if (p.lit && !p.go && p.age > 0.55 && st.crown.filter((c) => !c.leave).length < cap) { p.go = 1; p.dead = 1; st.crown.push({ x: p.x, y: p.y, z: p.z, k: 0, ph: Math.random() * TAU, born: t }); }
-        }
-        st.stars = st.stars.filter((p) => !p.dead);
-        const keep = st.crown.filter((c) => !c.leave);
-        while (keep.length > cap) { const c = keep.shift(); c.leave = 1; c.vz = 1; }
-        keep.forEach((c, i) => {
-          const a = st.crot + (i / keep.length) * TAU;
-          const tx = st.cx + Math.cos(a) * cr, ty = st.cy + Math.sin(a) * cr * 0.92, tz = h.z + 5.1 + 0.35 * Math.sin(t * 1.3 + c.ph) + 0.5 * st.calm;
-          const e = Math.min(1, dt * 3.2);
-          c.x += (tx - c.x) * e; c.y += (ty - c.y) * e; c.z += (tz - c.z) * e;
-          c.k = Math.min(1, c.k + dt * 2);
-        });
-        for (const c of st.crown) if (c.leave) { c.vz += dt * 3; c.z += c.vz * dt; c.k -= dt * 0.5; }
-        st.crown = st.crown.filter((c) => !c.leave || c.k > 0);
+        const cap = Math.round(7 + 6 * st.calm);
+        while (st.crown.length > cap) st.crown.shift();
+        for (const c of st.crown) c.k = Math.min(1, c.k + dt * 1.5);
+        st.crot += dt * (0.32 - 0.12 * st.calm);
         // gold dust turning over in the light
         st.dust += dt * (h.preview ? 10 : 16) * I.q;
         while (st.dust > 1) {
           st.dust -= 1;
-          const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * st.R * 0.95;
-          I.add({ x: L.gx + Math.cos(a) * r, y: L.gy + Math.sin(a) * r, z: h.z + Math.random() * 3, vx: A.rnd(-0.15, 0.15), vy: A.rnd(-0.15, 0.15), vz: A.rnd(0.25, 0.7), life: A.rnd(2.2, 3.8), sz: A.rnd(0.05, 0.11), post: 1, add: 1, fin: 0.8, draw: dustDraw });
+          const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * st.R * 0.9;
+          I.add({ x: h.x + Math.cos(a) * r, y: h.y + Math.sin(a) * r, z: h.z + Math.random() * 3.5, vx: A.rnd(-0.15, 0.15), vy: A.rnd(-0.15, 0.15), vz: A.rnd(0.25, 0.7), life: A.rnd(2.2, 3.8), sz: A.rnd(0.05, 0.11), post: 1, add: 1, fin: 0.8, draw: dustDraw });
         }
         for (const p of st.puffs) p.t += dt;
         st.puffs = st.puffs.filter((p) => p.t < 0.7);
@@ -234,41 +280,19 @@
         }
       },
       ground(ctx, I, h) {
-        const st = I.st, L = st.L, t = I.t;
-        if (!L) return;
-        ctx.save(); K.ground(ctx, L.gx, L.gy, h.z);
-        // the cage throws its ribs across the ground
-        for (let i = 0; i < RIBS; i++) {
-          const a = L.rot + (i / RIBS) * TAU, r1 = st.R * 1.05;
-          const g = ctx.createRadialGradient(0, 0, 0.3, 0, 0, r1);
-          g.addColorStop(0, 'rgba(20,10,2,0.4)'); g.addColorStop(1, 'rgba(20,10,2,0)');
-          ctx.fillStyle = g;
-          ctx.beginPath(); ctx.moveTo(Math.cos(a - 0.05) * 0.3, Math.sin(a - 0.05) * 0.3); ctx.lineTo(Math.cos(a - 0.045) * r1, Math.sin(a - 0.045) * r1); ctx.lineTo(Math.cos(a + 0.045) * r1, Math.sin(a + 0.045) * r1); ctx.lineTo(Math.cos(a + 0.05) * 0.3, Math.sin(a + 0.05) * 0.3); ctx.closePath(); ctx.fill();
-        }
-        ctx.restore();
-        // a compass rose burned into the ground under you, clearer the longer you stand
-        {
-          const ca = 0.32 + 0.45 * st.calm, rr = 3.1 + 0.9 * st.calm, rot = -t * 0.06;
-          ctx.save(); K.ground(ctx, h.x, h.y, h.z); ctx.rotate(rot); K.add(ctx);
-          ctx.strokeStyle = A.rgb('#ffcf7a', ca); ctx.lineWidth = 0.06;
-          ctx.beginPath(); ctx.arc(0, 0, rr, 0, TAU); ctx.stroke();
-          ctx.lineWidth = 0.03; ctx.beginPath(); ctx.arc(0, 0, rr * 0.9, 0, TAU); ctx.stroke();
-          ctx.beginPath(); ctx.arc(0, 0, rr * 0.42, 0, TAU); ctx.stroke();
-          for (let i = 0; i < 48; i++) { const a = (i / 48) * TAU, r0 = rr * (i % 6 ? 0.94 : 0.9); ctx.beginPath(); ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); ctx.stroke(); }
-          ctx.fillStyle = A.rgb('#ffd890', ca * 0.55);
-          for (let i = 0; i < 8; i++) {
-            const a = (i / 8) * TAU, l = rr * (i % 2 ? 0.62 : 1.12), w = i % 2 ? 0.16 : 0.26;
-            ctx.beginPath(); ctx.moveTo(Math.cos(a) * l, Math.sin(a) * l); ctx.lineTo(Math.cos(a + 1.57) * w, Math.sin(a + 1.57) * w); ctx.lineTo(Math.cos(a) * rr * 0.42, Math.sin(a) * rr * 0.42); ctx.lineTo(Math.cos(a - 1.57) * w, Math.sin(a - 1.57) * w); ctx.closePath(); ctx.fill();
-          }
-          ctx.restore();
-        }
+        const st = I.st, t = I.t;
+        // the light you throw down, and one thin ring where it is brightest
+        ctx.save(); K.ground(ctx, h.x, h.y, h.z); K.add(ctx);
+        K.glow(ctx, '#fff0d8', 0, 0, 3.4, 0.2);
+        ctx.strokeStyle = A.rgb('#ffe2a0', 0.35 + 0.2 * st.calm); ctx.lineWidth = 0.05;
+        ctx.beginPath(); ctx.arc(0, 0, 2.6 + 0.3 * Math.sin(t * 0.8), 0, TAU); ctx.stroke();
+        ctx.restore(); K.norm(ctx);
       },
-      back(ctx, I) { const L = I.st.L; if (L && !L.front) drawLantern(ctx, I, L); },
-      front(ctx, I) { const L = I.st.L; if (L && L.front) drawLantern(ctx, I, L); },
+      // wings, halo and crown are drawn in post, after the dark: see 'you' below
       post(ctx, I, h) {
-        const st = I.st, L = st.L, t = I.t;
-        if (!L) return;
+        const st = I.st, t = I.t, B = bodyAt(I, h);
         const fade = K.ease(st.age / 1.6);
+        const chX = B.chest[0] + B.d.fx * 0.35, chY = BY(B.chest[1] + B.d.fy * 0.35, B.chest[2]);
         // ---------- the dark ----------
         const cv = ctx.canvas, sc = 0.5, w = Math.ceil(cv.width * sc), hh = Math.ceil(cv.height * sc);
         if (DKC.width !== w || DKC.height !== hh) { DKC.width = w; DKC.height = hh; }
@@ -285,29 +309,25 @@
         d.fillStyle = sg; d.beginPath(); d.arc(0, 0, SHROUD, 0, TAU); d.fill();
         d.restore();
         d.globalCompositeOperation = 'destination-out';
-        hole(d, L.gx, L.gy, h.z, st.R, 1);
-        hole(d, h.x, h.y, h.z, 2.4, 0.9);
-        airHole(d, L.x, L.y, 2.2, 0.9);
-        airHole(d, h.x, BY(h.y, h.z + 2.6), 2.6, 0.7);
-        // the beam on the ground
-        d.save(); K.ground(d, L.gx, L.gy, h.z);
-        for (const f of [1, 0.7, 0.42]) {
-          const len = BEAM * st.bk;
-          const g = d.createRadialGradient(0, 0, 0, 0, 0, len);
-          g.addColorStop(0, 'rgba(0,0,0,0.45)'); g.addColorStop(0.6, 'rgba(0,0,0,0.38)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-          d.fillStyle = g;
-          d.beginPath(); d.moveTo(0, 0); d.arc(0, 0, len, st.ba - BW * f, st.ba + BW * f); d.closePath(); d.fill();
-        }
-        d.restore();
-        for (const f of st.trail) hole(d, f.x, f.y, h.z, 1.7 * (1 - f.t / 8), 0.8 * (1 - f.t / 8));
+        hole(d, h.x, h.y, h.z, st.R, 0.55);
+        airHole(d, chX, chY - 0.6, 3.4, 0.5);
+        // you are the light: your body is never in the dark
+        if (h.faces && h.faces.length) R.drawSilhouette(d, h.faces, '#000');
+        for (const f of st.trail) hole(d, f.x, f.y, h.z, 2.2 * (1 - f.t / 8), 0.85 * (1 - f.t / 8));
         for (const [lt, lv] of st.lamps) { hole(d, lt.x, lt.y, 0, 6.5 * lv, 0.8 * lv); airHole(d, lt.x, BY(lt.y, lt.z), 2.2 * lv, 0.9 * lv); }
         for (const p of st.stars) if (p.lit) airHole(d, p.x, BY(p.y, p.z), 1.3 * (1 - p.age / 3.4), 0.6);
-        for (const c of st.crown) { airHole(d, c.x, BY(c.y, c.z), 1.4 * c.k, 0.55 * c.k); hole(d, c.x, c.y, h.z, 1.6 * c.k, 0.35 * c.k); }
-        // only the shroud's box holds anything (outside it the layer is empty), so only that box is scaled up
+        for (const c of st.crown) if (c.wx !== undefined) airHole(d, c.wx, BY(c.wy, c.wz), 1.5 * c.k, 0.5 * c.k);
         const kx = cv.width / w, ky = cv.height / hh, ccx = (m.a * h.x + m.e) * sc, ccy = (m.d * BY(h.y, h.z) + m.f) * sc;
         const rx = SHROUD * Math.abs(m.a) * sc + 3, ry = SHROUD * S * Math.abs(m.d) * sc + 3;
         const qx0 = Math.max(0, Math.floor(ccx - rx)), qy0 = Math.max(0, Math.floor(ccy - ry));
         const qx1 = Math.min(w, Math.ceil(ccx + rx)), qy1 = Math.min(hh, Math.ceil(ccy + ry));
+        // every other light has gone out: round you the world loses its colour, so the only colour left is yours
+        ctx.save(); ctx.translate(h.x, BY(h.y, h.z)); ctx.scale(1, S);
+        ctx.globalCompositeOperation = 'saturation';
+        const gg = ctx.createRadialGradient(0, 0, 0, 0, 0, SHROUD);
+        gg.addColorStop(0, 'rgba(128,128,128,' + 0.92 * fade + ')'); gg.addColorStop(0.8, 'rgba(128,128,128,' + 0.85 * fade + ')'); gg.addColorStop(1, 'rgba(128,128,128,0)');
+        ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(0, 0, SHROUD, 0, TAU); ctx.fill();
+        ctx.restore();
         ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
         if (qx1 > qx0 && qy1 > qy0) ctx.drawImage(DKC, qx0, qy0, qx1 - qx0, qy1 - qy0, qx0 * kx, qy0 * ky, (qx1 - qx0) * kx, (qy1 - qy0) * ky);
         ctx.restore();
@@ -326,15 +346,11 @@
         }
         K.norm(ctx);
         // ---------- what light there is: lamplight, not daylight ----------
-        const len = BEAM * st.bk;
-        ctx.save(); K.ground(ctx, L.gx, L.gy, h.z);
+        ctx.save(); K.ground(ctx, h.x, h.y, h.z);
         ctx.globalCompositeOperation = 'multiply';
         const wg = ctx.createRadialGradient(0, 0, 0, 0, 0, st.R * 1.15);
-        wg.addColorStop(0, 'rgba(255,214,150,0.55)'); wg.addColorStop(1, 'rgba(255,214,150,0)');
+        wg.addColorStop(0, 'rgba(255,236,205,0.45)'); wg.addColorStop(1, 'rgba(255,236,205,0)');
         ctx.fillStyle = wg; ctx.beginPath(); ctx.arc(0, 0, st.R * 1.15, 0, TAU); ctx.fill();
-        const wb = ctx.createRadialGradient(0, 0, 0, 0, 0, len);
-        wb.addColorStop(0, 'rgba(255,196,120,0.6)'); wb.addColorStop(1, 'rgba(255,196,120,0.15)');
-        ctx.fillStyle = wb; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, len, st.ba - BW, st.ba + BW); ctx.closePath(); ctx.fill();
         ctx.restore();
         for (const [lt, lv] of st.lamps) {
           ctx.save(); K.ground(ctx, lt.x, lt.y, 0); ctx.globalCompositeOperation = 'multiply';
@@ -345,46 +361,33 @@
         }
         const nd = A.Biomes && A.Biomes.darkness ? A.Biomes.darkness() : 0, nk = 1 - 0.45 * nd;
         K.add(ctx);
-        ctx.save(); K.ground(ctx, L.gx, L.gy, h.z);
-        K.glow(ctx, '#ffb850', 0, 0, st.R * 1.1, 0.2 * nk);
-        K.glow(ctx, '#fff0c8', 0, 0, 1.8, 0.12);
-        const bg = ctx.createRadialGradient(0, 0, 0, 0, 0, len);
-        bg.addColorStop(0, 'rgba(255,200,110,0.22)'); bg.addColorStop(0.5, 'rgba(255,190,100,0.1)'); bg.addColorStop(1, 'rgba(255,190,100,0)');
-        ctx.fillStyle = bg;
-        ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, len, st.ba - BW, st.ba + BW); ctx.closePath(); ctx.fill();
+        ctx.save(); K.ground(ctx, h.x, h.y, h.z);
+        K.glow(ctx, '#ffe6c4', 0, 0, st.R * 1.1, 0.13 * nk);
         ctx.restore();
-        // the beam in the air: from the lantern down to the ground ahead
+        // ---------- you: wings, halo and crown burn in the dark; your body hides what is behind it ----------
+        behind(ctx, h, B, (b) => { wings(b, I, h, false); halo(b, I, h, false); crown(b, I, h, false); });
+        wings(ctx, I, h, true); halo(ctx, I, h, true); crown(ctx, I, h, true);
+        K.add(ctx);
+        // the shaft of light that finds you from far above
         {
-          const e0 = [L.gx + Math.cos(st.ba - BW) * len, BY(L.gy + Math.sin(st.ba - BW) * len, h.z)];
-          const e1 = [L.gx + Math.cos(st.ba + BW) * len, BY(L.gy + Math.sin(st.ba + BW) * len, h.z)];
-          const em = [(e0[0] + e1[0]) / 2, (e0[1] + e1[1]) / 2];
-          const ag = ctx.createLinearGradient(L.x, L.y, em[0], em[1]);
-          ag.addColorStop(0, 'rgba(255,230,170,0.3)'); ag.addColorStop(1, 'rgba(255,230,170,0)');
-          ctx.fillStyle = ag;
-          ctx.beginPath(); ctx.moveTo(L.x - 0.15, L.y); ctx.lineTo(e0[0], e0[1]); ctx.lineTo(e1[0], e1[1]); ctx.lineTo(L.x + 0.15, L.y); ctx.closePath(); ctx.fill();
-        }
-        // light breaking out between the bars of the cage, out across the dark
-        {
-          const sa = (0.11 + 0.09 * st.calm) * nk, sl = 6.5 + 3 * st.calm;
-          for (let i = 0; i < RIBS; i++) {
-            const a = L.rot + ((i + 0.5) / RIBS) * TAU;
-            const dx = Math.cos(a), dy = Math.sin(a) * S * 0.75 + 0.18;
-            const n = Math.hypot(dx, dy), ux = dx / n, uy = dy / n;
-            const ex = L.x + ux * sl, ey = L.y + uy * sl, w = 0.08 + 0.5 * Math.abs(Math.sin(a));
-            const g = ctx.createLinearGradient(L.x, L.y, ex, ey);
-            g.addColorStop(0, 'rgba(255,224,160,0)'); g.addColorStop(0.18, A.rgb('#ffe0a0', sa * L.br)); g.addColorStop(1, 'rgba(255,200,110,0)');
+          const top = BY(B.chest[1], B.bz + 34), bot = BY(h.y, h.z), x = h.x;
+          for (const [wd, al] of [[3.2, 0.06], [1.5, 0.1], [0.45, 0.22]]) {
+            const g = ctx.createLinearGradient(0, top, 0, bot);
+            g.addColorStop(0, 'rgba(255,230,170,0)'); g.addColorStop(0.55, A.rgb('#ffe6b0', al * nk * (0.8 + 0.2 * st.calm))); g.addColorStop(1, A.rgb('#fff2d0', al * 0.6 * nk));
             ctx.fillStyle = g;
-            ctx.beginPath(); ctx.moveTo(L.x - uy * 0.05, L.y + ux * 0.05); ctx.lineTo(ex - uy * w * 1.6, ey + ux * w * 1.6); ctx.lineTo(ex + uy * w * 1.6, ey - ux * w * 1.6); ctx.lineTo(L.x + uy * 0.05, L.y - ux * 0.05); ctx.closePath(); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(x - wd * 1.4, top); ctx.lineTo(x + wd * 1.4, top); ctx.lineTo(x + wd * 0.5, bot); ctx.lineTo(x - wd * 0.5, bot); ctx.closePath(); ctx.fill();
+          }
+          // motes drifting down it
+          for (let i = 0; i < 14; i++) {
+            const u = (t * (0.05 + (i % 5) * 0.012) + i * 0.137) % 1, xx = x + Math.sin(i * 7.3 + t * 0.7) * 0.9 * (1 - u * 0.4);
+            const yy = top + (bot - top) * u;
+            K.glow(ctx, '#ffe6b0', xx, yy, 0.22, 0.6 * Math.sin(Math.PI * u) * nk);
           }
         }
-        // footprints, still warm
+        // the wake, still warm
         for (const f of st.trail) {
           const k = 1 - f.t / 8;
-          ctx.save(); K.ground(ctx, f.x, f.y, h.z); ctx.rotate(f.a);
-          ctx.fillStyle = A.rgb('#ffd890', 0.55 * k * k);
-          ctx.beginPath(); ctx.ellipse(0.04, 0, 0.3, 0.15, 0, 0, TAU); ctx.fill();
-          K.glow(ctx, '#ffb84a', 0, 0, 0.9, 0.35 * k);
-          ctx.restore();
+          ctx.save(); K.ground(ctx, f.x, f.y, h.z); K.glow(ctx, '#ffe2b8', 0, 0, 1.3, 0.24 * k * k); ctx.restore();
         }
         // lamps relit
         for (const [lt, lv] of st.lamps) {
@@ -393,52 +396,41 @@
           ctx.save(); K.ground(ctx, lt.x, lt.y, 0); K.glow(ctx, '#ff9a40', 0, 0, 6.5 * lv, 0.2 * lv); ctx.restore();
           if (lv < 1) { ctx.fillStyle = A.rgb('#ffffff', (1 - lv) * lv * 3); K.flare(ctx, lt.x, y, 2.2 * lv, 0.08, 0); ctx.fill(); }
         }
-        // the flame itself, brighter than anything left
-        K.glow(ctx, '#ff9a30', L.x, L.y, 4.2, 0.12 * nk);
-        K.glow(ctx, '#ffb850', L.x, L.y, 1.5, 0.32);
-        K.glow(ctx, '#ffffff', L.x, L.y, 0.32, 0.55);
+        // ---------- the last star, burning in your chest ----------
         {
-          const sg = ctx.createLinearGradient(L.x - 5, 0, L.x + 5, 0);
-          sg.addColorStop(0, 'rgba(255,190,90,0)'); sg.addColorStop(0.5, A.rgb('#fff0c8', 0.7 * L.br)); sg.addColorStop(1, 'rgba(255,190,90,0)');
-          ctx.fillStyle = sg; ctx.beginPath(); ctx.ellipse(L.x, L.y, 5, 0.06, 0, 0, TAU); ctx.fill();
+          const br = 0.92 + 0.08 * Math.sin(t * 1.7) + 0.05 * Math.sin(t * 9.3) + st.beat * 0.35;
+          K.glow(ctx, '#ff9a30', chX, chY, 5, 0.08 * nk);
+          K.glow(ctx, '#ffb850', chX, chY, 1.3, 0.3 * br);
+          K.glow(ctx, '#fff0c8', chX, chY, 0.6, 0.85);
+          K.glow(ctx, '#ffffff', chX, chY, 0.25, 1);
+          // a long flare across, and up
+          const sg = ctx.createLinearGradient(chX - 9, 0, chX + 9, 0);
+          sg.addColorStop(0, 'rgba(255,190,90,0)'); sg.addColorStop(0.5, A.rgb('#fff0c8', 0.8 * br)); sg.addColorStop(1, 'rgba(255,190,90,0)');
+          ctx.fillStyle = sg; ctx.beginPath(); ctx.ellipse(chX, chY, 9 * br, 0.045, 0, 0, TAU); ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,0.9)';
+          K.flare(ctx, chX, chY, 3.0 * br, 0.025, 0); ctx.fill();
+          ctx.fillStyle = 'rgba(255,236,190,0.45)';
+          K.flare(ctx, chX, chY, 1.5 * br, 0.07, Math.PI / 4 + t * 0.15); ctx.fill();
+          // moths that will not leave it alone
+          K.norm(ctx);
+          for (const mo of st.moths) {
+            const a = t * mo.sp + mo.a;
+            const x = chX + Math.cos(a) * mo.r * 1.4 + Math.sin(t * 3.1 + mo.ph) * 0.12, y = chY + Math.sin(a * 1.3) * mo.r + Math.cos(t * 2.3 + mo.ph) * 0.1;
+            const f = Math.abs(Math.sin(t * 28 + mo.ph));
+            ctx.save(); ctx.translate(x, y); ctx.rotate(Math.cos(a) * 0.4);
+            ctx.fillStyle = 'rgba(250,240,220,0.95)';
+            for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(sd * 0.13 * f, -0.1, sd * 0.12 * f, 0.025); ctx.quadraticCurveTo(sd * 0.06 * f, 0.06, 0, 0.012); ctx.fill(); }
+            ctx.restore();
+          }
+          K.add(ctx);
         }
-        ctx.fillStyle = 'rgba(255,255,255,0.75)';
-        K.flare(ctx, L.x, L.y, 1.3 * L.br, 0.05, 0); ctx.fill();
-        ctx.fillStyle = 'rgba(255,236,190,0.35)';
-        K.flare(ctx, L.x, L.y, 0.8 * L.br, 0.07, Math.PI / 4); ctx.fill();
-        K.norm(ctx);
-        if (L.front) { ctx.save(); ctx.translate(L.x, L.y); ctx.rotate(L.sway); ctx.scale(LS, LS); ctx.globalAlpha = 0.92; lanternFront(ctx, L.rot); ctx.restore(); ctx.globalAlpha = 1; }
-        K.add(ctx);
         // stars: grey and falling, or caught and burning again
         for (const p of st.stars) {
-          const x = p.x, y = BY(p.y, p.z);
-          if (p.lit) {
-            const k = 1 - p.age / 3.4, burst = Math.max(0, 1 - p.age / 0.3);
-            K.glow(ctx, '#ffcf6a', x, y, 0.8 + burst * 1.4, 0.75 * k + burst * 0.4);
-            ctx.fillStyle = A.rgb('#ffffff', 0.9 * k);
-            K.flare(ctx, x, y, 0.45 + burst * 0.8, 0.14, p.age * 2); ctx.fill();
-          }
-        }
-        // the crown of stars you have relit, strung together like a constellation
-        {
-          const cs = st.crown.filter((c) => !c.leave);
-          if (cs.length > 1) {
-            ctx.strokeStyle = A.rgb('#ffd890', 0.28); ctx.lineWidth = 0.035;
-            ctx.beginPath();
-            cs.forEach((c, i) => { const y = BY(c.y, c.z); i ? ctx.lineTo(c.x, y) : ctx.moveTo(c.x, y); });
-            if (cs.length > 2) ctx.closePath();
-            ctx.stroke();
-          }
-          for (const c of st.crown) {
-            const x = c.x, y = BY(c.y, c.z), tw = 0.75 + 0.25 * Math.sin(t * 3 + c.ph * 5), fresh = Math.max(0, 1 - (t - c.born) / 0.6);
-            K.glow(ctx, '#ffc860', x, y, 1.1 + fresh, 0.5 * c.k * tw);
-            ctx.fillStyle = A.rgb('#ffffff', 0.95 * c.k);
-            K.flare(ctx, x, y, (0.55 + 0.15 * tw + fresh * 0.6) * c.k, 0.12, 0); ctx.fill();
-            ctx.fillStyle = A.rgb('#ffe6a8', 0.5 * c.k);
-            K.flare(ctx, x, y, 0.3 * c.k, 0.2, Math.PI / 4); ctx.fill();
-            // and its light on the ground below
-            ctx.save(); K.ground(ctx, x, c.y, h.z); K.glow(ctx, '#ffb850', 0, 0, 1.2, 0.12 * c.k); ctx.restore();
-          }
+          if (!p.lit) continue;
+          const x = p.x, y = BY(p.y, p.z), k = 1 - p.age / 3.4, burst = Math.max(0, 1 - p.age / 0.3);
+          K.glow(ctx, '#ffcf6a', x, y, 0.8 + burst * 1.4, 0.75 * k + burst * 0.4);
+          ctx.fillStyle = A.rgb('#ffffff', 0.9 * k);
+          K.flare(ctx, x, y, 0.45 + burst * 0.8, 0.14, p.age * 2); ctx.fill();
         }
         K.norm(ctx);
         for (const p of st.stars) {
@@ -454,16 +446,6 @@
           ctx.save(); K.ground(ctx, p.x, p.y, p.z);
           ctx.strokeStyle = A.rgb('#8a90a8', 0.5 * (1 - p.t / 0.7)); ctx.lineWidth = 0.05;
           ctx.beginPath(); ctx.arc(0, 0, 0.2 + p.t * 1.2, 0, TAU); ctx.stroke();
-          ctx.restore();
-        }
-        // moths that will not leave it alone
-        for (const mo of st.moths) {
-          const a = t * mo.sp + mo.a;
-          const x = L.x + Math.cos(a) * mo.r * 1.4 + Math.sin(t * 3.1 + mo.ph) * 0.12, y = L.y + Math.sin(a * 1.3) * mo.r + Math.cos(t * 2.3 + mo.ph) * 0.1;
-          const f = Math.abs(Math.sin(t * 28 + mo.ph));
-          ctx.save(); ctx.translate(x, y); ctx.rotate(Math.cos(a) * 0.4);
-          ctx.fillStyle = 'rgba(250,240,220,0.95)';
-          for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(sd * 0.13 * f, -0.1, sd * 0.12 * f, 0.025); ctx.quadraticCurveTo(sd * 0.06 * f, 0.06, 0, 0.012); ctx.fill(); }
           ctx.restore();
         }
       },

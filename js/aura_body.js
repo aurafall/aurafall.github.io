@@ -1,0 +1,575 @@
+'use strict';
+/* Aurafall — what makes an aura read as an aura on the body, for every aura at once:
+   - the mantle: a living envelope of light (or smoke, frost, static...) rising off the body,
+     anchored to the body's own footprint so it turns with you, and streaming back when you move;
+   - the bearing: how you hold yourself while you wear it — hovering, arms spread, sat in the
+     air, slumped, conducting — and gliding instead of walking when you float.
+   Every aura picks a pose and a mantle style below; the hand-built signatures draw on top. */
+(function () {
+  const A = window.A, R = A.R, TAU = A.TAU, FX = A.FX;
+  const S = R.S, C = R.C, BY = (y, z) => y * S - z * C;
+  const sn = Math.sin, cs = Math.cos;
+  const lerp = (a, b, k) => a + (b - a) * k;
+  const fr = (x) => x - Math.floor(x);
+  const hash = (i, k) => fr(sn(i * 127.1 + k * 311.7) * 43758.5453);
+
+  // =====================================================================
+  // POSES — each returns [idle, moving]; the two are mixed by how fast you move.
+  // Fields (see character.js): dz, lean, roll, spin, bob, look, headYaw,
+  // legL/legR, legLside/legRside, legLturn/legRturn, armL/armR, armLside/armRside
+  // =====================================================================
+  const sym = (p, k, v) => { p[k + 'L'] = v; p[k + 'R'] = -v; return p; };
+  const POSES = {
+    // grounded: you still walk, you just carry yourself differently
+    stance: (t) => [{ armLside: 0.2 + 0.03 * sn(t * 1.6), armRside: -0.2 - 0.03 * sn(t * 1.6) }, { armLside: 0.14, armRside: -0.14 }],
+    power: (t) => [
+      { armLside: 0.5 + 0.02 * sn(t * 31), armRside: -0.5 - 0.02 * sn(t * 29), armL: 0.12, armR: 0.12, legLside: 0.15, legRside: -0.15, lean: 0.07, look: -0.08, dz: 0.01 * sn(t * 37) },
+      { armLside: 0.2, armRside: -0.2, armL: -0.35, armR: -0.35, legLside: 0, legRside: 0, lean: 0.12, look: 0, dz: 0 },
+    ],
+    regal: (t, w, m) => [
+      { lean: -0.05, look: 0.1, armL: -0.3, armR: -0.3, armLside: 0.1, armRside: -0.1 },
+      { lean: -0.03, look: 0.06, armL: -0.3 - sn(w) * 0.2, armR: -0.3 + sn(w) * 0.2, armLside: 0.1, armRside: -0.1 },
+    ],
+    drift: (t) => [
+      { dz: 0.3 + 0.07 * sn(t * 1.4), bob: 0.3, roll: 0.05 * sn(t * 0.8), armLside: 0.17, armRside: -0.17 },
+      { dz: 0.3, bob: 0.3, roll: 0, armLside: 0.12, armRside: -0.12 },
+    ],
+    // floating: idle in the air; moving, you lean into it and trail your legs
+    hover: (t) => [
+      { dz: 0.62 + 0.1 * sn(t * 1.5), bob: 0, lean: 0, look: 0.04, legL: 0.1 + 0.05 * sn(t * 1.1), legR: -0.04 + 0.05 * sn(t * 1.1 + 1.3), legLside: 0.05, legRside: -0.05, armL: 0.1, armR: 0.1, armLside: 0.22 + 0.04 * sn(t * 1.5), armRside: -0.22 - 0.04 * sn(t * 1.5) },
+      { dz: 0.72, bob: 0, lean: 0.32, look: 0.26, legL: -0.45, legR: -0.3, legLside: 0.04, legRside: -0.04, armL: -0.5, armR: -0.5, armLside: 0.3, armRside: -0.3 },
+    ],
+    ascend: (t) => [
+      { dz: 1.25 + 0.14 * sn(t * 1.2), bob: 0, lean: -0.02, look: 0.3, legL: -0.05, legR: -0.13, legLside: 0.02, legRside: -0.02, armL: 0.15 + 0.05 * sn(t), armR: 0.15 + 0.05 * sn(t), armLside: 1.22 + 0.07 * sn(t * 1.2), armRside: -1.22 - 0.07 * sn(t * 1.2) },
+      { dz: 1.3, bob: 0, lean: 0.36, look: 0.32, legL: -0.42, legR: -0.3, legLside: 0.03, legRside: -0.03, armL: -0.4, armR: -0.4, armLside: 0.95, armRside: -0.95 },
+    ],
+    slump: (t) => [
+      { dz: 1.0 + 0.1 * sn(t * 1.1), bob: 0, lean: 0.28, look: -0.5, roll: 0.05 * sn(t * 0.7), legL: 0.18 + 0.1 * sn(t * 0.9), legR: 0.05 + 0.1 * sn(t * 0.9 + 1.2), legLside: 0.06, legRside: -0.06, armL: 0.35, armR: 0.3, armLside: 0.12, armRside: -0.1 },
+      { dz: 1.0, bob: 0, lean: 0.5, look: -0.2, roll: 0, legL: -0.2, legR: -0.35, legLside: 0.04, legRside: -0.04, armL: -0.15, armR: -0.15, armLside: 0.18, armRside: -0.18 },
+    ],
+    lotus: (t) => [
+      { dz: 0.85 + 0.1 * sn(t * 1.2), bob: 0, lean: -0.04, look: -0.04, legL: 1.42, legR: 1.42, legLturn: 0.52, legRturn: -0.52, armL: 0.85, armR: 0.85, armLside: 0.34, armRside: -0.34 },
+      { dz: 0.95, bob: 0, lean: 0.16, look: 0.12, legL: 1.3, legR: 1.3, legLturn: 0.45, legRturn: -0.45, armL: 0.75, armR: 0.75, armLside: 0.3, armRside: -0.3 },
+    ],
+    reach: (t) => [
+      { dz: 0.9 + 0.1 * sn(t * 1.3), bob: 0, lean: -0.03, look: 0.45, legL: -0.1, legR: 0.12, legLside: 0.03, legRside: -0.03, armL: 0.12, armR: 2.95 + 0.05 * sn(t * 2), armLside: 0.32, armRside: -0.12 },
+      { dz: 0.95, bob: 0, lean: 0.32, look: 0.36, legL: -0.45, legR: -0.3, legLside: 0.03, legRside: -0.03, armL: -0.45, armR: 2.55, armLside: 0.3, armRside: -0.12 },
+    ],
+    cast: (t) => [
+      { dz: 0.55 + 0.08 * sn(t * 1.6), bob: 0, lean: 0.05, look: -0.05, legL: 0.05, legR: -0.1, legLside: 0.04, legRside: -0.04, armL: 1.35 + 0.09 * sn(t * 2.2), armR: 1.35 + 0.09 * sn(t * 2.2 + 0.8), armLside: 0.26, armRside: -0.26 },
+      { dz: 0.62, bob: 0, lean: 0.28, look: 0.15, legL: -0.45, legR: -0.3, legLside: 0.03, legRside: -0.03, armL: 1.15, armR: 1.15, armLside: 0.2, armRside: -0.2 },
+    ],
+    conduct: (t) => [
+      { dz: 0.45 + 0.06 * sn(t * 1.2), bob: 0, look: 0.1, headYaw: 0.2 * sn(t * 1.2), legL: 0.02, legR: -0.08, armL: 1.25 + 0.45 * sn(t * 2.4), armR: 1.25 + 0.45 * sn(t * 2.4 + Math.PI), armLside: 0.35 + 0.15 * sn(t * 1.2), armRside: -0.35 + 0.15 * sn(t * 1.2), lean: 0 },
+      { dz: 0.5, bob: 0, look: 0.15, headYaw: 0, legL: -0.4, legR: -0.28, armL: 1.0 + 0.3 * sn(t * 3), armR: 1.0 - 0.3 * sn(t * 3), armLside: 0.3, armRside: -0.3, lean: 0.24 },
+    ],
+    sleep: (t) => [
+      { dz: 1.15 + 0.12 * sn(t * 1.0), bob: 0, lean: -1.42, look: -0.2, roll: 0.07 * sn(t * 0.6), legL: 0.05, legR: -0.1, legLside: 0.04, legRside: -0.04, armL: 0.25, armR: 0.1, armLside: 0.28, armRside: -0.4 },
+      { dz: 1.2, bob: 0, lean: -0.95, look: 0.1, roll: 0, legL: -0.1, legR: -0.25, legLside: 0.04, legRside: -0.04, armL: 0.1, armR: 0.1, armLside: 0.35, armRside: -0.35 },
+    ],
+    spin: (t) => [
+      { dz: 0.6 + 0.08 * sn(t * 2), bob: 0, look: 0.15, lean: 0, legL: 0.1, legR: -0.25, legLside: 0.04, legRside: -0.04, armL: 0.1, armR: 0.1, armLside: 1.3, armRside: -1.3 },
+      { dz: 0.62, bob: 0, look: 0.25, lean: 0.3, legL: -0.45, legR: -0.3, legLside: 0.03, legRside: -0.03, armL: -0.4, armR: -0.4, armLside: 0.8, armRside: -0.8 },
+    ],
+    charge: (t) => [
+      { dz: 0.85 + 0.06 * sn(t * 1.4) + 0.012 * sn(t * 37), bob: 0, lean: 0.14, look: -0.12, legL: -0.55, legR: -0.3, legLside: 0.08, legRside: -0.08, armL: 0.1, armR: 0.1, armLside: 0.5 + 0.02 * sn(t * 33), armRside: -0.5 - 0.02 * sn(t * 29) },
+      { dz: 0.9, bob: 0, lean: 0.42, look: 0.25, legL: -0.6, legR: -0.4, legLside: 0.04, legRside: -0.04, armL: -0.6, armR: -0.6, armLside: 0.35, armRside: -0.35 },
+    ],
+    menace: (t) => [
+      { dz: 1.05 + 0.1 * sn(t * 0.9), bob: 0, lean: 0.12, look: -0.25, legL: 0.05, legR: -0.05, legLside: 0.03, legRside: -0.03, armL: 0.05, armR: 0.05, armLside: 0.62 + 0.05 * sn(t * 0.9), armRside: -0.62 - 0.05 * sn(t * 0.9) },
+      { dz: 1.05, bob: 0, lean: 0.36, look: 0, legL: -0.4, legR: -0.3, legLside: 0.03, legRside: -0.03, armL: -0.4, armR: -0.4, armLside: 0.45, armRside: -0.45 },
+    ],
+    angel: (t) => [
+      { dz: 1.0 + 0.14 * sn(t * 1.2), bob: 0, lean: 0, look: 0.18, legL: -0.28, legR: 0.06, legLside: 0.03, legRside: -0.03, armL: 0.3, armR: 0.3, armLside: 0.48 + 0.05 * sn(t * 1.2), armRside: -0.48 - 0.05 * sn(t * 1.2) },
+      { dz: 1.05, bob: 0, lean: 0.3, look: 0.25, legL: -0.5, legR: -0.35, legLside: 0.03, legRside: -0.03, armL: -0.3, armR: -0.3, armLside: 0.55, armRside: -0.55 },
+    ],
+    tilt: (t) => [
+      { dz: 0.85 + 0.1 * sn(t * 1.1), bob: 0, roll: 0.22 + 0.06 * sn(t * 0.6), lean: 0.1, look: -0.1, legL: -0.2, legR: 0.15, legLside: 0.05, legRside: -0.02, armL: 0.2, armR: -0.1, armLside: 0.5, armRside: -0.2 },
+      { dz: 0.9, bob: 0, roll: 0.1, lean: 0.36, look: 0.2, legL: -0.5, legR: -0.3, legLside: 0.04, legRside: -0.02, armL: -0.4, armR: -0.4, armLside: 0.4, armRside: -0.25 },
+    ],
+    mourn: (t) => [
+      { dz: 0.75 + 0.07 * sn(t * 0.8), bob: 0, lean: 0.18, look: -0.55, legL: 0.02, legR: -0.02, armL: 0.6, armR: 0.6, armLside: -0.1, armRside: 0.1 },
+      { dz: 0.8, bob: 0, lean: 0.32, look: -0.3, legL: -0.35, legR: -0.25, armL: 0.3, armR: 0.3, armLside: 0.05, armRside: -0.05 },
+    ],
+    sovereign: (t) => [
+      { dz: 0.7 + 0.08 * sn(t * 1.1), bob: 0, lean: -0.05, look: 0.12, legL: 0.02, legR: 0.02, legLside: 0.02, legRside: -0.02, armL: -0.3, armR: -0.3, armLside: 0.16, armRside: -0.16 },
+      { dz: 0.75, bob: 0, lean: 0.22, look: 0.25, legL: -0.35, legR: -0.25, legLside: 0.02, legRside: -0.02, armL: -0.45, armR: -0.45, armLside: 0.2, armRside: -0.2 },
+    ],
+    // upside down, hanging in the air with your feet to the sky
+    inverted: (t) => [
+      { dz: 2.7 + 0.12 * sn(t * 1.1), bob: 0, lean: Math.PI, look: 0.25, roll: 0.06 * sn(t * 0.7), legL: 0.08, legR: -0.08, legLside: 0.05, legRside: -0.05, armL: 0.1, armR: 0.1, armLside: 0.35, armRside: -0.35 },
+      { dz: 2.7, bob: 0, lean: Math.PI - 0.4, look: 0.1, roll: 0, legL: 0.3, legR: 0.2, legLside: 0.05, legRside: -0.05, armL: 0.5, armR: 0.5, armLside: 0.3, armRside: -0.3 },
+    ],
+  };
+  FX.POSES = POSES;
+
+  // =====================================================================
+  // WHO WEARS WHAT — [pose, mantle style, options]
+  //  options: n (tongue count), h (height), w (width), k (strength), sp (speed),
+  //  c (colour indices or hex [main, light, deep]), rainbow, dark (smoke colour)
+  // =====================================================================
+  const WEAR = {
+    faint: [null, 'wisp', { k: 0.85 }], dust: [null, 'sand'], spark: [null, 'spark'], ember: [null, 'flame'],
+    dewdrop: [null, 'water'], moss: [null, 'leaf'], pebble: [null, 'sand', { k: 0.7 }], breeze: ['drift', 'wisp', { sp: 1.4 }],
+    glint: [null, 'shine'], haze: ['drift', 'wisp', { w: 1.2 }], tide: [null, 'water'], static: [null, 'spark'],
+    bloom: [null, 'leaf'], cinder: [null, 'flame'],
+    frostbite: [null, 'frost'], quartz: [null, 'shine'], firefly: [null, 'leaf', { c: ['#d8ff7a', '#fffbd0', '#7ab83a'] }], gilded: ['regal', 'shine'],
+    thornveil: [null, 'leaf'], riptide: [null, 'water'], drizzle: [null, 'water'], copperwire: ['stance', 'spark'],
+    ashfall: [null, 'smoke', { dark: '#3a3634' }], dune: [null, 'sand'], lumen: ['drift', 'shine', { k: 0.7 }], snowglobe: [null, 'frost'],
+    verdant: [null, 'leaf'], zephyr: ['drift', 'wisp', { sp: 1.4 }], volt: ['stance', 'spark'],
+    nocturne: ['hover', 'cosmic'], prismatic: ['stance', 'shine', { rainbow: 1 }], moonlit: ['hover', 'wisp'], solaris: ['stance', 'flame'],
+    abyssaltide: ['hover', 'water'], wraith: ['slump', 'smoke'], hexbloom: ['cast', 'leaf'], comet: ['drift', 'shine'],
+    cryolith: ['power', 'frost'], pyroclast: ['power', 'flame'], stormcaller: ['reach', 'spark'], seraph: ['angel', 'holy'],
+    nebulite: ['lotus', 'cosmic', { lift: 0 }], runeweaver: ['cast', 'wisp'], bloodthorn: ['menace', 'flame', { c: ['#d81a3a', '#ff8a9a', '#5a0010'] }],
+    lullaby: ['sleep', 'wisp', { w: 1.3, sp: 0.7 }], eventide: ['hover', 'wisp'], lunarveil: ['angel', 'wisp'],
+    galedancer: ['spin', 'wisp', { sp: 1.6 }], glacierheart: ['hover', 'frost'], voltaiccrown: ['regal', 'spark'],
+    monsoon: ['reach', 'water'], hollowed: ['slump', 'smoke'], phantasm: ['slump', 'wisp', { sp: 0.8 }],
+    permafrost: ['power', 'frost'], sakuradrift: ['drift', 'leaf'], obsidian: ['power', 'smoke'], sandwraith: ['menace', 'sand'],
+    aether: ['lotus', 'wisp'],
+    polaris: ['reach', 'shine', { lift: 0 }], stardust: ['hover', 'shine', { k: 0.75 }], starweaver: ['conduct', 'cosmic', { lift: 0, k: 0.6 }], infernoregent: ['charge', 'flame', { lift: 0 }],
+    leviathan: ['hover', 'water', { lift: 0 }], starfallen: ['angel', 'shine'], tempest: ['ascend', 'spark'], sanguine: ['menace', 'smoke'],
+    eclipsewarden: ['sovereign', 'holy'], chronos: ['lotus', 'wisp', { lift: 0 }], errorborn: ['tilt', 'glitch'], verdantmonarch: ['sovereign', 'leaf', { lift: 0 }],
+    hollowking: ['menace', 'smoke'], celestine: ['angel', 'holy', { k: 0.7 }], thunderhead: ['power', 'spark'],
+    borealis: ['ascend', 'wisp'], midnightsovereign: ['sovereign', 'cosmic'], dragonsoul: ['power', 'flame'], wintercrown: ['sovereign', 'frost'],
+    mirage: ['tilt', 'sand'], singularity: ['slump', 'cosmic', { k: 0.7 }], daydream: ['sleep', 'wisp', { w: 1.3 }], requiem: ['mourn', 'wisp', { k: 0.55 }],
+    prismsovereign: ['sovereign', 'shine', { rainbow: 1, k: 0.6 }], crimsoneclipse: ['menace', 'smoke'], maelstrom: ['spin', 'water', { lift: 0 }],
+    umbralchoir: ['conduct', 'smoke'], helios: ['ascend', 'flame', { lift: 0, k: 0.45 }], thousandeyes: ['tilt', 'smoke'],
+    supernova: ['charge', 'flame'], genesis: ['reach', 'holy', { lift: 0, k: 0.6 }], nullborn: ['slump', 'smoke'], astralthrone: [null, 'cosmic'],
+    fragmented: ['tilt', 'glitch'], paradiselost: ['angel', 'holy'], shatterpoint: ['tilt', 'shine'],
+    eventhorizon: ['slump', 'cosmic'], cosmogenesis: ['ascend', 'cosmic', { lift: 0 }], empyrean: ['ascend', 'holy', { lift: 0, k: 0.75 }], eternity: ['lotus', 'wisp', { lift: 0, k: 0.75 }],
+    primordial: ['charge', 'cosmic', { rainbow: 1, lift: 0 }],
+    paradox: ['inverted', 'glitch', { lift: 0 }], lastlight: ['ascend', 'holy', { lift: 0, k: 0.26, c: ['#ffe0a8', '#fff8e8', '#ffc060'] }],
+  };
+  FX.WEAR = WEAR;
+
+  // per style: how many tongues, how tall, how fast they live, how much they lean out, and the sprite
+  const STY = {
+    flame: { n: 1.1, h: 1.0, rate: 1.5, out: 0.22, spr: 'flame', motes: 'ember', mr: 1.3 },
+    wisp: { n: 0.8, h: 1.35, rate: 0.6, out: 0.35, spr: 'wisp', motes: 'mote', mr: 0.55 },
+    spark: { n: 0.7, h: 0.8, rate: 1.9, out: 0.3, spr: 'flame', motes: 'spark', mr: 1.6 },
+    smoke: { n: 0.9, h: 1.2, rate: 0.55, out: 0.4, spr: 'smoke', motes: 'ash', mr: 0.5 },
+    water: { n: 0.8, h: 1.0, rate: 0.75, out: 0.3, spr: 'wisp', motes: 'bubble', mr: 0.7 },
+    frost: { n: 0.8, h: 0.95, rate: 0.6, out: 0.3, spr: 'wisp', motes: 'crystal', mr: 0.5 },
+    leaf: { n: 0.75, h: 1.05, rate: 0.7, out: 0.32, spr: 'wisp', motes: 'leaf', mr: 0.6 },
+    sand: { n: 0.6, h: 0.75, rate: 0.9, out: 0.45, spr: 'smoke', motes: 'grain', mr: 0.9 },
+    shine: { n: 0.75, h: 1.1, rate: 0.9, out: 0.25, spr: 'wisp', motes: 'glint', mr: 0.8 },
+    cosmic: { n: 0.85, h: 1.25, rate: 0.6, out: 0.32, spr: 'wisp', motes: 'star', mr: 0.45 },
+    holy: { n: 0.9, h: 1.4, rate: 0.85, out: 0.12, spr: 'ray', motes: 'glint', mr: 0.9 },
+    glitch: { n: 0.6, h: 0.9, rate: 1.2, out: 0.2, spr: 'flame', motes: 'pixel', mr: 1.0 },
+  };
+
+  // ---------- sprites: one tongue of light per colour pair, cached ----------
+  const sprCache = new Map();
+  function tongueSprite(kind, c0, c1) {
+    const key = kind + c0 + c1;
+    let cv = sprCache.get(key);
+    if (cv) return cv;
+    cv = document.createElement('canvas');
+    const W = 64, H = 192;
+    cv.width = W; cv.height = H;
+    const g = cv.getContext('2d');
+    const soft = (blur, draw) => { g.save(); if ('filter' in g) g.filter = 'blur(' + blur + 'px)'; draw(); g.restore(); };
+    const shape = (wk, top) => {
+      const cx = W / 2, hw = (W / 2 - 8) * wk;
+      g.beginPath();
+      g.moveTo(cx, top);
+      g.bezierCurveTo(cx + hw * 0.5, H * 0.3, cx + hw * 1.05, H * 0.62, cx + hw * 0.62, H * 0.86);
+      g.quadraticCurveTo(cx, H - 6, cx - hw * 0.62, H * 0.86);
+      g.bezierCurveTo(cx - hw * 1.05, H * 0.62, cx - hw * 0.5, H * 0.3, cx, top);
+      g.closePath();
+    };
+    const vg = (stops) => { const gr = g.createLinearGradient(0, 0, 0, H); for (const [o, c, a] of stops) gr.addColorStop(o, A.rgb(c, a)); return gr; };
+    if (kind === 'smoke') {
+      soft(7, () => { g.fillStyle = vg([[0, c0, 0], [0.35, c0, 0.55], [0.8, c0, 0.85], [1, c0, 0]]); shape(1.25, 14); g.fill(); });
+    } else if (kind === 'ray') {
+      soft(3, () => { g.fillStyle = vg([[0, c0, 0], [0.5, c0, 0.55], [0.92, c1, 0.95], [1, c1, 0]]); g.fillRect(W / 2 - 7, 4, 14, H - 8); });
+      soft(1, () => { g.fillStyle = vg([[0, '#ffffff', 0], [0.6, c1, 0.7], [0.95, '#ffffff', 1], [1, '#ffffff', 0]]); g.fillRect(W / 2 - 2, 10, 4, H - 16); });
+    } else if (kind === 'wisp') {
+      soft(6, () => { g.fillStyle = vg([[0, c0, 0], [0.4, c0, 0.65], [0.82, c1, 0.95], [1, c1, 0.1]]); shape(0.8, 6); g.fill(); });
+      soft(2, () => { g.fillStyle = vg([[0, c1, 0], [0.55, c1, 0.6], [0.9, '#ffffff', 0.85], [1, '#ffffff', 0.1]]); shape(0.3, 30); g.fill(); });
+    } else {
+      soft(5, () => { g.fillStyle = vg([[0, c0, 0], [0.4, c0, 0.65], [0.8, c1, 0.95], [1, c1, 0.2]]); shape(1, 6); g.fill(); });
+      soft(2, () => { g.fillStyle = vg([[0, c1, 0], [0.55, c1, 0.6], [0.88, '#ffffff', 0.95], [1, '#ffffff', 0.3]]); shape(0.42, 40); g.fill(); });
+    }
+    sprCache.set(key, cv);
+    return cv;
+  }
+
+  // =====================================================================
+  // per-instance state
+  // =====================================================================
+  function setup(I) {
+    const a = I.aura, w = WEAR[a.id] || [null, 'wisp', {}], o = w[2] || {};
+    const sty = STY[w[1]] || STY.wisp, T = a.tier;
+    const pick = (i) => (o.c ? o.c[i] : a.c[i] || a.c[0]);
+    const m = {
+      pose: w[0] && POSES[w[0]] ? POSES[w[0]] : null, style: w[1], sty, o, T,
+      c0: pick(0), c1: pick(1), c2: pick(2),
+      k: (o.k || 1) * (0.85 + T * 0.08),
+      w: o.w || 1, h: (o.h || 1) * sty.h * (1.05 + T * 0.2), sp: o.sp || 1,
+      cur: null, spinA: 0, bolts: [], boltT: 0,
+    };
+    m.dark = w[1] === 'smoke' ? o.dark || A.toHex(A.mix(a.c[2] || a.c[0], '#06040a', 0.72)) : null;
+    const n = Math.round((8 + T * 3.2) * sty.n * (o.n || 1));
+    m.tongues = [];
+    for (let i = 0; i < n; i++) {
+      m.tongues.push({
+        a: hash(i, 1) * TAU, z: Math.pow(hash(i, 2), 1.35), r: 0.82 + 0.3 * hash(i, 3), ph: hash(i, 4),
+        rate: sty.rate * (0.75 + 0.5 * hash(i, 5)), len: 0.75 + 0.5 * hash(i, 6), wd: 0.8 + 0.4 * hash(i, 7), alt: i % 3,
+      });
+    }
+    m.nm = Math.round((4 + T * 1.8) * (w[1] === 'sand' ? 2 : 1));
+    I.mant = m;
+    I.lift = 0;
+    return m;
+  }
+
+  // =====================================================================
+  // pose blending: idle/moving mixed by speed, then eased so changes never snap
+  // =====================================================================
+  const P = FX.Inst.prototype;
+  const poseSig = P.pose;
+  P.pose = function (host) {
+    const m = this.mant || setup(this);
+    let out = null;
+    if (m.cur) out = Object.assign({}, m.cur);
+    if (m.pose && m.style !== null && m.spinA && out) out.spin = (out.spin || 0) + m.spinA;
+    const sp = poseSig.call(this, host);
+    if (sp) out = Object.assign(out || {}, sp);
+    this.lift = out && out.dz ? out.dz : 0;
+    return out;
+  };
+  const upd0 = P.update;
+  P.update = function (dt, host) {
+    const m = this.mant || setup(this);
+    const mv = Math.min(1, host.moving || 0);
+    if (m.pose) {
+      const [idle, move] = m.pose(this.t, host.walk || 0, mv);
+      const tgt = {};
+      for (const k in idle) tgt[k] = move[k] === undefined ? idle[k] : lerp(idle[k], move[k], K3(mv));
+      if (!m.cur) m.cur = tgt;
+      else { const e = Math.min(1, dt * 7); for (const k in tgt) m.cur[k] = m.cur[k] === undefined ? tgt[k] : lerp(m.cur[k], tgt[k], e); }
+      if (m.pose === POSES.spin) {
+        if (mv < 0.15) m.spinA += dt * 1.7 * (1 - mv * 4);
+        else { const goal = Math.round(m.spinA / TAU) * TAU; m.spinA += (goal - m.spinA) * Math.min(1, dt * 5); }
+      }
+    }
+    host.bz = host.z + (this.lift || 0);
+    // static: bolts re-strike every so often
+    if (m.style === 'spark') {
+      m.boltT -= dt;
+      if (m.boltT <= 0) {
+        m.boltT = 0.06 + Math.random() * 0.12;
+        m.bolts = [];
+        const nb = 1 + Math.floor(Math.random() * (1.5 + m.T * 0.35));
+        for (let b = 0; b < nb; b++) {
+          const a0 = Math.random() * TAU, z0 = 0.6 + Math.random() * 3.2, ln = 0.9 + Math.random() * (1 + m.T * 0.15);
+          const pts = [];
+          let x = cs(a0) * 0.7, y = sn(a0) * 0.45, z = z0;
+          const dx = cs(a0 + A.rnd(-0.8, 0.8)), dy = sn(a0 + A.rnd(-0.8, 0.8)), dz = A.rnd(-0.6, 0.9);
+          for (let s = 0; s <= 6; s++) {
+            pts.push([x, y, z]);
+            x += dx * ln / 6 + A.rnd(-0.18, 0.18); y += dy * ln / 6 + A.rnd(-0.18, 0.18); z += dz * ln / 6 + A.rnd(-0.18, 0.18);
+          }
+          m.bolts.push(pts);
+        }
+      }
+    }
+    upd0.call(this, dt, host);
+  };
+  const K3 = (x) => x * x * (3 - 2 * x);
+
+  // =====================================================================
+  // the mantle
+  // =====================================================================
+  function mantle(ctx, I, h, pass) {
+    const m = I.mant;
+    if (!m || m.o.off) return;
+    const t = I.t, T = m.T, q = I.q === undefined ? 1 : I.q;
+    const bz = h.z + (I.lift || 0);
+    const yaw = h.yaw === undefined ? Math.PI / 2 : h.yaw;
+    const fx = cs(yaw), fy = sn(yaw), rx = sn(yaw), ry = -cs(yaw);
+    const mv = Math.min(1, h.moving || 0);
+    const k = m.k, dark = m.dark;
+    const rain = m.o.rainbow;
+    const col = (i, j) => (rain ? FX.rainbowHex(t * 60 + i * 40 + j * 25) : j === 1 ? m.c1 : j === 2 ? m.c2 : m.c0);
+    // reach of the light: the envelope round the body, and the pool it throws on the floor
+    if (pass === 'ground') {
+      ctx.save(); ctx.translate(h.x, BY(h.y, h.z)); ctx.scale(1, S);
+      ctx.globalCompositeOperation = dark ? 'source-over' : 'lighter';
+      const pr = (1.5 + T * 0.24) * m.w * (1 - Math.min(0.35, (I.lift || 0) * 0.12));
+      const glow = A.glowSprite(dark || col(0, 0));
+      ctx.globalAlpha = Math.min(1, (dark ? 0.32 : 0.22) * k * (1 + 0.08 * sn(t * 2.3)));
+      ctx.drawImage(glow, -pr, -pr, pr * 2, pr * 2);
+      if (!dark) { ctx.globalAlpha = 0.18 * k; ctx.drawImage(A.glowSprite(col(0, 1)), -pr * 0.45, -pr * 0.45, pr * 0.9, pr * 0.9); }
+      ctx.restore();
+      ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+      return;
+    }
+    const front = pass === 'front';
+    const cz = bz + 2.2;
+    if (!front) {
+      // the envelope: a tall soft glow the body stands inside
+      ctx.save(); ctx.translate(h.x, BY(h.y, cz)); ctx.scale(1, 1.55);
+      const er = (2.0 + T * 0.26) * m.w;
+      if (dark) {
+        ctx.globalAlpha = Math.min(0.85, 0.42 * k);
+        ctx.drawImage(A.glowSprite(dark), -er * 1.1, -er * 1.1, er * 2.2, er * 2.2);
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = 0.12 * k;
+        ctx.drawImage(A.glowSprite(col(0, 0)), -er * 0.8, -er * 0.8, er * 1.6, er * 1.6);
+      } else {
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = Math.min(1, 0.42 * k * (1 + 0.06 * sn(t * 3.1)));
+        ctx.drawImage(A.glowSprite(col(0, 0)), -er, -er, er * 2, er * 2);
+        ctx.globalAlpha = Math.min(1, 0.26 * k);
+        ctx.drawImage(A.glowSprite(col(0, 1)), -er * 0.55, -er * 0.55, er * 1.1, er * 1.1);
+      }
+      ctx.restore();
+      ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    }
+    if (!front) silhouette(ctx, I, h, m, col);
+    // tongues rising off the body's footprint (turns with you), streaming back as you move
+    const sty = m.sty;
+    const nT = Math.max(2, Math.round(m.tongues.length * Math.min(1, 0.4 + q * 0.6)));
+    const L0 = 2.1 * m.h;
+    const back = 0.9 * mv;
+    for (let i = 0; i < nT; i++) {
+      const g = m.tongues[i];
+      const u = fr(t * g.rate * m.sp + g.ph);
+      const a = g.a + t * 0.25 * m.sp * (i % 2 ? 1 : -1);
+      // body footprint: wide across the shoulders, narrow front to back, in the body's own frame
+      const lx = cs(a) * 1.08 * g.r * m.w, ly = sn(a) * 0.5 * g.r * m.w;
+      const wx = h.x + rx * lx + fx * ly - fx * back * 0.25, wy = h.y + ry * lx + fy * ly - fy * back * 0.25;
+      if ((wy >= h.y) !== front) continue;
+      const z0 = bz + 0.1 + g.z * 2.9 + u * (0.9 + 0.6 * m.h);
+      const env = sn(Math.PI * u);
+      const len = L0 * g.len * (0.35 + 0.65 * env) * (1 + 0.12 * sn(t * 6 + i));
+      // direction: up, a little outward, swaying, and swept back by your motion
+      const ox = cs(a) * sty.out, oy = sn(a) * sty.out * 0.5;
+      const sw = sn(t * 2.2 * m.sp + i * 1.7) * 0.22;
+      let dx = rx * (ox + sw) + fx * oy - fx * back, dy = ry * (ox + sw) + fy * oy - fy * back, dz = 1;
+      const dl = Math.hypot(dx, dy, dz); dx /= dl; dy /= dl; dz /= dl;
+      const bx = wx, byy = BY(wy, z0);
+      const tx = wx + dx * len, ty = BY(wy + dy * len, z0 + dz * len);
+      const sl = Math.hypot(tx - bx, ty - byy);
+      if (sl < 0.05) continue;
+      const ang = Math.atan2(tx - bx, -(ty - byy));
+      const wd = (sty.spr === 'ray' ? 0.55 : sty.spr === 'smoke' ? 1.3 : 0.8) * g.wd * m.w * (0.6 + 0.4 * env) * (1 + T * 0.03) * (front ? 0.75 : 1);
+      let al = k * Math.pow(env, 0.6) * (front ? 0.36 : 0.85);
+      ctx.save();
+      ctx.translate(bx, byy); ctx.rotate(ang);
+      if (dark) {
+        ctx.globalAlpha = Math.min(1, al * 0.75);
+        ctx.drawImage(tongueSprite('smoke', dark, dark), -wd, -sl, wd * 2, sl * 1.12);
+        if (g.alt === 0) {
+          ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = al * 0.5;
+          ctx.drawImage(tongueSprite('flame', col(i, 0), col(i, 1)), -wd * 0.35, -sl * 0.8, wd * 0.7, sl * 0.9);
+        }
+      } else {
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = Math.min(1, al);
+        const c0 = col(i, g.alt === 2 ? 2 : 0), c1 = col(i, 1);
+        ctx.drawImage(tongueSprite(sty.spr, c0, c1), -wd, -sl, wd * 2, sl * 1.12);
+      }
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    // motes: rising, spiralling with the body
+    drawMotes(ctx, I, h, m, bz, front, col);
+    // static: bolts crawling over you
+    if (m.style === 'spark' && m.bolts.length) {
+      ctx.globalCompositeOperation = 'lighter'; ctx.lineJoin = 'round';
+      for (const pts of m.bolts) {
+        const p0 = pts[0];
+        const wy0 = h.y + ry * p0[0] + fy * p0[1];
+        if ((wy0 >= h.y) !== front) continue;
+        for (const [lw, c, a] of [[0.16, col(0, 0), 0.35 * k], [0.05, '#ffffff', 0.95]]) {
+          ctx.strokeStyle = A.rgb(c, Math.min(1, a)); ctx.lineWidth = lw;
+          ctx.beginPath();
+          pts.forEach((p, j) => {
+            const x = h.x + rx * p[0] + fx * p[1], y = BY(h.y + ry * p[0] + fy * p[1], bz + p[2]);
+            j ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+          });
+          ctx.stroke();
+        }
+      }
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    // the light falling on you from inside: a faint wash over the front of the body
+    if (front && !dark) {
+      ctx.save(); ctx.translate(h.x, BY(h.y, cz)); ctx.scale(1, 1.6);
+      ctx.globalCompositeOperation = 'lighter';
+      const er = (1.0 + T * 0.08) * m.w;
+      ctx.globalAlpha = Math.min(0.5, 0.14 * k * (1 + 0.1 * sn(t * 2.7)));
+      ctx.drawImage(A.glowSprite(col(0, 1)), -er, -er, er * 2, er * 2);
+      ctx.restore();
+      ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    }
+  }
+
+  // ---------- the glow that hugs your silhouette ----------
+  // The body (as it is posed this frame) is drawn flat into a small canvas, then shrunk twice:
+  // scaling down and back up blurs it for free, in every browser. Drawn behind the body, the soft
+  // copies are the aura's glow and the sharp one, nudged round in a circle, its bright rim.
+  const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
+  const [SIL, SX] = mk(160, 200), [B1, B1X] = mk(40, 50), [B2, B2X] = mk(20, 25), [B3, B3X] = mk(10, 13);
+  // the glows and the rim are put together in small canvases first, so the screen takes two draws, not nine
+  const [GLO, GX] = mk(72, 96), [RIM, RX] = mk(160, 200);
+  // canvas blur where the browser has it; otherwise the shrink-and-grow blur alone
+  const BLUR = (() => { try { B3X.filter = 'blur(1px)'; const ok = B3X.filter === 'blur(1px)'; B3X.filter = 'none'; return ok; } catch (e) { return false; } })();
+  function silhouette(ctx, I, h, m, col) {
+    const faces = h.faces;
+    if (!faces || !faces.length) return;
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const f of faces) { const p = f.pts; for (let i = 0; i < p.length; i += 2) { if (p[i] < x0) x0 = p[i]; if (p[i] > x1) x1 = p[i]; if (p[i + 1] < y0) y0 = p[i + 1]; if (p[i + 1] > y1) y1 = p[i + 1]; } }
+    if (!(x1 > x0)) return;
+    const pad = 1.9 + m.T * 0.12;
+    x0 -= pad; x1 += pad; y0 -= pad * 1.5; y1 += pad * 0.6;
+    const bw = x1 - x0, bh = y1 - y0, sc = Math.min(SIL.width / bw, SIL.height / bh);
+    const pw = bw * sc, ph = bh * sc;
+    SX.setTransform(1, 0, 0, 1, 0, 0); SX.clearRect(0, 0, SIL.width, SIL.height);
+    SX.setTransform(sc, 0, 0, sc, -x0 * sc, -y0 * sc);
+    const dark = m.dark, c0 = col(0, 0), c1 = col(0, 1);
+    R.drawSilhouette(SX, faces, dark || c0);
+    B1X.clearRect(0, 0, 40, 50);
+    if (BLUR) B1X.filter = 'blur(1.6px)';
+    B1X.drawImage(SIL, 0, 0, pw, ph, 0, 0, 40 * pw / SIL.width, 50 * ph / SIL.height);
+    if (BLUR) B1X.filter = 'none';
+    B2X.clearRect(0, 0, 20, 25);
+    if (BLUR) { B2X.filter = 'blur(1.4px)'; B2X.drawImage(B1, 0, 0, 20, 25); B2X.filter = 'none'; }
+    else { B3X.clearRect(0, 0, 10, 13); B3X.drawImage(B1, 0, 0, 10, 13); B2X.drawImage(B3, 0, 0, 20, 25); }
+    const u1 = (40 * pw / SIL.width), v1 = (50 * ph / SIL.height);
+    const t = I.t, k = m.k * (0.5 + Math.min(m.T, 8) * 0.07);
+    const cx = (x0 + x1) / 2, fy = y1 - pad * 0.6;
+    // the glow layer covers the outer glow's reach: wider than the body box, and taller
+    const gx0 = cx - bw * 0.82, gy0 = fy - bh * 1.66, gw = bw * 1.64, gh = y1 - gy0;
+    const gs = Math.min(GLO.width / gw, GLO.height / gh);
+    GX.setTransform(1, 0, 0, 1, 0, 0); GX.globalAlpha = 1; GX.globalCompositeOperation = 'source-over';
+    GX.clearRect(0, 0, GLO.width, GLO.height);
+    GX.setTransform(gs, 0, 0, gs, -gx0 * gs, -gy0 * gs);
+    GX.imageSmoothingEnabled = true;
+    // outer: very soft, larger, licking upward
+    const fl = 1 + 0.05 * sn(t * 5.3) + 0.04 * sn(t * 8.9);
+    GX.globalCompositeOperation = dark ? 'source-over' : 'lighter';
+    for (let j = 0; j < 2; j++) {
+      const sx = (1.28 + j * 0.22) * fl, sy = (1.22 + j * 0.3) * fl;
+      GX.globalAlpha = Math.min(1, (dark ? 0.55 : 0.5) * k * (j ? 0.55 : 1));
+      GX.drawImage(B2, 0, 0, u1 / 2, v1 / 2, cx - bw * sx / 2, fy - bh * sy, bw * sx, bh * sy);
+    }
+    // inner: the glow close round the body
+    GX.globalAlpha = Math.min(1, (dark ? 0.7 : 0.75) * k);
+    GX.drawImage(B1, 0, 0, u1, v1, cx - bw * 0.56, fy - bh * 1.06, bw * 1.12, bh * 1.06);
+    ctx.imageSmoothingEnabled = true;
+    ctx.globalCompositeOperation = dark ? 'source-over' : 'lighter';
+    ctx.globalAlpha = 1;
+    ctx.drawImage(GLO, 0, 0, Math.min(GLO.width, gw * gs), Math.min(GLO.height, gh * gs), gx0, gy0, Math.min(GLO.width, gw * gs) / gs, Math.min(GLO.height, gh * gs) / gs);
+    // rim: the sharp silhouette nudged round in a circle, so only a bright edge shows past the body
+    SX.setTransform(1, 0, 0, 1, 0, 0); SX.globalCompositeOperation = 'source-in';
+    SX.fillStyle = dark ? A.rgb(c0) : A.rgb(A.mix(c1, '#ffffff', 0.35)); SX.fillRect(0, 0, SIL.width, SIL.height);
+    SX.globalCompositeOperation = 'source-over';
+    const rw = (0.09 + m.T * 0.012) * sc;
+    RX.setTransform(1, 0, 0, 1, 0, 0); RX.globalAlpha = 1; RX.globalCompositeOperation = 'source-over';
+    RX.clearRect(0, 0, RIM.width, RIM.height);
+    RX.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * TAU;
+      RX.drawImage(SIL, cs(a) * rw, sn(a) * rw - rw * 0.5);
+    }
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = Math.min(1, (dark ? 0.55 : 0.8) * Math.min(1.2, k) * 1.6);
+    ctx.drawImage(RIM, 0, 0, pw, ph, x0, y0, bw, bh);
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  }
+
+  function drawMotes(ctx, I, h, m, bz, front, col) {
+    const t = I.t, kind = m.sty.motes, n = Math.round(m.nm * Math.min(1, 0.4 + (I.q === undefined ? 1 : I.q) * 0.6));
+    const top = kind === 'grain' ? 2.6 : 4.4 + m.T * 0.35;
+    for (let j = 0; j < n; j++) {
+      const ph = hash(j, 9), rate = m.sty.mr * (0.6 + 0.6 * hash(j, 10)) * m.sp;
+      const u = fr(t * rate * 0.3 + ph);
+      const ang = hash(j, 11) * TAU + u * (kind === 'grain' ? 6 : 2.2) * (j % 2 ? 1 : -1);
+      const rr = (kind === 'grain' ? 1.2 + 0.5 * hash(j, 12) : 0.9 + 0.9 * u * hash(j, 12)) * m.w;
+      const x = h.x + cs(ang) * rr, y = h.y + sn(ang) * rr * 0.75;
+      if ((y >= h.y) !== front) continue;
+      const z = (kind === 'grain' ? h.z : bz) + 0.2 + u * top;
+      const sx = x, sy = BY(y, z);
+      const a = sn(Math.PI * u) * Math.min(1, m.k);
+      if (a < 0.02) continue;
+      const c = col(j, j % 3 === 0 ? 1 : 0);
+      const s = 0.09 + 0.06 * hash(j, 13);
+      switch (kind) {
+        case 'ember': case 'mote': case 'spark':
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = a * (kind === 'ember' ? 0.7 + 0.3 * sn(t * 18 + j) : 0.8);
+          ctx.drawImage(A.glowSprite(c, 1), sx - s * 3, sy - s * 3, s * 6, s * 6);
+          break;
+        case 'glint': case 'star': {
+          ctx.globalCompositeOperation = 'lighter';
+          const tw = kind === 'star' ? 0.4 + 0.6 * Math.abs(sn(t * 3 + j * 1.3)) : 1;
+          ctx.globalAlpha = a * 0.6 * tw;
+          ctx.drawImage(A.glowSprite(c), sx - s * 3.5, sy - s * 3.5, s * 7, s * 7);
+          ctx.globalAlpha = a * tw;
+          ctx.fillStyle = '#ffffff';
+          const r = s * (kind === 'star' ? 1.6 : 2.6);
+          ctx.beginPath();
+          for (let i = 0; i < 8; i++) { const aa = (i / 8) * TAU, q = i % 2 ? r * 0.16 : r; ctx.lineTo(sx + cs(aa) * q, sy + sn(aa) * q); }
+          ctx.fill();
+          break;
+        }
+        case 'bubble':
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.globalAlpha = a * 0.75; ctx.strokeStyle = A.rgb(col(j, 1)); ctx.lineWidth = 0.03;
+          ctx.beginPath(); ctx.arc(sx, sy, s * 1.2, 0, TAU); ctx.stroke();
+          ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fillRect(sx - s * 0.5, sy - s * 0.6, s * 0.3, s * 0.3);
+          break;
+        case 'crystal': {
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = a * 0.9; ctx.strokeStyle = A.rgb(A.mix(c, '#ffffff', 0.5)); ctx.lineWidth = 0.025;
+          const r = s * 1.6, rot = t * 0.6 + j;
+          ctx.beginPath();
+          for (let i = 0; i < 3; i++) { const aa = rot + (i / 3) * Math.PI; ctx.moveTo(sx - cs(aa) * r, sy - sn(aa) * r); ctx.lineTo(sx + cs(aa) * r, sy + sn(aa) * r); }
+          ctx.stroke();
+          ctx.globalAlpha = a * 0.4; ctx.drawImage(A.glowSprite(c), sx - s * 2.5, sy - s * 2.5, s * 5, s * 5);
+          break;
+        }
+        case 'leaf': {
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.globalAlpha = a * 0.9; ctx.fillStyle = A.rgb(c);
+          ctx.save(); ctx.translate(sx, sy); ctx.rotate(t * 1.5 + j); ctx.scale(1, 0.45 + 0.4 * Math.abs(sn(t * 2 + j)));
+          ctx.beginPath(); ctx.ellipse(0, 0, s * 1.6, s * 0.75, 0, 0, TAU); ctx.fill();
+          ctx.restore();
+          break;
+        }
+        case 'ash': case 'grain':
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.globalAlpha = a * 0.8; ctx.fillStyle = A.rgb(kind === 'ash' ? A.mix(c, '#000000', 0.2) : col(j, j % 2 ? 0 : 2));
+          ctx.fillRect(sx - s * 0.5, sy - s * 0.5, s, s);
+          break;
+        case 'pixel': {
+          const on = hash(j, Math.floor(t * 10)) > 0.35;
+          if (!on) break;
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.globalAlpha = a; ctx.fillStyle = A.rgb(col(j, j % 3));
+          const r = s * 2.2;
+          ctx.fillRect(Math.round(sx / r) * r - r / 2, Math.round(sy / r) * r - r / 2, r, r);
+          break;
+        }
+      }
+    }
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  }
+
+  const draw0 = P.draw;
+  P.draw = function (ctx, host, pass) {
+    if (!this.mant) setup(this);
+    host.bz = host.z + (this.lift || 0);
+    if (pass === 'ground' || pass === 'back') { ctx.save(); try { mantle(ctx, this, host, pass); } catch (e) { console.error('mantle', e); } ctx.restore(); }
+    // the aura's own pieces float up with you (floor pieces in the ground pass stay down);
+    // the projection is orthographic, so lifting everything by dz is a plain shift up the screen
+    const lf = (this.lift || 0) * (this.mant.o.lift === undefined ? 1 : this.mant.o.lift);
+    if (lf && (pass === 'back' || pass === 'front')) { ctx.save(); ctx.translate(0, -lf * C); draw0.call(this, ctx, host, pass); ctx.restore(); }
+    else draw0.call(this, ctx, host, pass);
+    if (pass === 'front') { ctx.save(); try { mantle(ctx, this, host, pass); } catch (e) { console.error('mantle', e); } ctx.restore(); }
+  };
+})();

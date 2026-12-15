@@ -78,6 +78,32 @@
     else { ctx.moveTo(P[0][0], P[0][1]); for (let i = 1; i < P.length; i++) ctx.lineTo(P[i][0], P[i][1]); }
     ctx.closePath();
   };
+  // ---------- pieces fixed to the body, that turn when you turn ----------
+  // the directions of a body facing `yaw`: forward (fx, fy) and right (rx, ry), on the ground
+  K.dirs = (h) => { const y = h.yaw === undefined ? Math.PI / 2 : h.yaw; return { fx: Math.cos(y), fy: Math.sin(y), rx: Math.sin(y), ry: -Math.cos(y) }; };
+  // A plane on your back for one wing (side = -1 left, 1 right): local u runs out along the wing,
+  // local v runs up. sweep folds it back (radians); v stretches heights (they read short from above).
+  // Returns the 2D transform for ctx.transform(...) and whether that wing is nearer the camera
+  // than your body (draw it in the front pass) — so wings stay wings from every side.
+  K.wingPlane = (h, side, z, o = {}) => {
+    const d = K.dirs(h), sw = o.sweep === undefined ? 0.35 : o.sweep, v = o.v || 1.25, back = o.back === undefined ? 0.35 : o.back, sp = o.spread === undefined ? 0.25 : o.spread;
+    const ox = side * d.rx * Math.cos(sw) - d.fx * Math.sin(sw), oy = side * d.ry * Math.cos(sw) - d.fy * Math.sin(sw);
+    const x0 = h.x - d.fx * back + side * d.rx * sp, y0 = h.y - d.fy * back + side * d.ry * sp;
+    return { m: [ox, oy * S, 0, -C * v, x0, y0 * S - z * C], front: y0 + oy * 1.5 > h.y, ox, oy, x0, y0 };
+  };
+  // a circle in 3D: centre (x, y, z), radius r, spanned by unit vectors a and b; draws only the
+  // half nearer (front) or further (back) than depth line y0, so a body can sit inside it
+  K.ring3 = (ctx, x, y, z, r, a, b, front, y0, seg = 48) => {
+    let prev = null, open = false;
+    for (let i = 0; i <= seg; i++) {
+      const u = (i / seg) * TAU, cu = Math.cos(u) * r, su = Math.sin(u) * r;
+      const wx = x + a[0] * cu + b[0] * su, wy = y + a[1] * cu + b[1] * su, wz = z + a[2] * cu + b[2] * su;
+      const P = [wx, K.BY(wy, wz)], f = wy >= y0;
+      if (prev && f === front) { if (!open) { ctx.moveTo(prev[0], prev[1]); open = true; } ctx.lineTo(P[0], P[1]); }
+      else open = false;
+      prev = P;
+    }
+  };
   // world point (local to host) → screen-in-world coords
   K.P = (h, x, y, z) => [h.x + x, K.BY(h.y + y, h.z + z)];
 })();

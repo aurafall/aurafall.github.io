@@ -16,15 +16,21 @@
   const Char = (A.Char = { GREY, box });
 
   // opts: x,y,z,yaw,walk,walkAmt,t,scale,col,tint,glove,acc,pose,headYaw,alpha,bias
+  // pose: dz, lean, roll, spin, bob, look (head up), headYaw, legL/legR (+ forward), legLside/legRside
+  // legLturn/legRturn (turn a raised leg outward: + for the left, - for the right),
+  // (+ outward for the left leg, - for the right), armL/armR (+ forward/up), armLside/armRside
   Char.emit = (list, o) => {
     const s = o.scale || 0.82;
     const amt = o.walkAmt || 0;
     const ph = o.walk || 0;
     const t = o.t || 0;
     const swing = Math.sin(ph) * 0.8 * amt;
-    const bob = Math.abs(Math.cos(ph)) * 0.14 * amt + Math.sin(t * 1.8) * 0.03 * (1 - amt);
     const pose = o.pose || {};
-    const base = M.chain(M.t(o.x, o.y, (o.z || 0) + bob * s + (pose.dz || 0)), M.rz((o.yaw || Math.PI / 2) - Math.PI / 2), M.s(s));
+    // pose.bob scales the walking bob (0 for auras that glide instead of walking)
+    const bob = (Math.abs(Math.cos(ph)) * 0.14 * amt + Math.sin(t * 1.8) * 0.03 * (1 - amt)) * (pose.bob === undefined ? 1 : pose.bob);
+    // pose.lean tips the whole body forward about the hips, pose.roll sideways, pose.spin turns it
+    let base = M.chain(M.t(o.x, o.y, (o.z || 0) + bob * s + (pose.dz || 0)), M.rz((o.yaw || Math.PI / 2) - Math.PI / 2 + (pose.spin || 0)), M.s(s));
+    if (pose.lean || pose.roll) base = M.chain(base, M.t(0, 0, 2), M.rx(-(pose.lean || 0)), M.ry(pose.roll || 0), M.t(0, 0, -2));
     const col = o.col || GREY;
     const tint = o.tint;
     const alpha = o.alpha === undefined ? 1 : o.alpha;
@@ -39,8 +45,8 @@
       return { c, a: alpha, e, ol: tint && tint.ol !== undefined ? tint.ol : 0.6, bias: o.bias || 0 };
     };
     // legs
-    const legL = M.chain(base, M.t(-0.5, 0, 2), M.rx(pose.legL !== undefined ? pose.legL : swing), M.t(0, 0, -1));
-    const legR = M.chain(base, M.t(0.5, 0, 2), M.rx(pose.legR !== undefined ? pose.legR : -swing), M.t(0, 0, -1));
+    const legL = M.chain(base, M.t(-0.5, 0, 2), M.rz(pose.legLturn || 0), M.ry(pose.legLside || 0), M.rx(pose.legL !== undefined ? pose.legL : swing), M.t(0, 0, -1));
+    const legR = M.chain(base, M.t(0.5, 0, 2), M.rz(pose.legRturn || 0), M.ry(pose.legRside || 0), M.rx(pose.legR !== undefined ? pose.legR : -swing), M.t(0, 0, -1));
     R.emit(list, box.limb, legL, st('legL', 0));
     R.emit(list, box.limb, legR, st('legR', 1));
     // torso
@@ -68,7 +74,7 @@
       R.emit(list, box.limb, armR, st('armR', 4));
     }
     // head
-    const head = M.chain(base, M.t(0, 0, 4.0), M.rz(o.headYaw || 0), M.rx(o.headPitch || 0), M.t(0, 0, 0.63));
+    const head = M.chain(base, M.t(0, 0, 4.0), M.rz((o.headYaw || 0) + (pose.headYaw || 0)), M.rx((o.headPitch || 0) + (pose.look || 0)), M.t(0, 0, 0.63));
     R.emit(list, box.head, head, st('head', 5));
     // accessories
     if (o.acc) {
@@ -77,7 +83,7 @@
         R.emit(list, a.mesh, M.mul(parent, a.m), { c: A.col(a.c), t: a.t ? A.col(a.t) : null, a: alpha, e: a.e || 0, bias: o.bias || 0 });
       }
     }
-    return { head, torso, base };
+    return { head, torso, base, armL: armLp, armR: armRp };
   };
 
   function emitGlove(list, armPivot, g, side, alpha, t, bias) {
