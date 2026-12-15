@@ -700,7 +700,7 @@
   // a wave climbs up behind you, and it comes down all round you.
   // =====================================================================
   {
-    const TEAL = '#1ad8ff', FOAM = '#e8ffff', DEEP = '#04306a', RW = 7.2, PER = 10;
+    const TEAL = '#1ad8ff', FOAM = '#e8ffff', DEEP = '#04306a', RW = 5.5, PER = 10;
     // the event: abyss opens, wave rises, wave crashes
     function phase(c) {
       const o = c < 1.6 ? K.ease(c / 0.9) : c < 3.4 ? 1 - K.ease((c - 2.6) / 0.8) : 0;      // the mouth
@@ -877,7 +877,7 @@
       init(I, st) {
         st.ct = PER - 3; st.ev = phase(0); st.sp = 0; st.crashed = 0;
         st.junk = [];
-        for (let i = 0; i < KIND.length; i++) st.junk.push({ kind: KIND[i], a: (i / KIND.length) * TAU, r: 2.2 + (i % 5) * 1, ph: A.hash(i * 3.3) * TAU, sink: 0 });
+        for (let i = 0; i < KIND.length; i++) st.junk.push({ kind: KIND[i], a: (i / KIND.length) * TAU, r: 1.8 + (i % 5) * 0.78, ph: A.hash(i * 3.3) * TAU, sink: 0 });
       },
       tint() { return { c: [60, 170, 210], k: 0.42, e: 0.08, ol: 1.3 }; },
       light(I) { return { r: 10, c: TEAL, f: 0.6 }; },

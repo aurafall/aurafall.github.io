@@ -129,7 +129,7 @@
     polaris: ['reach', 'shine', { lift: 0 }], stardust: ['hover', 'shine', { k: 0.75 }], starweaver: ['conduct', 'cosmic', { lift: 0, k: 0.6 }], infernoregent: ['charge', 'flame', { lift: 0 }],
     leviathan: ['hover', 'water', { lift: 0 }], starfallen: ['angel', 'shine'], tempest: ['ascend', 'spark'], sanguine: ['menace', 'smoke'],
     eclipsewarden: ['sovereign', 'holy'], chronos: ['lotus', 'wisp', { lift: 0 }], errorborn: ['tilt', 'glitch'], verdantmonarch: ['sovereign', 'leaf', { lift: 0 }],
-    hollowking: ['menace', 'smoke'], celestine: ['angel', 'holy', { k: 0.7 }], thunderhead: ['power', 'spark'],
+    hollowking: ['menace', 'smoke'], celestine: ['angel', 'holy', { k: 0.5 }], thunderhead: ['power', 'spark'],
     borealis: ['ascend', 'wisp'], midnightsovereign: ['sovereign', 'cosmic'], dragonsoul: ['power', 'flame'], wintercrown: ['sovereign', 'frost'],
     mirage: ['tilt', 'sand'], singularity: ['slump', 'cosmic', { k: 0.7 }], daydream: ['sleep', 'wisp', { w: 1.3 }], requiem: ['mourn', 'wisp', { k: 0.55 }],
     prismsovereign: ['sovereign', 'shine', { rainbow: 1, k: 0.6 }], crimsoneclipse: ['menace', 'smoke'], maelstrom: ['spin', 'water', { lift: 0 }],
@@ -141,6 +141,14 @@
     paradox: ['inverted', 'glitch', { lift: 0 }], lastlight: ['ascend', 'holy', { lift: 0, k: 0.26, c: ['#ffe0a8', '#fff8e8', '#ffc060'] }],
   };
   FX.WEAR = WEAR;
+  // auras whose floor piece took over the picture: how much smaller to draw it
+  const GS = {
+    primordial: 0.6, cosmogenesis: 0.6, crimsoneclipse: 0.72, astralthrone: 0.74, infernoregent: 0.75,
+    errorborn: 0.8, sanguine: 0.8, thunderhead: 0.8, eclipsewarden: 0.8, leviathan: 0.8, midnightsovereign: 0.8, empyrean: 0.82,
+    tempest: 0.85, requiem: 0.85, umbralchoir: 0.85, mirage: 0.85, starfallen: 0.85, chronos: 0.85, wintercrown: 0.85, starweaver: 0.85,
+    stardust: 0.85, helios: 0.85, genesis: 0.85, eternity: 0.85, verdantmonarch: 0.85, eventhorizon: 0.85, polaris: 0.88,
+  };
+  FX.GS = GS;
 
   // per style: how many tongues, how tall, how fast they live, how much they lean out, and the sprite
   const STY = {
@@ -568,8 +576,18 @@
     // the aura's own pieces float up with you (floor pieces in the ground pass stay down);
     // the projection is orthographic, so lifting everything by dz is a plain shift up the screen
     const lf = (this.lift || 0) * (this.mant.o.lift === undefined ? 1 : this.mant.o.lift);
+    const gs = GS[this.aura.id];
     if (lf && (pass === 'back' || pass === 'front')) { ctx.save(); ctx.translate(0, -lf * C); draw0.call(this, ctx, host, pass); ctx.restore(); }
-    else draw0.call(this, ctx, host, pass);
+    else if (pass === 'ground' && gs && this.sig && this.sig.ground) {
+      // the aura's floor piece, drawn smaller round your feet so the eye goes up to you; particles
+      // (trails, footprints) are left alone, so they stay where they fell
+      const sig = this.sig, fy = BY(host.y, host.z);
+      ctx.save(); ctx.translate(host.x, fy); ctx.scale(gs, gs); ctx.translate(-host.x, -fy);
+      try { sig.ground(ctx, this, host); } catch (e) { console.error('sig', this.aura.id, 'ground', e); }
+      ctx.restore();
+      this.sig = null;
+      try { draw0.call(this, ctx, host, pass); } finally { this.sig = sig; }
+    } else draw0.call(this, ctx, host, pass);
     if (pass === 'front') { ctx.save(); try { mantle(ctx, this, host, pass); } catch (e) { console.error('mantle', e); } ctx.restore(); }
   };
 })();

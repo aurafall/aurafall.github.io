@@ -560,7 +560,7 @@
     function rainDraw(ctx, p, bx, by, a) { ctx.fillStyle = A.rgb(p.c, a * 0.85); ctx.fillRect(bx - p.sz / 2, by - p.sz / 2, p.sz, p.sz * (p.tall ? 3 : 1)); }
     // the terrain under you never finished generating: world-aligned columns glitch up out of the floor,
     // and a regeneration wave rolls out through them every few seconds
-    const RI = 2.3, RO = 6.8;
+    const RI = 2.1, RO = 5.4;
     function terrain(ctx, I, h, front) {
       const st = I.st, t = I.t, calm = st.calm || 0, z0 = h.z;
       const gx0 = Math.floor(h.x - RO), gx1 = Math.ceil(h.x + RO);

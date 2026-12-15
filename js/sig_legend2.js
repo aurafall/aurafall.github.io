@@ -414,13 +414,15 @@
     // the wing: an arm running up and out from the shoulder, and shards hanging off it, short at
     // the root and long at the tip, like the flight feathers of a real wing
     const NFE = 12;
-    function wings(ctx, I, h) {
-      // the wings always spread across the view, so they read as wings from any side
-      const st = I.st, t = I.t, op = st.open, beat = Math.sin(t * 1.7) * 0.14 * (1 - op * 0.5), away = !backIsBehind(h);
-      const rx = 1, ry = 0, fx = 0, fy = away ? -1 : 1;
-      const W = (o, u2, b2) => [o[0] + rx * u2 - fx * b2, o[1] + ry * u2 - fy * b2];
+    function wings(ctx, I, h, front) {
+      // each wing runs out from your back in 3D, swept back a little, so the pair turns with you
+      const st = I.st, t = I.t, op = st.open, beat = Math.sin(t * 1.7) * 0.14 * (1 - op * 0.5);
+      const d = K.dirs(h), fx = d.fx, fy = d.fy, sw = 0.38 - op * 0.22;
       for (const sd of [-1, 1]) {
-        const R0 = [h.x - fx * 0.3 + rx * sd * 0.28, h.y - fy * 0.3 + ry * sd * 0.28], z0 = h.z + 2.6;
+        const ox = sd * d.rx * Math.cos(sw) - fx * Math.sin(sw), oy = sd * d.ry * Math.cos(sw) - fy * Math.sin(sw);
+        const R0 = [h.x - fx * 0.3 + d.rx * sd * 0.28, h.y - fy * 0.3 + d.ry * sd * 0.28], z0 = h.z + 2.6;
+        if ((R0[1] + oy * 1.5 > h.y) !== front) continue;
+        const W = (o, u2, b2) => [o[0] + ox * u2 - fx * b2, o[1] + oy * u2 - fy * b2];
         // the arm, as (out, up) in the wing's plane; it lifts with the beat and when the wings open
         const lift = beat + op * 0.35, arm = [];
         for (let k = 0; k <= NFE; k++) {
@@ -428,7 +430,7 @@
           const out = Math.cos(ang) * len * (u < 0.5 ? 1 : 1) , up = Math.sin(ang) * len * (1 - u * 0.25);
           arm.push([out, up]);
         }
-        const pt = (out, up, bk) => { const w = W(R0, sd * out, bk); return [w[0], BY(w[1], z0 + up * 1.55)]; };
+        const pt = (out, up, bk) => { const w = W(R0, out, bk); return [w[0], BY(w[1], z0 + up * 1.55)]; };
         // the flight shards, outermost first so the inner ones lie over them
         for (let k = NFE; k >= 1; k--) {
           const u = k / NFE, [ox, oy] = arm[k], dir = -1.45 + u * 1.15 + lift * 0.4, L = (1.1 + 2.6 * u * u) * (1 + op * 0.15);
@@ -459,7 +461,7 @@
     function star(ctx, I, h) {
       const t = I.t, x = h.x, y = BY(h.y - 0.4, h.z + 6.6) + Math.sin(t * 1.1) * 0.1, k = 0.85 + 0.15 * Math.sin(t * 3), op = I.st.open;
       K.add(ctx);
-      K.glow(ctx, '#ffc8f0', x, y, 2.2 + op, 0.55);
+      K.glow(ctx, '#ffc8f0', x, y, 1.7 + op, 0.45);
       ctx.fillStyle = A.rgb('#ffffff', k); K.flare(ctx, x, y, 1.1 + op * 0.6, 0.16, 0); ctx.fill();
       ctx.fillStyle = A.rgb('#ffe8a8', 0.7 * k); K.flare(ctx, x, y, 0.6, 0.14, Math.PI / 4); ctx.fill();
       K.norm(ctx);
@@ -498,8 +500,8 @@
         if (st.open > 0.02) { K.add(ctx); ctx.strokeStyle = A.rgb('#ffe8a8', 0.6 * st.open); ctx.lineWidth = 0.12; ctx.beginPath(); ctx.arc(0, 0, 2 + st.open * 3, 0, TAU); ctx.stroke(); K.norm(ctx); }
         ctx.restore();
       },
-      back(ctx, I, h) { star(ctx, I, h); if (backIsBehind(h)) wings(ctx, I, h); },
-      front(ctx, I, h) { if (!backIsBehind(h)) wings(ctx, I, h); },
+      back(ctx, I, h) { star(ctx, I, h); wings(ctx, I, h, false); },
+      front(ctx, I, h) { wings(ctx, I, h, true); },
     };
   }
 

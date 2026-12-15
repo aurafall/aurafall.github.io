@@ -739,15 +739,17 @@
     }
     // wings: a slow breath, folding in as the light presses, then one great beat
     const flapAt = (t, ct) => Math.sin(t * 1.2) * 0.05 - 0.14 * K.ease((ct - PUSH) / (BEAT - PUSH)) * (ct < BEAT ? 1 : 0) + (ct >= BEAT ? Math.sin(Math.min(1, (ct - BEAT) / 0.8) * Math.PI) * 0.5 : 0);
-    // wing space (u outward, v up) → screen
+    // wing space (u outward, v up) → the wing's plane on your back, which turns with you
+    const wplane = (h, sd) => K.wingPlane(h, sd, h.z + 3.45, { sweep: 0.22, v: WV, back: 0.45, spread: 0.45 });
     const wingM = (ctx, h, sd, fl) => {
-      ctx.translate(h.x + sd * 0.45, BY(h.y - 0.45, h.z + 3.45));
-      ctx.transform(sd * WS, -0.22 * S * WS, 0, -C * WS * WV, 0, 0);
-      ctx.rotate(fl);
+      const W = wplane(h, sd);
+      ctx.transform(...W.m); ctx.scale(WS, WS); ctx.rotate(fl);
+      return W;
     };
     const wpt = (h, sd, fl, u, v) => {
-      const c = Math.cos(fl), s = Math.sin(fl), uu = u * c - v * s, vv = u * s + v * c;
-      return { x: h.x + sd * 0.45 + sd * WS * uu, sy: BY(h.y - 0.45, h.z + 3.45) - 0.22 * S * WS * uu - C * WS * WV * vv, y: h.y - 0.45 - 0.22 * WS * uu, z: h.z + 3.45 + WS * WV * vv };
+      const W = wplane(h, sd), c = Math.cos(fl), s = Math.sin(fl), uu = (u * c - v * s) * WS, vv = (u * s + v * c) * WS;
+      const y = W.y0 + W.oy * uu, z = h.z + 3.45 + WV * vv;
+      return { x: W.x0 + W.ox * uu, sy: BY(y, z), y, z };
     };
     function feather(ctx, f, t) {
       const L = f.L, W = f.W, ch = f.ch;
@@ -764,8 +766,9 @@
       ctx.beginPath(); ctx.moveTo(0.05, 0); ctx.lineTo(L * 0.9, 0); ctx.stroke();
       ctx.restore();
     }
-    function wing(ctx, I, h, sd) {
+    function wing(ctx, I, h, sd, front) {
       const t = I.t, fl = I.st.fl || 0;
+      if (wplane(h, sd).front !== front) return;
       ctx.save(); wingM(ctx, h, sd, fl);
       for (const f of FEA) feather(ctx, f, t);
       // embers smouldering in the charred tips
@@ -948,10 +951,10 @@
         }
       },
       back(ctx, I, h) {
-        wing(ctx, I, h, -1); wing(ctx, I, h, 1);
+        wing(ctx, I, h, -1, false); wing(ctx, I, h, 1, false);
         halo(ctx, I, h, false);
       },
-      front(ctx, I, h) { halo(ctx, I, h, true); },
+      front(ctx, I, h) { wing(ctx, I, h, -1, true); wing(ctx, I, h, 1, true); halo(ctx, I, h, true); },
       post(ctx, I, h) {
         const t = I.t, st = I.st, fl = st.fl || 0;
         // heaven's light, reaching down for you and stopped at your halo

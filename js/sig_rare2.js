@@ -289,8 +289,7 @@
       { z: 2.85, f: -0.35, r: 0.42, a: -0.18, L: 3.1, n: 7, ph: 0.8 },
       { z: 1.45, f: -0.3, r: 0.38, a: 0.62, L: 2.0, n: 6, ph: 1.6 },
     ];
-    // wings are billboarded: roots sit either side of the spine as seen on screen
-    const rootPt = (h, p, s) => { const y = yawOf(h); return [h.x + Math.cos(y) * p.f + s * p.r, BY(h.y + Math.sin(y) * p.f, h.z + p.z)]; };
+    // each wing lies in its own plane on your back (K.wingPlane), so the six turn with you
     function wing(ctx, x, y, s, ang, L, n, open) {
       // ang is the arm direction for the right-hand wing; s = ±1 mirrors it
       const dir = (a) => [Math.cos(a) * s, Math.sin(a)];
@@ -307,14 +306,18 @@
       ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + ax * L * 0.3 - ay * 0.25 * s, y + ay * L * 0.3 + ax * 0.25 * s, x + ax * L * 0.55, y + ay * L * 0.55); ctx.quadraticCurveTo(x + ax * L * 0.3 + ay * 0.2 * s, y + ay * L * 0.3 - ax * 0.2 * s, x, y); ctx.fill();
       ctx.strokeStyle = '#c8861a'; ctx.lineWidth = 0.04; ctx.stroke();
     }
-    function wings(ctx, I, h) {
+    function wings(ctx, I, h, front) {
       const st = I.st, t = I.t, sp = st.spread;
       for (let pi = 0; pi < PAIRS.length; pi++) {
         const p = PAIRS[pi], beat = Math.sin(t * 5.5 - p.ph * 2.2) * 0.28 * (1 - sp), ang = p.a + beat - sp * 0.35 + st.sweep * 0.9;
         for (const s of [-1, 1]) {
-          const [x, y] = rootPt(h, p, s);
-          K.add(ctx); K.glow(ctx, '#fff2c8', x + s * p.L * 0.45, y + Math.sin(ang) * p.L * 0.4, p.L * 0.9, 0.3 + 0.3 * sp); K.norm(ctx);
-          wing(ctx, x, y, s, ang, p.L * (1 + 0.2 * sp), p.n, 0.6 + 0.4 * sp + Math.max(0, -beat));
+          const W = K.wingPlane(h, s, h.z + p.z, { sweep: 0.42 - 0.3 * sp, v: 1.3, back: -p.f, spread: p.r });
+          if (W.front !== front) continue;
+          // in the wing's plane, drawn the way it always was: x out from the spine, y down
+          ctx.save(); ctx.transform(...W.m); ctx.scale(1, -1);
+          K.add(ctx); K.glow(ctx, '#fff2c8', p.L * 0.45, Math.sin(ang) * p.L * 0.4, p.L * 0.9, 0.3 + 0.3 * sp); K.norm(ctx);
+          wing(ctx, 0, 0, 1, ang, p.L * (1 + 0.2 * sp), p.n, 0.6 + 0.4 * sp + Math.max(0, -beat));
+          ctx.restore();
         }
       }
     }
@@ -356,8 +359,8 @@
         if (st.sweep > 0) { ctx.strokeStyle = A.rgb('#ffe8a8', st.sweep * 0.8); ctx.lineWidth = 0.12; ctx.beginPath(); ctx.arc(0, 0, 1.5 + (st.ct - 1) * 4, 0, TAU); ctx.stroke(); }
         ctx.restore();
       },
-      back(ctx, I, h) { if (backIsBehind(h)) wings(ctx, I, h); crown(ctx, I, h); },
-      front(ctx, I, h) { if (!backIsBehind(h)) wings(ctx, I, h); },
+      back(ctx, I, h) { wings(ctx, I, h, false); crown(ctx, I, h); },
+      front(ctx, I, h) { wings(ctx, I, h, true); },
     };
   }
 
