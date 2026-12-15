@@ -78,6 +78,31 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden && user && profile && Date.now() - st.lastAt > 20000) upload(false); });
   A.on && A.on('csClimax', (cs) => { if (cs && cs.aura && cs.aura.tier >= 4) saveSoon(); });
 
+  // ---------------- counting players by account (the community goal + hidden daily/weekly numbers) ----------------
+  // Each account counts once ever, and once per day/week, however many devices or resets: the marks live
+  // in the account's own document. Marked first, counted after, so a refused write never counts twice.
+  let trackOff = false, tracking = false;
+  const track = async () => {
+    const C = A.Community;
+    if (!user || !profile || profile.isNew || trackOff || tracking || !C) return;
+    const k = C.periods(), patch = {};
+    if (!profile.counted) patch.counted = true;
+    if (profile.day !== k.day) patch.day = k.day;
+    if (profile.week !== k.week) patch.week = k.week;
+    if (!Object.keys(patch).length) return;
+    tracking = true;
+    try {
+      await FB.setDoc(ref(), patch, { merge: true });
+      Object.assign(profile, patch);
+      if (patch.counted) C.hit('accounts');
+      if (patch.day) C.hit('aday-' + k.day);
+      if (patch.week) C.hit('aweek-' + k.week);
+    } catch (e) {
+      if (e && e.code === 'permission-denied') trackOff = true; // the database rules don't allow these marks yet
+    } finally { tracking = false; }
+  };
+  setInterval(() => { if (document.visibilityState === 'visible') track(); }, 120000);
+
   async function onUser(u) {
     user = u; profile = null;
     if (!u) { setMode('out'); render(); return; }
@@ -90,9 +115,11 @@
         profile = { name: cleanName(u.displayName ? u.displayName.split(' ')[0] : (u.email || '').split('@')[0]) || 'Player', isNew: true };
         ls.set(LS_LINK, u.uid);
         await upload(true);
+        track();
       } else {
         const d = snap.data();
-        profile = { name: d.name || 'Player', isNew: false };
+        profile = { name: d.name || 'Player', isNew: false, counted: !!d.counted, day: d.day || '', week: d.week || '' };
+        track();
         let cloud = null;
         try { cloud = A.Save.fromObject(JSON.parse(d.save)); } catch (e) { cloud = null; }
         const cr = cloud ? cloud.rolls | 0 : -1;
@@ -153,6 +180,7 @@
   const chooseSave = (cloud) => { choice = cloud; view = 'choose'; build(); wrap.classList.add('show'); render(); };
   const setMode = (m, msg) => { st.mode = m; if (msg !== undefined) st.msg = msg; else if (m !== 'error') st.msg = ''; paintChip(); if (wrap && wrap.classList.contains('show')) render(); };
 
+  const RESET_NOTE = 'If your progress resets (like on a school Chromebook), signing in brings it back.';
   const AGE_NOTE = 'By signing in you confirm you\'re 13 or older. No account needed to play: your progress is always saved on this device.';
   function render() {
     if (!box) return;
@@ -173,7 +201,7 @@
     } else if (user || st.mode === 'loading') {
       h += '<h2>Signing in…</h2><p class="acct-p">Loading your progress.</p>';
     } else {
-      h += '<h2>Save your progress to an account</h2><p class="acct-p">Keep your auras on any device: school, home or your phone.</p>' +
+      h += '<h2>Save your progress to an account</h2><p class="acct-p">Keep your auras on any device: school, home or your phone. ' + RESET_NOTE + '</p>' +
         '<button class="acct-google" id="acct-google"' + (FB ? '' : ' disabled') + '><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.2C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.2 5.6c4.2-3.9 7.1-9.7 7.1-17.1z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.2-5.6c-2 1.4-4.7 2.3-8.7 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg><span>' + (FB ? 'Continue with Google' : 'Loading…') + '</span></button>' +
         '<div class="acct-or"><span>or use email</span></div>' +
         '<input class="acct-in" id="acct-email" type="email" autocomplete="email" placeholder="Email">' +
@@ -279,11 +307,24 @@
     if (inner && beginBtn) {
       const t = document.createElement('button');
       t.className = 'title-acct';
-      t.innerHTML = CLOUD + '<span>Have an account? <b>Sign in</b></span>';
+      t.innerHTML = CLOUD + '<span><b>Sign in</b> to keep your progress on any device</span>';
       t.addEventListener('click', open);
       beginBtn.insertAdjacentElement('afterend', t);
     }
     paintChip();
+    // a tip for anyone starting from nothing: brand-new players, and school Chromebooks that forget everything
+    if ((G().state.rolls | 0) === 0 && G() && typeof G().begin === 'function') {
+      const begin = G().begin;
+      G().begin = function () {
+        const first = !G().started, r = begin.apply(this, arguments);
+        if (first) setTimeout(() => {
+          if (user || !A.UI) return;
+          const where = document.body.classList.contains('mobile') ? 'Open the menu, then <b>Account</b>.' : 'Use <b>Sign in</b> next to your coins.';
+          A.UI.toast('<small>TIP</small><b>Keep your progress</b><span>School Chromebooks forget it when you close them. Sign in to keep it. ' + where + '</span>', { col: '#9fe0a8', icon: CLOUD, time: 9000 });
+        }, 45000);
+        return r;
+      };
+    }
     // fetch Firebase once the game has had time to start
     setTimeout(() => load().catch(() => {}), ls.get(LS_LINK) ? 300 : 2500);
   };

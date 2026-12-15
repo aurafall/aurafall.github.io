@@ -1,8 +1,12 @@
 'use strict';
 /* Aurafall — community goal.
-   Counts each player once (once per browser, when they press Begin) and shows how close the game
-   is to its next milestone: a bar under the biome banner, a panel with every goal and an invite
-   link, and a line on the title screen.
+   Counts players by account: each account counts once, on any device, however often the device
+   forgets things (school Chromebooks do). js/account.js reports a new account here. Shows how close
+   the game is to its next milestone: a bar under the biome banner, a panel with every goal and an
+   invite link, and a line on the title screen.
+   Hidden, never shown in the game: aurafall/players counts browsers that pressed Begin (inflated by
+   devices that forget), and aurafall/aday-YYYY-MM-DD and aurafall/aweek-YYYY-wNN count accounts
+   that played that day / week.
    Also, never shown in the game: how many players play each day and each week (each browser once
    per UTC day / ISO week), at /get/aurafall/day-YYYY-MM-DD and /get/aurafall/week-YYYY-wNN.
    This is temporary. To take it out: delete this file, its <script> tag in index.html, and the
@@ -13,14 +17,14 @@
   // ---------------- edit these ----------------
   // Goals in order, smallest first. `name` is shown in the bar and the panel.
   const GOALS = [
-    { at: 250, name: 'Own web address' },
-    { at: 1000, name: 'Multiplayer' },
+    { at: 100, name: 'Own web address' },
+    { at: 400, name: 'Multiplayer' },
   ];
   // The counter (abacus.jasoncameron.dev: free, no account). Changing NS/KEY starts a new count.
-  const API = 'https://abacus.jasoncameron.dev', NS = 'aurafall', KEY = 'players';
+  const API = 'https://abacus.jasoncameron.dev', NS = 'aurafall', KEY = 'accounts';
   // ---------------------------------------------
 
-  const LS_COUNTED = 'aurafall.counted', LS_LAST = 'aurafall.players';
+  const LS_COUNTED = 'aurafall.counted', LS_LAST = 'aurafall.accounts';
   const ls = {
     get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode: count again next time */ } },
@@ -36,15 +40,16 @@
     const ctl = typeof AbortController === 'function' ? new AbortController() : null;
     const to = setTimeout(() => ctl && ctl.abort(), 8000);
     return fetch(API + '/' + op + '/' + NS + '/' + key, { cache: 'no-store', signal: ctl ? ctl.signal : undefined })
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error('counter ' + r.status))))
+      .then((r) => (r.ok ? r.json() : op === 'get' && r.status === 404 ? { value: 0 } : Promise.reject(new Error('counter ' + r.status))))
       .then((d) => { if (typeof d.value !== 'number') throw new Error('counter reply'); return d.value; })
       .finally(() => clearTimeout(to));
   };
   const got = (v) => { count = v; ls.set(LS_LAST, String(v)); render(); };
   const refresh = () => req('get').then(got).catch(() => { /* blocked or offline: keep the last number we saw */ });
+  // hidden: browsers that pressed Begin (once per browser)
   const join = () => {
-    if (ls.get(LS_COUNTED)) return refresh();
-    return req('hit').then((v) => { ls.set(LS_COUNTED, '1'); got(v); }).catch(() => {});
+    if (ls.get(LS_COUNTED)) return;
+    req('hit', 'players').then(() => ls.set(LS_COUNTED, '1')).catch(() => {});
   };
 
   // ---------------- hidden: daily and weekly players ----------------
@@ -54,6 +59,12 @@
     t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7));
     const y = t.getUTCFullYear(), w = Math.ceil(((t - Date.UTC(y, 0, 1)) / 864e5 + 1) / 7);
     return y + '-w' + String(w).padStart(2, '0');
+  };
+  const periods = (now = new Date()) => ({ day: now.toISOString().slice(0, 10), week: isoWeek(now) });
+  // for js/account.js: count an account (once ever), or an account playing today / this week
+  A.Community = {
+    periods,
+    hit: (key) => req('hit', key).then((v) => { if (key === KEY) got(v); }).catch(() => {}),
   };
   const active = () => {
     const now = new Date(), keys = { d: 'day-' + now.toISOString().slice(0, 10), w: 'week-' + isoWeek(now) };
@@ -110,7 +121,7 @@
     build();
     if (foot && count !== null) {
       const n = next();
-      foot.innerHTML = 'Single player for now · <b>' + fmt(count) + '</b> ' + (count === 1 ? 'player' : 'players') + ' so far' + (n ? ' · ' + esc(n.name.toLowerCase()) + ' at ' + fmt(n.at) : '');
+      foot.innerHTML = 'Single player for now · <b>' + fmt(count) + '</b> ' + (count === 1 ? 'player has' : 'players have') + ' signed up' + (n ? ' · ' + esc(n.name.toLowerCase()) + ' at ' + fmt(n.at) : '');
     } else if (foot) foot.textContent = footText;
     if (!bar) return;
     if (count === null) { bar.classList.remove('on'); return; }
@@ -132,15 +143,18 @@
     const n = next();
     pop.innerHTML =
       '<div class="gp-h">Community goals</div>' +
-      '<p class="gp-p">Aurafall is single player for now. Every new player brings the next step closer, and each one unlocks for everyone.</p>' +
+      '<p class="gp-p">Aurafall is single player for now. Every player who signs in brings the next step closer, and each goal unlocks for everyone.</p>' +
+      (A.Account && !A.Account.user ? '<button type="button" class="gp-join">Sign in to count toward the goal</button>' : '') +
       '<ul class="gp-list">' + GOALS.map((g) => {
         const done = count >= g.at;
         return '<li class="' + (done ? 'done' : g === n ? 'cur' : '') + '"><i class="gp-dia"></i><span><b>' + fmt(g.at) + '</b> players · ' + esc(g.name) + '</span><em>' + (done ? 'Reached' : fmt(g.at - count) + ' to go') + '</em></li>';
       }).join('') + '</ul>' +
       '<div class="lbl gp-k">BRING A FRIEND</div>' +
       '<div class="gp-share"><input readonly value="' + esc(link()) + '" aria-label="Invite link"><button type="button" class="gp-copy">' + (navigator.share && matchMedia('(pointer: coarse)').matches ? 'Share' : 'Copy') + '</button></div>' +
-      '<div class="gp-foot">' + fmt(count) + ' ' + (count === 1 ? 'player has' : 'players have') + ' joined so far. Each browser counts once.</div>';
+      '<div class="gp-foot">' + fmt(count) + ' ' + (count === 1 ? 'player has' : 'players have') + ' signed up so far. Each account counts once, on any device.</div>';
     pop.querySelector('.gp-copy').addEventListener('click', share);
+    const j = pop.querySelector('.gp-join');
+    if (j) j.addEventListener('click', () => { toggle(false); A.Account.open(); });
     pop.querySelector('input').addEventListener('focus', (e) => e.target.select());
   };
   const toggle = (on) => {
