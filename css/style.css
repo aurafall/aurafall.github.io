@@ -646,6 +646,9 @@ body.touch #hud.talking .talk-btn { opacity: 0; }
 .gp-join { display: block; width: 100%; margin: -2px 0 14px; padding: 9px 12px; border: none; cursor: pointer; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
   color: #1a1306; background: linear-gradient(180deg, #f2d48a, #c99a45); clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px); }
 .gp-join:hover { filter: brightness(1.1); }
+.gp-you { margin: -2px 0 14px; padding: 8px 10px; font-size: 13px; color: #cfc8b8; background: rgba(217, 178, 95, .08); border-left: 2px solid var(--brass); }
+.gp-you b { color: #f5e3b0; }
+.gp-you.done { color: #9fe0a8; border-left-color: #9fe0a8; background: rgba(159, 224, 168, .08); }
 .gp-share { display: flex; gap: 6px; }
 .gp-share input { flex: 1; min-width: 0; height: 34px; padding: 0 10px; background: rgba(0, 0, 0, .35); border: 1px solid rgba(236, 228, 208, .15); color: var(--bone); font: 500 13px 'Chakra Petch', sans-serif; outline: none; }
 .gp-share input:focus { border-color: var(--brass2); }

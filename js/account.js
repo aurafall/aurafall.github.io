@@ -64,6 +64,7 @@
       profile.isNew = false;
       st.lastUp = save; st.lastAt = Date.now();
       setMode('saved');
+      track();
     } catch (e) {
       setMode('error', e && e.code === 'permission-denied' ? 'The account service refused the save.' : 'Couldn\'t save to your account. Will retry.');
     } finally {
@@ -86,7 +87,8 @@
     const C = A.Community;
     if (!user || !profile || profile.isNew || trackOff || tracking || !C) return;
     const k = C.periods(), patch = {};
-    if (!profile.counted) patch.counted = true;
+    // an account joins the community count once it has really played, not just signed up
+    if (!profile.counted && (G().state.rolls | 0) >= C.MIN_ROLLS) patch.counted = true;
     if (profile.day !== k.day) patch.day = k.day;
     if (profile.week !== k.week) patch.week = k.week;
     if (!Object.keys(patch).length) return;
@@ -173,7 +175,7 @@
     load().catch(() => { st.msg = 'Couldn\'t reach the account service. Your progress is still saved on this device.'; render(); });
   };
   const close = () => { if (wrap) wrap.classList.remove('show'); };
-  A.Account = { open, close, get user() { return user; } };
+  A.Account = { open, close, get user() { return user; }, get counted() { return !!(profile && profile.counted); } };
 
   let view = null; // null = default for the state; 'choose' = pick a save
   let choice = null;

@@ -20,6 +20,8 @@
     { at: 100, name: 'Own web address' },
     { at: 400, name: 'Multiplayer' },
   ];
+  // A player counts once they're signed in and have rolled this many times (so sign-ups that never play don't).
+  const MIN_ROLLS = 100;
   // The counter (abacus.jasoncameron.dev: free, no account). Changing NS/KEY starts a new count.
   const API = 'https://abacus.jasoncameron.dev', NS = 'aurafall', KEY = 'accounts';
   // ---------------------------------------------
@@ -63,7 +65,7 @@
   const periods = (now = new Date()) => ({ day: now.toISOString().slice(0, 10), week: isoWeek(now) });
   // for js/account.js: count an account (once ever), or an account playing today / this week
   A.Community = {
-    periods,
+    periods, MIN_ROLLS,
     hit: (key) => req('hit', key).then((v) => { if (key === KEY) got(v); }).catch(() => {}),
   };
   const active = () => {
@@ -121,7 +123,7 @@
     build();
     if (foot && count !== null) {
       const n = next();
-      foot.innerHTML = 'Single player for now · <b>' + fmt(count) + '</b> ' + (count === 1 ? 'player has' : 'players have') + ' signed up' + (n ? ' · ' + esc(n.name.toLowerCase()) + ' at ' + fmt(n.at) : '');
+      foot.innerHTML = 'Single player for now · <b>' + fmt(count) + '</b> ' + (count === 1 ? 'player' : 'players') + ' so far' + (n ? ' · ' + esc(n.name.toLowerCase()) + ' at ' + fmt(n.at) : '');
     } else if (foot) foot.textContent = footText;
     if (!bar) return;
     if (count === null) { bar.classList.remove('on'); return; }
@@ -143,19 +145,28 @@
     const n = next();
     pop.innerHTML =
       '<div class="gp-h">Community goals</div>' +
-      '<p class="gp-p">Aurafall is single player for now. Every player who signs in brings the next step closer, and each goal unlocks for everyone.</p>' +
-      (A.Account && !A.Account.user ? '<button type="button" class="gp-join">Sign in to count toward the goal</button>' : '') +
+      '<p class="gp-p">Aurafall is single player for now. Every new player brings the next step closer, and each goal unlocks for everyone.</p>' +
+      you() +
       '<ul class="gp-list">' + GOALS.map((g) => {
         const done = count >= g.at;
         return '<li class="' + (done ? 'done' : g === n ? 'cur' : '') + '"><i class="gp-dia"></i><span><b>' + fmt(g.at) + '</b> players · ' + esc(g.name) + '</span><em>' + (done ? 'Reached' : fmt(g.at - count) + ' to go') + '</em></li>';
       }).join('') + '</ul>' +
       '<div class="lbl gp-k">BRING A FRIEND</div>' +
       '<div class="gp-share"><input readonly value="' + esc(link()) + '" aria-label="Invite link"><button type="button" class="gp-copy">' + (navigator.share && matchMedia('(pointer: coarse)').matches ? 'Share' : 'Copy') + '</button></div>' +
-      '<div class="gp-foot">' + fmt(count) + ' ' + (count === 1 ? 'player has' : 'players have') + ' signed up so far. Each account counts once, on any device.</div>';
+      '<div class="gp-foot">' + fmt(count) + ' ' + (count === 1 ? 'player has' : 'players have') + ' joined so far. You count once you\'re signed in and have rolled ' + MIN_ROLLS + ' times, on any device.</div>';
     pop.querySelector('.gp-copy').addEventListener('click', share);
     const j = pop.querySelector('.gp-join');
     if (j) j.addEventListener('click', () => { toggle(false); A.Account.open(); });
     pop.querySelector('input').addEventListener('focus', (e) => e.target.select());
+  };
+  // where this player stands: sign in, keep rolling, or counted
+  const you = () => {
+    const Acc = A.Account;
+    if (!Acc) return '';
+    if (!Acc.user) return '<button type="button" class="gp-join">Sign in to count toward the goal</button>';
+    if (Acc.counted) return '<div class="gp-you done">You count toward the goal. Thank you!</div>';
+    const r = Math.min(MIN_ROLLS, (A.Game && A.Game.state.rolls) | 0);
+    return '<div class="gp-you">You count after ' + MIN_ROLLS + ' rolls: <b>' + r + ' / ' + MIN_ROLLS + '</b></div>';
   };
   const toggle = (on) => {
     const show = on === undefined ? !pop.classList.contains('show') : on;
