@@ -370,7 +370,8 @@
         st.age += dt;
         st.still = mv ? 0 : st.still + dt;
         st.calm += ((st.still > 0.12 ? 1 : 0.7) - st.calm) * Math.min(1, dt * 4);
-        st.g = mv ? Math.max(0.86, st.g - dt / 1.4) : Math.min(1, st.g + dt / 1.6);
+        // the tree springs up as soon as you wear it and stays full size; walking only sways it
+        st.g = Math.min(1, st.g + dt / 1.6);
         st.fk = Math.min(1, st.fk + dt / 1.2);
         const d = K.dirs(h);
         st.sw += ((mv ? -d.fx * 0.6 : 0) - st.sw) * Math.min(1, dt * 2);
