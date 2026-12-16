@@ -1543,34 +1543,54 @@
   }
 
   // =====================================================================
-  // COSMOGENESIS — a universe is born at your back. A window onto deep space hangs behind you like a
-  // halo, three times your height, and a galaxy turns inside it; small planets circle you, and a newborn
+  // COSMOGENESIS — a universe is born at your back. A galaxy hangs behind you like a halo, three
+  // times your height, turning, with deep space round it; small planets circle you, and a newborn
   // one floats over your raised hand. Every twenty seconds it all falls back into you: the galaxy
   // winds into your cupped hands, there is a single point of light, and it bangs back out.
   // =====================================================================
   {
     const RP = 6.9, PER = 20, CB = 14.5, TB = 17.2, NS = 380, TILT = 0.12;
-    const STARS = [], NEB = [];
+    // The galaxy is a cloud of things at real depths, not a picture: stars (thicker toward the middle,
+    // where the bulge is, and a round halo of old stars), coloured nebulae along the arms, dark dust in
+    // the arms, and soft dark clouds of deep space through the whole disc. Each one is drawn where it is
+    // in 3D, so as you turn, near and far layers slide past each other; edge-on it is a real side-on
+    // galaxy, a bright band with a bulge, never a sheet of paper.
+    const STARS = [], NEB = [], DUST = [], SKY = [];
     {
-      const rr = K.rng(77);
+      const rr = K.rng(77), gs = () => (rr() + rr() + rr() - 1.5) / 1.5;
       for (let i = 0; i < NS; i++) {
         const halo = i % 7 === 0, arm = i % 2;
-        const r = halo ? 0.3 + rr() * RP * 0.9 : 0.25 + (RP * 0.86 - 0.25) * Math.pow(rr(), 0.9);
-        const sc = halo ? rr() * TAU : (rr() - 0.5) * (0.75 / (1 + r * 0.16));
-        const th = halo ? sc : arm * Math.PI + Math.log(r / 0.22) * 1.25 + sc;
+        if (halo) {
+          // a round halo: a point on a sphere round the core
+          const rh = 0.6 + Math.pow(rr(), 0.7) * RP * 0.7, ph = Math.acos(2 * rr() - 1), th = rr() * TAU;
+          STARS.push({ halo: 1, r: rh * Math.sin(ph), th, th0: th, zn: rh * Math.cos(ph) * 0.75, col: rr() < 0.5 ? '#ffe6c0' : '#c8d8ff', s: 0.03 + rr() * 0.04, big: rr() < 0.06, ph: rr() * TAU });
+          continue;
+        }
+        const r = 0.25 + (RP * 0.86 - 0.25) * Math.pow(rr(), 0.9);
+        const sc = (rr() - 0.5) * (1.05 / (1 + r * 0.16));
+        const th = arm * Math.PI + Math.log(r / 0.22) * 1.25 + sc;
         const col = r < 1.2 ? (rr() < 0.6 ? '#fff4d8' : '#ffe0a8') : r < 3 ? (rr() < 0.5 ? '#ffffff' : '#d8e8ff') : ['#b48cff', '#5ad8ff', '#ff5ab8', '#c8e0ff', '#ffffff'][Math.floor(rr() * 5)];
-        STARS.push({ r, th, th0: rr() * TAU, col, s: 0.03 + rr() * 0.06, big: rr() < 0.12, ph: rr() * TAU });
+        STARS.push({ r, th, th0: rr() * TAU, zn: gs() * (0.12 + 0.75 * Math.exp(-r / 1.1)), col, s: 0.025 + rr() * 0.05, big: rr() < 0.09, ph: rr() * TAU });
       }
-      for (let i = 0; i < 9; i++) { const r = 1.2 + i * 0.62; NEB.push({ r, th: (i % 2) * Math.PI + Math.log(r / 0.22) * 1.25 + 0.3, c: ['#ff5ab8', '#5ad8ff', '#b48cff'][i % 3], s: 1.1 + (i % 3) * 0.35 }); }
+      // far stars all through the deep space round the galaxy, at every depth: they slide past as you turn
+      for (let i = 0; i < 150; i++) { const r = Math.sqrt(rr()) * RP * 0.9, th = rr() * TAU; STARS.push({ field: 1, r, th, th0: th, zn: gs() * 1.1, col: ['#ffffff', '#c8d8ff', '#e0c8ff', '#9ad8ff'][Math.floor(rr() * 4)], s: 0.018 + rr() * 0.03, big: rr() < 0.05, ph: rr() * TAU }); }
+      for (let arm = 0; arm < 2; arm++) for (let k = 0; k < 13; k++) {
+        const r = 0.9 + k * 0.42 + rr() * 0.3;
+        NEB.push({ r, th: arm * Math.PI + Math.log(r / 0.22) * 1.25 + 0.2 + (rr() - 0.5) * 0.4, zn: gs() * 0.3, c: ['#ff5ab8', '#5ad8ff', '#b48cff', '#7a5aff'][(k + arm) % 4], s: 0.8 + rr() * 0.9 });
+      }
+      // a faint violet haze through the deep space, as the old window had
+      for (let i = 0; i < 9; i++) { const r = Math.sqrt(rr()) * RP * 0.65; NEB.push({ haze: 1, r, th: rr() * TAU, zn: gs() * 0.8, c: ['#3a1a8a', '#1a2a7a', '#5a1a6a'][i % 3], s: 2.2 + rr() * 1.4 }); }
+      // dust in the arms: small and close to the disc; it hides the stars behind it as you turn
+      for (let arm = 0; arm < 2; arm++) for (let k = 0; k < 9; k++) { const r = 1.0 + k * 0.55; DUST.push({ r, th: arm * Math.PI + Math.log(r / 0.22) * 1.25 - 0.38, zn: gs() * 0.1, s: 0.45 + rr() * 0.35, a: 0.55 }); }
+      // deep space: a thick lens of soft dark cloud round the whole galaxy, so it hangs in the night
+      for (let i = 0; i < 48; i++) { const r = Math.pow(rr(), 0.7) * RP * 0.8; SKY.push({ r, th: rr() * TAU, zn: gs() * 0.95, s: 1.6 + rr() * 1.4, a: 0.72 + rr() * 0.2, col: rr() < 0.7 ? '#04020c' : '#0c0624' }); }
     }
     const PLANETS = [
       { r: 2.4, s: 0.34, sp: 1.0, inc: 0.45, c: ['#e8d8ff', '#8a5aff', '#2a1458'] },
       { r: 3.3, s: 0.5, sp: 0.62, inc: -0.3, c: ['#d8fbff', '#3ab8e8', '#0a3a5a'], ring: 1 },
       { r: 4.2, s: 0.42, sp: 0.42, inc: 0.2, c: ['#ffe0f0', '#ff5ab8', '#5a0a3a'], moon: 1 },
     ];
-    const GC = document.createElement('canvas'), GX = GC.getContext('2d');
     const rotAt = (r, life) => life * (0.1 + 0.42 / (1 + r));
-    const edge = (th, t) => 1 + 0.035 * Math.sin(5 * th + 1.3) + 0.025 * Math.sin(11 * th - t * 0.2) + 0.015 * Math.sin(23 * th + 2);
     // the plane of the window: behind your shoulders, leaning back a little, turning as you turn;
     // as it collapses it slides down into your cupped hands
     function plane(I, h) {
@@ -1583,78 +1603,54 @@
       const nx = uy * sg, ny = -ux * sg, bk = (d.fx * nx + d.fy * ny) > 0 ? -1 : 1;
       return { c: [A.lerp(back[0], hand[0], k), A.lerp(back[1], hand[1], k), A.lerp(back[2], hand[2], k)], u: [ux, uy, 0], v: [nx * bk * sb, ny * bk * sb, cb], s: Math.max(0.001, 1 - st.fall) };
     }
-    // the half of the window on one side of you (the near half goes in front of you)
-    function clipHalf(ctx, pl, h, front, R) {
-      const a = pl.u[1], b = pl.v[1], k = (h.y - pl.c[1]) / pl.s;
-      const sq = [[-R, -R], [R, -R], [R, R], [-R, R]], out = [];
-      const inside = (p) => (a * p[0] + b * p[1] >= k) === front;
-      for (let i = 0; i < 4; i++) {
-        const p = sq[i], q = sq[(i + 1) % 4], ip = inside(p), iq = inside(q);
-        if (ip) out.push(p);
-        if (ip !== iq) { const fp = a * p[0] + b * p[1] - k, fq = a * q[0] + b * q[1] - k, u = fp / (fp - fq); out.push([p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u]); }
-      }
-      if (out.length < 3) return false;
-      ctx.beginPath(); out.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath(); ctx.clip();
-      return true;
-    }
-    // the galaxy, drawn flat into its own canvas at the size it will show
-    function paint(I, pxu) {
-      const st = I.st, t = I.t, life = st.life, col = st.fall;
-      const W = Math.max(160, Math.min(900, Math.ceil(RP * 2.3 * pxu))), g = GX, sc = W / (RP * 2.3);
-      if (GC.width !== W) { GC.width = W; GC.height = W; }
-      g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, W, W);
-      g.setTransform(sc, 0, 0, sc, W / 2, W / 2);
-      const open = st.open;
-      if (open <= 0.01) return;
-      // deep space: a torn round window, nearly black, with nebula colour in it
-      const rad = RP * open;
-      g.beginPath(); for (let i = 0; i <= 72; i++) { const th = (i / 72) * TAU, r = rad * edge(th, t); i ? g.lineTo(Math.cos(th) * r, Math.sin(th) * r) : g.moveTo(Math.cos(th) * r, Math.sin(th) * r); } g.closePath();
-      g.save(); g.clip();
-      const bg = g.createRadialGradient(0, 0, 0, 0, 0, rad);
-      bg.addColorStop(0, 'rgba(18,10,46,0.96)'); bg.addColorStop(0.7, 'rgba(8,5,26,0.94)'); bg.addColorStop(1, 'rgba(6,4,20,0.8)');
-      g.fillStyle = bg; g.fillRect(-RP * 1.2, -RP * 1.2, RP * 2.4, RP * 2.4);
-      g.globalCompositeOperation = 'lighter';
-      for (let i = 0; i < 5; i++) { const a = i * 1.25 + t * 0.04, r = RP * (0.2 + 0.12 * (i % 3)); K.glow(g, ['#4a1a8a', '#0a3a6a', '#6a1a5a'][i % 3], Math.cos(a) * r, Math.sin(a) * r, RP * 0.55, 0.5); }
+    // every piece of the galaxy, placed in the world this frame (once, for both passes)
+    function place(I, h) {
+      const st = I.st, t = I.t, life = st.life, pl = plane(I, h), u = pl.u, v = pl.v;
+      const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      const k = pl.s * st.open, c = pl.c, out = { sky: [], items: [], c };
+      const at = (X, Y, Z) => { const x = c[0] + k * (u[0] * X + v[0] * Y + n[0] * Z), y = c[1] + k * (u[1] * X + v[1] * Y + n[1] * Z), z = c[2] + k * (u[2] * X + v[2] * Y + n[2] * Z); return [x, BY(y, z), y >= h.y, y * C + z * S]; };
+      if (k <= 0.01) return out;
+      const lv = life >= 0 ? life : 0, form = K.ease((lv - 0.2) / 3.6), ex = 1 - Math.exp(-lv * 2.4), sz = Math.max(0.35, k), it = out.items;
+      for (const d of SKY) { const th = d.th + rotAt(d.r, lv) * 0.25, q = at(Math.cos(th) * d.r, Math.sin(th) * d.r, d.zn); out.sky.push({ x: q[0], y: q[1], f: q[2], s: d.s * sz, a: d.a * Math.min(1, k * 1.5), col: d.col }); }
+      for (const d of DUST) { const th = d.th + rotAt(d.r, lv), q = at(Math.cos(th) * d.r, Math.sin(th) * d.r, d.zn); it.push({ x: q[0], y: q[1], f: q[2], d: q[3], lane: 1, s: d.s * sz, a: d.a * form }); }
       if (life >= 0) {
-        const form = K.ease((life - 0.2) / 3.6), ex = 1 - Math.exp(-life * 2.4), sA = form;
-        K.glow(g, '#ffe6c0', 0, 0, 2.6 * (0.4 + 0.6 * sA), 1);
-        K.glow(g, '#ffffff', 0, 0, 1.0 * (0.4 + 0.6 * sA), 0.85);
-        for (const n of NEB) { const th = n.th + rotAt(n.r, life), x = Math.cos(th) * n.r, y = Math.sin(th) * n.r; K.glow(g, n.c, x, y, n.s * 1.5, 0.5 * sA); }
-        for (const s of STARS) {
-          const r = s.r * ex * (1 + 0.5 * (1 - form)), th = A.lerp(s.th0, s.th, form) + rotAt(s.r, life);
-          if (r > rad * 0.98) continue;
-          const x = Math.cos(th) * r, y = Math.sin(th) * r, al = Math.min(1, life * 2) * (0.65 + 0.35 * Math.sin(t * 3 + s.ph));
-          if (s.big) K.glow(g, s.col, x, y, 0.32 + s.s * 2, al * 0.85);
-          g.fillStyle = A.rgb(s.col, al); const ss = s.s * (1 + 0.4 * form); g.fillRect(x - ss, y - ss, ss * 2, ss * 2);
+        const q = at(0, 0, 0);
+        it.push({ x: q[0], y: q[1], f: q[2], d: q[3], core: 1, s: sz * (0.4 + 0.6 * form) });
+        for (const nb of NEB) { const th = nb.th + rotAt(nb.r, lv) * (nb.haze ? 0.25 : 1), p = at(Math.cos(th) * nb.r, Math.sin(th) * nb.r, nb.zn); it.push({ x: p[0], y: p[1], f: p[2], d: p[3], neb: nb, s: nb.s * sz, a: (nb.haze ? 0.2 : 0.2 * form) * Math.min(1, lv) }); }
+        const step = I.q < 0.6 ? 2 : 1;
+        for (let i = 0; i < STARS.length; i += step) {
+          const s = STARS[i];
+          let p;
+          if (s.field) { const th = s.th + lv * 0.03; p = at(Math.cos(th) * s.r, Math.sin(th) * s.r, s.zn); }
+          else if (s.halo) { const th = s.th + lv * 0.05; p = at(Math.cos(th) * s.r * ex, Math.sin(th) * s.r * ex, s.zn * ex); }
+          else { const r = s.r * ex * (1 + 0.5 * (1 - form)), th = A.lerp(s.th0, s.th, form) + rotAt(s.r, lv); p = at(Math.cos(th) * r, Math.sin(th) * r, s.zn * (0.3 + 0.7 * form)); }
+          it.push({ x: p[0], y: p[1], f: p[2], d: p[3], star: s, s: s.s * (1 + 0.4 * form) * Math.max(0.6, sz), a: Math.min(1, lv * 2) * (s.field ? 0.45 + 0.4 * Math.sin(t * 2 + s.ph) : 0.5 + 0.3 * Math.sin(t * 3 + s.ph)) });
         }
-        g.globalCompositeOperation = 'source-over';
-        g.strokeStyle = 'rgba(6,4,20,0.45)'; g.lineWidth = 0.22; g.lineCap = 'round';
-        for (let arm = 0; arm < 2; arm++) { g.globalAlpha = sA; g.beginPath(); for (let k = 0; k <= 30; k++) { const r = 0.45 + k * 0.18, th = arm * Math.PI + Math.log(r / 0.22) * 1.25 - 0.3 + rotAt(r, life); k ? g.lineTo(Math.cos(th) * r, Math.sin(th) * r) : g.moveTo(Math.cos(th) * r, Math.sin(th) * r); } g.stroke(); }
-        g.globalAlpha = 1;
       }
-      g.restore();
+      it.sort((p, q) => p.d - q.d);
+      return out;
     }
-    function windowPass(ctx, I, h, front) {
-      const st = I.st, t = I.t;
-      if (st.open <= 0.01) return;
-      const pl = plane(I, h), s = pl.s, tf = ctx.getTransform();
-      if (!front) paint(I, tf.a * s * 1.15);
-      ctx.save();
-      // local (X, Y) on the window → the screen
-      const ax = pl.u[0] * s, ay = (pl.u[1] * S - pl.u[2] * C) * s, bx = pl.v[0] * s, by = (pl.v[1] * S - pl.v[2] * C) * s;
-      ctx.transform(ax, ay, bx, by, pl.c[0], BY(pl.c[1], pl.c[2]));
-      if (!clipHalf(ctx, pl, h, front, RP * 1.3)) { ctx.restore(); return; }
-      ctx.globalAlpha = front ? 0.6 : 1;
-      ctx.drawImage(GC, -RP * 1.15, -RP * 1.15, RP * 2.3, RP * 2.3);
-      ctx.globalAlpha = 1;
-      // the torn rim, glowing
-      const rad = RP * st.open, rim = () => { ctx.beginPath(); for (let i = 0; i <= 96; i++) { const th = (i / 96) * TAU, r = rad * edge(th, t); i ? ctx.lineTo(Math.cos(th) * r, Math.sin(th) * r) : ctx.moveTo(Math.cos(th) * r, Math.sin(th) * r); } ctx.closePath(); };
-      K.add(ctx);
-      ctx.strokeStyle = 'rgba(180,140,255,0.4)'; ctx.lineWidth = 0.5; rim(); ctx.stroke();
-      ctx.strokeStyle = 'rgba(120,220,255,0.55)'; ctx.lineWidth = 0.14; rim(); ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 0.04; rim(); ctx.stroke();
+    // deep space first; then everything else far to near, so dust in the arms hides what is behind it.
+    // The half in front of you is thinner, so you are never lost behind it.
+    function galaxy(ctx, I, h, front) {
+      const st = I.st;
+      if (!front || !st.gal || st.galT !== I.t) { st.gal = place(I, h); st.galT = I.t; }
+      const G = st.gal, fa = front ? 0.38 : 1, la = front ? 0.75 : 1;
+      for (const d of G.sky) if (d.f === front) K.glow(ctx, d.col, d.x, d.y, d.s, d.a * fa);
+      let add = false;
+      for (const l of G.items) {
+        if (l.f !== front) continue;
+        if (l.lane) { if (add) { K.norm(ctx); add = false; } K.glow(ctx, '#05030c', l.x, l.y, l.s, l.a * fa); continue; }
+        if (!add) { K.add(ctx); add = true; }
+        if (l.core) { const ca = front ? 0.55 : 1; K.glow(ctx, '#ffd8a8', l.x, l.y, 1.7 * l.s, 0.75 * ca); K.glow(ctx, '#ffffff', l.x, l.y, 0.6 * l.s, 0.85 * ca); K.glow(ctx, '#8a5aff', l.x, l.y, 4 * l.s, 0.18 * ca); }
+        else if (l.neb) K.glow(ctx, l.neb.c, l.x, l.y, l.s * 1.3, l.a * la);
+        else {
+          const s = l.star, a = l.a * la;
+          if (s.big) K.glow(ctx, s.col, l.x, l.y, 0.25 + l.s * 2, a * 0.6);
+          ctx.fillStyle = A.rgb(s.col, a); ctx.fillRect(l.x - l.s, l.y - l.s, l.s * 2, l.s * 2);
+        }
+      }
       K.norm(ctx);
-      ctx.restore();
     }
     function planet(ctx, t, p, sx, sy, s) {
       K.add(ctx); K.glow(ctx, p.c[1], sx, sy, s * 3, 0.45); K.norm(ctx);
@@ -1732,8 +1728,8 @@
         K.glow(ctx, '#7a4aff', 0, 0, 3.2, 0.35 * st.open);
         K.norm(ctx); ctx.restore();
       },
-      back(ctx, I, h) { windowPass(ctx, I, h, false); planets(ctx, I, h, false); },
-      front(ctx, I, h) { windowPass(ctx, I, h, true); planets(ctx, I, h, true); },
+      back(ctx, I, h) { galaxy(ctx, I, h, false); planets(ctx, I, h, false); },
+      front(ctx, I, h) { galaxy(ctx, I, h, true); planets(ctx, I, h, true); },
       post(ctx, I, h) {
         const st = I.st, ct = st.ct, t = I.t, cp = st.cup || [h.x, h.y, h.z + 3];
         const cx = cp[0], cy = BY(cp[1], cp[2]);

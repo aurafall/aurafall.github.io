@@ -1,6 +1,9 @@
 'use strict';
 /* Aurafall — small drawing kit shared by the hand-built aura signatures (sig_*.js).
-   Everything here draws in world space: x, and BY(y, z) for the projected height. */
+   Everything here draws in world space: x, and BY(y, z) for the projected height.
+   Design rule: no big flat pieces (discs, windows, sheets) that turn with the player; they look like
+   paper side-on. Build them from things placed at real 3D depths (points, layers, soft blobs), give
+   them thickness, and draw them far to near, as Cosmogenesis's galaxy does. */
 (function () {
   const A = window.A, R = A.R, S = R.S, C = R.C, TAU = A.TAU;
   const K = (A.FX.K = {});
