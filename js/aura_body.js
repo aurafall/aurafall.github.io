@@ -128,6 +128,21 @@
       { dz: 1.05 + 0.12 * sn(t * 1.1), bob: 0, lean: -0.05, look: 0.32, headYaw: -0.3, legL: 0.22 + 0.05 * sn(t * 1.1), legR: -0.12, legLside: 0.05, legRside: -0.03, armL: 0.3, armR: 2.0 + 0.05 * sn(t * 1.4), armLside: 0.62 + 0.05 * sn(t * 1.1), armRside: -0.42 },
       { dz: 1.1, bob: 0, lean: 0.3, look: 0.3, headYaw: -0.15, legL: -0.45, legR: -0.3, legLside: 0.04, legRside: -0.04, armL: -0.4, armR: 1.6, armLside: 0.5, armRside: -0.35 },
     ],
+    // risen out of the ink: a little off the ground, head bowed, arms hanging open from the sides
+    hollow: (t) => [
+      { dz: 0.35 + 0.06 * sn(t * 0.9), bob: 0, lean: 0.1, look: -0.62 + 0.04 * sn(t * 0.9), roll: 0.03 * sn(t * 0.5), legL: 0.04, legR: -0.04, legLside: 0.07, legRside: -0.07, armL: 0.22, armR: 0.22, armLside: 0.44 + 0.04 * sn(t * 0.9), armRside: -0.44 - 0.04 * sn(t * 0.9) },
+      { dz: 0.45, bob: 0, lean: 0.36, look: -0.35, roll: 0, legL: -0.3, legR: -0.2, legLside: 0.05, legRside: -0.05, armL: -0.35, armR: -0.35, armLside: 0.32, armRside: -0.32 },
+    ],
+    // under the first tree: face lifted to the light, arms open and low, palms out; you still walk
+    bless: (t) => [
+      { lean: -0.06, look: 0.3 + 0.04 * sn(t * 0.55), armL: 0.5 + 0.06 * sn(t * 1.1), armR: 0.5 + 0.06 * sn(t * 1.1 + 0.6), armLside: 0.72 + 0.04 * sn(t * 1.1), armRside: -0.72 - 0.04 * sn(t * 1.1 + 0.6) },
+      { lean: 0.12, look: 0.12, armL: 0.05, armR: 0.05, armLside: 0.38, armRside: -0.38 },
+    ],
+    // the core of a star: floating curled a little in the fire, head bowed, arms loose
+    core: (t) => [
+      { dz: 1.0 + 0.1 * sn(t * 1.1), bob: 0, lean: 0.08, look: -0.38, roll: 0.04 * sn(t * 0.6), legL: 0.35 + 0.05 * sn(t * 1.1), legR: 0.12 + 0.05 * sn(t * 1.1 + 1), legLside: 0.06, legRside: -0.06, armL: 0.35, armR: 0.3, armLside: 0.5 + 0.05 * sn(t * 1.1), armRside: -0.5 - 0.05 * sn(t * 1.1) },
+      { dz: 1.05, bob: 0, lean: 0.45, look: 0.2, roll: 0, legL: -0.5, legR: -0.35, legLside: 0.04, legRside: -0.04, armL: -0.6, armR: -0.6, armLside: 0.35, armRside: -0.35 },
+    ],
     // upside down, hanging in the air with your feet to the sky
     inverted: (t) => [
       { dz: 3.4 + 0.12 * sn(t * 1.1), bob: 0, lean: Math.PI, look: 0.25, roll: 0.06 * sn(t * 0.7), legL: 0.08, legR: -0.08, legLside: 0.05, legRside: -0.05, armL: 0.1, armR: 0.1, armLside: 0.35, armRside: -0.35 },
@@ -169,7 +184,7 @@
     mirage: ['tilt', 'sand'], singularity: ['slump', 'cosmic', { k: 0.7 }], daydream: ['sleep', 'wisp', { w: 1.3 }], requiem: ['mourn', 'wisp', { k: 0.55 }],
     prismsovereign: ['sovereign', 'shine', { rainbow: 1, k: 0.6 }], crimsoneclipse: ['menace', 'smoke'], maelstrom: ['vortex', 'water', { lift: 0 }],
     umbralchoir: ['conduct', 'smoke'], helios: ['ascend', 'flame', { lift: 0, k: 0.45 }], thousandeyes: ['tilt', 'smoke'],
-    supernova: ['charge', 'flame'], genesis: ['reach', 'holy', { lift: 0, k: 0.6 }], nullborn: ['slump', 'smoke'], astralthrone: ['sovereign', 'cosmic'],
+    supernova: ['core', 'flame', { lift: 0, k: 0.6 }], genesis: ['bless', 'holy', { lift: 0, k: 0.32 }], nullborn: ['hollow', 'smoke', { lift: 0 }], astralthrone: ['sovereign', 'cosmic'],
     fragmented: ['tilt', 'glitch'], paradiselost: ['fallen', 'holy'], shatterpoint: ['impact', 'shine'],
     eventhorizon: ['slump', 'cosmic'], cosmogenesis: ['creator', 'cosmic', { lift: 0 }], empyrean: ['ascend', 'holy', { lift: 0, k: 0.75 }], eternity: ['lotus', 'wisp', { lift: 0, k: 0.75 }],
     primordial: ['unborn', 'cosmic', { rainbow: 1, lift: 0 }],
@@ -181,7 +196,7 @@
     primordial: 0.6, crimsoneclipse: 0.72, astralthrone: 0.74, infernoregent: 0.75,
     errorborn: 0.8, sanguine: 0.8, thunderhead: 0.8, eclipsewarden: 0.8, leviathan: 0.8, midnightsovereign: 0.8, empyrean: 0.82,
     tempest: 0.85, requiem: 0.85, umbralchoir: 0.85, mirage: 0.85, starfallen: 0.85, chronos: 0.85, wintercrown: 0.85, starweaver: 0.85,
-    stardust: 0.85, helios: 0.85, genesis: 0.85, eternity: 0.85, verdantmonarch: 0.85, eventhorizon: 0.85, polaris: 0.88,
+    stardust: 0.85, helios: 0.85, eternity: 0.85, verdantmonarch: 0.85, eventhorizon: 0.85, polaris: 0.88,
   };
   FX.GS = GS;
 
@@ -743,6 +758,9 @@
   P.draw = function (ctx, host, pass) {
     if (!this.mant) setup(this);
     host.bz = host.z + (this.lift || 0);
+    // solid pieces behind you (a tree, ink) that should not glow: drawn before the back pass is
+    // measured for bloom, and before the mantle, so they sit furthest back
+    if (pass === 'back' && this.sig && this.sig.solidBack) { ctx.save(); try { this.sig.solidBack(ctx, this, host); } catch (e) { console.error('sig', this.aura.id, 'solidBack', e); } ctx.restore(); }
     if (pass === 'ground' || pass === 'back') { ctx.save(); try { mantle(ctx, this, host, pass); } catch (e) { console.error('mantle', e); } ctx.restore(); }
     // bloom: measured round the back, front and post passes, laid on after the post pass
     const blm = A.BLOOM !== false && (pass === 'back' || pass === 'front' || pass === 'post');

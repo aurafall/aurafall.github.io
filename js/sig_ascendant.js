@@ -12,18 +12,68 @@
   };
 
   // =====================================================================
-  // GENESIS — life starts wherever you go. Flowers and grass spring up in your steps; stand
-  // still and the garden spreads out from you in rings, the first tree rises behind you and
-  // bears worlds, light falls on you from above and doves of light circle its crown.
+  // GENESIS — the first tree rises behind you: a golden trunk and limbs that really reach out
+  // in depth, crowns of leaves you can see round, small worlds ripening under them. Flowers have
+  // opened on your shoulders, butterflies of light drift at every depth, and a small garden
+  // springs up round your feet and wherever you step.
   // =====================================================================
   {
-    const TY = -1.5;
-    const SEG = [], LEAF = [], TIPS = [], ROOTS = [], WILD = [];
+    const TX = -2.3, TY = -2.1;
+    const SEG = [], CLUMP = [], ROOTS = [], WILD = [], LEAVES = [];
+    const nrm = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+    const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    {
+      const rr = K.rng(1203);
+      const grow = (p, dir, len, w, d, t0) => {
+        const q = [p[0] + dir[0] * len, p[1] + dir[1] * len, p[2] + dir[2] * len];
+        if (q[1] > -0.9) q[1] = -0.9 - rr() * 0.4; // the crown stays behind you
+        SEG.push({ a: p, b: q, w0: w, w1: w * 0.7, t0, t1: t0 + len });
+        if (d >= 2) {
+          CLUMP.push({ c: [q[0] + dir[0] * 0.35, Math.min(-1.1, q[1] + dir[1] * 0.35), q[2] + 0.45], r: 1.05 + rr() * 0.5, t: t0 + len, ph: rr() * TAU });
+          return;
+        }
+        const n = rr() < 0.4 ? 3 : 2;
+        for (let k = 0; k < n; k++) {
+          const az = (k / n) * TAU + rr() * 1.2 + d * 0.8, sp = 0.5 + rr() * 0.3;
+          grow(q, nrm([dir[0] + Math.cos(az) * sp, dir[1] + Math.sin(az) * sp * 0.8, dir[2] + 0.25]), len * (0.7 + rr() * 0.12), w * 0.66, d + 1, t0 + len);
+        }
+        if (d === 1) CLUMP.push({ c: [q[0], Math.min(-1.1, q[1]), q[2] + 0.3], r: 0.95 + rr() * 0.3, t: t0 + len, ph: rr() * TAU });
+      };
+      const top = [TX + 0.1, TY, 3.9];
+      SEG.push({ a: [TX, TY, -0.2], b: [TX + 0.25, TY - 0.1, 2.0], w0: 1.15, w1: 0.9, t0: 0, t1: 2.0 });
+      SEG.push({ a: [TX + 0.25, TY - 0.1, 2.0], b: top, w0: 0.9, w1: 0.72, t0: 2.0, t1: 3.9 });
+      grow(top, nrm([0.85, 0.22, 0.62]), 2.5, 0.5, 0, 3.9); // the great limb, reaching over you
+      grow(top, nrm([-0.62, -0.3, 0.75]), 2.1, 0.46, 0, 3.9);
+      grow(top, nrm([0.12, -0.75, 0.68]), 2.0, 0.42, 0, 3.9);
+      grow(top, nrm([0.2, 0.05, 1]), 2.2, 0.44, 0, 3.9);
+      const T = Math.max(...CLUMP.map((c) => c.t)) + 0.6;
+      for (const s of SEG) { s.t0 /= T; s.t1 /= T; }
+      for (const c of CLUMP) c.t /= T;
+      // leaves round each crown: fixed points on a sphere, a few of them blossoms
+      for (const c of CLUMP) {
+        c.L = [];
+        for (let i = 0; i < 14; i++) {
+          const yv = 1 - (2 * (i + 0.5)) / 14, r0 = Math.sqrt(1 - yv * yv), th = i * 2.39996 + c.ph;
+          c.L.push({ v: [Math.cos(th) * r0, yv, Math.sin(th) * r0 * 0.9 + 0.1], bl: i % 5 === 2, s: 0.27 + rr() * 0.12 });
+        }
+        LEAVES.push(c);
+      }
+      for (let i = 0; i < 8; i++) {
+        const a0 = (i / 8) * TAU + rr() * 0.4, L = 1.6 + rr() * 1.4, pts = [];
+        let a = a0, x = TX, y = TY;
+        for (let j = 0; j <= 7; j++) { pts.push([x, y]); a += (rr() - 0.5) * 0.55; x += (Math.cos(a) * L) / 7; y += (Math.sin(a) * L) / 7; }
+        ROOTS.push(pts);
+      }
+      for (let i = 0; i < 12; i++) { const a = rr() * TAU, r = 1.4 + rr() * 1.8; WILD.push({ x: Math.cos(a) * r, y: Math.sin(a) * r, s: 0.1 + rr() * 0.07, c: rr() < 0.5 ? '#ffffff' : '#ffe08a', t: 0.35 + rr() * 0.6 }); }
+    }
+    // the old flat tree, still drawn by the cutscene when Genesis is rolled
+    const TY2 = -1.5;
+    const SEG2 = [], LEAF = [], TIPS = [], ROOTS2 = [], WILD2 = [];
     {
       const rr = K.rng(1203);
       const grow = (x, z, ang, len, w, d, t0) => {
         const x1 = x + Math.sin(ang) * len, z1 = z + Math.cos(ang) * len, t1 = t0 + len;
-        SEG.push({ x0: x, z0: z, x1, z1, w0: w, w1: w * 0.7, d, t0, t1 });
+        SEG2.push({ x0: x, z0: z, x1, z1, w0: w, w1: w * 0.7, d, t0, t1 });
         if (d >= 4) {
           TIPS.push({ x: x1, z: z1, t: t1 });
           for (let k = 0; k < 5; k++) LEAF.push({ x: x1 + (rr() - 0.5) * 1.3, z: z1 + (rr() - 0.35) * 1.0, rot: rr() * TAU, s: 0.26 + rr() * 0.2, col: ['#ffd36a', '#f2b23a', '#a8d870', '#7cc85a', '#fff0b0', '#c8e888', '#ffe08a'][Math.floor(rr() * 7)], ph: rr() * TAU, t: t1 + rr() * 0.8, glow: rr() < 0.35 });
@@ -35,23 +85,23 @@
           grow(x1, z1, ang * 0.6 + sp + (rr() - 0.5) * 0.15, len * (0.72 + rr() * 0.1), w * 0.7, d + 1, t1);
         }
       };
-      SEG.push({ x0: 0, z0: 0, x1: 0.2, z1: 1.9, w0: 0.9, w1: 0.66, d: -1, t0: 0, t1: 1.9 });
-      SEG.push({ x0: 0.2, z0: 1.9, x1: -0.05, z1: 3.7, w0: 0.66, w1: 0.5, d: -1, t0: 1.9, t1: 3.7 });
+      SEG2.push({ x0: 0, z0: 0, x1: 0.2, z1: 1.9, w0: 0.9, w1: 0.66, d: -1, t0: 0, t1: 1.9 });
+      SEG2.push({ x0: 0.2, z0: 1.9, x1: -0.05, z1: 3.7, w0: 0.66, w1: 0.5, d: -1, t0: 1.9, t1: 3.7 });
       grow(-0.05, 3.7, -0.62, 2.1, 0.44, 0, 3.7);
       grow(-0.05, 3.7, 0.58, 2.2, 0.44, 0, 3.7);
       grow(-0.05, 3.7, 0.04, 2.0, 0.36, 1, 3.7);
       const T = Math.max(...LEAF.map((l) => l.t));
-      for (const s of SEG) { s.t0 /= T; s.t1 /= T; }
+      for (const s of SEG2) { s.t0 /= T; s.t1 /= T; }
       for (const l of LEAF) l.t /= T;
       for (const p of TIPS) p.t /= T;
       TIPS.sort((a, b) => a.x - b.x);
       for (let i = 0; i < 10; i++) {
         const a0 = (i / 10) * TAU + rr() * 0.4, L = 3 + rr() * 2.6, pts = [];
-        let a = a0, x = 0, y = TY;
+        let a = a0, x = 0, y = TY2;
         for (let j = 0; j <= 9; j++) { pts.push([x, y]); a += (rr() - 0.5) * 0.55; x += (Math.cos(a) * L) / 9; y += (Math.sin(a) * L) / 9; }
-        ROOTS.push(pts);
+        ROOTS2.push(pts);
       }
-      for (let i = 0; i < 16; i++) { const a = rr() * TAU, r = 2 + rr() * 3; WILD.push({ x: Math.cos(a) * r, y: Math.sin(a) * r, s: 0.1 + rr() * 0.07, c: rr() < 0.5 ? '#ffffff' : '#ffe08a', t: 0.35 + rr() * 0.6 }); }
+      for (let i = 0; i < 16; i++) { const a = rr() * TAU, r = 2 + rr() * 3; WILD2.push({ x: Math.cos(a) * r, y: Math.sin(a) * r, s: 0.1 + rr() * 0.07, c: rr() < 0.5 ? '#ffffff' : '#ffe08a', t: 0.35 + rr() * 0.6 }); }
     }
     const WORLDS = [
       ['#c8f0ff', '#3a8ad8', '#0e2a5a', 'rgba(90,200,110,0.85)'],
@@ -85,11 +135,9 @@
       if (k <= 0.01) return;
       const x = b.x, y = BY(b.y, z0), sw = Math.sin(t * 1.8 + b.ph) * 0.06;
       if (b.type === 0) {
-        // grass: a few blades
         ctx.strokeStyle = A.rgb(b.c2, 0.95 * k); ctx.lineWidth = 0.05; ctx.lineCap = 'round';
-        for (let i = -1; i <= 1; i++) { const h = (0.32 + Math.abs(i) * -0.08) * k * b.s; ctx.beginPath(); ctx.moveTo(x + i * 0.07, y); ctx.quadraticCurveTo(x + i * 0.1, y - h * 0.6, x + i * 0.16 + sw, y - h); ctx.stroke(); }
+        for (let i = -1; i <= 1; i++) { const hh = (0.32 + Math.abs(i) * -0.08) * k * b.s; ctx.beginPath(); ctx.moveTo(x + i * 0.07, y); ctx.quadraticCurveTo(x + i * 0.1, y - hh * 0.6, x + i * 0.16 + sw, y - hh); ctx.stroke(); }
       } else if (b.type === 1) {
-        // a flower on a short stem
         const hh = 0.32 * b.s * k, fx = x + sw, fy = y - hh, s = 0.13 * b.s * k;
         ctx.strokeStyle = A.rgb('#6aa848', 0.9 * k); ctx.lineWidth = 0.035;
         ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(fx, fy); ctx.stroke();
@@ -97,7 +145,6 @@
         for (let i = 0; i < 5; i++) { const an = (i / 5) * TAU + b.ph; ctx.beginPath(); ctx.ellipse(fx + Math.cos(an) * s, fy + Math.sin(an) * s * 0.6, s * 0.7, s * 0.42, an, 0, TAU); ctx.fill(); }
         ctx.fillStyle = A.rgb('#ffb030', k); ctx.beginPath(); ctx.arc(fx, fy, s * 0.42, 0, TAU); ctx.fill();
       } else {
-        // a sprout: two leaves on a curl
         const hh = 0.42 * b.s * k, fx = x + sw;
         ctx.strokeStyle = A.rgb('#8ad060', k); ctx.lineWidth = 0.05; ctx.lineCap = 'round';
         ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 0.12, y - hh * 0.5, fx, y - hh); ctx.stroke();
@@ -105,19 +152,49 @@
         for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(fx + sd * 0.11 * k, y - hh - 0.03, 0.12 * k * b.s, 0.055 * k * b.s, sd * 0.5, 0, TAU); ctx.fill(); }
       }
     }
-    function dove(ctx, x, y, s, flap, dir, a) {
-      ctx.save(); ctx.translate(x, y); ctx.scale(dir * s, s);
-      ctx.fillStyle = A.rgb('#ffffff', a);
-      const w = Math.sin(flap);
-      ctx.beginPath(); ctx.ellipse(0, 0, 0.32, 0.11, 0, 0, TAU); ctx.fill();
-      ctx.beginPath(); ctx.arc(0.3, -0.06, 0.09, 0, TAU); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(-0.3, 0); ctx.lineTo(-0.5, -0.08); ctx.lineTo(-0.48, 0.08); ctx.closePath(); ctx.fill();
-      for (const sd of [1, 0.6]) { ctx.beginPath(); ctx.moveTo(-0.08, -0.02); ctx.quadraticCurveTo(-0.2, -0.4 * w * sd - 0.1, -0.45, -0.55 * w * sd); ctx.quadraticCurveTo(-0.05, -0.2 * w * sd, 0.1, -0.02); ctx.closePath(); ctx.fill(); }
-      ctx.restore();
+    // a flower in 3D: centre c, facing n, petal length s
+    function flower3(ctx, c, n, s, col, k) {
+      if (k <= 0.02) return;
+      s *= k;
+      const e1 = nrm(cross(n, [0.3, 1, 0.1])), e2 = cross(n, e1), P = (v) => [v[0], BY(v[1], v[2])];
+      ctx.fillStyle = col; ctx.beginPath();
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * TAU, dv = [e1[0] * Math.cos(a) + e2[0] * Math.sin(a), e1[1] * Math.cos(a) + e2[1] * Math.sin(a), e1[2] * Math.cos(a) + e2[2] * Math.sin(a)], pv = cross(n, dv);
+        const tip = P([c[0] + dv[0] * s, c[1] + dv[1] * s, c[2] + dv[2] * s]);
+        const l = P([c[0] + dv[0] * s * 0.5 + pv[0] * s * 0.4, c[1] + dv[1] * s * 0.5 + pv[1] * s * 0.4, c[2] + dv[2] * s * 0.5 + pv[2] * s * 0.4]);
+        const r = P([c[0] + dv[0] * s * 0.5 - pv[0] * s * 0.4, c[1] + dv[1] * s * 0.5 - pv[1] * s * 0.4, c[2] + dv[2] * s * 0.5 - pv[2] * s * 0.4]);
+        const o = P(c);
+        ctx.moveTo(o[0], o[1]); ctx.quadraticCurveTo(l[0], l[1], tip[0], tip[1]); ctx.quadraticCurveTo(r[0], r[1], o[0], o[1]);
+      }
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(200,140,60,0.55)'; ctx.lineWidth = 0.02; ctx.stroke();
+      const o = P(c); ctx.fillStyle = '#ffb030'; ctx.beginPath(); ctx.arc(o[0], o[1], s * 0.28, 0, TAU); ctx.fill();
     }
-    const ZV = 1.35; // drawn a little taller than true height so the crown rises clear of you
-    K.GENESIS = { SEG, LEAF, TIPS, WORLDS, world };
-    const swayP = (h, t) => (x, z) => [h.x + x + Math.sin(t * 0.8 + z * 0.35) * 0.0035 * z * z, BY(h.y + TY, h.z + z * ZV)];
+    // butterflies of light, each on its own loop at its own depth
+    const BF = [];
+    for (let i = 0; i < 7; i++) BF.push({ ph: A.hash(i * 3.7) * TAU, rad: 2.4 + A.hash(i * 5.1) * 2.6, zb: 1.6 + A.hash(i * 6.3) * 5.2, w: (0.32 + A.hash(i * 7.9) * 0.25) * (i % 2 ? 1 : -1), col: ['#fff4c8', '#ffe08a', '#e8fff0', '#ffd0e8'][i % 4], s: 0.78 + A.hash(i * 9.3) * 0.3, tree: i >= 5 });
+    const UPW = [[0, 0.05], [0.55, 0.38], [0.66, 0.06], [0.36, -0.06]], LOW = [[0, -0.02], [0.4, -0.12], [0.33, -0.44], [0.08, -0.3]];
+    function bfPos(b, t, h) {
+      const a = b.ph + t * b.w, cx = b.tree ? h.x + TX + 0.6 : h.x, cy = b.tree ? h.y + TY + 0.2 : h.y, r = b.tree ? 2.4 : b.rad;
+      return [cx + Math.cos(a) * r + Math.sin(t * 0.9 + b.ph) * 0.6, cy + Math.sin(a) * r * 0.8, h.z + (b.tree ? 7.5 : b.zb) + Math.sin(t * 1.3 + b.ph) * 0.7];
+    }
+    function butterfly(ctx, b, p, hd, t) {
+      const up = [0, 0, 1], sv = nrm(cross(hd, up)), fl = 0.2 + 1.05 * Math.abs(Math.sin(t * 9 + b.ph * 3)), s = b.s;
+      for (const sd of [-1, 1]) {
+        const R = [sv[0] * sd * Math.cos(fl), sv[1] * sd * Math.cos(fl), Math.sin(fl)];
+        for (const [W, col] of [[LOW, A.toHex(A.mix(b.col, '#ffb030', 0.35))], [UPW, b.col]]) {
+          ctx.beginPath();
+          for (let i = 0; i < W.length; i++) {
+            const q = [p[0] + (R[0] * W[i][0] + hd[0] * W[i][1]) * s, p[1] + (R[1] * W[i][0] + hd[1] * W[i][1]) * s, p[2] + (R[2] * W[i][0] + hd[2] * W[i][1]) * s];
+            const x = q[0], y = BY(q[1], q[2]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+          }
+          ctx.closePath(); ctx.fillStyle = col; ctx.fill();
+          ctx.strokeStyle = 'rgba(190,120,40,0.75)'; ctx.lineWidth = 0.025; ctx.stroke();
+        }
+      }
+      ctx.strokeStyle = '#7a5a2a'; ctx.lineWidth = 0.05; ctx.beginPath();
+      ctx.moveTo(p[0] - hd[0] * s * 0.3, BY(p[1] - hd[1] * s * 0.3, p[2])); ctx.lineTo(p[0] + hd[0] * s * 0.25, BY(p[1] + hd[1] * s * 0.25, p[2])); ctx.stroke();
+    }
     function fruitUpd(p, dt, I, h) {
       p.vz -= 16 * dt; p.z += p.vz * dt; p.x += p.vx * dt; p.y += p.vy * dt;
       if (p.z <= h.z + 0.26) { I.st.blooms.push({ x: p.x, y: p.y, age: 0 }); p.age = p.life; }
@@ -125,41 +202,202 @@
     function fruitDraw(ctx, p, bx, by, a, k, I) { world(ctx, bx, by, p.sz, p.W, I.t); }
     function seedUpd(p, dt) { p.z -= 0.55 * dt; p.x += Math.sin(p.age * 2 + p.sw) * 0.35 * dt; }
     function seedDraw(ctx, p, bx, by, a) { K.glow(ctx, '#fff0b0', bx, by, p.sz * 4, a * 0.9); ctx.fillStyle = A.rgb('#ffffff', a); ctx.fillRect(bx - p.sz * 0.4, by - p.sz * 0.4, p.sz * 0.8, p.sz * 0.8); }
-
+    function glintUpd(p, dt) { p.z += 0.3 * dt; }
+    function glintDraw(ctx, p, bx, by, a) { K.glow(ctx, p.c, bx, by, 0.35, a * 0.8); }
+    const LD = nrm([-0.55, 0.35, 0.75]);
+    // the tree: every limb and crown sorted far to near, so it stays a tree from every side
+    function tree(ctx, I, h, frozen) {
+      const st = I.st, t = frozen ? 0 : I.t, g = st.g, sw = frozen ? 0 : st.sw || 0;
+      const W = frozen ? (p) => [h.x + p[0], h.y + p[1], h.z + p[2]] : (p) => { const z = p[2], k = z * z * 0.0032; return [h.x + p[0] + Math.sin(t * 0.8 + z * 0.35) * k + sw * k * 6, h.y + p[1] + Math.cos(t * 0.6 + z * 0.3) * k * 0.6, h.z + p[2]]; };
+      const items = [];
+      for (const s of SEG) {
+        const f = cl((g - s.t0) / (s.t1 - s.t0 + 1e-6));
+        if (f <= 0) continue;
+        const a = W(s.a), b = W([lerp(s.a[0], s.b[0], f), lerp(s.a[1], s.b[1], f), lerp(s.a[2], s.b[2], f)]);
+        items.push({ d: (a[1] + b[1]) * 0.5 * C + (a[2] + b[2]) * 0.5 * S - 0.4, s, a, b, f });
+      }
+      for (const c of CLUMP) {
+        const k = K.ease(cl((g - c.t) * 6));
+        if (k <= 0.02) continue;
+        const p = W(c.c);
+        items.push({ d: p[1] * C + p[2] * S, c, p, k });
+      }
+      for (const f of frozen ? [] : st.fruits) {
+        if (f.gone) continue;
+        const k = K.ease(cl((g - f.c.t) * 5)) * K.ease(f.grow);
+        if (k <= 0.02) continue;
+        const p = W([f.c.c[0] + f.o[0], f.c.c[1] + f.o[1], f.c.c[2] - f.c.r * 0.85]);
+        items.push({ d: p[1] * C + p[2] * S + 0.6, fr: f, p, k });
+      }
+      items.sort((u, v) => u.d - v.d);
+      const nl = I.q < 0.7 ? 8 : 14;
+      for (const it of items) {
+        if (it.s) {
+          // a limb: a tapered cylinder, lit from the upper left
+          const A0 = [it.a[0], BY(it.a[1], it.a[2])], B0 = [it.b[0], BY(it.b[1], it.b[2])];
+          let dx = B0[0] - A0[0], dy = B0[1] - A0[1]; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
+          let nx = -dy, ny = dx; if (nx + ny > 0) { nx = -nx; ny = -ny; }
+          const w0 = it.s.w0 * 0.5, w1 = lerp(it.s.w0, it.s.w1, it.f) * 0.5;
+          const gr = ctx.createLinearGradient(A0[0] + nx * w0, A0[1] + ny * w0, A0[0] - nx * w0, A0[1] - ny * w0);
+          gr.addColorStop(0, '#f2d79a'); gr.addColorStop(0.3, '#c8984e'); gr.addColorStop(0.72, '#7a4e22'); gr.addColorStop(1, '#3e2610');
+          ctx.fillStyle = gr;
+          ctx.beginPath(); ctx.moveTo(A0[0] + nx * w0, A0[1] + ny * w0); ctx.lineTo(B0[0] + nx * w1, B0[1] + ny * w1); ctx.lineTo(B0[0] - nx * w1, B0[1] - ny * w1); ctx.lineTo(A0[0] - nx * w0, A0[1] - ny * w0); ctx.closePath(); ctx.fill();
+          ctx.beginPath(); ctx.arc(B0[0], B0[1], w1, 0, TAU); ctx.fill();
+          ctx.strokeStyle = 'rgba(60,36,12,0.55)'; ctx.lineWidth = 0.03;
+          ctx.beginPath(); ctx.moveTo(A0[0] - nx * w0, A0[1] - ny * w0); ctx.lineTo(B0[0] - nx * w1, B0[1] - ny * w1); ctx.stroke();
+        } else if (it.c) {
+          // a crown: a shaded ball of leaf, then the leaves on its near side, then blossoms
+          const c = it.c, r = c.r * it.k, x = it.p[0], y = BY(it.p[1], it.p[2]);
+          const gr = ctx.createRadialGradient(x - r * 0.4, y - r * 0.45, r * 0.1, x, y, r * 1.08);
+          gr.addColorStop(0, '#e8f6a0'); gr.addColorStop(0.45, '#8cc456'); gr.addColorStop(1, '#2e6428');
+          ctx.fillStyle = gr; ctx.beginPath();
+          ctx.arc(x, y, r * 0.86, 0, TAU);
+          for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU + c.ph, bx = x + Math.cos(a) * r * 0.62, by = y + Math.sin(a) * r * 0.58; ctx.moveTo(bx + r * 0.4, by); ctx.arc(bx, by, r * 0.4, 0, TAU); }
+          ctx.fill();
+          const lv = [[], [], [], []], bl = [];
+          for (let i = 0; i < nl; i++) {
+            const L = c.L[i], wob = Math.sin(t * 2 + c.ph + i) * 0.08, v = nrm([L.v[0] + wob, L.v[1], L.v[2]]);
+            const dv = v[1] * C + v[2] * S;
+            if (dv < 0.1) continue;
+            const px = x + v[0] * r * 0.92, py = y + (v[1] * S - v[2] * C) * r * 0.92;
+            if (L.bl) { bl.push([px, py, L.s * 0.75 * it.k]); continue; }
+            const li = v[0] * LD[0] + v[1] * LD[1] + v[2] * LD[2], q = Math.max(0, Math.min(3, Math.floor((li + 0.4) * 2.6)));
+            lv[q].push([px, py, Math.atan2(py - y, px - x) + wob * 3, L.s * it.k * (0.6 + 0.4 * dv)]);
+          }
+          const LC = ['#3e7a30', '#6aa840', '#a8d460', '#e6f49a'];
+          for (let q = 0; q < 4; q++) {
+            if (!lv[q].length) continue;
+            ctx.fillStyle = LC[q]; ctx.beginPath();
+            for (const [px, py, an, s] of lv[q]) { ctx.moveTo(px + Math.cos(an) * s, py + Math.sin(an) * s); ctx.ellipse(px, py, s, s * 0.42, an, 0, TAU); }
+            ctx.fill();
+          }
+          if (bl.length) {
+            ctx.fillStyle = '#fffaf0'; ctx.beginPath();
+            for (const [px, py, s] of bl) for (let k = 0; k < 5; k++) { const an = (k / 5) * TAU + c.ph, ex = px + Math.cos(an) * s * 0.55, ey = py + Math.sin(an) * s * 0.5; ctx.moveTo(ex + s * 0.42, ey); ctx.ellipse(ex, ey, s * 0.42, s * 0.3, an, 0, TAU); }
+            ctx.fill();
+            ctx.fillStyle = '#ffb830'; ctx.beginPath(); for (const [px, py, s] of bl) { ctx.moveTo(px + s * 0.22, py); ctx.arc(px, py, s * 0.22, 0, TAU); } ctx.fill();
+          }
+        } else if (it.fr) {
+          const f = it.fr, top = [it.p[0], BY(it.p[1], it.p[2] + 0.55)], x = it.p[0], y = BY(it.p[1], it.p[2]);
+          ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 0.04; ctx.beginPath(); ctx.moveTo(top[0], top[1]); ctx.lineTo(x, y); ctx.stroke();
+          world(ctx, x, y, 0.32 * it.k, f.W, t);
+        }
+      }
+      if (!frozen) st.FP = items.filter((it) => it.fr).map((it) => [it.p[0], BY(it.p[1], it.p[2]), it.fr.W[1], it.k]);
+    }
+    // The tree barely changes once grown, so it is drawn once into its own canvas at the screen's
+    // scale and laid down each frame, swaying as a whole about its foot. The worlds hanging from
+    // it turn, so they are drawn live on top.
+    const X0 = -10, X1 = 7, Y0 = -13, Y1 = 1.5;
+    function treeDraw(ctx, I, h) {
+      const st = I.st, m = ctx.getTransform(), sc = Math.min(110, Math.hypot(m.a, m.b) || 1);
+      const key = Math.round(st.g * 120) + '|' + Math.round(sc * 4) + '|' + (I.q < 0.7 ? 0 : 1);
+      if (!st.tc) st.tc = { cv: document.createElement('canvas'), key: '' };
+      const tc = st.tc;
+      if (tc.key !== key) {
+        const w = Math.ceil((X1 - X0) * sc), hh = Math.ceil((Y1 - Y0) * sc);
+        if (tc.cv.width !== w || tc.cv.height !== hh) { tc.cv.width = w; tc.cv.height = hh; }
+        const c2 = tc.cv.getContext('2d');
+        c2.setTransform(1, 0, 0, 1, 0, 0); c2.clearRect(0, 0, w, hh);
+        c2.setTransform(sc, 0, 0, sc, -X0 * sc, -Y0 * sc);
+        tree(c2, I, { x: 0, y: 0, z: 0 }, true);
+        tc.key = key;
+      }
+      const by = BY(TY, 0), sh = 0.028 * Math.sin(I.t * 0.8) - (st.sw || 0) * 0.07;
+      st.shear = sh;
+      ctx.save(); ctx.translate(h.x, BY(h.y, h.z)); ctx.transform(1, 0, sh, 1, -sh * by, 0);
+      ctx.drawImage(tc.cv, X0, Y0, X1 - X0, Y1 - Y0);
+      ctx.restore();
+      // the worlds, live
+      const g = st.g, t = I.t, F = [];
+      for (const f of st.fruits) {
+        if (f.gone) continue;
+        const k = K.ease(cl((g - f.c.t) * 5)) * K.ease(f.grow);
+        if (k <= 0.02) continue;
+        const wx = f.c.c[0] + f.o[0], wy = f.c.c[1] + f.o[1], wz = f.c.c[2] - f.c.r * 0.85;
+        const ly = BY(wy, wz), x = h.x + wx + sh * (ly - by), y = BY(h.y + wy, h.z + wz), ty = y - 0.55 * C;
+        ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 0.04; ctx.beginPath(); ctx.moveTo(x, ty); ctx.lineTo(x, y); ctx.stroke();
+        world(ctx, x, y, 0.32 * k, f.W, t);
+        F.push([x, y, f.W[1], k]);
+      }
+      st.FP = F;
+    }
+    function shoulders(ctx, I, h, front) {
+      const k = I.st.fk;
+      if (k <= 0.02 || !h.rig) return;
+      const ch = K.chest(h, 0, 0);
+      for (const sd of [-1, 1]) {
+        const arm = sd < 0 ? 'armL' : 'armR';
+        const F = [[0, 0, 0.42, '#fffaf0', 0.36], [sd * 0.3, 0.32, 0.22, '#ffe6f2', 0.28], [-sd * 0.15, -0.34, 0.3, '#fff0b8', 0.3]];
+        for (const [x, y, z, col, s] of F) {
+          const c = K.joint(h, arm, [x, y, z]);
+          if (!c || (c[1] >= h.y - 0.25) !== front) continue;
+          const n = nrm([c[0] - ch[0], c[1] - ch[1], (c[2] - ch[2]) + 1.6]);
+          flower3(ctx, c, n, s, col, k);
+        }
+        // a leaf or two tucked under them
+        const lp = K.joint(h, arm, [0, 0, 0.1]);
+        if (lp && (lp[1] >= h.y - 0.25) === front) {
+          const x = lp[0], y = BY(lp[1], lp[2]);
+          ctx.fillStyle = '#7cc04a'; ctx.beginPath(); ctx.ellipse(x + sd * 0.3 * k, y + 0.05, 0.3 * k, 0.12 * k, sd * 0.5, 0, TAU); ctx.fill();
+        }
+      }
+    }
+    function flies(ctx, I, h, front) {
+      const st = I.st;
+      if (!st.BP) return;
+      for (const [b, p, hd] of st.BP) if ((p[1] >= h.y) === front) butterfly(ctx, b, p, hd, I.t);
+    }
     SIG.genesis = {
       plateZ: 18.5,
       view: { k: 0.5, y: -5.2 },
       init(I, st) {
-        st.age = 0; st.g = 0; st.drop = 3.5; st.blooms = []; st.seed = 0; st.still = 0; st.calm = 0; st.bl = []; st.bs = 0; st.ray = [];
-        const pick = [1, 4, 7, 10, 13, 16].map((i) => TIPS[Math.min(TIPS.length - 1, Math.floor((i / 18) * TIPS.length))]);
-        st.fruits = pick.map((f, i) => ({ x: f.x, z: f.z, t: f.t, W: WORLDS[i % WORLDS.length], gone: false, grow: 1, back: 0 }));
+        st.age = 0; st.g = 0; st.drop = 3.5; st.blooms = []; st.seed = 0; st.still = 0; st.calm = 0; st.bl = []; st.bs = 0; st.ray = []; st.fk = 0; st.sw = 0; st.gl = 0; st.bc = 0;
+        const pick = CLUMP.filter((c) => c.c[2] > 6).sort((a, b) => a.c[0] - b.c[0]);
+        const ix = [0, 0.2, 0.42, 0.62, 0.82, 1].map((u) => pick[Math.round(u * (pick.length - 1))]);
+        st.fruits = ix.filter((c, i) => ix.indexOf(c) === i).map((c, i) => ({ c, o: [(A.hash(i * 4.1) - 0.5) * 0.8, 0.2, 0], W: WORLDS[i % WORLDS.length], gone: false, grow: 1, back: 0 }));
       },
-      tint() { return { c: [255, 236, 196], k: 0.4, e: 0.18 }; },
+      tint() { return { c: [255, 236, 196], k: 0.4, e: 0.06 }; },
       light() { return { r: 11, c: '#ffe2a0', f: 0.9 }; },
+      pose(I) {
+        const b = I.st.bk || 0;
+        if (b < 0.01) return {};
+        const cur = (I.mant && I.mant.cur) || {}, m = (k, v) => (cur[k] || 0) * (1 - b) + v * b;
+        return { armL: m('armL', 2.3), armR: m('armR', 2.3), armLside: m('armLside', 0.55), armRside: m('armRside', -0.55), look: m('look', 0.6), lean: m('lean', -0.12) };
+      },
       update(I, dt, h) {
-        const st = I.st, mv = (h.moving || 0) > 0.12;
+        const st = I.st, t = I.t, mv = (h.moving || 0) > 0.12;
         st.age += dt;
         st.still = mv ? 0 : st.still + dt;
         st.calm += ((st.still > 0.12 ? 1 : 0.7) - st.calm) * Math.min(1, dt * 4);
-        // the tree springs up as soon as you wear it, and only bows a little while you walk
-        st.g = mv ? Math.max(0.82, st.g - dt / 1.4) : Math.min(1, st.g + dt / 0.9);
-        // life where you walk, and in widening rings where you stand
-        st.bs += dt * (mv ? 14 : 20) * I.q;
+        st.g = mv ? Math.max(0.86, st.g - dt / 1.4) : Math.min(1, st.g + dt / 1.6);
+        st.fk = Math.min(1, st.fk + dt / 1.2);
+        const d = K.dirs(h);
+        st.sw += ((mv ? -d.fx * 0.6 : 0) - st.sw) * Math.min(1, dt * 2);
+        // every so often you lift your arms, and the garden answers
+        st.bc += dt;
+        const bt = st.bc % 10;
+        st.bk = mv ? Math.max(0, (st.bk || 0) - dt * 3) : bt < 1.6 ? 0 : bt < 3 ? K.ease((bt - 1.6) / 1.4) : bt < 4 ? 1 : bt < 5.6 ? 1 - K.ease((bt - 4) / 1.6) : 0;
+        if (!mv && st.bc - dt < Math.floor(st.bc / 10) * 10 + 3.2 && bt >= 3.2) {
+          st.blooms.push({ x: h.x, y: h.y, age: 0, big: 1 });
+          for (let i = 0; i < 14; i++) { const l = A.pick(CLUMP); I.add({ x: h.x + l.c[0] + A.rnd(-1, 1), y: h.y + l.c[1], z: h.z + l.c[2] + A.rnd(-0.5, 0.5), life: A.rnd(2.5, 4), sz: A.rnd(0.07, 0.12), add: 1, post: 1, sw: Math.random() * 6, upd: seedUpd, draw: seedDraw }); }
+        }
+        // the garden at your feet, and in your steps
+        st.bs += dt * (mv ? 13 : 9) * I.q;
         const yaw = h.yaw === undefined ? Math.PI / 2 : h.yaw;
         while (st.bs > 1) {
           st.bs -= 1;
           let x, y;
-          if (mv) { const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * 1.7; x = h.x + Math.cos(a) * r - Math.cos(yaw) * 0.6; y = h.y + Math.sin(a) * r - Math.sin(yaw) * 0.6; }
-          else { const ring = Math.min(9.5, 5.5 + st.still * 8), a = Math.random() * TAU, r = ring - Math.random() * 1.4; x = h.x + Math.cos(a) * r; y = h.y + Math.sin(a) * r; }
+          if (mv) { const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * 1.5; x = h.x + Math.cos(a) * r - Math.cos(yaw) * 0.6; y = h.y + Math.sin(a) * r - Math.sin(yaw) * 0.6; }
+          else { const ring = Math.min(3.6, 2.2 + st.still * 2.5), a = Math.random() * TAU, r = ring - Math.random() * 1.6; x = h.x + Math.cos(a) * r; y = h.y + Math.sin(a) * r; }
           const u = Math.random(), type = u < 0.42 ? 0 : u < 0.85 ? 1 : 2;
-          st.bl.push({ x, y, age: 0, life: A.rnd(9, 14), type, s: A.rnd(1.3, 2.1), c: BLOOM_C[Math.floor(Math.random() * BLOOM_C.length)], c2: Math.random() < 0.5 ? '#a8e070' : '#d8f0a0', ph: Math.random() * TAU });
+          st.bl.push({ x, y, age: 0, life: A.rnd(7, 10), type, s: A.rnd(1.3, 2.0), c: BLOOM_C[Math.floor(Math.random() * BLOOM_C.length)], c2: Math.random() < 0.5 ? '#a8e070' : '#d8f0a0', ph: Math.random() * TAU });
         }
         for (const b of st.bl) b.age += dt;
         st.bl = st.bl.filter((b) => b.age < b.life);
-        if (st.bl.length > 320) st.bl.splice(0, st.bl.length - 320);
+        if (st.bl.length > 120) st.bl.splice(0, st.bl.length - 120);
         st.bl.sort((a, b) => a.y - b.y);
-        // light falling on you from above
-        st.rs = (st.rs || 0) + dt * 6 * I.q;
+        st.rs = (st.rs || 0) + dt * 5 * I.q;
         while (st.rs > 1) { st.rs -= 1; st.ray.push({ x: A.rnd(-1.1, 1.1), z: A.rnd(7, 12), v: A.rnd(1.5, 3), age: 0 }); }
         for (const r of st.ray) { r.age += dt; r.z -= r.v * dt; }
         st.ray = st.ray.filter((r) => r.z > 0.3);
@@ -173,26 +411,29 @@
           const c = st.fruits.filter((f) => !f.gone && f.grow >= 1);
           if (c.length) {
             const f = A.pick(c); f.gone = true; f.back = 3.5;
-            I.add({ x: h.x + f.x, y: h.y + TY, z: h.z + f.z - 0.55, vx: A.rnd(-1.2, 1.2), vy: A.rnd(0.6, 1.4), life: 6, sz: 0.27, W: f.W, upd: fruitUpd, draw: fruitDraw });
+            I.add({ x: h.x + f.c.c[0] + f.o[0], y: h.y + f.c.c[1] + f.o[1], z: h.z + f.c.c[2] - f.c.r * 0.85, vx: A.rnd(0.4, 1.6), vy: A.rnd(0.8, 1.6), life: 6, sz: 0.32, W: f.W, upd: fruitUpd, draw: fruitDraw });
           }
         }
-        st.seed += dt * 7 * I.q * st.g;
+        st.seed += dt * 3 * I.q * st.g;
         while (st.seed > 1) {
           st.seed -= 1;
-          const l = LEAF[(Math.random() * LEAF.length) | 0];
-          I.add({ x: h.x + l.x, y: h.y + TY + A.rnd(-0.3, 0.3), z: h.z + l.z, life: A.rnd(2.5, 4), sz: A.rnd(0.06, 0.11), add: 1, post: 1, upd: seedUpd, draw: seedDraw });
+          const l = A.pick(CLUMP);
+          I.add({ x: h.x + l.c[0] + A.rnd(-0.8, 0.8), y: h.y + l.c[1] + A.rnd(-0.3, 0.3), z: h.z + l.c[2] - 0.4, life: A.rnd(2.5, 4), sz: A.rnd(0.06, 0.11), add: 1, post: 1, sw: Math.random() * 6, upd: seedUpd, draw: seedDraw });
         }
         for (const b of st.blooms) b.age += dt;
         if (st.blooms.length && st.blooms[0].age > 5) st.blooms.shift();
+        // butterflies: where each is, which way it flies; a little light shed behind
+        st.BP = BF.map((b) => { const p = bfPos(b, t, h), q = bfPos(b, t + 0.06, h), hd = nrm([q[0] - p[0], q[1] - p[1], 0]); return [b, p, hd]; });
+        st.gl += dt * 10 * I.q;
+        while (st.gl > 1) { st.gl -= 1; const [b, p] = A.pick(st.BP); I.add({ x: p[0], y: p[1], z: p[2], life: A.rnd(0.6, 1.1), sz: 0.1, add: 1, post: 1, c: b.col, upd: glintUpd, draw: glintDraw }); }
       },
       ground(ctx, I, h) {
         const st = I.st, t = I.t, g = st.g;
-        // the garden: a warm light lies over it, then every stem and petal
         {
-          const ring = st.calm > 0.05 ? Math.min(9.5, 5.5 + st.still * 8) : 0;
+          const ring = st.calm > 0.05 ? Math.min(3.6, 2.2 + st.still * 2.5) : 0;
           ctx.save(); K.ground(ctx, h.x, h.y, h.z); K.add(ctx);
-          K.glow(ctx, '#ffe6a0', 0, 0, 3.5 + ring * 0.9, 0.3 + 0.12 * st.calm);
-          if (ring > 0 && ring < 9.4) { ctx.strokeStyle = A.rgb('#fff0b0', 0.35 * st.calm); ctx.lineWidth = 0.12; ctx.beginPath(); ctx.arc(0, 0, ring, 0, TAU); ctx.stroke(); }
+          K.glow(ctx, '#ffe6a0', 0, 0, 2.6 + ring * 0.6, 0.26 + 0.1 * st.calm);
+          if (ring > 0 && ring < 3.55) { ctx.strokeStyle = A.rgb('#fff0b0', 0.3 * st.calm); ctx.lineWidth = 0.1; ctx.beginPath(); ctx.arc(0, 0, ring, 0, TAU); ctx.stroke(); }
           K.norm(ctx); ctx.restore();
           K.add(ctx);
           for (const b of st.bl) if (b.type === 1 && (b.ph * 10) % 3 < 1) { const k = Math.min(1, b.age * 2) * Math.min(1, (b.life - b.age) / 1.2); K.glow(ctx, '#fff0b0', b.x, BY(b.y, h.z) - 0.3 * b.s, 0.45, 0.4 * k); }
@@ -202,9 +443,9 @@
         }
         ctx.save(); K.ground(ctx, h.x, h.y, h.z);
         K.add(ctx);
-        const pg = ctx.createRadialGradient(0, TY, 0, 0, TY, 6);
+        const pg = ctx.createRadialGradient(TX, TY, 0, TX, TY, 3.2);
         pg.addColorStop(0, A.rgb('#ffe6a0', 0.3 * g)); pg.addColorStop(1, 'rgba(255,230,160,0)');
-        ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(0, TY, 6, 0, TAU); ctx.fill();
+        ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(TX, TY, 3.2, 0, TAU); ctx.fill();
         K.norm(ctx);
         // roots spreading over the ground, with light running out along them
         const rg = cl(g * 1.6);
@@ -212,155 +453,144 @@
         for (let i = 0; i < ROOTS.length; i++) {
           const pts = ROOTS[i], n = Math.max(1, Math.floor(rg * (pts.length - 1)));
           for (let j = 0; j < n; j++) {
-            ctx.strokeStyle = 'rgba(110,78,36,0.75)'; ctx.lineWidth = 0.24 * (1 - j / 10) + 0.03;
+            ctx.strokeStyle = 'rgba(110,78,36,0.8)'; ctx.lineWidth = 0.28 * (1 - j / 8) + 0.03;
             ctx.beginPath(); ctx.moveTo(pts[j][0], pts[j][1]); ctx.lineTo(pts[j + 1][0], pts[j + 1][1]); ctx.stroke();
           }
           K.add(ctx);
-          ctx.strokeStyle = 'rgba(255,230,160,0.55)'; ctx.lineWidth = 0.05;
-          ctx.beginPath(); for (let j = 0; j <= n; j++) j ? ctx.lineTo(pts[j][0], pts[j][1]) : ctx.moveTo(pts[j][0], pts[j][1]); ctx.stroke();
           const f = ((t * 0.35 + i * 0.137) % 1) * n, j = Math.floor(f), u = f - j;
-          if (j < n) K.glow(ctx, '#fff0b0', lerp(pts[j][0], pts[j + 1][0], u), lerp(pts[j][1], pts[j + 1][1], u), 0.5, 0.8);
+          if (j < n) K.glow(ctx, '#fff0b0', lerp(pts[j][0], pts[j + 1][0], u), lerp(pts[j][1], pts[j + 1][1], u), 0.45, 0.75);
           K.norm(ctx);
         }
-        // life spreads: flowers open where the roots reach
         for (const w of WILD) flower(ctx, w.x, w.y, w.s * K.ease(cl((g - w.t) * 4)), w.c, 0.95);
         ctx.restore();
-        // where a fallen world lands, a ring and a meadow
         for (const b of st.blooms) {
-          const k = b.age;
+          const k = b.age, big = b.big ? 1.6 : 1;
           ctx.save(); ctx.translate(b.x, BY(b.y, h.z)); ctx.scale(1, S);
           if (k < 1.6) {
-            const r = 0.3 + K.ease(k / 1.6) * 2.6;
+            const r = (0.3 + K.ease(k / 1.6) * 2.6) * big;
             K.add(ctx); ctx.strokeStyle = A.rgb('#ffe6a0', (1 - k / 1.6) * 0.9); ctx.lineWidth = 0.09; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke(); K.norm(ctx);
           }
           const fa = cl((5 - k) / 1.2);
           for (let i = 0; i < 9; i++) {
-            const an = i * 2.4 + b.x, rr = 0.45 + (i % 3) * 0.5;
+            const an = i * 2.4 + b.x, rr = (0.45 + (i % 3) * 0.5) * big;
             flower(ctx, Math.cos(an) * rr, Math.sin(an) * rr, 0.15 * K.ease(cl(k * 2.5 - i * 0.12)), i % 2 ? '#ffffff' : '#ffe08a', fa);
           }
           ctx.restore();
         }
       },
+      solidBack(ctx, I, h) { treeDraw(ctx, I, h); flies(ctx, I, h, false); shoulders(ctx, I, h, false); },
       back(ctx, I, h) {
-        const st = I.st, t = I.t, g = st.g, P = swayP(h, t);
+        const st = I.st, t = I.t, g = st.g;
         K.add(ctx);
-        const cc = P(0, 7.6);
-        K.glow(ctx, '#ffe6a0', cc[0], cc[1], 6.5 * g, 0.14 * g);
-        K.norm(ctx);
-        // wood: a dark rim, a pale body, a lit core
-        ctx.lineCap = 'round';
-        for (let pass = 0; pass < 3; pass++) {
-          if (pass === 0) ctx.strokeStyle = '#5a3c1a';
-          else if (pass === 1) ctx.strokeStyle = '#ecd096';
-          else ctx.strokeStyle = 'rgba(255,250,225,0.9)';
-          for (const s of SEG) {
-            const f = cl((g - s.t0) / (s.t1 - s.t0 + 1e-6));
-            if (f <= 0) continue;
-            const a = P(s.x0, s.z0), b = P(lerp(s.x0, s.x1, f), lerp(s.z0, s.z1, f));
-            const w = (s.w0 + s.w1) * 0.5;
-            ctx.lineWidth = pass === 0 ? w + 0.1 : pass === 1 ? w : w * 0.32;
-            ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
-          }
-        }
-        // sap: light climbing the branches
-        K.add(ctx);
-        for (let i = 0; i < SEG.length; i += 3) {
+        // sap: light climbing the limbs
+        for (let i = 0; i < SEG.length; i += 2) {
           const s = SEG[i];
           if (g < s.t1) continue;
-          const u = (((t * 0.6 - s.t0 * 3) % 1) + 1) % 1, a = P(lerp(s.x0, s.x1, u), lerp(s.z0, s.z1, u));
-          K.glow(ctx, '#fff4c8', a[0], a[1], 0.3 + s.w0 * 0.5, 0.55);
+          const u = (((t * 0.5 - s.t0 * 3) % 1) + 1) % 1, z = lerp(s.a[2], s.b[2], u);
+          const ly = lerp(s.a[1], s.b[1], u), sy = BY(ly, z) - BY(TY, 0);
+          K.glow(ctx, '#fff4c8', h.x + lerp(s.a[0], s.b[0], u) + (st.shear || 0) * sy, BY(h.y + ly, h.z + z), 0.25 + s.w0 * 0.45, 0.32);
         }
+        // the worlds glow where they hang
+        if (st.FP) for (const [x, y, c, k] of st.FP) K.glow(ctx, c, x, y, 1.0 * k, 0.45);
         K.norm(ctx);
-        // leaves
-        ctx.lineWidth = 0.035; ctx.strokeStyle = 'rgba(70,60,20,0.75)';
-        for (const l of LEAF) {
-          const k = cl((g - l.t) * 8);
-          if (k <= 0) continue;
-          const p = P(l.x, l.z), s = l.s * k;
-          ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(l.rot + Math.sin(t * 2 + l.ph) * 0.25);
-          ctx.fillStyle = l.col;
-          ctx.beginPath(); ctx.moveTo(-s, 0); ctx.quadraticCurveTo(0, -s * 0.62, s, 0); ctx.quadraticCurveTo(0, s * 0.62, -s, 0); ctx.fill(); ctx.stroke();
-          ctx.restore();
-        }
-        // the worlds it bears
-        for (const f of st.fruits) {
-          if (f.gone) continue;
-          const k = K.ease(cl((g - f.t) * 5)) * K.ease(f.grow);
-          if (k <= 0.02) continue;
-          const tp = P(f.x, f.z), p = P(f.x, f.z - 0.55);
-          ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 0.035;
-          ctx.beginPath(); ctx.moveTo(tp[0], tp[1]); ctx.lineTo(p[0], p[1]); ctx.stroke();
-          world(ctx, p[0], p[1], 0.27 * k, f.W, t);
-        }
       },
+      solidFront(ctx, I, h) { flies(ctx, I, h, true); shoulders(ctx, I, h, true); },
       post(ctx, I, h) {
-        const st = I.st, t = I.t, g = st.g, P = swayP(h, t);
+        const st = I.st, t = I.t, g = st.g;
         if (g <= 0) return;
         K.add(ctx);
-        // a shaft of light from above, falling on you
         {
-          const fy = BY(h.y, h.z), top = fy - 30, a = 0.035 + 0.02 * st.calm;
+          const fy = BY(h.y, h.z), top = fy - 30, a = 0.016 + 0.012 * st.calm + 0.035 * (st.bk || 0);
           const gg = ctx.createLinearGradient(0, top, 0, fy);
           gg.addColorStop(0, 'rgba(255,240,190,0)'); gg.addColorStop(0.6, A.rgb('#fff0c0', a * 0.7)); gg.addColorStop(1, A.rgb('#fff4d0', a));
           ctx.fillStyle = gg;
-          for (let i = 1; i <= 6; i++) {
+          for (let i = 1; i <= 5; i++) {
             const wt = 0.55 * i, wb = 0.3 * i;
             ctx.beginPath(); ctx.moveTo(h.x - wt, top); ctx.lineTo(h.x + wt, top); ctx.lineTo(h.x + wb, fy); ctx.lineTo(h.x - wb, fy); ctx.closePath(); ctx.fill();
           }
           for (const r of st.ray) { const y = BY(h.y, h.z + r.z), k = Math.min(1, r.age * 2) * Math.min(1, r.z); K.glow(ctx, '#fff0b0', h.x + r.x, y, 0.25, 0.7 * k); }
-          ctx.save(); K.ground(ctx, h.x, h.y, h.z); K.glow(ctx, '#fff4d0', 0, 0, 2.2, 0.12); ctx.restore();
         }
-        // doves of light, round the crown when the tree is up, round you when it is not
-        {
-          const cc = P(0, 7 * g + 1.5);
-          for (let i = 0; i < 3; i++) {
-            const a = t * (0.7 + i * 0.12) + i * 2.1, r = 1.8 + g * 2.4 + i * 0.4;
-            const x = cc[0] + Math.cos(a) * r, y = cc[1] + Math.sin(a) * r * 0.35 + Math.sin(t * 1.3 + i) * 0.3;
-            K.glow(ctx, '#ffd36a', x, y, 1.3, 0.5);
-            K.norm(ctx); dove(ctx, x, y, 1.15, t * 9 + i * 2, -Math.sin(a) > 0 ? 1 : -1, 0.97); K.add(ctx);
-          }
-        }
-        for (const l of LEAF) {
-          if (!l.glow || g < l.t) continue;
-          const p = P(l.x, l.z);
-          K.glow(ctx, l.col, p[0], p[1], 0.6, 0.2 * (0.6 + 0.4 * Math.sin(t * 2.4 + l.ph)));
-        }
-        for (const f of st.fruits) { if (f.gone || g < f.t) continue; const p = P(f.x, f.z - 0.55); K.glow(ctx, f.W[1], p[0], p[1], 0.9 * f.grow, 0.45); }
+        // the butterflies are made of light
+        if (st.BP) for (const [b, p] of st.BP) K.glow(ctx, b.col, p[0], BY(p[1], p[2]), 1.1, 0.4);
         K.norm(ctx);
       },
     };
+    K.GENESIS = { SEG: SEG2, LEAF, TIPS, WORLDS, world };
   }
 
   // =====================================================================
-  // NULLBORN — colour is not allowed near you; ink rises where you stand
+  // NULLBORN — colour is not allowed near you. You stand risen out of a pool of ink, head bowed,
+  // hands open. Ink climbs out of the pool in thick living strands that coil round you in depth
+  // and open over your head; it beads on your fingertips and drips back down; and now and then
+  // the whole world flashes to its negative and the strands lash out.
   // =====================================================================
   {
     const blot = (t, a, R) => R * (1 + 0.045 * Math.sin(a * 5 + t * 1.3) + 0.03 * Math.sin(a * 9 - t * 2.1) + 0.02 * Math.sin(a * 14 + t * 0.7));
+    const NT = 7, NP = 18, POOL = 2.2;
     const TEN = [];
-    for (let i = 0; i < 7; i++) TEN.push({ a: (i / 7) * TAU + A.hash(i) * 0.5, r: 1.7 + A.hash(i * 3) * 0.9, h: 2.4 + A.hash(i * 5) * 2.6, ph: A.hash(i * 7) * TAU, w: 0.14 + A.hash(i * 9) * 0.1 });
+    for (let i = 0; i < NT; i++) {
+      const hh = (k) => A.hash(i * 7.31 + k * 1.73);
+      // round the sides and back: the gap at the front (+y, toward the camera) keeps you in view
+      TEN.push({ a: Math.PI / 2 + 0.75 + ((i + 0.5) / NT) * (TAU - 1.5) + (hh(1) - 0.5) * 0.3, rb: 1.6 + hh(2) * 0.4, rm: 2.3 + hh(3) * 0.4, rt: 2.8 + hh(4) * 1.0, H: 6 + hh(5) * 3.5, tw: (i % 2 ? 1 : -1) * (0.3 + hh(6) * 0.35), w: 0.62 + hh(7) * 0.2, ph: hh(8) * TAU, curl: 0.8 + hh(9) * 0.6, sp: 1 });
+    }
+    // one strand as a tube on screen, cut into runs behind and in front of you
+    function tubeRun(ctx, Q, i0, i1) {
+      if (i1 - i0 < 1) return;
+      const L = [], R = [], G = [];
+      for (let k = i0; k <= i1; k++) {
+        const a = Q[Math.max(0, k - 1)], b = Q[Math.min(Q.length - 1, k + 1)];
+        let tx = b[0] - a[0], ty = b[1] - a[1]; const l = Math.hypot(tx, ty) || 1; tx /= l; ty /= l;
+        let nx = -ty, ny = tx; if (nx + ny > 0) { nx = -nx; ny = -ny; } // n points up-left, toward the light
+        const p = Q[k], w = p[2] * 0.5;
+        L.push([p[0] + nx * w, p[1] + ny * w]); R.push([p[0] - nx * w, p[1] - ny * w]); G.push([p[0] + nx * w * 0.45, p[1] + ny * w * 0.45, p[3]]);
+      }
+      ctx.beginPath(); ctx.moveTo(L[0][0], L[0][1]);
+      for (let k = 1; k < L.length; k++) ctx.lineTo(L[k][0], L[k][1]);
+      for (let k = R.length - 1; k >= 0; k--) ctx.lineTo(R[k][0], R[k][1]);
+      ctx.closePath(); ctx.fillStyle = '#040404'; ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.92)'; ctx.lineWidth = 0.045; ctx.lineJoin = 'round';
+      for (const E of [L, R]) { ctx.beginPath(); ctx.moveTo(E[0][0], E[0][1]); for (let k = 1; k < E.length; k++) ctx.lineTo(E[k][0], E[k][1]); ctx.stroke(); }
+      // the wet shine down the lit side
+      ctx.lineCap = 'round';
+      for (const [lw, al] of [[0.13, 0.1], [0.04, 0.42]]) {
+        ctx.strokeStyle = A.rgb('#ffffff', al); ctx.lineWidth = lw; ctx.beginPath(); let on = false;
+        for (const g of G) { if (g[2] > 0.06 && g[2] < 0.8) { on ? ctx.lineTo(g[0], g[1]) : ctx.moveTo(g[0], g[1]); on = true; } }
+        ctx.stroke();
+      }
+    }
+    function strands(ctx, I, h, front) {
+      const st = I.st;
+      if (!st.TP) return;
+      for (const Q of st.TP) {
+        let i0 = -1;
+        for (let k = 0; k < Q.length; k++) {
+          const f = Q[k][4] >= h.y;
+          if (f === front && i0 < 0) i0 = Math.max(0, k - 1);
+          if ((f !== front || k === Q.length - 1) && i0 >= 0) { tubeRun(ctx, Q, i0, f !== front ? k : k); i0 = -1; }
+        }
+      }
+      // beads of ink climbing out of the pool, and drops falling from your fingers
+      for (const b of st.beads) {
+        if ((b.y >= h.y) !== front) continue;
+        const x = b.x, y = BY(b.y, b.z), r = b.r * (1 - b.age / b.life);
+        if (r < 0.02) continue;
+        ctx.fillStyle = '#040404'; ctx.beginPath(); ctx.ellipse(x, y, r, r * (1 + b.st), 0, 0, TAU); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 0.03; ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.beginPath(); ctx.arc(x - r * 0.35, y - r * 0.35, r * 0.22, 0, TAU); ctx.fill();
+      }
+      for (const sd of [-1, 1]) {
+        const hp = st.hand && st.hand[sd < 0 ? 0 : 1];
+        if (!hp || (hp[1] >= h.y) !== front) continue;
+        const r = 0.05 + 0.09 * st.bead[sd < 0 ? 0 : 1], x = hp[0], y = BY(hp[1], hp[2]) + r * 0.6;
+        ctx.fillStyle = '#040404'; ctx.beginPath(); ctx.ellipse(x, y, r, r * 1.25, 0, 0, TAU); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 0.03; ctx.stroke();
+      }
+    }
     function zone(ctx, I, h, R) {
       const t = I.t, cx = h.x, cy = BY(h.y, h.z + 1.4);
       ctx.beginPath();
       for (let k = 0; k <= 80; k++) { const a = (k / 80) * TAU, r = blot(t, a, R); const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * 0.78; k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
       ctx.closePath();
-    }
-    function tendril(ctx, I, h, T, front) {
-      const t = I.t, a0 = T.a + t * 0.06;
-      const bx = Math.cos(a0) * T.r, by = Math.sin(a0) * T.r;
-      if ((by > 0) !== front) return;
-      const grow = cl(I.st.age * 0.8 - 0.2);
-      const pts = [];
-      for (let k = 0; k <= 16; k++) {
-        const u = k / 16, z = u * T.h * grow;
-        const curl = Math.sin(t * 1.2 + T.ph + u * 4) * u * 0.9;
-        pts.push([h.x + bx * (1 + u * 0.3) + curl * -Math.sin(a0), BY(h.y + by * (1 + u * 0.3) + curl * Math.cos(a0) * 0.5, h.z + z), T.w * (1 - u * 0.92)]);
-      }
-      ctx.beginPath();
-      for (let k = 0; k < pts.length; k++) ctx.lineTo(pts[k][0] - pts[k][2], pts[k][1]);
-      for (let k = pts.length - 1; k >= 0; k--) ctx.lineTo(pts[k][0] + pts[k][2], pts[k][1]);
-      ctx.closePath();
-      ctx.fillStyle = '#050505'; ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 0.03; ctx.stroke();
     }
     function ashUpd(p, dt, I, h) { p.z += p.vz * dt; p.x += Math.sin(p.age * 1.5 + p.sw) * 0.25 * dt; if (p.z < h.z) p.age = p.life; }
     function ashDraw(ctx, p, bx, by, a) {
@@ -370,35 +600,85 @@
       ctx.restore();
     }
     SIG.nullborn = {
-      init(I, st) { st.age = 0; st.pulse = 0; st.next = 4.5; st.ash = 0; st.R = 0; st.trail = []; st.tt = 0; st.still = 0; st.grow = 1; },
-      tint() { return { c: [6, 6, 6], k: 1, e: 0, ol: 2.2 }; },
+      plateZ: 12,
+      view: { k: 0.5, y: -3.2 },
+      init(I, st) { st.age = 0; st.pulse = 0; st.next = 4.5; st.ash = 0; st.R = 0; st.trail = []; st.tt = 0; st.still = 0; st.grow = 1; st.mv = 0; st.lash = 0; st.beads = []; st.bt = 0; st.drops = []; st.spl = []; st.bead = [0, 0.5]; st.TP = null; },
+      tint() { return { c: [30, 30, 34], k: 1, e: 0, ol: 2.2 }; },
       light() { return { r: 7, c: '#ffffff', f: 0.35 }; },
+      pose(I) {
+        const L = I.st.lash;
+        if (L < 0.01) return {};
+        const cur = (I.mant && I.mant.cur) || {};
+        return { look: (cur.look || 0) + 0.95 * L, armLside: (cur.armLside || 0) + 0.4 * L, armRside: (cur.armRside || 0) - 0.4 * L, lean: (cur.lean || 0) - 0.15 * L };
+      },
       update(I, dt, h) {
-        const st = I.st, mv = (h.moving || 0) > 0.12;
-        st.still = mv ? 0 : st.still + dt;
-        // standing still, the colour retreats further; walking, it stays gone behind you
-        st.grow += ((mv ? 0.7 : 1) - st.grow) * Math.min(1, dt * (mv ? 1.2 : 3));
+        const st = I.st, t = I.t, mvb = (h.moving || 0) > 0.12;
+        st.still = mvb ? 0 : st.still + dt;
+        st.mv += ((mvb ? 1 : 0) - st.mv) * Math.min(1, dt * 4);
+        st.grow += ((mvb ? 0.7 : 1) - st.grow) * Math.min(1, dt * (mvb ? 1.2 : 3));
         st.age += dt; st.R = (6.4 + 3.4 * st.grow) * K.ease(st.age / 1.4);
-        if (mv) { st.tt -= dt; if (st.tt <= 0) { st.tt = 0.22; st.trail.push({ x: h.x, y: h.y, age: 0, ph: Math.random() * 10 }); } }
+        if (mvb) { st.tt -= dt; if (st.tt <= 0) { st.tt = 0.22; st.trail.push({ x: h.x, y: h.y, age: 0, ph: Math.random() * 10 }); } }
         for (const p of st.trail) p.age += dt;
         st.trail = st.trail.filter((p) => p.age < 7);
         st.next -= dt;
-        if (st.next <= 0) { st.next = 6 + Math.random() * 4; st.pulse = 0.2; }
+        if (st.next <= 0) { st.next = 6 + Math.random() * 4; st.pulse = 0.2; st.lashV = 1; }
         st.pulse = Math.max(0, st.pulse - dt);
-        st.ash += dt * 10 * I.q;
+        // the lash: out fast, back slowly
+        if (st.lashV) { st.lash = Math.min(1, st.lash + dt * 7); if (st.lash >= 1) st.lashV = 0; } else st.lash = Math.max(0, st.lash - dt * 0.9);
+        // the strands, in the world: up out of the pool, round you, open over your head
+        const gr = K.ease(st.age / 1.6), d = K.dirs(h), mv = st.mv, L = K.ease(st.lash);
+        st.TP = [];
+        for (const T of TEN) {
+          const Q = [], H = T.H * (1 - 0.3 * mv) * (1 + 0.15 * L);
+          for (let k = 0; k < NP; k++) {
+            const s = (k / (NP - 1)) * gr;
+            const ang = T.a + 0.12 * Math.sin(t * 0.25 + T.ph) + T.tw * s + 0.2 * Math.sin(t * 0.9 + T.ph + s * 3.5) * s;
+            let r = s < 0.4 ? lerp(T.rb, T.rm, K.ease(s / 0.4)) : lerp(T.rm, T.rt, K.ease((s - 0.4) / 0.6));
+            let z;
+            if (s <= 0.75) z = H * (s / 0.75) * 0.85;
+            else { const q = (s - 0.75) / 0.25; z = H * (0.85 + 0.15 * Math.sin(q * Math.PI * 0.5) - T.curl * 0.22 * q * q); r += T.curl * 0.9 * q; }
+            r += L * s * 2.2;
+            const tr = mv * 1.9 * s * s;
+            const wx = h.x + Math.cos(ang) * r - d.fx * tr, wy = h.y + Math.sin(ang) * r * 0.9 - d.fy * tr, wz = h.z + z;
+            const w = T.w * Math.pow(Math.max(0, 1 - s / Math.max(0.05, gr)), 0.55) * (1 + 0.22 * Math.sin(s * 9 + t * 2 + T.ph)) * (1 + 0.6 * Math.max(0, 1 - s * 8));
+            Q.push([wx, BY(wy, wz), w, s, wy]);
+          }
+          st.TP.push(Q);
+        }
+        // beads rising out of the pool
+        st.bt += dt * 4 * I.q;
+        while (st.bt > 1 && st.beads.length < 16) {
+          st.bt -= 1;
+          const a = Math.random() * TAU, r = Math.random() * POOL * 0.85;
+          st.beads.push({ x: h.x + Math.cos(a) * r, y: h.y + Math.sin(a) * r, z: h.z, vz: A.rnd(1.2, 2.2), r: A.rnd(0.07, 0.15), age: 0, life: A.rnd(1.6, 2.6), ph: Math.random() * TAU, st: 0 });
+        }
+        if (st.bt > 1) st.bt = 1;
+        for (const b of st.beads) { b.age += dt; b.z += b.vz * dt; b.x += Math.sin(b.age * 3 + b.ph) * 0.3 * dt; b.st = Math.min(0.5, b.vz * 0.12); }
+        st.beads = st.beads.filter((b) => b.age < b.life);
+        // ink beads on your fingertips, swell, and fall
+        st.hand = [K.hand(h, -1), K.hand(h, 1)];
+        for (let i = 0; i < 2; i++) {
+          st.bead[i] += dt * (0.6 + 0.25 * i) * (1 - mv * 0.5);
+          if (st.bead[i] >= 1) { st.bead[i] = 0; const p = st.hand[i]; st.drops.push({ x: p[0], y: p[1], z: p[2] - 0.12, vz: 0, age: 0 }); }
+        }
+        for (const p of st.drops) { p.vz -= 16 * dt; p.z += p.vz * dt; p.age += dt; if (p.z <= h.z) { p.dead = 1; st.spl.push({ x: p.x, y: p.y, age: 0 }); } }
+        st.drops = st.drops.filter((p) => !p.dead && p.age < 3);
+        for (const s of st.spl) s.age += dt;
+        st.spl = st.spl.filter((s) => s.age < 0.8);
+        st.ash += dt * 6 * I.q;
         while (st.ash > 1) {
           st.ash -= 1;
           const a = Math.random() * TAU, r = Math.random() * 5.5;
-          I.add({ x: h.x + Math.cos(a) * r, y: h.y + Math.sin(a) * r * 0.8, z: h.z + A.rnd(3, 8), vz: -A.rnd(0.4, 0.8), life: A.rnd(3, 5), sz: A.rnd(0.05, 0.1), post: 1, vr: A.rnd(-2, 2), upd: ashUpd, draw: ashDraw });
+          I.add({ x: h.x + Math.cos(a) * r, y: h.y + Math.sin(a) * r * 0.8, z: h.z + A.rnd(3, 9), vz: -A.rnd(0.4, 0.8), life: A.rnd(3, 5), sz: A.rnd(0.05, 0.1), post: 1, rot: Math.random() * TAU, sw: Math.random() * TAU, upd: ashUpd, draw: ashDraw });
         }
       },
       ground(ctx, I, h) {
         const st = I.st, t = I.t;
         ctx.save(); K.ground(ctx, h.x, h.y, h.z);
         // ripples of absence
-        for (let k = 0; k < 3; k++) {
-          const ph = (t * 0.32 + k / 3) % 1, r = 1.6 + ph * 4.4;
-          ctx.strokeStyle = A.rgb('#ffffff', (1 - ph) * 0.55); ctx.lineWidth = 0.04;
+        for (let k = 0; k < 2; k++) {
+          const ph = (t * 0.3 + k / 2) % 1, r = POOL + 0.3 + ph * 3.6;
+          ctx.strokeStyle = A.rgb('#ffffff', (1 - ph) * 0.5); ctx.lineWidth = 0.04;
           ctx.setLineDash([0.5, 0.25]); ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
         }
         ctx.setLineDash([]);
@@ -413,24 +693,48 @@
           ctx.restore();
         }
         ctx.save(); K.ground(ctx, h.x, h.y, h.z);
-        // the ink pool you stand in
-        const R = 1.55 * K.ease(st.age / 0.8);
+        // the pool the ink climbs out of: deep black, a white lip, a wet shine
+        const R = POOL * K.ease(st.age / 0.8);
         ctx.beginPath();
-        for (let k = 0; k <= 48; k++) { const a = (k / 48) * TAU, r = blot(t * 1.4, a, R) + (k % 6 === 0 ? 0.3 * Math.max(0, Math.sin(t + k)) : 0); const x = Math.cos(a) * r, y = Math.sin(a) * r; k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+        for (let k = 0; k <= 56; k++) { const a = (k / 56) * TAU, r = blot(t * 1.4, a, R) + (k % 7 === 0 ? 0.32 * Math.max(0, Math.sin(t + k)) : 0); const x = Math.cos(a) * r, y = Math.sin(a) * r; k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
         ctx.closePath();
-        ctx.fillStyle = 'rgba(0,0,0,0.88)'; ctx.fill();
-        ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 0.035; ctx.stroke();
+        const pg = ctx.createRadialGradient(-R * 0.25, -R * 0.3, 0, 0, 0, R);
+        pg.addColorStop(0, 'rgba(14,14,16,0.95)'); pg.addColorStop(1, 'rgba(1,1,1,0.96)');
+        ctx.fillStyle = pg; ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 0.05; ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 0.14; ctx.beginPath(); ctx.arc(0, 0, R * 0.78, Math.PI * 1.05, Math.PI * 1.55); ctx.stroke();
+        // rings where the strands go in, and where drops land
+        for (let i = 0; i < NT; i++) {
+          const T = TEN[i], a = T.a + 0.12 * Math.sin(t * 0.25 + T.ph), ph = (t * 0.7 + i * 0.37) % 1;
+          ctx.strokeStyle = A.rgb('#ffffff', (1 - ph) * 0.45); ctx.lineWidth = 0.03;
+          ctx.beginPath(); ctx.arc(Math.cos(a) * T.rb, Math.sin(a) * T.rb * 0.9, 0.25 + ph * 0.6, 0, TAU); ctx.stroke();
+        }
         ctx.restore();
-      },
-      back(ctx, I, h) {
-        for (const T of TEN) tendril(ctx, I, h, T, false);
-        // a white rim around a black body: the only outline left in the world
-        if (h.faces && h.faces.length) {
-          facesPath(ctx, h.faces);
-          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 0.22; ctx.lineJoin = 'round'; ctx.stroke();
+        for (const s of st.spl) {
+          ctx.save(); K.ground(ctx, s.x, s.y, h.z);
+          ctx.strokeStyle = A.rgb('#ffffff', (1 - s.age / 0.8) * 0.8); ctx.lineWidth = 0.03;
+          ctx.beginPath(); ctx.arc(0, 0, 0.1 + s.age * 0.9, 0, TAU); ctx.stroke();
+          ctx.restore();
         }
       },
-      front(ctx, I, h) { for (const T of TEN) tendril(ctx, I, h, T, true); },
+      solidBack(ctx, I, h) {
+        // a white rim round a black body: the only outline left in the world
+        if (h.faces && h.faces.length) {
+          ctx.beginPath();
+          for (const f of h.faces) { const p = f.pts; ctx.moveTo(p[0], p[1]); for (let q = 2; q < p.length; q += 2) ctx.lineTo(p[q], p[q + 1]); ctx.closePath(); }
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 0.22; ctx.lineJoin = 'round'; ctx.stroke();
+        }
+        strands(ctx, I, h, false);
+        for (const p of I.st.drops) if (p.y < h.y) { const v = Math.min(0.25, -p.vz * 0.02); ctx.fillStyle = '#040404'; ctx.beginPath(); ctx.ellipse(p.x, BY(p.y, p.z), 0.07, 0.07 + v, 0, 0, TAU); ctx.fill(); }
+      },
+      solidFront(ctx, I, h) {
+        strands(ctx, I, h, true);
+        for (const p of I.st.drops) if (p.y >= h.y) {
+          const v = Math.min(0.25, -p.vz * 0.02), x = p.x, y = BY(p.y, p.z);
+          ctx.fillStyle = '#040404'; ctx.beginPath(); ctx.ellipse(x, y, 0.07, 0.07 + v, 0, 0, TAU); ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 0.025; ctx.stroke();
+        }
+      },
       post(ctx, I, h) {
         const st = I.st, R = st.R;
         if (R < 0.1) return;
