@@ -172,6 +172,26 @@
       { lean: 0.08, look: 0.32, headYaw: 0, armR: 2.45, armRside: -0.7, armL: -0.3, armLside: 0.16 },
     ],
     // upside down, hanging in the air with your feet to the sky
+    // Prism Sovereign: one hand held out to the light, the other behind your back, chin up
+    prism: (t) => [
+      { dz: 0.5 + 0.06 * sn(t * 1.1), bob: 0, lean: -0.06, look: 0.22, headYaw: 0.15 * sn(t * 0.5), legL: 0.12, legR: -0.06, legLside: 0.03, legRside: -0.05, armR: 0.55, armRside: -1.3 + 0.05 * sn(t * 0.9), armL: -0.4, armLside: -0.28 },
+      { dz: 0.55, bob: 0, lean: 0.2, look: 0.1, legL: -0.3, legR: -0.2, legLside: 0.02, legRside: -0.02, armR: -0.1, armRside: -0.9, armL: -0.5, armLside: -0.25 },
+    ],
+    // Requiem: hands clasped in front of you, head bowed, hanging still in the air
+    vigil: (t) => [
+      { dz: 0.7 + 0.06 * sn(t * 0.8), bob: 0, lean: 0.1, look: -0.55, roll: 0.03 * sn(t * 0.5), legL: -0.08, legR: -0.16, legLside: 0.02, legRside: -0.02, armL: 0.62, armR: 0.62, armLside: -1.1, armRside: 1.1 },
+      { dz: 0.75, bob: 0, lean: 0.3, look: -0.3, roll: 0, legL: -0.35, legR: -0.25, legLside: 0.02, legRside: -0.02, armL: 0.5, armR: 0.5, armLside: -1.0, armRside: 1.0 },
+    ],
+    // Daydream: asleep on your back on the cloud, one hand under your head, one on your middle
+    dream: (t) => [
+      { dz: 0.35 + 0.04 * sn(t * 1.1), bob: 0, roll: 1.5708, lean: -1.45, look: 0.12, legL: 0.1, legR: -0.05, legLside: -0.06, legRside: 0.03, armL: 2.85, armLside: 0.55, armR: 0.65, armRside: 0.5 },
+      { dz: 0.4, bob: 0, roll: 1.5708, lean: -1.42, look: 0.12, legL: 0.1, legR: -0.05, legLside: -0.06, legRside: 0.03, armL: 2.85, armLside: 0.55, armR: 0.65, armRside: 0.5 },
+    ],
+    // Singularity: curled up tight in the air, folded over your knees, arms wrapped in
+    crush: (t) => [
+      { dz: 1.5 + 0.08 * sn(t * 1.3), bob: 0, lean: 0.62, look: -0.6, roll: 0.06 * sn(t * 0.7), legL: 1.45, legR: 1.32, legLside: 0.05, legRside: -0.05, armL: 0.62, armR: 0.62, armLside: -1.15, armRside: 1.15 },
+      { dz: 1.5, bob: 0, lean: 0.72, look: -0.6, roll: 0, legL: 1.45, legR: 1.32, legLside: 0.05, legRside: -0.05, armL: 0.62, armR: 0.62, armLside: -1.15, armRside: 1.15 },
+    ],
     inverted: (t) => [
       { dz: 3.4 + 0.12 * sn(t * 1.1), bob: 0, lean: Math.PI, look: 0.25, roll: 0.06 * sn(t * 0.7), legL: 0.08, legR: -0.08, legLside: 0.05, legRside: -0.05, armL: 0.1, armR: 0.1, armLside: 0.35, armRside: -0.35 },
       { dz: 3.4, bob: 0, lean: Math.PI - 0.4, look: 0.1, roll: 0, legL: 0.3, legR: 0.2, legLside: 0.05, legRside: -0.05, armL: 0.5, armR: 0.5, armLside: 0.3, armRside: -0.3 },
@@ -209,8 +229,8 @@
     eclipsewarden: ['sovereign', 'holy'], chronos: ['lotus', 'wisp', { lift: 0 }], errorborn: ['tilt', 'glitch'], verdantmonarch: ['sovereign', 'leaf', { lift: 0 }],
     hollowking: ['menace', 'smoke'], celestine: ['angel', 'holy', { k: 0.5 }], thunderhead: ['power', 'spark'],
     borealis: ['ascend', 'wisp'], midnightsovereign: ['sovereign', 'cosmic'], dragonsoul: ['power', 'flame'], wintercrown: ['sovereign', 'frost'],
-    mirage: ['tilt', 'sand'], singularity: ['slump', 'cosmic', { k: 0.7 }], daydream: ['sleep', 'wisp', { w: 1.3 }], requiem: ['mourn', 'wisp', { k: 0.55 }],
-    prismsovereign: ['sovereign', 'shine', { rainbow: 1, k: 0.6 }], crimsoneclipse: ['visor', 'smoke', { lift: 0, k: 0.45 }], maelstrom: ['vortex', 'water', { lift: 0 }],
+    mirage: ['tilt', 'sand'], singularity: ['crush', 'cosmic', { lift: 0, k: 0.55 }], daydream: ['dream', 'wisp', { lift: 0, k: 0.4, w: 1.2 }], requiem: ['vigil', 'wisp', { lift: 0, k: 0.5 }],
+    prismsovereign: ['prism', 'shine', { rainbow: 1, lift: 0, k: 0.5 }], crimsoneclipse: ['visor', 'smoke', { lift: 0, k: 0.45 }], maelstrom: ['vortex', 'water', { lift: 0 }],
     umbralchoir: ['maestro', 'smoke', { lift: 0, k: 0.5 }], helios: ['sunward', 'flame', { lift: 0, k: 0.45 }], thousandeyes: ['seer', 'smoke', { lift: 0, k: 0.5 }],
     supernova: ['core', 'flame', { lift: 0, k: 0.6 }], genesis: ['bless', 'holy', { lift: 0, k: 0.32 }], nullborn: ['hollow', 'smoke', { lift: 0 }], astralthrone: ['sovereign', 'cosmic'],
     fragmented: ['tilt', 'glitch'], paradiselost: ['fallen', 'holy'], shatterpoint: ['impact', 'shine'],
@@ -223,7 +243,7 @@
   const GS = {
     primordial: 0.6, astralthrone: 0.74, infernoregent: 0.75,
     errorborn: 0.8, sanguine: 0.8, thunderhead: 0.8, eclipsewarden: 0.8, leviathan: 0.8, midnightsovereign: 0.8, empyrean: 0.82,
-    tempest: 0.85, requiem: 0.85, mirage: 0.85, starfallen: 0.85, chronos: 0.85, wintercrown: 0.85, starweaver: 0.85,
+    tempest: 0.85, mirage: 0.85, starfallen: 0.85, chronos: 0.85, wintercrown: 0.85, starweaver: 0.85,
     stardust: 0.85, eternity: 0.85, verdantmonarch: 0.85, eventhorizon: 0.85, polaris: 0.88,
   };
   FX.GS = GS;

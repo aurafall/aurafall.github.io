@@ -9,196 +9,240 @@
   const facesPath = (ctx, faces) => { ctx.beginPath(); for (const f of faces) { const q = f.pts; ctx.moveTo(q[0], q[1]); for (let i = 2; i < q.length; i += 2) ctx.lineTo(q[i], q[i + 1]); ctx.closePath(); } };
 
   // =====================================================================
-  // SINGULARITY — you are the hole. Your body is the dark; the world around you is pulled
-  // straight in toward it (no swirl, no disk: just the fall), the floor tears up in pieces and
-  // goes in, and every few seconds it all crushes inward and rebounds in a flash of light.
+  // SINGULARITY — you are the hole. You hang curled up tight in the air and the world falls into
+  // you: solid chunks of ground, grass still on top, tear up round you, tumble, and fall in,
+  // stretching out long as they get close. Light bends in toward you and photons circle you.
+  // Every few seconds you crush in tighter and everything falls faster — then you rebound: a
+  // flash and a shell of light, you fling yourself open, and what was falling is thrown back out.
   // =====================================================================
   {
-    const CZ = 2.2, PER = 8, CR = 1.0, BOUNCE = 1.25;
+    const PER = 8, CR = 1.0, BOUNCE = 1.25;
     const VIO = '#b48cff', VIO2 = '#7a4aff';
+    const nrm = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+    const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const PJ = (p) => [p[0], BY(p[1], p[2])];
+    const CAMV = [0, C, S], LT = nrm([-0.45, 0.4, 0.8]);
+    const GRASS = ['#5fae3c', '#6cbb44', '#58a236'], DIRT = ['#7a5434', '#6e4a2c', '#86603c'];
     const ORB = [];
-    for (let i = 0; i < 9; i++) ORB.push({ inc: 0.35 + (i % 3) * 0.55, node: i * 0.7, r: 1.35 + (i % 4) * 0.12, sp: 2.6 + (i % 5) * 0.4, ph: A.hash(i * 3.3) * TAU });
-    const TILE = ['#2a2238', '#3a3050', '#c8c0d8', '#6a5a8a', '#1a1424', '#8a8a96'];
-    // where you are crushing toward, through the cycle: 0 calm, up to 1 at the crush, then the rebound
+    for (let i = 0; i < 9; i++) ORB.push({ inc: 0.35 + (i % 3) * 0.55, node: i * 0.7, r: 1.45 + (i % 4) * 0.14, sp: 2.6 + (i % 5) * 0.4, ph: A.hash(i * 3.3) * TAU });
     const crushAt = (ct) => (ct < PER - CR ? 0.22 + 0.06 * Math.sin(ct * 2) : ct < PER ? 0.22 + 0.78 * K.ease((ct - (PER - CR)) / CR) : 0);
     function pinch(ctx, I, h, k) {
-      // rings of the world drawn back in, each scaled down toward you: you see the far world close up
-      const cx = h.x, cy = BY(h.y, h.z + CZ * 0.35), R1 = 7.4, sn = K.snap(ctx, cx - R1 * 1.6, cy - R1 * 1.25, cx + R1 * 1.6, cy + R1 * 1.25);
+      // rings of the world drawn back in, each scaled down toward you
+      const c = I.st.cc, cx = c[0], cy = BY(c[1], c[2]), R1 = 4.6, sn = K.snap(ctx, cx - R1 * 1.6, cy - R1 * 1.25, cx + R1 * 1.6, cy + R1 * 1.25);
       if (!sn) return;
-      const m = sn.m, scx = m.a * cx + m.c * cy + m.e, scy = m.b * cx + m.d * cy + m.f, N = 6;
+      const m = sn.m, scx = m.a * cx + m.c * cy + m.e, scy = m.b * cx + m.d * cy + m.f, N = 5;
       for (let i = 0; i < N; i++) {
-        const r0 = 1.1 + (i / N) * (R1 - 1.1), r1 = 1.1 + ((i + 1) / N) * (R1 - 1.1) + 0.03, q = Math.pow(1 - i / N, 1.6);
-        const sc = 1 - (0.2 + 0.45 * k) * q;
+        const r0 = 0.9 + (i / N) * (R1 - 0.9), r1 = 0.9 + ((i + 1) / N) * (R1 - 0.9) + 0.03, q = Math.pow(1 - i / N, 1.6), sc = 1 - (0.18 + 0.4 * k) * q;
         ctx.save();
-        ctx.beginPath(); ctx.ellipse(cx, cy, r1, r1 * 0.78, 0, 0, TAU); ctx.ellipse(cx, cy, r0, r0 * 0.78, 0, 0, TAU, true); ctx.clip();
+        ctx.beginPath(); ctx.ellipse(cx, cy, r1, r1 * 0.85, 0, 0, TAU); ctx.ellipse(cx, cy, r0, r0 * 0.85, 0, 0, TAU, true); ctx.clip();
         ctx.setTransform(sc, 0, 0, sc, scx * (1 - sc), scy * (1 - sc));
         ctx.drawImage(sn.cv, 0, 0, sn.w, sn.h, sn.x, sn.y, sn.w, sn.h);
         ctx.restore();
       }
-      // the fall darkens toward the middle
-      const g = ctx.createRadialGradient(cx, cy, 0.8, cx, cy, R1);
-      g.addColorStop(0, 'rgba(8,4,16,' + (0.75 + 0.2 * k) + ')'); g.addColorStop(0.35, 'rgba(20,8,40,' + (0.35 + 0.3 * k) + ')'); g.addColorStop(1, 'rgba(20,8,40,0)');
-      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(cx, cy, R1, R1 * 0.78, 0, 0, TAU); ctx.fill();
+      const g = ctx.createRadialGradient(cx, cy, 0.6, cx, cy, R1);
+      g.addColorStop(0, 'rgba(8,4,16,' + (0.6 + 0.25 * k) + ')'); g.addColorStop(0.4, 'rgba(20,8,40,' + (0.25 + 0.25 * k) + ')'); g.addColorStop(1, 'rgba(20,8,40,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(cx, cy, R1, R1 * 0.85, 0, 0, TAU); ctx.fill();
     }
-    function tileUpd(p, dt, I, h) {
-      const st = I.st, k = st.k || 0, rx = p.x - h.x, ry = p.y - h.y, r = Math.hypot(rx, ry) || 0.01;
-      if (st.reb > 0 && p.age > 0.05) { // flung back out by the rebound
-        p.x += (rx / r) * dt * 9 * st.reb; p.y += (ry / r) * dt * 9 * st.reb; p.z += dt * 2 * st.reb; return;
+    // a chunk of the ground: a box, grass on top, torn edges of earth round the sides
+    function spawnChunk(st, h) {
+      const a = Math.random() * TAU, r = A.rnd(4.6, 6.4), s = A.rnd(0.55, 0.95), x = h.x + Math.cos(a) * r, y = h.y + Math.sin(a) * r;
+      st.ch.push({ x, y, z: h.z - s * 0.3, s, sx: s * A.rnd(0.8, 1.3), d: s * A.rnd(0.6, 1), age: 0, rise: A.rnd(0.45, 0.7), lift: A.rnd(0.6, 1.5), ax: nrm([A.rnd(-1, 1), A.rnd(-1, 1), A.rnd(-0.4, 0.4)]), ang: 0, w: A.rnd(0.6, 1.4), g: (Math.random() * 3) | 0, fly: 0, r: r, z0: h.z });
+      st.holes.push({ x, y, s: s * 1.1, sx: s * 1.3, age: 0, rot: Math.random() * TAU, sd: Math.random() * 100 });
+    }
+    // turn a vector about an axis (Rodrigues)
+    function rot(v, k, a) {
+      const c = Math.cos(a), s = Math.sin(a), d = dot(k, v);
+      return [v[0] * c + (k[1] * v[2] - k[2] * v[1]) * s + k[0] * d * (1 - c), v[1] * c + (k[2] * v[0] - k[0] * v[2]) * s + k[1] * d * (1 - c), v[2] * c + (k[0] * v[1] - k[1] * v[0]) * s + k[2] * d * (1 - c)];
+    }
+    const FACES = [[2, 1], [2, -1], [0, 1], [0, -1], [1, 1], [1, -1]];
+    function chunk(ctx, q, cc) {
+      const E = [rot([1, 0, 0], q.ax, q.ang), rot([0, 1, 0], q.ax, q.ang), rot([0, 0, 1], q.ax, q.ang)], hx = [q.sx / 2, q.s / 2, q.d / 2];
+      // stretched long toward the middle as it gets close, thin across
+      const k = q.fly ? 0 : Math.max(0, 1 - q.r / 3.2), sv = 1 + 2.8 * k * k, pq = 1 / Math.sqrt(sv), U = nrm([cc[0] - q.x, cc[1] - q.y, cc[2] - q.z]);
+      const def = (v) => { const d = dot(v, U) * (sv - pq); return [v[0] * pq + U[0] * d, v[1] * pq + U[1] * d, v[2] * pq + U[2] * d]; };
+      const nT = (n) => { const d = dot(n, U) * (1 / sv - 1 / pq); return [n[0] / pq + U[0] * d, n[1] / pq + U[1] * d, n[2] / pq + U[2] * d]; };
+      const corner = (s) => { const o = def([E[0][0] * hx[0] * s[0] + E[1][0] * hx[1] * s[1] + E[2][0] * hx[2] * s[2], E[0][1] * hx[0] * s[0] + E[1][1] * hx[1] * s[1] + E[2][1] * hx[2] * s[2], E[0][2] * hx[0] * s[0] + E[1][2] * hx[1] * s[1] + E[2][2] * hx[2] * s[2]]); return [q.x + o[0], q.y + o[1], q.z + o[2]]; };
+      const dk = Math.min(1, k * 0.8), dark = '#160c24';
+      ctx.globalAlpha = q.fly ? Math.max(0, q.fly / 0.9) : Math.min(1, q.age * 6);
+      ctx.lineJoin = 'round';
+      for (const [ax, sg] of FACES) {
+        const n0 = [E[ax][0] * sg, E[ax][1] * sg, E[ax][2] * sg], n = nrm(nT(n0));
+        if (dot(n, CAMV) <= 0) continue;
+        const b = (ax + 1) % 3, c = (ax + 2) % 3, S4 = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([pb, pc]) => { const s = [0, 0, 0]; s[ax] = sg; s[b] = pb; s[c] = pc; return s; });
+        const P = S4.map((s) => PJ(corner(s))), lit = 0.35 + 0.65 * Math.max(0, dot(n, LT));
+        const base = ax === 2 ? (sg > 0 ? GRASS[q.g] : '#4a3220') : DIRT[q.g];
+        ctx.fillStyle = A.rgb(A.mix(A.mix('#1a1008', base, 0.45 + 0.55 * lit), dark, dk));
+        ctx.beginPath(); ctx.moveTo(P[0][0], P[0][1]); for (let i = 1; i < 4; i++) ctx.lineTo(P[i][0], P[i][1]); ctx.closePath(); ctx.fill();
+        // the turf: a strip of grass along the top of each side
+        if (ax !== 2) {
+          const top = S4.map((s) => s.slice()), T = [];
+          for (const s of top) if (s[2] > 0) T.push(PJ(corner(s)));
+          if (T.length === 2) {
+            const lo = top.filter((s) => s[2] > 0).map((s) => { const s2 = s.slice(); s2[2] = 0.45; return PJ(corner(s2)); });
+            ctx.fillStyle = A.rgb(A.mix(A.mix('#2a4a14', GRASS[q.g], 0.6 + 0.4 * lit), dark, dk));
+            ctx.beginPath(); ctx.moveTo(T[0][0], T[0][1]); ctx.lineTo(T[1][0], T[1][1]); ctx.lineTo(lo[1][0], lo[1][1]); ctx.lineTo(lo[0][0], lo[0][1]); ctx.closePath(); ctx.fill();
+          }
+        }
+        ctx.strokeStyle = 'rgba(20,12,6,0.4)'; ctx.lineWidth = 0.02;
+        ctx.beginPath(); ctx.moveTo(P[0][0], P[0][1]); for (let i = 1; i < 4; i++) ctx.lineTo(P[i][0], P[i][1]); ctx.closePath(); ctx.stroke();
       }
-      const pull = (1.3 + 5.5 * k) / Math.max(0.6, r * 0.45), tw = 0.55 / Math.max(0.8, r);
-      p.x += (-rx / r) * pull * dt + (-ry / r) * tw * dt; p.y += (-ry / r) * pull * dt + (rx / r) * tw * dt;
-      p.z += ((h.z + CZ) - p.z) * Math.min(1, dt * (0.4 + 1.2 / r));
-      p.rot += dt * (2 + 6 / r);
-      p.r = r;
-      if (r < 0.75) { p.age = p.life; st.eat = Math.min(1, (st.eat || 0) + 0.12); }
+      // a violet edge of light on it as it nears you
+      if (k > 0.05) { const p = PJ([q.x, q.y, q.z]); K.add(ctx); K.glow(ctx, VIO, p[0], p[1], q.s * 1.6, 0.5 * k); K.norm(ctx); }
+      ctx.globalAlpha = 1;
     }
-    function tileDraw(ctx, p, bx, by, a) {
-      const r = p.r || 6, sq = Math.min(1, r / 4), s = p.sz * (0.35 + 0.65 * sq);
-      ctx.save(); ctx.translate(bx, by); ctx.rotate(Math.atan2(p.y - p.hy, p.x - p.hx));
-      ctx.scale(1 + (1 - sq) * 2.2, 0.35 + 0.65 * sq); // stretched along the fall
-      ctx.rotate(p.rot * (sq * 0.6));
-      ctx.fillStyle = A.rgb(p.c, a); ctx.fillRect(-s, -s, s * 2, s * 2);
-      ctx.strokeStyle = A.rgb(VIO, a * (1 - sq * 0.6)); ctx.lineWidth = 0.04; ctx.strokeRect(-s, -s, s * 2, s * 2);
-      ctx.restore();
+    function chunks(ctx, I, h, front) {
+      const st = I.st, cc = st.cc, bd = cc[1] * C + cc[2] * S;
+      const L = st.ch.filter((q) => (q.y * C + q.z * S > bd) === front).sort((a, b) => a.y * C + a.z * S - (b.y * C + b.z * S));
+      for (const q of L) chunk(ctx, q, cc);
     }
-    // light from everywhere, bent on its way in, pouring into you
+    // light from round about, bent on its way in, pouring into you
     const RAYS = [];
-    for (let i = 0; i < 22; i++) RAYS.push({ a: (i / 22) * TAU + A.hash(i * 1.9) * 0.2, z: 0.6 + A.hash(i * 4.4) * 7.5, r: 12 + A.hash(i * 2.2) * 5, bend: (A.hash(i * 6.1) - 0.5) * 1.4 + 0.5, sp: 0.5 + A.hash(i * 8.3) * 0.5, col: i % 4 === 0 ? '#ffffff' : i % 2 ? '#c8a8ff' : '#8ad0ff' });
+    for (let i = 0; i < 12; i++) RAYS.push({ a: (i / 12) * TAU + A.hash(i * 1.9) * 0.2, z: 0.6 + A.hash(i * 4.4) * 5.5, r: 6.5 + A.hash(i * 2.2) * 2.5, bend: (A.hash(i * 6.1) - 0.5) * 1.4 + 0.5, sp: 0.5 + A.hash(i * 8.3) * 0.5, col: i % 4 === 0 ? '#ffffff' : i % 2 ? '#c8a8ff' : '#8ad0ff' });
     function rays(ctx, I, h) {
-      const t = I.t, st = I.st, k = st.k, rot = t * 0.05, ex = h.x, ey = BY(h.y, h.z + CZ);
+      const t = I.t, st = I.st, k = st.k, rot0 = t * 0.05, c = st.cc, ex = c[0], ey = BY(c[1], c[2]);
       K.add(ctx); ctx.lineCap = 'round';
       for (const r of RAYS) {
-        const a = r.a + rot, sx = h.x + Math.cos(a) * r.r, sy = BY(h.y + Math.sin(a) * r.r * 0.8, h.z + r.z);
-        const ma = a + r.bend, mr = r.r * 0.45, mx = h.x + Math.cos(ma) * mr, my = BY(h.y + Math.sin(ma) * mr * 0.8, h.z + (r.z + CZ) * 0.5);
+        const a = r.a + rot0, sx = h.x + Math.cos(a) * r.r, sy = BY(h.y + Math.sin(a) * r.r * 0.8, h.z + r.z);
+        const ma = a + r.bend, mr = r.r * 0.45, mx = h.x + Math.cos(ma) * mr, my = BY(h.y + Math.sin(ma) * mr * 0.8, (h.z + r.z + c[2]) * 0.5);
         const P = (u) => { const v = 1 - u; return [v * v * sx + 2 * v * u * mx + u * u * ex, v * v * sy + 2 * v * u * my + u * u * ey]; };
         ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(mx, my, ex, ey);
-        ctx.strokeStyle = A.rgb(r.col, 0.07 + 0.12 * k); ctx.lineWidth = 0.5; ctx.stroke();
-        ctx.strokeStyle = A.rgb(r.col, 0.16 + 0.25 * k); ctx.lineWidth = 0.07; ctx.stroke();
-        // pulses of light running in, faster as they fall
-        for (let j = 0; j < 3; j++) {
-          const u0 = (t * r.sp * (1 + 2.5 * k) + j / 3 + r.a) % 1, u = u0 * u0;
-          const p = P(u), q = P(Math.max(0, u - 0.05 - 0.05 * u));
-          ctx.strokeStyle = A.rgb(r.col, 0.85 * (1 - u * 0.3)); ctx.lineWidth = 0.09 + 0.06 * u;
+        ctx.strokeStyle = A.rgb(r.col, 0.05 + 0.08 * k); ctx.lineWidth = 0.35; ctx.stroke();
+        for (let j = 0; j < 1; j++) {
+          const u0 = (t * r.sp * (1 + 2.5 * k) + j / 2 + r.a) % 1, u = u0 * u0, p = P(u), q = P(Math.max(0, u - 0.06 - 0.05 * u));
+          ctx.strokeStyle = A.rgb(r.col, (0.3 + 0.4 * k) * (1 - u * 0.3)); ctx.lineWidth = 0.07 + 0.04 * u;
           ctx.beginPath(); ctx.moveTo(q[0], q[1]); ctx.lineTo(p[0], p[1]); ctx.stroke();
-          K.glow(ctx, r.col === '#ffffff' ? '#e8dcff' : r.col, p[0], p[1], 0.45, 0.6);
         }
       }
       ctx.lineCap = 'butt'; K.norm(ctx);
     }
     function orbit(ctx, I, h, front) {
-      const t = I.t, cx = h.x, k = I.st.k || 0;
-      K.add(ctx);
-      ctx.lineCap = 'round';
+      const t = I.t, c = I.st.cc, k = I.st.k || 0;
+      K.add(ctx); ctx.lineCap = 'round';
       for (const o of ORB) {
         const sp = o.sp * (1 + k * 1.5);
-        const P = (u) => { const x = Math.cos(u) * o.r, y0 = Math.sin(u) * o.r, z = y0 * Math.sin(o.inc), y = y0 * Math.cos(o.inc); const c = Math.cos(o.node), s = Math.sin(o.node); return [x * c - y * s, x * s + y * c, z]; };
+        const P = (u) => { const x = Math.cos(u) * o.r, y0 = Math.sin(u) * o.r, z = y0 * Math.sin(o.inc), y = y0 * Math.cos(o.inc); const cn = Math.cos(o.node), sn = Math.sin(o.node); return [x * cn - y * sn, x * sn + y * cn, z]; };
         const u = t * sp + o.ph, p = P(u);
         if ((p[1] >= 0) !== front) continue;
-        // a short arc of light trailing the photon
         ctx.beginPath();
-        for (let j = 0; j <= 8; j++) { const q = P(u - j * 0.09); const sx = cx + q[0], sy = BY(h.y + q[1], h.z + CZ + q[2]); j ? ctx.lineTo(sx, sy) : ctx.moveTo(sx, sy); }
+        for (let j = 0; j <= 8; j++) { const q = P(u - j * 0.09), sx = c[0] + q[0], sy = BY(c[1] + q[1], c[2] + q[2]); j ? ctx.lineTo(sx, sy) : ctx.moveTo(sx, sy); }
         ctx.strokeStyle = A.rgb(VIO, 0.5); ctx.lineWidth = 0.09; ctx.stroke();
         ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 0.03; ctx.stroke();
-        K.glow(ctx, '#e8dcff', cx + p[0], BY(h.y + p[1], h.z + CZ + p[2]), 0.35, 0.9);
+        K.glow(ctx, '#e8dcff', c[0] + p[0], BY(c[1] + p[1], c[2] + p[2]), 0.35, 0.9);
       }
-      ctx.lineCap = 'butt';
-      K.norm(ctx);
+      ctx.lineCap = 'butt'; K.norm(ctx);
     }
+    function crumbUpd(p, dt, I) { const c = I.st.cc, dx = c[0] - p.x, dy = c[1] - p.y, dz = c[2] - p.z, r = Math.hypot(dx, dy, dz) || 0.01, sp = 2 + 6 / (r + 0.3); p.x += (dx / r) * sp * dt; p.y += (dy / r) * sp * dt; p.z += (dz / r) * sp * dt; if (r < 0.4) p.age = p.life; }
+    function crumbDraw(ctx, p, bx, by, a) { ctx.fillStyle = A.rgb(p.c, a); ctx.fillRect(bx - p.sz, by - p.sz, p.sz * 2, p.sz * 2); }
     SIG.singularity = {
-      plateZ: 12,
+      plateZ: 9.6,
       view: { k: 0.6, y: -3.2 },
-      init(I, st) { st.ct = 0; st.k = 0.22; st.reb = 0; st.tile = 0; st.eat = 0; st.rings = 0; },
-      tint() { return { c: [6, 4, 12], k: 0.97, e: 0, ol: 2.6 }; },
+      init(I, st) { st.ct = 0; st.k = 0.22; st.reb = 0; st.eat = 0; st.ch = []; st.holes = []; st.sp = 0; st.cc = [0, 0, 0]; },
+      tint() { return { c: [44, 24, 76], k: 0.56, e: 0.04, ol: 2.0 }; },
       light(I) { return { r: 9 + 4 * (I.st.reb || 0), c: VIO, f: 0.6 + 0.8 * (I.st.reb || 0) }; },
+      // the crush pulls you tighter; the rebound throws you wide open for a moment
+      pose(I) {
+        const st = I.st, cur = (I.mant && I.mant.cur) || {}, tg = Math.max(0, (st.k - 0.3) / 0.7), ro = st.reb > 0 ? Math.pow(st.reb, 0.6) : 0;
+        if (tg < 0.01 && ro < 0.01) return {};
+        const P = {};
+        const keys = { lean: [0.95, -0.3], look: [-0.85, 0.5], legL: [1.75, -0.1], legR: [1.7, -0.1], legLside: [0.03, 0.6], legRside: [-0.03, -0.6], armL: [0.75, 0.25], armR: [0.75, 0.25], armLside: [-1.35, 1.55], armRside: [1.35, -1.55] };
+        for (const k in keys) { const c = cur[k] || 0, a = c + (keys[k][0] - c) * tg; P[k] = a + (keys[k][1] - a) * ro; }
+        return P;
+      },
       update(I, dt, h) {
         const st = I.st;
         st.ct += dt;
-        if (st.ct >= PER) { st.ct -= PER; st.reb = 1; I.glitchAmt = Math.max(I.glitchAmt, 0.35); }
+        st.cc = K.chest(h, 0.35, -0.35);
+        if (st.ct >= PER) {
+          st.ct -= PER; st.reb = 1; I.glitchAmt = Math.max(I.glitchAmt, 0.3);
+          // the rebound throws everything falling back out
+          for (const q of st.ch) { const dx = q.x - st.cc[0], dy = q.y - st.cc[1], r = Math.hypot(dx, dy) || 0.01; q.fly = 0.9; q.vx = (dx / r) * 9; q.vy = (dy / r) * 9; q.vz = 3; }
+        }
         st.reb = Math.max(0, st.reb - dt / BOUNCE);
         st.k = crushAt(st.ct);
         st.eat = Math.max(0, st.eat - dt * 2);
-        // the floor torn up in pieces, falling in
-        st.tile += dt * (14 + 30 * st.k) * I.q;
-        while (st.tile > 1) {
-          st.tile -= 1;
-          const a = Math.random() * TAU, r = A.rnd(5.5, 9.5);
-          const big = Math.random() < 0.12;
-          I.add({ x: h.x + Math.cos(a) * r, y: h.y + Math.sin(a) * r * 0.8, z: h.z + 0.05, hx: h.x, hy: h.y, life: 6, sz: big ? A.rnd(0.45, 0.75) : A.rnd(0.14, 0.32), c: TILE[(Math.random() * TILE.length) | 0], rot: Math.random() * TAU, fin: 0.3, upd: tileUpd, draw: tileDraw });
+        // tear up more of the ground
+        st.sp -= dt * (1 + 2.2 * st.k) * (st.reb > 0.5 ? 0 : 1);
+        if (st.sp <= 0 && st.ch.length < 14 * I.q) { st.sp = 0.45; spawnChunk(st, h); }
+        const cc = st.cc;
+        for (const q of st.ch) {
+          q.age += dt;
+          if (q.fly) { q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; q.vz -= 7 * dt; q.ang += dt * q.w * 6; q.fly -= dt; if (q.fly <= 0) q.dead = 1; continue; }
+          const dx = cc[0] - q.x, dy = cc[1] - q.y, dz = cc[2] - q.z, r = Math.hypot(dx, dy, dz) || 0.01;
+          q.r = r;
+          if (q.age < q.rise) { q.z = q.z0 - q.s * 0.3 + K.ease(q.age / q.rise) * q.lift; q.ang += dt * q.w * 0.8; continue; }
+          const sp = (1.1 + 7.5 / (r + 0.35)) * (1 + 1.6 * st.k);
+          q.x += (dx / r) * sp * dt; q.y += (dy / r) * sp * dt; q.z += (dz / r) * sp * dt;
+          q.ang += dt * q.w * (1 + 5 / (r + 0.4));
+          if (r < 0.5) { q.dead = 1; st.eat = Math.min(1, st.eat + 0.2); }
+          else if (Math.random() < dt * 3 * I.q && !h.preview) I.add({ x: q.x, y: q.y, z: q.z, life: 1.5, sz: A.rnd(0.04, 0.08), c: Math.random() < 0.5 ? DIRT[q.g] : GRASS[q.g], upd: crumbUpd, draw: crumbDraw });
         }
+        st.ch = st.ch.filter((q) => !q.dead);
+        for (const o of st.holes) o.age += dt;
+        st.holes = st.holes.filter((o) => o.age < 3);
       },
       ground(ctx, I, h) {
         const st = I.st, t = I.t, k = st.k;
         ctx.save(); K.ground(ctx, h.x, h.y, h.z);
-        // rings falling inward along the floor, not out
-        for (let i = 0; i < 6; i++) {
-          const u = 1 - ((t * (0.22 + 0.5 * k) + i / 6) % 1), r = 0.9 + u * 9;
-          ctx.strokeStyle = A.rgb(i % 2 ? VIO : '#e8dcff', 0.4 * (1 - u) + 0.05); ctx.lineWidth = 0.05 + 0.1 * (1 - u);
+        // where the ground was torn out
+        for (const o of st.holes) {
+          const f = o.age < 0.2 ? o.age / 0.2 : 1 - Math.max(0, (o.age - 1.8) / 1.2), rng = K.rng(o.sd + 1);
+          ctx.save(); ctx.translate(o.x - h.x, o.y - h.y); ctx.rotate(o.rot);
+          ctx.beginPath();
+          for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU, r = 0.75 + rng() * 0.3, x = Math.cos(a) * o.sx * 0.5 * r, y = Math.sin(a) * o.s * 0.5 * r; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+          ctx.closePath();
+          ctx.fillStyle = A.rgb('#3a2414', 0.7 * f); ctx.fill();
+          ctx.strokeStyle = A.rgb('#7a5434', 0.7 * f); ctx.lineWidth = 0.06; ctx.stroke();
+          ctx.restore();
+        }
+        // rings falling inward along the floor
+        for (let i = 0; i < 4; i++) {
+          const u = 1 - ((t * (0.3 + 0.5 * k) + i / 4) % 1), r = 0.8 + u * 2.6;
+          ctx.strokeStyle = A.rgb(i % 2 ? VIO : '#e8dcff', 0.4 * (1 - u) + 0.05); ctx.lineWidth = 0.05 + 0.08 * (1 - u);
           ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
         }
-        // streaks of the floor being dragged in
-        ctx.lineCap = 'round';
-        for (let i = 0; i < 40; i++) {
-          const a = (i / 40) * TAU + A.hash(i) * 0.15, ph = (t * (0.6 + A.hash(i * 2.1) * 0.6) * (1 + 2 * k) + A.hash(i * 5.3)) % 1;
-          const r0 = 9.5 - ph * 8.5, r1 = r0 + 0.9 + 1.4 * (1 - ph);
-          ctx.strokeStyle = A.rgb(VIO, 0.32 * ph); ctx.lineWidth = 0.05;
-          ctx.beginPath(); ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); ctx.lineTo(Math.cos(a) * r1, Math.sin(a) * r1); ctx.stroke();
-        }
-        ctx.lineCap = 'butt';
-        // the rebound: light thrown out along the floor
         if (st.reb > 0) {
-          const e = 1 - st.reb, r = 1 + K.ease(e) * 22;
+          const e = 1 - st.reb, r = 1 + K.ease(e) * 9;
           K.add(ctx);
-          for (const [w, col, al] of [[1.4, VIO2, 0.35], [0.5, VIO, 0.6], [0.12, '#ffffff', 0.9]]) { ctx.strokeStyle = A.rgb(col, al * st.reb); ctx.lineWidth = w; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke(); }
+          for (const [w, col, al] of [[1.2, VIO2, 0.35], [0.45, VIO, 0.6], [0.1, '#ffffff', 0.9]]) { ctx.strokeStyle = A.rgb(col, al * st.reb); ctx.lineWidth = w; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke(); }
           K.norm(ctx);
         }
         ctx.restore();
       },
+      solidBack(ctx, I, h) { chunks(ctx, I, h, false); },
+      solidFront(ctx, I, h) { chunks(ctx, I, h, true); },
       back(ctx, I, h) {
         const st = I.st;
-        if (!h.preview) pinch(ctx, I, h, st.k);
-        else { ctx.save(); K.ground(ctx, h.x, h.y, h.z); const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 6); g.addColorStop(0, 'rgba(8,4,16,0.8)'); g.addColorStop(1, 'rgba(20,8,40,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 6, 0, TAU); ctx.fill(); ctx.restore(); }
+        if (!h.preview && I.q >= 0.7) pinch(ctx, I, h, st.k);
         rays(ctx, I, h);
         orbit(ctx, I, h, false);
       },
       front(ctx, I, h) { orbit(ctx, I, h, true); },
       post(ctx, I, h) {
-        const st = I.st, t = I.t, k = st.k, cx = h.x, cy = BY(h.y, h.z + CZ);
+        const st = I.st, t = I.t, k = st.k, c = st.cc, cx = c[0], cy = BY(c[1], c[2]);
         // the rim of light round the dark that is you
-        if (h.faces && h.faces.length) {
-          K.add(ctx); ctx.lineJoin = 'round';
-          facesPath(ctx, h.faces);
-          ctx.strokeStyle = A.rgb(VIO2, 0.28 + 0.3 * k + st.eat * 0.3); ctx.lineWidth = 0.34; ctx.stroke();
-          ctx.strokeStyle = A.rgb('#e8dcff', 0.35 + 0.4 * k); ctx.lineWidth = 0.07; ctx.stroke();
-          K.norm(ctx);
-          // and the dark itself, deeper than black
-          facesPath(ctx, h.faces); ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fill();
-        }
+        if (h.faces && h.faces.length) { K.add(ctx); facesPath(ctx, h.faces); ctx.fillStyle = A.rgb(VIO2, 0.06 + 0.12 * k + st.eat * 0.2); ctx.fill(); K.norm(ctx); }
         K.add(ctx);
-        K.glow(ctx, VIO, cx, cy, 2.4 + k * 1.5, 0.25 + 0.3 * k + st.eat * 0.4);
-        // the crush: light from all round streaking in
+        K.glow(ctx, VIO, cx, cy, 2.2 + k * 1.4, 0.22 + 0.28 * k + st.eat * 0.4);
         if (k > 0.3) {
           ctx.lineCap = 'round';
-          for (let i = 0; i < 28; i++) {
-            const a = (i / 28) * TAU + t * 0.3, ph = (t * 2.4 + A.hash(i * 7.7)) % 1, r0 = 9 * (1 - ph) + 1, r1 = r0 + 1.6 * (k - 0.3);
-            ctx.strokeStyle = A.rgb(i % 3 ? VIO : '#ffffff', (k - 0.3) * 0.9 * ph); ctx.lineWidth = 0.07;
+          for (let i = 0; i < 24; i++) {
+            const a = (i / 24) * TAU + t * 0.3, ph = (t * 2.4 + A.hash(i * 7.7)) % 1, r0 = 6 * (1 - ph) + 0.8, r1 = r0 + 1.3 * (k - 0.3);
+            ctx.strokeStyle = A.rgb(i % 3 ? VIO : '#ffffff', (k - 0.3) * 0.85 * ph); ctx.lineWidth = 0.07;
             ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0 * 0.8); ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1 * 0.8); ctx.stroke();
           }
           ctx.lineCap = 'butt';
         }
-        // the rebound: a shell of light, and a white flash at the heart
         if (st.reb > 0) {
-          const e = 1 - st.reb, r = 0.8 + K.ease(e) * 12;
-          for (const [w, col, al] of [[0.9, VIO2, 0.3], [0.25, VIO, 0.6], [0.07, '#ffffff', 0.9]]) {
-            ctx.strokeStyle = A.rgb(col, al * st.reb); ctx.lineWidth = w;
-            ctx.beginPath(); ctx.ellipse(cx, cy, r, r * 0.9, 0, 0, TAU); ctx.stroke();
-          }
-          K.glow(ctx, '#ffffff', cx, cy, 2 + e * 7, st.reb * st.reb * 0.9);
-          ctx.fillStyle = A.rgb('#ffffff', st.reb); K.flare(ctx, cx, cy, 2.5 + e * 4, 0.05, 0.4); ctx.fill();
+          const e = 1 - st.reb, r = 0.8 + K.ease(e) * 8;
+          for (const [w, col, al] of [[0.8, VIO2, 0.3], [0.22, VIO, 0.6], [0.06, '#ffffff', 0.9]]) { ctx.strokeStyle = A.rgb(col, al * st.reb); ctx.lineWidth = w; ctx.beginPath(); ctx.ellipse(cx, cy, r, r * 0.9, 0, 0, TAU); ctx.stroke(); }
+          K.glow(ctx, '#ffffff', cx, cy, 2 + e * 6, st.reb * st.reb * 0.85);
+          ctx.fillStyle = A.rgb('#ffffff', st.reb); K.flare(ctx, cx, cy, 2.4 + e * 4, 0.05, 0.4); ctx.fill();
         }
         K.norm(ctx);
       },
     };
   }
+
   // =====================================================================
   // THOUSAND EYES — a swarm of fleshy eyeballs on long nerves hangs round your back and sides,
   // drifting and looking about; a great eye with heavy lashed lids hangs over your head on a
@@ -552,99 +596,142 @@
     };
   }
   // =====================================================================
-  // HELIOS — you wear the sun: a burning gold core behind your head with solid gold spikes
-  // thrown out in every direction, turning slowly, so it is a sun from any side. A small sundial
+  // HELIOS — you wear the sun: a ball of fire behind your head, boiling, spotted and turning,
+  // with loops of flame rising off it and a corona of tongues and long rays. A small sundial
   // lies under your feet and you are its gnomon; sunflowers spring up round you and turn their
-  // faces to follow you. You hold your arms up to it. Every few seconds it flares: the spikes
-  // shoot out, flame streams off them, and your arms fly open.
+  // faces to follow you. You spread your arms to it. Every few seconds it flares: a loop erupts,
+  // the corona leaps out, a shock ring flies off, and your arms fly open.
   // =====================================================================
   {
-    const GOLD = '#ffd23a', ORG = '#ff8a1a', WHITE = '#fffbe0', PER = 9, CR = 0.88;
+    const GOLD = '#ffd23a', ORG = '#ff8a1a', WHITE = '#fffbe0', PER = 9, CR = 1.15;
     const CAMV = [0, C, S];
     const ROMAN = ['XII', 'I', 'II', 'III', 'IIII', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
     const flareAt = (c) => (c < 0.22 ? K.ease(c / 0.22) : c < 1.9 ? 1 - K.ease((c - 0.22) / 1.68) : 0);
     const nrm = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
-    const LW = nrm([-0.5, 0.45, 0.75]);
-    // spikes all over a sphere (a golden-angle spiral), long and short in turn
-    const NSP = 34, SPK = [];
-    for (let i = 0; i < NSP; i++) {
-      const zz = 1 - (2 * (i + 0.5)) / NSP, rr = Math.sqrt(1 - zz * zz), a = i * 2.39996;
-      const lg = i % 2 === 0;
-      SPK.push({ d: [Math.cos(a) * rr, Math.sin(a) * rr, zz], L: lg ? 1.45 + A.hash(i * 5.1) * 0.5 : 0.7 + A.hash(i * 3.3) * 0.25, w: lg ? 0.25 : 0.19, lg, i });
+    // the sun turns about a tipped axis, so what is on its face (cells, spots, loops) slides
+    // across the ball and round its rim: it is a ball of fire, not a picture of one
+    const pr = (c, v, R) => [c[0] + v[0] * R, BY(c[1] + v[1] * R, c[2] + v[2] * R)];
+    const NG = 30, GRN = [];
+    for (let i = 0; i < NG; i++) {
+      const zz = 1 - (2 * (i + 0.5)) / NG, rr = Math.sqrt(1 - zz * zz), a = i * 2.39996;
+      GRN.push({ d: [Math.cos(a) * rr, Math.sin(a) * rr, zz], r: 0.2 + A.hash(i * 7.7) * 0.16, k: A.hash(i * 2.9), i });
     }
-    // where the sun sits: behind your head, a little above it
-    function centre(h) { const d = K.dirs(h); return [h.x - d.fx * 1.05, h.y - d.fy * 1.05, h.bz + 5.75]; }
-    // turn a spike direction: about the upright axis, then tipped toward you a little
+    const SPOT = [{ d: nrm([0.9, 0.2, 0.32]), r: 0.12 }, { d: nrm([-0.62, -0.72, -0.22]), r: 0.1 }];
+    // prominences: loops of fire rooted on the surface; the first one erupts in the flare
+    const LOOP = [
+      { a: nrm([0.15, -0.96, 0.2]), b: nrm([0.58, -0.8, 0.12]), h: 0.62 },
+      { a: nrm([-0.92, 0.3, -0.12]), b: nrm([-0.74, 0.58, 0.2]), h: 0.46 },
+      { a: nrm([0.42, 0.6, -0.68]), b: nrm([0.1, 0.86, -0.5]), h: 0.52 },
+      { a: nrm([-0.3, -0.42, 0.86]), b: nrm([0.06, -0.58, 0.81]), h: 0.4 },
+      { a: nrm([0.95, -0.1, -0.28]), b: nrm([0.8, 0.1, -0.58]), h: 0.36 },
+    ];
+    function centre(h) { const d = K.dirs(h); return [h.x - d.fx * 1.15, h.y - d.fy * 1.15, h.bz + 6.0]; }
     function turn(v, a) {
       const ca = Math.cos(a), sa = Math.sin(a), x = v[0] * ca - v[1] * sa, y = v[0] * sa + v[1] * ca, z = v[2];
       const tc = Math.cos(0.38), ts = Math.sin(0.38);
       return [x, y * tc - z * ts, y * ts + z * tc];
     }
-    // one solid spike: a cone from inside the core out to its tip, lit on one side
-    function spike(ctx, c, s, f, t) {
-      const d = s.dv, L = CR + s.L * (1 + 0.85 * f * (s.lg ? 1 : 0.6)) + (s.lg ? 0.04 * Math.sin(t * 3 + s.i) : 0);
-      const bx = c[0] + d[0] * CR * 0.8, byw = c[1] + d[1] * CR * 0.8, bz = c[2] + d[2] * CR * 0.8;
-      const B = [bx, BY(byw, bz)], T = [c[0] + d[0] * L, BY(c[1] + d[1] * L, c[2] + d[2] * L)];
-      let ax = T[0] - B[0], ay = T[1] - B[1]; const al = Math.hypot(ax, ay) || 1e-3; ax /= al; ay /= al;
-      const px = -ay, py = ax, w = s.w * (1 + 0.25 * f), fc = Math.abs(d[1] * C + d[2] * S);
-      const lit = Math.max(0, d[0] * LW[0] + d[1] * LW[1] + d[2] * LW[2]);
-      // the side of the cone turned to the light is bright, the other in shade
-      const upL = px * -0.6 + py * -0.8 > 0;
-      const c1 = A.rgb(A.mix('#ffc21a', '#fff4b0', lit)), c2 = A.rgb(A.mix('#c85a00', '#ffa41a', lit));
-      ctx.fillStyle = upL ? c1 : c2;
-      ctx.beginPath(); ctx.moveTo(B[0], B[1]); ctx.lineTo(B[0] + px * w, B[1] + py * w); ctx.lineTo(T[0], T[1]); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = upL ? c2 : c1;
-      ctx.beginPath(); ctx.moveTo(B[0], B[1]); ctx.lineTo(B[0] - px * w, B[1] - py * w); ctx.lineTo(T[0], T[1]); ctx.closePath(); ctx.fill();
-      // seen end-on it is a round base with the point in the middle
-      if (fc > 0.55) { ctx.fillStyle = c1; ctx.beginPath(); ctx.ellipse(B[0], B[1], w, w * fc, Math.atan2(py, px), 0, TAU); ctx.fill(); }
-      ctx.strokeStyle = 'rgba(140,60,0,0.45)'; ctx.lineWidth = 0.025; ctx.lineJoin = 'round';
-      ctx.beginPath(); ctx.moveTo(B[0] + px * w, B[1] + py * w); ctx.lineTo(T[0], T[1]); ctx.lineTo(B[0] - px * w, B[1] - py * w); ctx.stroke();
-      s.T = T; s.Lc = L;
+    // a loop's points, out from the surface and back
+    function loopPts(L, j, R, rot, er) {
+      const out = [], n = 14, hk = L.h * (j === 0 ? 1 + 2.2 * er : 1);
+      for (let k = 0; k <= n; k++) {
+        const u = k / n, v = nrm([L.a[0] + (L.b[0] - L.a[0]) * u, L.a[1] + (L.b[1] - L.a[1]) * u, L.a[2] + (L.b[2] - L.a[2]) * u]);
+        const s = Math.sin(Math.PI * u), r = R * (0.98 + hk * s * (1 + 0.25 * s));
+        out.push(turn([v[0] * r, v[1] * r, v[2] * r], rot));
+      }
+      return out;
     }
-    function core(ctx, c, f, t) {
-      const x = c[0], y = BY(c[1], c[2]);
-      const g = ctx.createRadialGradient(x - CR * 0.3, y - CR * 0.35, CR * 0.05, x, y, CR);
-      g.addColorStop(0, '#ffffff'); g.addColorStop(0.4, '#fff6b8'); g.addColorStop(0.8, GOLD); g.addColorStop(1, '#ff9a1a');
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, CR, 0, TAU); ctx.fill();
-      // boiling surface
-      ctx.save(); ctx.clip();
-      K.add(ctx);
-      for (let i = 0; i < 7; i++) { const a = i * 2.1 + t * (0.3 + i * 0.05), r = CR * (0.2 + 0.55 * A.hash(i * 4.4)); K.glow(ctx, i % 2 ? '#ffffff' : '#ffe060', x + Math.cos(a) * r, y + Math.sin(a) * r * 0.9, CR * 0.5, 0.35 + 0.3 * f); }
-      K.norm(ctx);
-      ctx.restore();
-      ctx.strokeStyle = 'rgba(210,110,0,0.6)'; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.arc(x, y, CR, 0, TAU); ctx.stroke();
+    // loops of fire standing off the rim (what is over the face of the ball is not drawn)
+    function loops(ctx, c, x, y, R, rot, er, t) {
+      ctx.save(); ctx.beginPath(); ctx.rect(x - 30, y - 30, 60, 60); ctx.arc(x, y, R * 0.985, 0, TAU, true); ctx.clip();
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      LOOP.forEach((L, j) => {
+        const P = loopPts(L, j, R, rot, er), w = j === 0 ? 1 + 1.2 * er : 1, fl = 0.85 + 0.15 * Math.sin(t * 5 + j * 2);
+        ctx.beginPath();
+        P.forEach((p, k) => { const px = c[0] + p[0], py = BY(c[1] + p[1], c[2] + p[2]); k ? ctx.lineTo(px, py) : ctx.moveTo(px, py); });
+        K.norm(ctx); ctx.strokeStyle = 'rgba(236,72,12,' + (0.78 * fl).toFixed(3) + ')'; ctx.lineWidth = 0.3 * w; ctx.stroke();
+        K.add(ctx); ctx.strokeStyle = A.rgb(ORG, 0.7 * fl); ctx.lineWidth = 0.15 * w; ctx.stroke();
+        ctx.strokeStyle = A.rgb('#fff0b0', 0.8 * fl); ctx.lineWidth = 0.055 * w; ctx.stroke();
+      });
+      ctx.restore(); K.add(ctx);
     }
-    function sun(ctx, I, h, front) {
+    // the ball itself: brightest in the middle, deeper and redder to the rim (no lit side: it
+    // makes its own light), boiling cells and dark spots riding round on it
+    function disc(ctx, I, h, front) {
       const st = I.st, t = I.t, f = st.f, c = st.c;
       if ((c[1] >= h.y) !== front) return;
-      const x = c[0], y = BY(c[1], c[2]), rot = t * 0.22;
+      const x = c[0], y = BY(c[1], c[2]), R = st.R, rot = t * 0.33, er = st.er;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, R);
+      g.addColorStop(0, '#fffef4'); g.addColorStop(0.42, '#fff2a8'); g.addColorStop(0.74, '#ffcc40'); g.addColorStop(0.92, '#ff9818'); g.addColorStop(1, '#ee6410');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R, 0, TAU); ctx.fill();
+      ctx.save(); ctx.beginPath(); ctx.arc(x, y, R, 0, TAU); ctx.clip();
+      // granules: flattened toward the rim as the ball turns them away
       K.add(ctx);
-      K.glow(ctx, ORG, x, y, 4.4 + 2.6 * f, 0.4 + 0.3 * f);
-      K.glow(ctx, GOLD, x, y, 2.4 + 1.4 * f, 0.55 + 0.3 * f);
-      K.norm(ctx);
-      const back = [], fore = [];
-      for (const s of SPK) { s.dv = turn(s.d, rot); s.dp = s.dv[1] * C + s.dv[2] * S; (s.dp < 0 ? back : fore).push(s); }
-      back.sort((a, b) => a.dp - b.dp); fore.sort((a, b) => a.dp - b.dp);
-      for (const s of back) spike(ctx, c, s, f, t);
-      core(ctx, c, f, t);
-      for (const s of fore) spike(ctx, c, s, f, t);
-    }
-    // flame streaming off the spike tips in the flare (light, so it blooms)
-    function flames(ctx, I, h, front) {
-      const st = I.st, f = st.f, t = I.t, c = st.c;
-      if (f < 0.03 || (c[1] >= h.y) !== front) return;
-      K.add(ctx); ctx.lineCap = 'round';
-      for (const s of SPK) {
-        if (!s.T || !s.lg) continue;
-        const d = s.dv, L = s.Lc, e = L + 1.6 * f;
-        const tx = c[0] + d[0] * e, ty = BY(c[1] + d[1] * e, c[2] + d[2] * e);
-        ctx.strokeStyle = A.rgb(ORG, 0.5 * f); ctx.lineWidth = 0.32 * f; ctx.beginPath(); ctx.moveTo(s.T[0], s.T[1]); ctx.lineTo(tx, ty); ctx.stroke();
-        ctx.strokeStyle = A.rgb('#fff0a0', 0.8 * f); ctx.lineWidth = 0.08; ctx.stroke();
-        K.glow(ctx, GOLD, tx, ty, 0.5 + 0.3 * Math.sin(t * 9 + s.i), 0.7 * f);
+      for (const G of GRN) {
+        if (I.q < 0.7 && G.i & 1) continue;
+        const v = turn(G.d, rot), fc = v[1] * C + v[2] * S;
+        if (fc < 0.1) continue;
+        const ox = v[0] * R, oy = (v[1] * S - v[2] * C) * R, b = Math.sin(t * 1.4 + G.k * 20);
+        ctx.save(); ctx.translate(x + ox, y + oy); ctx.rotate(Math.atan2(oy, ox)); ctx.scale(fc, 1);
+        K.glow(ctx, G.k > 0.5 ? '#ffffff' : '#ffe890', 0, 0, G.r * R, (0.16 + 0.22 * b * b) * Math.min(1, fc * 2));
+        ctx.restore();
       }
-      const x = c[0], y = BY(c[1], c[2]);
-      K.glow(ctx, '#ffffff', x, y, CR * 2.6, 0.75 * f);
-      ctx.lineCap = 'butt'; K.norm(ctx);
+      K.norm(ctx);
+      for (const P of SPOT) {
+        const v = turn(P.d, rot), fc = v[1] * C + v[2] * S;
+        if (fc < 0.06) continue;
+        const ox = v[0] * R, oy = (v[1] * S - v[2] * C) * R;
+        ctx.save(); ctx.translate(x + ox, y + oy); ctx.rotate(Math.atan2(oy, ox)); ctx.scale(fc, 1);
+        ctx.globalAlpha = Math.min(1, fc * 3);
+        ctx.fillStyle = 'rgba(200,90,10,0.55)'; ctx.beginPath(); ctx.arc(0, 0, P.r * R, 0, TAU); ctx.fill();
+        ctx.fillStyle = 'rgba(90,26,0,0.8)'; ctx.beginPath(); ctx.arc(0.02, 0, P.r * R * 0.48, 0, TAU); ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+    // the corona: soft rays and flickering tongues of flame round the rim (light, so it blooms).
+    // A ball looks round from every side, so this ring of fire is right from every side too.
+    function tongues(ctx, x, y, R, t, f, k, col, ph, N) {
+      ctx.fillStyle = col; ctx.beginPath();
+      const hw = (TAU / N) * 0.78, r0 = R * 0.96;
+      for (let i = 0; i < N; i++) {
+        const a = ((i + ph * 0.37) / N) * TAU + t * 0.05, fl = 0.5 + 0.5 * Math.sin(t * 2.6 + i * 1.9 + ph * 3), fl2 = Math.sin(t * 4.7 + i * 2.7 + ph);
+        const L = R * (0.2 + 0.36 * fl * fl + 0.08 * fl2) * k * (1 + 1.5 * f), bend = 0.2 * Math.sin(t * 1.7 + i * 0.9 + ph), r1 = R + L, m = R + L * 0.55;
+        ctx.moveTo(x + Math.cos(a - hw) * r0, y + Math.sin(a - hw) * r0);
+        ctx.quadraticCurveTo(x + Math.cos(a - hw * 0.5 + bend * 0.5) * m, y + Math.sin(a - hw * 0.5 + bend * 0.5) * m, x + Math.cos(a + bend) * r1, y + Math.sin(a + bend) * r1);
+        ctx.quadraticCurveTo(x + Math.cos(a + hw * 0.5 + bend * 0.5) * m, y + Math.sin(a + hw * 0.5 + bend * 0.5) * m, x + Math.cos(a + hw) * r0, y + Math.sin(a + hw) * r0);
+        ctx.closePath();
+      }
+      ctx.fill();
+    }
+    function corona(ctx, I, h, front) {
+      const st = I.st, t = I.t, f = st.f, c = st.c;
+      if ((c[1] >= h.y) !== front) return;
+      const x = c[0], y = BY(c[1], c[2]), R = st.R, lo = I.q < 0.7;
+      K.add(ctx);
+      // the halo: a ring of light outside the rim, never over the face
+      const HR = R * (4.2 + 1.6 * f), hg = ctx.createRadialGradient(x, y, R * 0.97, x, y, HR);
+      hg.addColorStop(0, A.rgb('#ffd860', 0.4 + 0.25 * f)); hg.addColorStop(0.16, A.rgb(GOLD, 0.26 + 0.2 * f)); hg.addColorStop(0.42, A.rgb(ORG, 0.12 + 0.1 * f)); hg.addColorStop(1, A.rgb(ORG, 0));
+      ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(x, y, HR, 0, TAU); ctx.arc(x, y, R * 0.97, 0, TAU, true); ctx.fill();
+      // long soft rays, turning slowly
+      const RL = R * (3.6 + 1.8 * f), rg = ctx.createRadialGradient(x, y, R, x, y, RL);
+      rg.addColorStop(0, A.rgb(WHITE, 0.3 + 0.3 * f)); rg.addColorStop(0.3, A.rgb(GOLD, 0.14 + 0.14 * f)); rg.addColorStop(1, A.rgb(GOLD, 0));
+      ctx.fillStyle = rg; ctx.beginPath();
+      for (let i = 0; i < 18; i++) {
+        const a = (i / 18) * TAU - t * 0.07, L = (i % 2 ? 0.62 : 1) * RL * (0.9 + 0.1 * Math.sin(t * 1.3 + i)), w = i % 2 ? 0.045 : 0.07;
+        ctx.moveTo(x + Math.cos(a - w) * R, y + Math.sin(a - w) * R); ctx.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L); ctx.lineTo(x + Math.cos(a + w) * R, y + Math.sin(a + w) * R); ctx.closePath();
+      }
+      ctx.fill();
+      loops(ctx, c, x, y, R, t * 0.33, st.er, t);
+      tongues(ctx, x, y, R, t, f, 1, A.rgb('#ff6a14', 0.4 + 0.2 * f), 0, lo ? 18 : 26);
+      tongues(ctx, x, y, R, t, f, 0.6, A.rgb('#ffd650', 0.5 + 0.25 * f), 1, lo ? 16 : 22);
+      // the flare: a shock ring flies off the sun
+      if (st.ct < 1.6) {
+        const e = st.ct / 1.6, r = R * (1.1 + 4.5 * K.ease(e));
+        ctx.strokeStyle = A.rgb('#fff2b0', 0.55 * (1 - e)); ctx.lineWidth = 0.35 * (1 - e) + 0.04; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke();
+        ctx.strokeStyle = A.rgb(ORG, 0.4 * (1 - e)); ctx.lineWidth = 0.9 * (1 - e); ctx.stroke();
+      }
+      K.norm(ctx);
     }
     // the floor: a small sundial, and you are its gnomon
     const R0 = 2.15, R1 = 2.75;
@@ -762,7 +849,7 @@
     SIG.helios = {
       plateZ: 11.3,
       view: { k: 0.6, y: -3.4 },
-      init(I, st) { st.ct = PER - 2.2; st.f = 0; st.fl = new Map(); st.sun = -2.2; st.em = 0; st.c = [0, 0, 0]; st.fa = 0; },
+      init(I, st) { st.ct = PER - 2.2; st.f = 0; st.fl = new Map(); st.sun = -2.2; st.em = 0; st.c = [0, 0, 0]; st.fa = 0; st.R = CR; st.er = 0; },
       tint(I) { const f = (I.st && I.st.f) || 0; return { c: [255, 214, 140], k: 0.3 + 0.1 * f, e: 0.12 + 0.2 * f, ol: 1.2 }; },
       light(I) { const f = I.st.f || 0; return { r: 11 + 5 * f, c: GOLD, f: 0.9 + 0.9 * f }; },
       // in the flare your arms fly open and your head goes back
@@ -776,6 +863,8 @@
         const st = I.st;
         st.ct += dt; if (st.ct >= PER) st.ct -= PER;
         st.f = flareAt(st.ct);
+        st.R = CR * (1 + 0.08 * st.f);
+        st.er = st.ct < 2.6 ? Math.sin(Math.PI * Math.min(1, st.ct / 2.6)) : 0;
         st.fa += ((st.ct < 1.5 ? 1 : 0) - st.fa) * Math.min(1, dt * (st.ct < 1.5 ? 12 : 3));
         st.sun += dt * 0.26;
         st.c = centre(h);
@@ -789,13 +878,14 @@
         }
       },
       ground(ctx, I, h) { ctx.save(); K.ground(ctx, h.x, h.y, h.z); dial(ctx, I); ctx.restore(); },
-      solidBack(ctx, I, h) { sideFlowers(ctx, I, h, false); sun(ctx, I, h, false); },
-      solidFront(ctx, I, h) { sideFlowers(ctx, I, h, true); sun(ctx, I, h, true); },
-      back(ctx, I, h) { flames(ctx, I, h, false); },
-      front(ctx, I, h) { flames(ctx, I, h, true); },
+      solidBack(ctx, I, h) { sideFlowers(ctx, I, h, false); disc(ctx, I, h, false); },
+      solidFront(ctx, I, h) { sideFlowers(ctx, I, h, true); disc(ctx, I, h, true); },
+      back(ctx, I, h) { corona(ctx, I, h, false); },
+      front(ctx, I, h) { corona(ctx, I, h, true); },
       post(ctx, I, h) {
-        const f = I.st.f;
+        const st = I.st, f = st.f, c = st.c;
         if (h.faces && h.faces.length) { K.add(ctx); facesPath(ctx, h.faces); ctx.fillStyle = A.rgb(GOLD, 0.08 + 0.26 * f); ctx.fill(); K.norm(ctx); }
+        if (f > 0.02) { K.add(ctx); K.glow(ctx, '#ffffff', c[0], BY(c[1], c[2]), st.R * 1.6, 0.42 * f); K.norm(ctx); }
       },
     };
   }

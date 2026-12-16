@@ -541,84 +541,178 @@
   }
 
   // =====================================================================
-  // DAYDREAM — you stand on clouds. Bubbles drift up, paper planes loop about you and a little
-  // fence stands to one side with sheep jumping it, counted as they go. Every so often you
-  // drift off: you float up off the clouds, a pastel rainbow opens over your head, and the
-  // sheep go faster.
+  // DAYDREAM — you are asleep on a cloud. One big, solid, puffy cloud carries you at waist height,
+  // a rainbow stands over it like a toy, a real arch with thickness, and paper planes loop the
+  // loop about you. At the foot of the cloud a little fence stands, and sheep hop over it and are
+  // counted. Bubbles drift up and so do your z's. Every so often you roll over in your sleep, and
+  // the cloud gives under you.
   // =====================================================================
   {
-    const PINK = '#ffb8f0', BLUE = '#b8f0ff', YEL = '#fff8b8', PER = 10;
-    const PUFF = [];
-    for (let i = 0; i < 15; i++) {
-      const a = (i / 15) * TAU + A.hash(i * 2.1) * 0.25, r = 4 + A.hash(i * 4.3) * 1.8, n = 4 + ((A.hash(i * 7.7) * 3) | 0), parts = [];
-      for (let k = 0; k < n; k++) { const u = k / (n - 1) - 0.5; parts.push([u * (n * 0.42) + A.hash(i * 9 + k) * 0.15, (1 - Math.abs(u) * 1.6) * 0.45 + A.hash(i * 3 + k * 5) * 0.15, 0.5 + (1 - Math.abs(u) * 1.4) * 0.35 + A.hash(i * 11 + k) * 0.15]); }
-      PUFF.push({ a, r, parts, col: [PINK, BLUE, YEL][i % 3], sh: ['#e890d8', '#88c8e8', '#e8d888'][i % 3], ph: A.hash(i * 6.6) * TAU });
+    const PER = 10;
+    const nrm = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+    const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+    const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const PJ = (p) => [p[0], BY(p[1], p[2])];
+    const LT = nrm([-0.4, 0.45, 0.8]);
+    // shaded puffs, drawn once and stamped
+    const TINT = ['#f6dcef', '#dcebf8', '#f8f0d6', '#dcd6e6'], SPR = [];
+    function sprite(k) {
+      if (SPR[k]) return SPR[k];
+      const cv = document.createElement('canvas'); cv.width = cv.height = 96;
+      const c = cv.getContext('2d'), g = c.createRadialGradient(36, 30, 3, 48, 48, 47);
+      g.addColorStop(0, '#ffffff'); g.addColorStop(0.55, '#fefcff'); g.addColorStop(0.84, TINT[k]); g.addColorStop(0.95, A.rgb(TINT[k], 0.85)); g.addColorStop(1, A.rgb(TINT[k], 0));
+      c.fillStyle = g; c.beginPath(); c.arc(48, 48, 47.5, 0, TAU); c.fill();
+      return (SPR[k] = cv);
     }
-    const fltAt = (c) => (c < 0.8 ? K.ease(c / 0.8) : c < 3.4 ? 1 : c < 4.4 ? 1 - K.ease((c - 3.4) / 1) : 0);
-    function clouds(ctx, I, h, front) {
-      const st = I.st, t = I.t, sw = 1 + 0.18 * st.fl, byCol = {};
-      const L = PUFF.filter((p) => (Math.sin(p.a) > 0) === front);
-      for (const p of L) {
-        const wx = h.x + Math.cos(p.a) * p.r, wy = h.y + Math.sin(p.a) * p.r * 0.9, bob = Math.sin(t * 0.8 + p.ph) * 0.1;
-        const P = byCol[p.col] || (byCol[p.col] = { sh: p.sh, s: new Path2D(), b: new Path2D(), hl: new Path2D() });
-        for (const [dx, dz, r] of p.parts) {
-          const x = wx + dx * sw, y = BY(wy, h.z + 0.3 + dz + bob), rr = r * sw;
-          P.s.moveTo(x + rr, y + rr * 0.18); P.s.arc(x, y + rr * 0.18, rr, 0, TAU);
-          P.b.moveTo(x + rr, y); P.b.arc(x, y, rr, 0, TAU);
-          P.hl.moveTo(x - rr * 0.25 + rr * 0.42, y - rr * 0.38); P.hl.arc(x - rr * 0.25, y - rr * 0.38, rr * 0.42, 0, TAU);
+    // the cloud, in its own frame: u along you (head at +u), v across, w up from the ground
+    const PUFF = [];
+    for (let i = 0; i < 11; i++) {
+      const u = -2.8 + i * 0.58;
+      for (const s of [-1, 1]) PUFF.push({ u: u + A.hash(i * 3.1 + s) * 0.2, v: s * (0.95 + A.hash(i * 5.3 + s) * 0.2), w: 1.15 + A.hash(i * 7.7 + s) * 0.18, r: 0.58 + A.hash(i * 2.2 + s) * 0.22, k: (i + (s > 0 ? 1 : 0)) % 3, ph: A.hash(i * 4.9 + s) * TAU });
+      PUFF.push({ u, v: (A.hash(i * 9.1) - 0.5) * 0.3, w: 1.05, r: 0.72, k: i % 3, ph: i });
+      if (i % 2 === 0) PUFF.push({ u: u + 0.2, v: (A.hash(i * 4.1) - 0.5) * 0.8, w: 0.62, r: 0.62, k: (i + 2) % 3, ph: i * 2 });
+    }
+    for (let i = 0; i < 9; i++) PUFF.push({ u: -2.6 + i * 0.68, v: (i % 2 ? 0.55 : -0.55) + (A.hash(i * 6.3) - 0.5) * 0.2, w: 1.32, r: 0.7 + A.hash(i * 8.1) * 0.15, k: (i + 1) % 3, ph: i * 3 });
+    PUFF.push({ u: -3.35, v: 0, w: 1.05, r: 0.75, k: 0, ph: 1 }, { u: 3.45, v: 0.1, w: 1.1, r: 0.8, k: 1, ph: 2 }, { u: 3.0, v: -0.7, w: 1.4, r: 0.6, k: 2, ph: 3 }, { u: 3.0, v: 0.75, w: 1.35, r: 0.6, k: 0, ph: 4 });
+    const frame = (h) => { const d = K.dirs(h); return { R: [d.rx, d.ry], F: [d.fx, d.fy] }; };
+    const at = (h, fr, u, v, w) => [h.x + fr.R[0] * u + fr.F[0] * v, h.y + fr.R[1] * u + fr.F[1] * v, h.z + w];
+    function cloud(ctx, I, h) {
+      const st = I.st, t = I.t, fr = frame(h), L = [];
+      for (const p of PUFF) {
+        if (I.q < 0.7 && p.w < 0.8) continue;
+        const sq = 1 + 0.07 * st.rw * Math.sin(t * 9 + p.ph), P = at(h, fr, p.u, p.v, p.w + 0.05 * Math.sin(t * 0.9 + p.ph) - 0.08 * st.rw);
+        L.push({ P, r: p.r * sq, k: p.k, d: P[1] * C + P[2] * S });
+      }
+      L.sort((a, b) => a.d - b.d);
+      // a soft belly of shade under it, then the puffs, far to near
+      const c0 = at(h, fr, 0.1, 0, 0.75), ang = Math.atan2(fr.R[1] * S, fr.R[0]);
+      ctx.fillStyle = 'rgba(170,140,200,0.3)'; ctx.beginPath(); ctx.ellipse(c0[0], BY(c0[1], c0[2]), 3.5 * Math.hypot(fr.R[0], fr.R[1] * S), 1.2, ang, 0, TAU); ctx.fill();
+      for (const q of L) { const p = PJ(q.P); ctx.drawImage(sprite(q.k), p[0] - q.r, p[1] - q.r, q.r * 2, q.r * 2); }
+    }
+    // the rainbow: seven bands of a toy arch standing behind you, with a top and a face
+    const RB = ['#ffb8c8', '#ffd4a8', '#fff2a8', '#c8f5c0', '#b8e8ff', '#c4c4ff', '#e4c0ff'];
+    const AR0 = 3.35, AW = 0.14, AT = 0.21, AV = -1.3, AU = 0.2, AZ = 1.75, AN = 28;
+    function arch(ctx, I, h, front) {
+      const fr = frame(h), cY = h.y + fr.F[1] * AV + fr.R[1] * AU;
+      if ((cY > h.y) !== front) return;
+      const R3 = [fr.R[0], fr.R[1], 0], F3 = [fr.F[0], fr.F[1], 0];
+      const pt = (th, r, s) => { const c = Math.cos(th) * r, z = Math.sin(th) * r; return PJ(at(h, fr, AU + c, AV + s * AT, AZ + z)); };
+      const vis = (th) => R3[1] * Math.cos(th) * C + Math.sin(th) * S;
+      const sd = F3[1] >= 0 ? 1 : -1; // the face turned to us
+      const rIn = AR0 - AW * 7;
+      // the underside, where it shows
+      ctx.fillStyle = A.rgb(A.mix(RB[6], '#7a6a9a', 0.3));
+      ctx.beginPath();
+      for (let i = 0; i < AN; i++) {
+        const a = (i / AN) * Math.PI, b = ((i + 1) / AN) * Math.PI;
+        if (-vis((a + b) / 2) <= 0) continue;
+        const p0 = pt(a, rIn, -1), p1 = pt(b, rIn, -1), p2 = pt(b, rIn, 1), p3 = pt(a, rIn, 1);
+        ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.lineTo(p3[0], p3[1]); ctx.closePath();
+      }
+      ctx.fill();
+      // the top of the arch
+      ctx.fillStyle = A.rgb(A.mix(RB[0], '#ffffff', 0.3));
+      ctx.beginPath();
+      for (let i = 0; i < AN; i++) {
+        const a = (i / AN) * Math.PI - 0.002, b = ((i + 1) / AN) * Math.PI + 0.002;
+        if (vis((a + b) / 2) <= 0) continue;
+        const p0 = pt(a, AR0, -1), p1 = pt(b, AR0, -1), p2 = pt(b, AR0, 1), p3 = pt(a, AR0, 1);
+        ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.lineTo(p3[0], p3[1]); ctx.closePath();
+      }
+      ctx.fill();
+      // the face: one band of colour after another
+      for (let k = 0; k < 7; k++) {
+        const r0 = AR0 - k * AW, r1 = r0 - AW - 0.01;
+        ctx.fillStyle = RB[k]; ctx.beginPath();
+        for (let i = 0; i <= AN; i++) { const p = pt((i / AN) * Math.PI, r0, sd); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }
+        for (let i = AN; i >= 0; i--) { const p = pt((i / AN) * Math.PI, r1, sd); ctx.lineTo(p[0], p[1]); }
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 0.035; ctx.beginPath();
+      for (let i = 0; i <= AN; i++) { const p = pt((i / AN) * Math.PI, AR0, sd); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }
+      ctx.stroke();
+      // little clouds where its feet stand
+      for (const s of [-1, 1]) for (const [du, dv, dz, r, k] of [[0, -0.25, 0.1, 0.5, 1], [0.35 * s, 0.25, 0, 0.45, 0], [-0.3 * s, 0.2, 0.05, 0.42, 2]]) {
+        const P = at(h, fr, AU + s * (AR0 - AW * 3.5) + du, AV + dv, AZ + dz), p = PJ(P);
+        ctx.drawImage(sprite(k), p[0] - r, p[1] - r, r * 2, r * 2);
+      }
+    }
+    // the fence at the foot of the cloud, and the sheep that hop it
+    const FU = -2.75, FZ = 1.86, SC = 0.55;
+    function fence(ctx, h, fr) {
+      ctx.lineCap = 'round';
+      const post = (u) => { const b = PJ(at(h, fr, u, 0, FZ)), tp = PJ(at(h, fr, u, 0, FZ + 0.62)); ctx.strokeStyle = '#a07858'; ctx.lineWidth = 0.13; ctx.beginPath(); ctx.moveTo(b[0], b[1]); ctx.lineTo(tp[0], tp[1]); ctx.stroke(); ctx.strokeStyle = '#ecc8a0'; ctx.lineWidth = 0.08; ctx.stroke(); };
+      for (const u of [FU - 0.45, FU, FU + 0.45]) post(u);
+      for (const z of [0.25, 0.48]) {
+        const a = PJ(at(h, fr, FU - 0.5, 0, FZ + z)), b = PJ(at(h, fr, FU + 0.5, 0, FZ + z));
+        ctx.strokeStyle = '#a07858'; ctx.lineWidth = 0.11; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+        ctx.strokeStyle = '#f2d0aa'; ctx.lineWidth = 0.06; ctx.stroke();
+      }
+      ctx.lineCap = 'butt';
+    }
+    const WOOL = [[-0.25, 0, 0.4, 0.22], [0, 0, 0.44, 0.24], [0.22, 0, 0.4, 0.2], [-0.1, -0.13, 0.32, 0.2], [-0.1, 0.13, 0.32, 0.2], [0.12, -0.12, 0.32, 0.19], [0.12, 0.12, 0.32, 0.19]];
+    function sheep(ctx, I, h, fr, s) {
+      const u = s.u, v = 1.6 - u * 3.2, j = v < 0.5 && v > -0.5 ? Math.sin(Math.PI * (0.5 - v)) : 0, fade = Math.min(1, u * 6, (1 - u) * 6);
+      if (fade <= 0) return;
+      const base = at(h, fr, FU + 0.05, v, FZ + 0.06 + j * 0.75), fw = [-fr.F[0], -fr.F[1], 0], sd = [fr.R[0], fr.R[1], 0];
+      const P = (a, b, c) => [base[0] + (fw[0] * a + sd[0] * b) * SC, base[1] + (fw[1] * a + sd[1] * b) * SC, base[2] + c * SC];
+      ctx.globalAlpha = fade;
+      ctx.strokeStyle = '#2a2430'; ctx.lineWidth = 0.07; ctx.lineCap = 'round'; ctx.beginPath();
+      const kick = j > 0 ? 0.12 : 0.04 * Math.sin(I.t * 14 + s.n);
+      for (const [a, b] of [[-0.18, -0.1], [-0.18, 0.1], [0.16, -0.1], [0.16, 0.1]]) { const p = PJ(P(a, b, 0.25)), q = PJ(P(a + (a > 0 ? kick : -kick), b, j > 0 ? 0.08 : 0)); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); }
+      ctx.stroke(); ctx.lineCap = 'butt';
+      const parts = WOOL.map(([a, b, c, r]) => ({ P: P(a, b, c), r: r * SC, k: 3 })).concat([{ P: P(0.42, 0, 0.44), r: 0.14 * SC, k: -1 }]);
+      parts.sort((a, b) => a.P[1] * C + a.P[2] * S - (b.P[1] * C + b.P[2] * S));
+      for (const q of parts) {
+        const p = PJ(q.P);
+        if (q.k < 0) { ctx.fillStyle = '#3a3240'; ctx.beginPath(); ctx.arc(p[0], p[1], q.r * 1.15, 0, TAU); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.arc(p[0] - q.r * 0.3, p[1] - q.r * 0.35, q.r * 0.35, 0, TAU); ctx.fill(); }
+        else ctx.drawImage(sprite(3), p[0] - q.r, p[1] - q.r, q.r * 2, q.r * 2);
+      }
+      ctx.globalAlpha = 1;
+      // counted as it goes over
+      if (u > 0.5 && u < 0.88) {
+        const k = Math.min(1, (u - 0.5) * 8) * Math.min(1, (0.88 - u) * 8), p = PJ(at(h, fr, FU, 0, FZ + 1.4 + (u - 0.5) * 1.6));
+        ctx.font = '700 0.5px Fredoka, Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = A.rgb('#ffffff', k); ctx.strokeStyle = A.rgb('#b070d0', k); ctx.lineWidth = 0.09;
+        ctx.strokeText(String(s.n), p[0], p[1]); ctx.fillText(String(s.n), p[0], p[1]);
+      }
+    }
+    function flock(ctx, I, h, front) {
+      const st = I.st, fr = frame(h), fy = h.y + fr.R[1] * FU;
+      if ((fy > h.y + 0.2) === front) fence(ctx, h, fr);
+      for (const s of st.sh) { const v = 1.6 - s.u * 3.2, y = fy + fr.F[1] * v; if ((y > h.y + 0.2) === front) sheep(ctx, I, h, fr, s); }
+    }
+    // paper planes, real folded ones, flying round you and now and then looping the loop
+    const PLANE = [{ R: 3.1, z: 3.2, w: 0.5, ph: 0, col: '#ffd0ec', lp: 0 }, { R: 3.7, z: 4.1, w: -0.42, ph: 2.6, col: '#cfeaff', lp: 3.4 }];
+    function planeAt(h, p, t) {
+      const phi = t * p.w + p.ph, cp = Math.cos(phi), sp = Math.sin(phi), dir = Math.sign(p.w);
+      const T = [-sp * dir, cp * dir, 0], lc = ((t + p.lp) % 7) / 1.7, psi = lc < 1 ? TAU * K.ease(lc) : 0, Lr = 0.9;
+      return { pos: [h.x + cp * p.R + T[0] * Math.sin(psi) * Lr, h.y + sp * p.R + T[1] * Math.sin(psi) * Lr, h.z + p.z + (1 - Math.cos(psi)) * Lr + 0.25 * Math.sin(t * 1.3 + p.ph)], psi, T, cp, sp };
+    }
+    function planes(ctx, I, h, front) {
+      const t = I.t;
+      for (const p of PLANE) {
+        const a = planeAt(h, p, t), b = planeAt(h, p, t + 0.03), pos = a.pos;
+        if ((pos[1] > h.y) !== front) continue;
+        const fwd = nrm(sub(b.pos, pos));
+        let up = a.psi > 0 ? nrm([-a.T[0] * Math.sin(a.psi), -a.T[1] * Math.sin(a.psi), Math.cos(a.psi)]) : nrm([-a.cp * 0.35, -a.sp * 0.35, 1]);
+        const sd = nrm(cross(fwd, up)); up = cross(sd, fwd);
+        const add = (o, v, k) => [o[0] + v[0] * k, o[1] + v[1] * k, o[2] + v[2] * k];
+        const N = add(pos, fwd, 0.42), Tc = add(pos, fwd, -0.32), WL = add(add(Tc, sd, -0.3), up, 0.05), WR = add(add(Tc, sd, 0.3), up, 0.05), Kp = add(add(pos, fwd, -0.18), up, -0.14);
+        // the dotted line it leaves
+        ctx.fillStyle = 'rgba(255,255,255,0.65)';
+        for (let k = 1; k < 8; k += I.q < 0.7 ? 2 : 1) { const q = PJ(planeAt(h, p, t - k * 0.09).pos); ctx.globalAlpha = 1 - k / 8; ctx.beginPath(); ctx.arc(q[0], q[1], 0.045, 0, TAU); ctx.fill(); }
+        ctx.globalAlpha = 1;
+        const F = [[N, Tc, WL, 1], [N, WR, Tc, 1], [N, Kp, Tc, 0.8]].map((f) => ({ f, d: (f[0][1] + f[1][1] + f[2][1]) * C + (f[0][2] + f[1][2] + f[2][2]) * S }));
+        F.sort((x, y) => x.d - y.d);
+        for (const { f } of F) {
+          const n = nrm(cross(sub(f[1], f[0]), sub(f[2], f[0]))), lit = Math.abs(dot(n, LT)), q0 = PJ(f[0]), q1 = PJ(f[1]), q2 = PJ(f[2]);
+          ctx.fillStyle = A.rgb(A.mix(A.mix(p.col, '#8a7aa0', 0.35), '#ffffff', (0.25 + 0.75 * lit) * f[3]));
+          ctx.beginPath(); ctx.moveTo(q0[0], q0[1]); ctx.lineTo(q1[0], q1[1]); ctx.lineTo(q2[0], q2[1]); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = 'rgba(150,120,180,0.5)'; ctx.lineWidth = 0.018; ctx.stroke();
         }
       }
-      for (const col in byCol) { const P = byCol[col]; ctx.fillStyle = P.sh; ctx.fill(P.s); ctx.fillStyle = col; ctx.fill(P.b); ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fill(P.hl); }
-    }
-    // the fence and the sheep, off to your left
-    const FX = -1.7, FY = -2.2, SS = 1.6;
-    function fence(ctx, I, h) {
-      const x = h.x + FX, y = h.y + FY;
-      ctx.save(); ctx.translate(x, BY(y, h.z)); ctx.scale(SS * 0.85, SS * 0.85);
-      ctx.fillStyle = '#e8c4a0'; ctx.strokeStyle = '#a07858'; ctx.lineWidth = 0.035;
-      for (const dx of [-0.6, 0, 0.6]) { ctx.beginPath(); ctx.moveTo(dx - 0.07, 0); ctx.lineTo(dx - 0.07, -0.95); ctx.lineTo(dx, -1.05); ctx.lineTo(dx + 0.07, -0.95); ctx.lineTo(dx + 0.07, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); }
-      for (const zz of [0.4, 0.72]) { ctx.fillRect(-0.78, -zz - 0.06, 1.56, 0.12); ctx.strokeRect(-0.78, -zz - 0.06, 1.56, 0.12); }
-      ctx.restore();
-    }
-    function sheep(ctx, I, h, s) {
-      const st = I.st, u = s.u, x = h.x + FX - 3 + u * 6, y = h.y + FY - 0.15, jump = u > 0.36 && u < 0.64 ? Math.sin(Math.PI * (u - 0.36) / 0.28) : 0;
-      const z = h.z + jump * 1.5, fade = Math.min(1, u * 6, (1 - u) * 5);
-      if (fade <= 0) return;
-      const bx = x, by = BY(y, z);
-      ctx.save(); ctx.globalAlpha = fade; ctx.translate(bx, by); ctx.scale(SS, SS);
-      const legs = jump > 0 ? 0.12 : 0.2 + 0.05 * Math.sin(st.t * 14 + s.n);
-      ctx.strokeStyle = '#2a2430'; ctx.lineWidth = 0.07; ctx.lineCap = 'round';
-      ctx.beginPath(); for (const dx of [-0.22, -0.08, 0.1, 0.24]) { ctx.moveTo(dx, -0.12); ctx.lineTo(dx + (jump > 0 ? (dx > 0 ? 0.1 : -0.1) : 0), -0.12 + legs); } ctx.stroke();
-      ctx.lineCap = 'butt';
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath(); for (const [dx, dy, r] of [[-0.2, -0.32, 0.2], [0.02, -0.38, 0.22], [0.22, -0.32, 0.19], [-0.08, -0.22, 0.2], [0.14, -0.2, 0.19]]) { ctx.moveTo(dx + r, dy); ctx.arc(dx, dy, r, 0, TAU); } ctx.fill();
-      ctx.strokeStyle = 'rgba(180,170,200,0.8)'; ctx.lineWidth = 0.025; ctx.stroke();
-      ctx.fillStyle = '#2a2430'; ctx.beginPath(); ctx.ellipse(0.42, -0.36, 0.13, 0.1, 0.3, 0, TAU); ctx.fill();
-      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(0.46, -0.39, 0.025, 0, TAU); ctx.fill();
-      ctx.fillStyle = '#2a2430'; ctx.beginPath(); ctx.ellipse(0.36, -0.45, 0.07, 0.035, -0.6, 0, TAU); ctx.fill();
-      ctx.restore();
-      // counted as it goes over
-      if (u > 0.44 && u < 0.86) {
-        const k = Math.min(1, (u - 0.44) * 8) * Math.min(1, (0.86 - u) * 8);
-        ctx.font = '700 0.6px Fredoka, Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillStyle = A.rgb('#ffffff', k); ctx.strokeStyle = A.rgb('#b070d0', k); ctx.lineWidth = 0.1;
-        const ty = BY(h.y + FY, h.z + 2.6 + (u - 0.44) * 1.4);
-        ctx.strokeText(String(s.n), h.x + FX, ty); ctx.fillText(String(s.n), h.x + FX, ty);
-      }
-    }
-    const PLANE = [];
-    for (let i = 0; i < 3; i++) PLANE.push({ sp: 0.55 + i * 0.13, r: 3.2 + i * 0.7, z: 3.4 + i * 1.1, ph: i * 2.1, col: [PINK, BLUE, YEL][i] });
-    function plane(ctx, I, h, p, front) {
-      const t = I.t, a = t * p.sp + p.ph, a2 = a + 0.05;
-      if ((Math.sin(a) > 0) !== front) return;
-      const P = (aa) => [h.x + Math.cos(aa) * p.r, BY(h.y + Math.sin(aa) * p.r * 0.85, h.z + p.z + Math.sin(aa * 2) * 0.8)];
-      const q = P(a), q2 = P(a2), dx = q2[0] - q[0], dy = q2[1] - q[1], dl = Math.hypot(dx, dy) || 1, ux = dx / dl, uy = dy / dl, nx = -uy, ny = ux, L = 0.85;
-      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.moveTo(q[0] + ux * L, q[1] + uy * L); ctx.lineTo(q[0] - ux * L * 0.6 + nx * 0.48, q[1] - uy * L * 0.6 + ny * 0.48); ctx.lineTo(q[0] - ux * L * 0.35, q[1] - uy * L * 0.35); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = p.col; ctx.beginPath(); ctx.moveTo(q[0] + ux * L, q[1] + uy * L); ctx.lineTo(q[0] - ux * L * 0.6 - nx * 0.48, q[1] - uy * L * 0.6 - ny * 0.48); ctx.lineTo(q[0] - ux * L * 0.35, q[1] - uy * L * 0.35); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = 'rgba(150,120,180,0.6)'; ctx.lineWidth = 0.025; ctx.beginPath(); ctx.moveTo(q[0] + ux * L, q[1] + uy * L); ctx.lineTo(q[0] - ux * L * 0.35, q[1] - uy * L * 0.35); ctx.stroke();
-      // the dotted line it leaves
-      ctx.fillStyle = 'rgba(255,255,255,0.6)';
-      for (let k = 1; k < 9; k++) { const qq = P(a - k * 0.09); ctx.beginPath(); ctx.arc(qq[0], qq[1], 0.04, 0, TAU); ctx.fill(); }
     }
     function bubUpd(p, dt) { p.z += p.vz * dt; p.x += Math.sin(p.age * 1.6 + p.ph) * dt * 0.3; }
     function bubDraw(ctx, p, bx, by, a) {
@@ -626,71 +720,57 @@
       if (k > 0.93) { const e = (k - 0.93) / 0.07; ctx.strokeStyle = A.rgb('#ffffff', 0.8 * (1 - e)); ctx.lineWidth = 0.03; ctx.beginPath(); ctx.arc(bx, by, p.r * (1 + e), 0, TAU); ctx.stroke(); return; }
       ctx.fillStyle = A.rgb('#ffffff', 0.12 * a); ctx.beginPath(); ctx.arc(bx, by, p.r, 0, TAU); ctx.fill();
       ctx.lineWidth = 0.035;
-      ctx.strokeStyle = A.rgb(PINK, 0.8 * a); ctx.beginPath(); ctx.arc(bx, by, p.r, 0.2 + p.ph, 2.4 + p.ph); ctx.stroke();
-      ctx.strokeStyle = A.rgb(BLUE, 0.8 * a); ctx.beginPath(); ctx.arc(bx, by, p.r, 2.4 + p.ph, 4.4 + p.ph); ctx.stroke();
-      ctx.strokeStyle = A.rgb(YEL, 0.8 * a); ctx.beginPath(); ctx.arc(bx, by, p.r, 4.4 + p.ph, 6.5 + p.ph); ctx.stroke();
+      ctx.strokeStyle = A.rgb('#ffb8f0', 0.8 * a); ctx.beginPath(); ctx.arc(bx, by, p.r, 0.2 + p.ph, 2.4 + p.ph); ctx.stroke();
+      ctx.strokeStyle = A.rgb('#b8f0ff', 0.8 * a); ctx.beginPath(); ctx.arc(bx, by, p.r, 2.4 + p.ph, 4.4 + p.ph); ctx.stroke();
+      ctx.strokeStyle = A.rgb('#fff8b8', 0.8 * a); ctx.beginPath(); ctx.arc(bx, by, p.r, 4.4 + p.ph, 6.5 + p.ph); ctx.stroke();
       ctx.fillStyle = A.rgb('#ffffff', 0.9 * a); ctx.beginPath(); ctx.ellipse(bx - p.r * 0.35, by - p.r * 0.4, p.r * 0.22, p.r * 0.13, -0.6, 0, TAU); ctx.fill();
     }
-    function zUpd(p, dt) { p.z += dt * 0.7; p.x += dt * 0.35; }
+    function zUpd(p, dt) { p.z += dt * 0.7; p.x += dt * 0.3; }
     function zDraw(ctx, p, bx, by, a) {
-      const s = 0.3 + p.age * 0.25;
+      const s = (0.3 + p.age * 0.25) * p.big;
       ctx.font = '700 ' + s.toFixed(2) + 'px Fredoka, Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillStyle = A.rgb('#ffffff', a); ctx.strokeStyle = A.rgb('#b070d0', 0.7 * a); ctx.lineWidth = 0.05; ctx.strokeText('z', bx, by); ctx.fillText('z', bx, by);
     }
+    const roAt = (c) => (c < 0.9 ? K.ease(c / 0.9) : c < 3.2 ? 1 : c < 4.1 ? 1 - K.ease((c - 3.2) / 0.9) : 0);
     SIG.daydream = {
-      plateZ: 9.2,
-      view: { k: 0.6, y: -2.4 },
-      init(I, st) { st.ct = PER - 2.4; st.fl = 0; st.sh = []; st.n = 0; st.sp = 0; st.bs = 0; st.zs = 0; st.t = 0; },
+      plateZ: 7.2,
+      view: { k: 0.6, y: -2.2 },
+      init(I, st) { st.ct = PER - 1.5; st.ro = 0; st.rw = 0; st.sh = []; st.n = 0; st.sp = 0; st.bs = 0; st.zs = 0; },
       tint() { return { c: [255, 238, 250], k: 0.3, e: 0.22, ol: 1.2 }; },
-      light(I) { return { r: 10, c: '#ffd8f4', f: 0.55 }; },
-      pose(I) { const st = I.st; return { dz: st.fl * (0.85 + 0.12 * Math.sin(I.t * 2)) }; },
+      light() { return { r: 10, c: '#ffd8f4', f: 0.55 }; },
+      // rolling over onto your side, curling up, and back again
+      pose(I) {
+        const b = I.st.ro || 0;
+        if (b < 0.01) return {};
+        const cur = (I.mant && I.mant.cur) || {}, m = (k, v) => (cur[k] || 0) * (1 - b) + v * b;
+        return { lean: m('lean', -0.2), dz: m('dz', 0.85), armL: m('armL', 1.25), armLside: m('armLside', -0.2), armR: m('armR', 1.1), armRside: m('armRside', 0.25), legL: m('legL', 0.75), legR: m('legR', 0.45), look: m('look', -0.15) };
+      },
       update(I, dt, h) {
         const st = I.st;
-        st.t = I.t;
         st.ct += dt; if (st.ct >= PER) st.ct -= PER;
-        st.fl = fltAt(st.ct);
-        // sheep, counted
-        const rate = 1 + st.fl * 1.2;
-        st.sp -= dt * rate;
-        if (st.sp <= 0) { st.sp = 1.7; st.sh.push({ u: 0, n: ++st.n }); }
-        for (const s of st.sh) s.u += dt * 0.28 * rate;
+        const r0 = st.ro; st.ro = roAt(st.ct);
+        st.rw += (Math.min(1, Math.abs(st.ro - r0) / dt * 0.8) - st.rw) * Math.min(1, dt * 6);
+        st.sp -= dt;
+        if (st.sp <= 0) { st.sp = 1.9; st.sh.push({ u: 0, n: ++st.n }); }
+        for (const s of st.sh) s.u += dt * 0.3;
         st.sh = st.sh.filter((s) => s.u < 1);
-        st.bs += dt * 5 * I.q;
-        while (st.bs > 1) { st.bs -= 1; const a = Math.random() * TAU, r = A.rnd(0.8, 5); I.add({ x: h.x + Math.cos(a) * r, y: h.y + Math.sin(a) * r * 0.9, z: h.z + A.rnd(0.3, 1.5), vz: A.rnd(0.5, 1.1), life: A.rnd(3, 5), r: A.rnd(0.14, 0.34), ph: Math.random() * TAU, upd: bubUpd, draw: bubDraw }); }
+        st.bs += dt * 3 * I.q;
+        while (st.bs > 1) { st.bs -= 1; const a = Math.random() * TAU, r = A.rnd(1, 4); I.add({ x: h.x + Math.cos(a) * r, y: h.y + Math.sin(a) * r * 0.9, z: h.z + A.rnd(1.5, 2.5), vz: A.rnd(0.5, 1.1), life: A.rnd(3, 5), r: A.rnd(0.14, 0.3), ph: Math.random() * TAU, upd: bubUpd, draw: bubDraw }); }
         st.zs -= dt;
-        if (st.zs <= 0 && !h.preview) { st.zs = 1.1; I.add({ x: h.x + 0.4, y: h.y, z: h.z + 4.4 + st.fl, life: 2.2, fin: 0.3, upd: zUpd, draw: zDraw }); }
+        if (st.zs <= 0 && !h.preview) { st.zs = 1.1; const p = K.head(h, 0.4); I.add({ x: p[0], y: p[1], z: p[2] + 0.5, life: 2.2, fin: 0.3, big: st.ro > 0.5 ? 1.5 : 1, upd: zUpd, draw: zDraw }); }
       },
       ground(ctx, I, h) {
-        const st = I.st;
+        const fr = frame(h);
         ctx.save(); K.ground(ctx, h.x, h.y, h.z);
-        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 6.8);
-        g.addColorStop(0, 'rgba(255,220,250,0.5)'); g.addColorStop(0.5, 'rgba(210,240,255,0.4)'); g.addColorStop(1, 'rgba(255,250,220,0)');
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 6.8, 0, TAU); ctx.fill();
-        // your shadow, smaller when you float
-        ctx.fillStyle = 'rgba(160,120,190,' + (0.3 - 0.12 * st.fl) + ')'; ctx.beginPath(); ctx.ellipse(0, 0, 1.1 - 0.3 * st.fl, 0.9 - 0.25 * st.fl, 0, 0, TAU); ctx.fill();
+        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 3.4);
+        g.addColorStop(0, 'rgba(255,220,250,0.34)'); g.addColorStop(0.6, 'rgba(210,240,255,0.26)'); g.addColorStop(1, 'rgba(255,250,220,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 3.4, 0, TAU); ctx.fill();
+        // the cloud's shadow
+        ctx.fillStyle = 'rgba(150,110,190,0.22)'; ctx.beginPath(); ctx.ellipse(fr.R[0] * 0.1, fr.R[1] * 0.1, 3.6, 1.45, Math.atan2(fr.R[1], fr.R[0]), 0, TAU); ctx.fill();
         ctx.restore();
       },
-      back(ctx, I, h) {
-        const st = I.st, t = I.t;
-        // the rainbow over you, brighter and wider when you drift off
-        {
-          const cx = h.x, cy = BY(h.y - 1.2, h.z + 2.2), R = 5.4 + 0.6 * st.fl, al = 0.5 + 0.35 * st.fl;
-          const cols = ['#ffb8c8', '#ffd8b0', '#fff8b8', '#c8ffc8', '#b8f0ff', '#c8c8ff', '#e8c0ff'];
-          ctx.lineWidth = 0.3 + 0.06 * st.fl;
-          for (let i = 0; i < 7; i++) { ctx.strokeStyle = A.rgb(cols[i], al); ctx.beginPath(); ctx.arc(cx, cy, R - i * ctx.lineWidth * 0.95, Math.PI + 0.22, TAU - 0.22); ctx.stroke(); }
-          // little clouds where it lands
-          for (const sx of [-1, 1]) { const ex = cx + sx * Math.cos(0.22) * (R - 1), ey = cy - Math.sin(0.22) * (R - 1) + 0.2; ctx.fillStyle = '#ffffff'; ctx.beginPath(); for (const [dx, dy, r] of [[-0.5, 0.1, 0.45], [0.05, -0.15, 0.6], [0.6, 0.1, 0.45]]) { ctx.moveTo(ex + dx + r, ey + dy); ctx.arc(ex + dx, ey + dy, r, 0, TAU); } ctx.fill(); }
-        }
-        clouds(ctx, I, h, false);
-        fence(ctx, I, h);
-        for (const s of st.sh) sheep(ctx, I, h, s);
-        for (const p of PLANE) plane(ctx, I, h, p, false);
-      },
-      front(ctx, I, h) {
-        const st = I.st;
-        clouds(ctx, I, h, true);
-        for (const p of PLANE) plane(ctx, I, h, p, true);
-      },
+      solidBack(ctx, I, h) { arch(ctx, I, h, false); cloud(ctx, I, h); flock(ctx, I, h, false); planes(ctx, I, h, false); },
+      solidFront(ctx, I, h) { arch(ctx, I, h, true); flock(ctx, I, h, true); planes(ctx, I, h, true); },
     };
   }
 })();

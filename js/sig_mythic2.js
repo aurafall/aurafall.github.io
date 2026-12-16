@@ -10,74 +10,138 @@
   const adist = (a, b) => { const d = (((a - b) % TAU) + TAU) % TAU; return d > Math.PI ? TAU - d : d; };
 
   // =====================================================================
-  // REQUIEM — a vigil. A double ring of candles burns round you, a hymn is written in the air
-  // on a staff that winds about you, and black feathers fall upward. Now and then a wind goes
-  // round the ring and puts every candle out; for a moment there is only smoke and dark —
-  // then they light again, one by one, from the front.
+  // REQUIEM — a vigil. Candles float round you in a slow spiral, each one solid wax on a little
+  // brass dish, and a hymn scroll winds about you on the air with its notes travelling along it.
+  // You hang in the air with your hands clasped and your head bowed; black feathers fall upward.
+  // Now and then a wind comes round and puts every candle out. In the dark you look up — then
+  // they light again one by one, from the bottom of the spiral to the top, and you bow again.
   // =====================================================================
   {
-    const WAX = '#efe8dc', WAX2 = '#cbbfae', FLM = '#ffd27a', PER = 11, NC = 60;
+    const FLM = '#ffd27a', PER = 11, NC = 13, RH = 3.1, WIND = -Math.PI / 2;
     const CAND = [];
-    for (let i = 0; i < NC; i++) { const row = i % 2, a = (i / NC) * TAU, tall = row && i % 6 === 1; CAND.push({ a, r: row ? 5.05 : 4.35, h: tall ? 1.3 + A.hash(i * 3.7) * 0.9 : 0.35 + A.hash(i * 3.7) * 0.65, w: tall ? 0.17 : 0.1 + A.hash(i * 1.3) * 0.05, ph: A.hash(i * 7.1) * TAU, drip: A.hash(i * 5.5), i }); }
+    for (let i = 0; i < NC; i++) CAND.push({ a: i * 0.97, z: 0.45 + i * 0.33, r: 2.15 + 0.3 * Math.sin(i * 1.7), h: 0.5 + A.hash(i * 3.7) * 0.5, w: 0.15 + A.hash(i * 1.3) * 0.05, ph: A.hash(i * 7.1) * TAU, d1: A.hash(i * 5.5), d2: A.hash(i * 9.2), i });
     const PET = [];
-    for (let i = 0; i < 16; i++) PET.push({ a: A.hash(i * 2.9) * TAU, r: 2.4 + A.hash(i * 6.1) * 1.4, rot: A.hash(i * 9.3) * TAU, s: 0.7 + A.hash(i * 4.4) * 0.5 });
-    // when each candle goes out (wind from the back, both ways round) and lights again (from the front)
-    const outT = (c) => (adist(c.a, -Math.PI / 2) / Math.PI) * 0.9;
-    const relT = (c) => 3 + (adist(c.a, Math.PI / 2) / Math.PI) * 1.5;
-    const flameAt = (ct, c) => { const o = outT(c), r = relT(c); return ct < o ? 1 : ct < o + 0.14 ? 1 - (ct - o) / 0.14 : ct < r ? 0 : ct < r + 0.25 ? (ct - r) / 0.25 : 1; };
-    // all the candles on one side, batched: wax, shade, drips, tops, wicks, then the flames and their light
+    for (let i = 0; i < 8; i++) PET.push({ a: A.hash(i * 2.9) * TAU, r: 1.2 + A.hash(i * 6.1) * 1.3, rot: A.hash(i * 9.3) * TAU, s: 0.6 + A.hash(i * 4.4) * 0.4 });
+    // the wind takes the candles nearest it first; they light again from the bottom up
+    const outT = (a) => 0.15 + (adist(a, WIND) / Math.PI) * 0.9;
+    const relT = (c) => 2.9 + c.i * 0.23;
+    const flameAt = (ct, c, a) => { const o = outT(a), r = relT(c); return ct < o ? 1 : ct < o + 0.14 ? 1 - (ct - o) / 0.14 : ct < r ? 0 : ct < r + 0.3 ? (ct - r) / 0.3 : 1; };
+    // one candle: a dish, a round wax body lit from the left, drips, a melted top, the wick and flame
+    function candle(ctx, c, P, l, t) {
+      const x = P[0], w = c.w, ys = BY(P[1], P[2]), yb = BY(P[1], P[2] + 0.05), yt = BY(P[1], P[2] + 0.05 + c.h), dw = w * 2.05;
+      ctx.fillStyle = '#5a3c16'; ctx.beginPath(); ctx.ellipse(x, ys + 0.07, dw, dw * S, 0, 0, TAU); ctx.fill();
+      const dg = ctx.createLinearGradient(x - dw, 0, x + dw, 0);
+      dg.addColorStop(0, '#f2cc7a'); dg.addColorStop(0.5, '#c8963e'); dg.addColorStop(1, '#8a6024');
+      ctx.fillStyle = dg; ctx.beginPath(); ctx.ellipse(x, ys, dw, dw * S, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = 'rgba(70,46,14,0.5)'; ctx.beginPath(); ctx.ellipse(x, ys, dw * 0.7, dw * 0.7 * S, 0, 0, TAU); ctx.fill();
+      const g = ctx.createLinearGradient(x - w, 0, x + w, 0);
+      g.addColorStop(0, '#fffaf0'); g.addColorStop(0.45, '#efe5d3'); g.addColorStop(1, '#b8a890');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - w, yt); ctx.lineTo(x - w, yb); ctx.ellipse(x, yb, w, w * S, 0, Math.PI, 0, true); ctx.lineTo(x + w, yt); ctx.ellipse(x, yt, w, w * S, 0, 0, Math.PI, true); ctx.closePath(); ctx.fill();
+      // warm light from its own flame on the upper wax
+      if (l > 0.05) { ctx.fillStyle = A.rgb('#ffcf80', 0.22 * l); ctx.fillRect(x - w, yt, w * 2, (yb - yt) * 0.45); }
+      ctx.fillStyle = '#ece0ca'; ctx.beginPath(); ctx.ellipse(x, yt, w, w * S, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = l > 0.05 ? '#fff0c8' : '#e2d6c0'; ctx.beginPath(); ctx.ellipse(x, yt + 0.01, w * 0.68, w * 0.68 * S, 0, 0, TAU); ctx.fill();
+      // drips running down the side
+      ctx.fillStyle = '#fbf6ec';
+      for (const d of [c.d1, c.d2]) {
+        const dx = x + (d - 0.5) * 1.3 * w, len = (0.12 + 0.38 * d) * (yb - yt);
+        ctx.beginPath(); ctx.moveTo(dx - 0.028, yt + w * S * 0.6); ctx.lineTo(dx - 0.028, yt + len); ctx.arc(dx, yt + len, 0.028, Math.PI, 0, true); ctx.lineTo(dx + 0.028, yt + w * S * 0.6); ctx.closePath(); ctx.fill();
+      }
+      ctx.strokeStyle = '#2a2420'; ctx.lineWidth = 0.028; ctx.beginPath(); ctx.moveTo(x, yt); ctx.lineTo(x, yt - 0.11); ctx.stroke();
+      if (l > 0.02) {
+        const f = 1 + 0.12 * Math.sin(t * 11 + c.ph) + 0.08 * Math.sin(t * 17.3 + c.ph * 2), fh = 0.36 * l * f, fw = 0.09 * l, fy = yt - 0.1, sw = Math.sin(t * 3 + c.ph) * 0.035;
+        ctx.fillStyle = FLM; ctx.beginPath(); ctx.moveTo(x + sw, fy - fh); ctx.quadraticCurveTo(x + fw * 1.5, fy - fh * 0.3, x, fy); ctx.quadraticCurveTo(x - fw * 1.5, fy - fh * 0.3, x + sw, fy - fh); ctx.fill();
+        ctx.fillStyle = 'rgba(110,140,255,0.55)'; ctx.beginPath(); ctx.ellipse(x, fy - fh * 0.08, fw * 0.55, fh * 0.1, 0, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#fffbe8'; ctx.beginPath(); ctx.ellipse(x, fy - fh * 0.32, fw * 0.48, fh * 0.24, 0, 0, TAU); ctx.fill();
+      }
+    }
     function candles(ctx, I, h, front) {
       const st = I.st, t = I.t;
-      const L = CAND.filter((c) => (Math.sin(c.a) > 0) === front).sort((a, b) => Math.sin(a.a) * a.r - Math.sin(b.a) * b.r);
-      const wax = new Path2D(), shade = new Path2D(), drip = new Path2D(), top = new Path2D(), wick = new Path2D(), fl = new Path2D(), core = new Path2D(), G = [];
-      for (const c of L) {
-        const l = st.lit[c.i], wy = h.y + Math.sin(c.a) * c.r * 0.92, bx = h.x + Math.cos(c.a) * c.r, by = BY(wy, h.z), ty = BY(wy, h.z + c.h), w = c.w;
-        wax.rect(bx - w, ty, w * 2, by - ty);
-        shade.rect(bx + w * 0.35, ty, w * 0.65, by - ty);
-        if (c.drip > 0.4) drip.rect(bx - w * 0.7, ty, w * 0.32, (by - ty) * (0.25 + c.drip * 0.4));
-        top.moveTo(bx + w, ty); top.ellipse(bx, ty, w, w * S, 0, 0, TAU);
-        wick.moveTo(bx, ty); wick.lineTo(bx, ty - 0.09);
-        if (l > 0.02) {
-          const f = 1 + 0.12 * Math.sin(t * 11 + c.ph) + 0.08 * Math.sin(t * 17.3 + c.ph * 2), fh = 0.3 * l * f, fw = 0.075 * l, fy = ty - 0.08, sw = Math.sin(t * 3 + c.ph) * 0.03;
-          fl.moveTo(bx + sw, fy - fh); fl.quadraticCurveTo(bx + fw * 1.4, fy - fh * 0.3, bx, fy); fl.quadraticCurveTo(bx - fw * 1.4, fy - fh * 0.3, bx + sw, fy - fh);
-          core.moveTo(bx + fw * 0.45, fy - fh * 0.3); core.ellipse(bx, fy - fh * 0.3, fw * 0.45, fh * 0.25, 0, 0, TAU);
-          G.push(bx, fy - fh * 0.4, l);
-        }
-      }
-      ctx.fillStyle = WAX; ctx.fill(wax); ctx.fillStyle = WAX2; ctx.fill(shade); ctx.fillStyle = '#f8f2e6'; ctx.fill(drip); ctx.fillStyle = '#faf5ec'; ctx.fill(top);
-      ctx.strokeStyle = '#2a2420'; ctx.lineWidth = 0.025; ctx.stroke(wick);
-      ctx.fillStyle = FLM; ctx.fill(fl); ctx.fillStyle = '#fffbe8'; ctx.fill(core);
+      if (!st.P) return;
+      const L = [];
+      for (const c of CAND) { const P = st.P[c.i]; if ((P[1] > h.y) === front) L.push(c); }
+      L.sort((a, b) => st.P[a.i][1] * C + st.P[a.i][2] * S - (st.P[b.i][1] * C + st.P[b.i][2] * S));
+      for (const c of L) candle(ctx, c, st.P[c.i], st.lit[c.i], t);
+    }
+    // candlelight (it blooms), and a spark where each one catches again
+    function lights(ctx, I, h, front) {
+      const st = I.st;
+      if (!st.P) return;
       K.add(ctx);
-      for (let i = 0; i < G.length; i += 3) K.glow(ctx, '#ffb050', G[i], G[i + 1], 0.75 * G[i + 2], 0.55 * G[i + 2]);
+      for (const c of CAND) {
+        const P = st.P[c.i];
+        if ((P[1] > h.y) !== front) continue;
+        const l = st.lit[c.i], x = P[0], y = BY(P[1], P[2] + 0.05 + c.h + 0.22);
+        if (l > 0.02) { K.glow(ctx, '#ffb050', x, y, 0.95 * l, 0.6 * l); K.glow(ctx, '#ff9a40', x, y + 0.3, 1.6 * l, 0.16 * l); }
+        const e = st.ct - relT(c);
+        if (e > 0 && e < 0.45) K.glow(ctx, '#fff4d0', x, y, 0.4 + e * 1.6, 0.9 * (1 - e / 0.45));
+      }
       K.norm(ctx);
     }
-    // the hymn: a five-line staff wound about you, notes travelling along it
-    function staff(ctx, I, h, front) {
+    // the hymn: a long scroll of staff paper wound about you, edged in gold, notes running along it.
+    // It is a real band with a near face and a far one, so it is right from every side.
+    function ribbon(ctx, I, h, front) {
       const st = I.st, t = I.t, va = st.hymn;
-      if (va < 0.02) return;
-      const N = 64, ang = (u) => u * TAU * 1.25 + t * 0.32, pos = (u, k) => { const a = ang(u); return [h.x + Math.cos(a) * 2.6, BY(h.y + Math.sin(a) * 2.6 * 0.9, h.z + 0.9 + u * 4.2 + (k - 2) * 0.17)]; };
-      ctx.lineWidth = 0.045;
-      for (let k = 0; k < 5; k++) {
-        ctx.beginPath(); let on = false;
-        for (let i = 0; i <= N; i++) {
-          const u = i / N, s = Math.sin(ang(u)) > 0;
-          if (s !== front) { on = false; continue; }
-          const q = pos(u, k);
-          if (!on) { ctx.moveTo(q[0], q[1]); on = true; } else ctx.lineTo(q[0], q[1]);
+      if (va < 0.03) return;
+      const N = 60, z0 = h.z + 1.0, z1 = h.z + 4.5, turns = 1.2, a0 = t * 0.22 + 0.6;
+      const P = [];
+      for (let i = 0; i <= N; i++) {
+        const u = i / N, a = a0 + u * turns * TAU, taper = Math.min(1, u * 7, (1 - u) * 7), hw = 0.5 * taper, zz = z0 + (z1 - z0) * u + 0.16 * Math.sin(u * 10 - t * 2.1);
+        P.push({ x: h.x + Math.cos(a) * RH, y: h.y + Math.sin(a) * RH, z: zz, hw, f: Math.sin(a) > 0 });
+      }
+      const at = (p, k) => BY(p.y, p.z + k * p.hw);
+      ctx.globalAlpha = va;
+      // runs of the band on this side of you
+      let i = 0;
+      while (i < N) {
+        if (P[i].f !== front) { i++; continue; }
+        let j = i; while (j < N && P[j + 1].f === front) j++;
+        const R = P.slice(i, Math.min(N, j + 1) + 1);
+        if (R.length > 1) {
+          ctx.beginPath();
+          R.forEach((p, k) => (k ? ctx.lineTo(p.x, at(p, 1)) : ctx.moveTo(p.x, at(p, 1))));
+          for (let k = R.length - 1; k >= 0; k--) ctx.lineTo(R[k].x, at(R[k], -1));
+          ctx.closePath();
+          ctx.fillStyle = front ? 'rgba(246,240,252,0.7)' : 'rgba(196,184,222,0.55)'; ctx.fill();
+          ctx.lineWidth = 0.022; ctx.strokeStyle = front ? 'rgba(80,66,112,0.55)' : 'rgba(80,66,112,0.3)';
+          ctx.beginPath();
+          for (const k of [-0.5, -0.25, 0, 0.25, 0.5]) R.forEach((p, n) => (n ? ctx.lineTo(p.x, at(p, k)) : ctx.moveTo(p.x, at(p, k))));
+          ctx.stroke();
+          ctx.lineWidth = 0.035; ctx.strokeStyle = front ? 'rgba(216,178,92,0.9)' : 'rgba(170,140,80,0.6)';
+          ctx.beginPath();
+          for (const k of [-1, 1]) R.forEach((p, n) => (n ? ctx.lineTo(p.x, at(p, k)) : ctx.moveTo(p.x, at(p, k))));
+          ctx.stroke();
         }
-        ctx.strokeStyle = A.rgb('#f0e8ff', 0.78 * va * (front ? 1 : 0.6)); ctx.stroke();
+        i = j + 1;
       }
-      // the notes
-      for (let n = 0; n < 11; n++) {
-        const u = (t * 0.035 + n / 11) % 1;
-        if (u < 0.04 || u > 0.96 || (Math.sin(ang(u)) > 0) !== front) continue;
-        const k = Math.floor(A.hash(n * 5.7 + Math.floor(t * 0.035 + n / 11)) * 9) / 2, q = pos(u, k), fade = Math.min(1, u * 8, (1 - u) * 8) * va;
-        ctx.fillStyle = A.rgb('#ffffff', 0.95 * fade); ctx.strokeStyle = A.rgb('#ffffff', 0.95 * fade); ctx.lineWidth = 0.05;
-        ctx.beginPath(); ctx.ellipse(q[0], q[1], 0.16, 0.11, -0.4, 0, TAU); ctx.fill();
-        ctx.beginPath(); ctx.moveTo(q[0] + 0.145, q[1] - 0.03); ctx.lineTo(q[0] + 0.145, q[1] - 0.7); ctx.stroke();
-        if (n % 3 === 0) { ctx.beginPath(); ctx.moveTo(q[0] + 0.145, q[1] - 0.7); ctx.quadraticCurveTo(q[0] + 0.4, q[1] - 0.52, q[0] + 0.34, q[1] - 0.3); ctx.stroke(); }
-        K.add(ctx); K.glow(ctx, '#e8e0ff', q[0], q[1], 0.35, 0.4 * fade); K.norm(ctx);
+      // the notes, travelling along it
+      if (front) {
+        for (let n = 0; n < 10; n++) {
+          const u = (t * 0.035 + n / 10) % 1, p = P[Math.round(u * N)];
+          if (!p.f || u < 0.06 || u > 0.94) continue;
+          const k = (Math.floor(A.hash(n * 5.7 + Math.floor(t * 0.035 + n / 10)) * 9) - 4) * 0.14, x = p.x, y = at(p, k);
+          ctx.fillStyle = '#2a2238'; ctx.strokeStyle = '#2a2238'; ctx.lineWidth = 0.035;
+          ctx.beginPath(); ctx.ellipse(x, y, 0.12, 0.085, -0.4, 0, TAU); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(x + 0.11, y - 0.02); ctx.lineTo(x + 0.11, y - 0.5); ctx.stroke();
+          if (n % 3 === 0) { ctx.beginPath(); ctx.moveTo(x + 0.11, y - 0.5); ctx.quadraticCurveTo(x + 0.3, y - 0.38, x + 0.26, y - 0.2); ctx.stroke(); }
+        }
       }
+      ctx.globalAlpha = 1;
+    }
+    // the wind coming round: pale streaks curling about you
+    function wind(ctx, I, h, front) {
+      const st = I.st, ct = st.ct;
+      if (ct > 1.4) return;
+      const k = 1 - ct / 1.4;
+      K.add(ctx); ctx.lineCap = 'round';
+      for (let j = 0; j < 5; j++) {
+        const hd = WIND + (ct / 1.2) * TAU * 0.75 * (j % 2 ? 1 : -1) * 0.9, r = 2.3 + j * 0.32, z = h.z + 1 + j * 0.75;
+        if ((Math.sin(hd - 0.4 * (j % 2 ? 1 : -1)) > 0) !== front) continue;
+        ctx.beginPath();
+        for (let s = 0; s <= 12; s++) { const a = hd - (s / 12) * 1.3 * (j % 2 ? 1 : -1), x = h.x + Math.cos(a) * r, y = BY(h.y + Math.sin(a) * r, z + Math.sin(s * 0.5) * 0.1); s ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+        ctx.strokeStyle = A.rgb('#e8e4f4', 0.38 * k); ctx.lineWidth = 0.09; ctx.stroke();
+      }
+      ctx.lineCap = 'butt'; K.norm(ctx);
     }
     function featherUpd(p, dt) { p.z += p.vz * dt; p.x += Math.sin(p.age * 2.2 + p.ph) * dt * 0.5; }
     function featherDraw(ctx, p, bx, by, a) {
@@ -88,218 +152,285 @@
       ctx.restore();
     }
     function smokeUpd(p, dt) { p.z += dt * 0.8; p.x += Math.sin(p.age * 3 + p.ph) * dt * 0.25; }
-    function smokeDraw(ctx, p, bx, by, a) { ctx.fillStyle = A.rgb('#b8b0c0', 0.4 * a * (1 - p.age / p.life)); ctx.beginPath(); ctx.arc(bx, by, 0.08 + p.age * 0.22, 0, TAU); ctx.fill(); }
+    function smokeDraw(ctx, p, bx, by, a) { ctx.fillStyle = A.rgb('#b8b0c0', 0.42 * a * (1 - p.age / p.life)); ctx.beginPath(); ctx.arc(bx, by, 0.07 + p.age * 0.2, 0, TAU); ctx.fill(); }
     SIG.requiem = {
-      plateZ: 7.8,
-      view: { k: 0.64, y: -1.8 },
-      init(I, st) { st.ct = PER - 1.5; st.lit = new Float32Array(NC).fill(1); st.fe = 0; st.hymn = 1; st.dark = 0; },
-      tint() { return { c: [40, 36, 48], k: 0.62, e: 0.02, ol: 1.4 }; },
-      light(I) { const st = I.st; return { r: 9, c: '#ffc070', f: 0.15 + 0.55 * (1 - st.dark) }; },
+      plateZ: 7.4,
+      view: { k: 0.62, y: -2.4 },
+      init(I, st) { st.ct = PER - 1.5; st.lit = new Float32Array(NC).fill(1); st.fe = 0; st.hymn = 1; st.dark = 0; st.up = 0; st.P = null; },
+      tint() { return { c: [96, 80, 110], k: 0.38, e: 0.03, ol: 1.4 }; },
+      light(I) { const st = I.st; return { r: 9, c: '#ffc070', f: 0.15 + 0.6 * (1 - st.dark) }; },
+      // in the dark you lift your head and look about; when the light comes back you bow again
+      pose(I) {
+        const b = I.st.up || 0;
+        if (b < 0.01) return {};
+        const cur = (I.mant && I.mant.cur) || {}, m = (k, v) => (cur[k] || 0) * (1 - b) + v * b;
+        return { look: m('look', 0.05), headYaw: m('headYaw', 0.55 * Math.sin(I.t * 1.4)), lean: m('lean', -0.02), armL: m('armL', 0.4), armR: m('armR', 0.4) };
+      },
       update(I, dt, h) {
-        const st = I.st;
+        const st = I.st, t = I.t;
         st.ct += dt; if (st.ct >= PER) st.ct -= PER;
+        if (!st.P) st.P = CAND.map(() => [0, 0, 0]);
         let sum = 0;
         for (const c of CAND) {
-          const l = flameAt(st.ct, c), was = st.lit[c.i];
-          if (was > 0.5 && l <= 0.5 && !h.preview) {
-            const wx = h.x + Math.cos(c.a) * c.r, wy = h.y + Math.sin(c.a) * c.r * 0.92;
-            for (let k = 0; k < 3; k++) I.add({ x: wx, y: wy, z: h.z + c.h + 0.1 + k * 0.15, life: A.rnd(1.6, 2.4), ph: Math.random() * TAU, upd: smokeUpd, draw: smokeDraw });
-          }
+          const a = c.a + t * 0.16, P = st.P[c.i];
+          P[0] = h.x + Math.cos(a) * c.r; P[1] = h.y + Math.sin(a) * c.r; P[2] = h.z + c.z + 0.08 * Math.sin(t * 0.9 + c.ph);
+          const l = flameAt(st.ct, c, a), was = st.lit[c.i];
+          if (was > 0.5 && l <= 0.5 && !h.preview) for (let k = 0; k < 3; k++) I.add({ x: P[0], y: P[1], z: P[2] + c.h + 0.15 + k * 0.12, life: A.rnd(1.4, 2.2), ph: Math.random() * TAU, upd: smokeUpd, draw: smokeDraw });
           st.lit[c.i] = l; sum += l;
         }
         st.dark = 1 - sum / NC;
-        st.hymn += ((st.dark > 0.5 ? 0.12 : 1) - st.hymn) * Math.min(1, dt * 3);
-        st.fe += dt * 3.2 * I.q;
+        st.hymn += ((st.dark > 0.5 ? 0.1 : 1) - st.hymn) * Math.min(1, dt * 3);
+        st.up += ((st.dark > 0.5 ? 1 : 0) - st.up) * Math.min(1, dt * 4);
+        st.fe += dt * 2.4 * I.q;
         while (st.fe > 1) {
           st.fe -= 1;
-          const a = Math.random() * TAU, r = A.rnd(0.6, 4);
-          I.add({ x: h.x + Math.cos(a) * r, y: h.y + Math.sin(a) * r * 0.9, z: h.z + A.rnd(0, 1.5), vz: A.rnd(0.45, 0.9), life: A.rnd(5, 7), fin: 0.8, len: A.rnd(0.42, 0.68), rot: A.rnd(-0.6, 0.6), ph: Math.random() * TAU, upd: featherUpd, draw: featherDraw });
+          const a = Math.random() * TAU, r = A.rnd(0.6, 3.4);
+          I.add({ x: h.x + Math.cos(a) * r, y: h.y + Math.sin(a) * r * 0.9, z: h.z + A.rnd(0, 1.5), vz: A.rnd(0.45, 0.9), life: A.rnd(5, 7), fin: 0.8, len: A.rnd(0.42, 0.66), rot: A.rnd(-0.6, 0.6), ph: Math.random() * TAU, upd: featherUpd, draw: featherDraw });
         }
       },
       ground(ctx, I, h) {
-        const st = I.st, t = I.t, lit = 1 - st.dark;
+        const st = I.st, lit = 1 - st.dark;
         ctx.save(); K.ground(ctx, h.x, h.y, h.z);
-        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 6.6);
-        g.addColorStop(0, 'rgba(18,14,26,' + (0.45 + 0.3 * st.dark) + ')'); g.addColorStop(0.75, 'rgba(18,14,26,' + (0.3 + 0.25 * st.dark) + ')'); g.addColorStop(1, 'rgba(18,14,26,0)');
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 6.6, 0, TAU); ctx.fill();
-        // candlelight pooled on the floor
+        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 2.9);
+        g.addColorStop(0, 'rgba(18,14,26,' + (0.5 + 0.25 * st.dark) + ')'); g.addColorStop(0.7, 'rgba(18,14,26,' + (0.32 + 0.2 * st.dark) + ')'); g.addColorStop(1, 'rgba(18,14,26,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 2.9, 0, TAU); ctx.fill();
         K.add(ctx);
-        const w = ctx.createRadialGradient(0, 0, 3.4, 0, 0, 6.2);
-        w.addColorStop(0, 'rgba(255,170,80,0)'); w.addColorStop(0.45, 'rgba(255,170,80,' + 0.28 * lit + ')'); w.addColorStop(1, 'rgba(255,170,80,0)');
-        ctx.fillStyle = w; ctx.beginPath(); ctx.arc(0, 0, 6.2, 0, TAU); ctx.fill();
+        const w = ctx.createRadialGradient(0, 0, 0.8, 0, 0, 2.9);
+        w.addColorStop(0, 'rgba(255,170,80,0)'); w.addColorStop(0.55, 'rgba(255,170,80,' + (0.2 * lit).toFixed(3) + ')'); w.addColorStop(1, 'rgba(255,170,80,0)');
+        ctx.fillStyle = w; ctx.beginPath(); ctx.arc(0, 0, 2.9, 0, TAU); ctx.fill();
         K.norm(ctx);
-        // a string of beads, and white petals laid down
+        // a string of beads, and a few white petals
         ctx.fillStyle = 'rgba(220,214,232,0.7)';
-        for (let i = 0; i < 40; i++) { const a = (i / 40) * TAU; ctx.beginPath(); ctx.arc(Math.cos(a) * 3.3, Math.sin(a) * 3.3, i % 10 === 0 ? 0.11 : 0.06, 0, TAU); ctx.fill(); }
+        for (let i = 0; i < 30; i++) { const a = (i / 30) * TAU; ctx.beginPath(); ctx.arc(Math.cos(a) * 2.05, Math.sin(a) * 2.05, i % 10 === 0 ? 0.1 : 0.055, 0, TAU); ctx.fill(); }
         for (const p of PET) {
           ctx.save(); ctx.translate(Math.cos(p.a) * p.r, Math.sin(p.a) * p.r); ctx.rotate(p.rot);
-          ctx.fillStyle = '#f4f0f8'; ctx.beginPath(); ctx.ellipse(0, 0, 0.32 * p.s, 0.1 * p.s, 0, 0, TAU); ctx.fill();
-          ctx.fillStyle = 'rgba(200,190,210,0.8)'; ctx.beginPath(); ctx.ellipse(0.08 * p.s, 0, 0.16 * p.s, 0.035 * p.s, 0, 0, TAU); ctx.fill();
+          ctx.fillStyle = '#f4f0f8'; ctx.beginPath(); ctx.ellipse(0, 0, 0.3 * p.s, 0.1 * p.s, 0, 0, TAU); ctx.fill();
           ctx.restore();
         }
         ctx.restore();
       },
-      back(ctx, I, h) {
-        candles(ctx, I, h, false);
-        staff(ctx, I, h, false);
-      },
-      front(ctx, I, h) {
-        staff(ctx, I, h, true);
-        candles(ctx, I, h, true);
-      },
+      solidBack(ctx, I, h) { ribbon(ctx, I, h, false); candles(ctx, I, h, false); },
+      solidFront(ctx, I, h) { candles(ctx, I, h, true); ribbon(ctx, I, h, true); },
+      back(ctx, I, h) { lights(ctx, I, h, false); wind(ctx, I, h, false); },
+      front(ctx, I, h) { lights(ctx, I, h, true); wind(ctx, I, h, true); },
     };
   }
 
   // =====================================================================
-  // PRISM SOVEREIGN — a great glass prism turns over your head. Light falls into it from the
-  // sky and comes out the bottom as a fan of colour that sweeps round the ground; where the
-  // colours land, crystals push up out of the earth and shatter. Every so often the prism
-  // spins, the fan opens all the way round, and a whole ring of crystal erupts.
+  // PRISM SOVEREIGN — a great glass prism turns over your head. A shaft of white light falls
+  // into it from the sky and comes out split: beams of every colour that sweep round you like a
+  // lighthouse. A crown of crystal shards circles your head. You stand with one hand held out to
+  // the light and the other behind your back. Every so often the prism spins, the beams fan out
+  // all the way round, the crown flies wide, and you turn with it, one hand raised.
   // =====================================================================
   {
     const HUE = ['#ff3b3b', '#ff8a1a', '#ffe23a', '#3aff6a', '#3ad8ff', '#3a6aff', '#a84aff'];
-    const PZ = 8.6, PL = 2.0, PRR = 1.02, RF = 5.3, PER = 9;
-    const evAt = (c) => (c < 0.4 ? K.ease(c / 0.4) : c < 2.4 ? 1 - K.ease((c - 0.4) / 2) : 0);
-    function prism(ctx, I, h) {
-      const st = I.st, t = I.t, ox = h.x, oy = h.y - 0.9, oz = h.z + PZ + Math.sin(t * 0.9) * 0.15;
-      const cy = Math.cos(st.yaw), sy = Math.sin(st.yaw), V = [];
+    const PER = 9, PRR = 0.95, PL = 1.75, BL = 4.8, DIP = 0.45, NS = 7;
+    const nrm = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+    const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+    const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const lerp3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+    const PJ = (p) => [p[0], BY(p[1], p[2])];
+    const CAMV = [0, C, S], LT = nrm([-0.4, 0.45, 0.8]);
+    const SL = HUE.map((c) => A.mix(c, '#ffffff', 0.6)), SD = HUE.map((c) => A.mix(c, '#000000', 0.12));
+    const evAt = (c) => (c < 0.5 ? K.ease(c / 0.5) : c < 2.6 ? 1 - K.ease((c - 0.5) / 2.1) : 0);
+    // the prism in the air: two triangles joined by three faces, turning on two axes
+    function prismGeo(st, h, t) {
+      const O = [h.x, h.y - 0.2, h.bz + 7.7 + Math.sin(t * 0.9) * 0.14];
+      const L = [Math.cos(st.yaw), Math.sin(st.yaw), 0], M = [-Math.sin(st.yaw), Math.cos(st.yaw), 0], V = [];
       for (const s of [-1, 1]) for (let k = 0; k < 3; k++) {
-        const ph = st.spin + (k / 3) * TAU, lx = s * PL, ly = Math.cos(ph) * PRR, lz = Math.sin(ph) * PRR;
-        const wx = ox + lx * cy - ly * sy, wy = oy + lx * sy + ly * cy, wz = oz + lz;
-        V.push([wx, BY(wy, wz)]);
+        const ph = st.spin + (k / 3) * TAU, cp = Math.cos(ph) * PRR, sp = Math.sin(ph) * PRR;
+        V.push([O[0] + L[0] * PL * s + M[0] * cp, O[1] + L[1] * PL * s + M[1] * cp, O[2] + sp]);
       }
       const F = [];
       for (let k = 0; k < 3; k++) {
-        const k2 = (k + 1) % 3, ph = st.spin + ((k + 0.5) / 3) * TAU, ny = Math.cos(ph), nz = Math.sin(ph);
-        const wy = ny * cy, d = wy * C + nz * S;
-        F.push({ p: [V[k], V[k2], V[3 + k2], V[3 + k]], d, k });
+        const k2 = (k + 1) % 3, ph = st.spin + ((k + 0.5) / 3) * TAU;
+        F.push({ v: [V[k], V[k2], V[3 + k2], V[3 + k]], n: [M[0] * Math.cos(ph), M[1] * Math.cos(ph), Math.sin(ph)], k });
       }
-      for (const s of [0, 1]) { const nx = s ? 1 : -1, d = nx * sy * C; F.push({ p: s ? [V[3], V[4], V[5]] : [V[0], V[1], V[2]], d, k: -1 }); }
-      F.sort((a, b) => a.d - b.d);
-      K.add(ctx); K.glow(ctx, '#ffffff', ox, BY(oy, oz), 3.2 + 2 * st.ev, 0.35 + 0.4 * st.ev); K.norm(ctx);
+      F.push({ v: [V[0], V[1], V[2]], n: [-L[0], -L[1], 0], k: -1 });
+      F.push({ v: [V[3], V[4], V[5]], n: [L[0], L[1], 0], k: -1 });
+      return { O, F };
+    }
+    function facePath(ctx, f) { ctx.beginPath(); f.v.forEach((p, i) => { const q = PJ(p); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }); ctx.closePath(); }
+    function prism(ctx, I) {
+      const st = I.st, t = I.t, G = st.G;
+      if (!G) return;
+      const O = G.O, o = PJ(O);
       ctx.lineJoin = 'round';
-      for (const f of F) {
-        ctx.beginPath(); ctx.moveTo(f.p[0][0], f.p[0][1]); for (let i = 1; i < f.p.length; i++) ctx.lineTo(f.p[i][0], f.p[i][1]); ctx.closePath();
-        const vis = f.d > 0;
-        ctx.fillStyle = vis ? 'rgba(235,245,255,0.34)' : 'rgba(180,210,255,0.16)'; ctx.fill();
-        if (vis && f.k >= 0) {
-          const a = f.p[0], b = f.p[2], g = ctx.createLinearGradient(a[0], a[1], b[0], b[1]);
-          const o = (t * 0.2 + f.k / 3) % 1;
-          for (let i = 0; i < 4; i++) g.addColorStop(i / 3, HUE[Math.floor(o * 7 + i * 2) % 7]);
-          K.add(ctx); ctx.globalAlpha = 0.3; ctx.fillStyle = g; ctx.fill(); ctx.globalAlpha = 1; K.norm(ctx);
-        }
-        ctx.strokeStyle = vis ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.35)'; ctx.lineWidth = vis ? 0.05 : 0.03; ctx.stroke();
+      // the far faces, seen through the glass
+      for (const f of G.F) {
+        if (dot(f.n, CAMV) > 0) continue;
+        facePath(ctx, f); ctx.fillStyle = 'rgba(160,190,250,0.2)'; ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.32)'; ctx.lineWidth = 0.03; ctx.stroke();
       }
-      st.px = ox; st.py = BY(oy, oz - PRR * 0.6); st.pz = oz - PRR * 0.6;
-      // the light falling into it
-      const top = BY(oy, oz + 11), mid = BY(oy, oz);
+      // inside: the white light comes in at the top and opens into colours
       K.add(ctx);
-      const lg = ctx.createLinearGradient(0, top, 0, mid);
-      lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(1, 'rgba(255,255,255,0.55)');
-      ctx.fillStyle = lg; ctx.beginPath(); ctx.moveTo(ox - 0.5, top); ctx.lineTo(ox + 0.5, top); ctx.lineTo(ox + 0.14, mid); ctx.lineTo(ox - 0.14, mid); ctx.closePath(); ctx.fill();
+      const top = PJ([O[0], O[1], O[2] + PRR]);
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 0.12; ctx.beginPath(); ctx.moveTo(top[0], top[1]); ctx.lineTo(o[0], o[1]); ctx.stroke();
+      for (let i = 0; i < 7; i++) {
+        const th = st.dir + (i - 3) * 0.15, e = PJ([O[0] + Math.cos(th) * PRR * 0.95, O[1] + Math.sin(th) * PRR * 0.95, O[2] - PRR * 0.3]);
+        ctx.strokeStyle = A.rgb(HUE[i], 0.75); ctx.lineWidth = 0.07; ctx.beginPath(); ctx.moveTo(o[0], o[1]); ctx.lineTo(e[0], e[1]); ctx.stroke();
+      }
+      K.glow(ctx, '#ffffff', o[0], o[1], 0.7 + 0.2 * st.ev, 0.5);
+      ctx.lineCap = 'butt';
+      K.norm(ctx);
+      // the near faces: clear glass, brighter at the edges, a glint sliding over
+      for (const f of G.F) {
+        const fc = dot(f.n, CAMV);
+        if (fc <= 0) continue;
+        facePath(ctx, f);
+        if (f.k >= 0) {
+          const a = PJ(f.v[0]), b = PJ(f.v[1]), g = ctx.createLinearGradient(a[0], a[1], b[0], b[1]);
+          g.addColorStop(0, 'rgba(255,255,255,0.55)'); g.addColorStop(0.25, 'rgba(210,228,255,0.18)'); g.addColorStop(0.75, 'rgba(210,228,255,0.12)'); g.addColorStop(1, 'rgba(255,255,255,0.45)');
+          ctx.fillStyle = g; ctx.fill();
+          // a film of colour along it
+          const c = PJ(f.v[3]), hg = ctx.createLinearGradient(a[0], a[1], c[0], c[1]), off = Math.floor(t * 2 + f.k * 2);
+          for (let i = 0; i < 4; i++) hg.addColorStop(i / 3, A.rgb(HUE[(off + i * 2) % 7], 0.2));
+          K.add(ctx); ctx.fillStyle = hg; ctx.fill();
+          // the glint
+          const gp = ((t * 0.33 + f.k * 0.37) % 1.7) - 0.35;
+          if (gp > -0.1 && gp < 1) {
+            const g0 = Math.max(0, gp), g1 = Math.min(1, gp + 0.1);
+            const p0 = PJ(lerp3(f.v[0], f.v[3], g0)), p1 = PJ(lerp3(f.v[1], f.v[2], g0)), p2 = PJ(lerp3(f.v[1], f.v[2], g1)), p3 = PJ(lerp3(f.v[0], f.v[3], g1));
+            ctx.fillStyle = A.rgb('#ffffff', 0.4 * fc); ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.lineTo(p3[0], p3[1]); ctx.closePath(); ctx.fill();
+          }
+          K.norm(ctx);
+          facePath(ctx, f);
+        } else { ctx.fillStyle = 'rgba(232,242,255,0.34)'; ctx.fill(); }
+        // bevelled edges: a soft wide line under a hard bright one
+        ctx.strokeStyle = 'rgba(190,220,255,0.4)'; ctx.lineWidth = 0.12; ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 0.045; ctx.stroke();
+      }
+    }
+    // the shaft of light coming down into it (light, so it blooms)
+    function shaft(ctx, I) {
+      const st = I.st, G = st.G;
+      if (!G) return;
+      const O = G.O, a = PJ([O[0], O[1], O[2] + 11]), b = PJ([O[0], O[1], O[2] + PRR * 0.6]);
+      K.add(ctx);
+      const lg = ctx.createLinearGradient(0, a[1], 0, b[1]);
+      lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(1, A.rgb('#ffffff', 0.5 + 0.3 * st.ev));
+      ctx.fillStyle = lg; ctx.beginPath(); ctx.moveTo(a[0] - 0.55, a[1]); ctx.lineTo(a[0] + 0.55, a[1]); ctx.lineTo(b[0] + 0.12, b[1]); ctx.lineTo(b[0] - 0.12, b[1]); ctx.closePath(); ctx.fill();
+      K.glow(ctx, '#ffffff', b[0], b[1] + 0.5, 1.5 + 0.6 * st.ev, 0.16 + 0.12 * st.ev);
       K.norm(ctx);
     }
-    // the fan of colours from the bottom of the prism to the ground
-    function fan(ctx, I, h, front) {
-      const st = I.st, n = st.ev > 0.05 ? 21 : 7, spread = 0.17 + st.ev * (TAU / 21 - 0.17);
-      K.add(ctx); ctx.lineCap = 'round';
+    // beams of colour out of the prism, real lines in the air: the ones coming your way are short,
+    // the ones going sideways long, as they sweep round
+    function beams(ctx, I, h, front) {
+      const st = I.st, G = st.G;
+      if (!G) return;
+      const O = G.O, o = PJ(O), ev = st.ev, t = I.t, n = ev > 0.04 ? 21 : 7, spread = 0.15 + ev * (TAU / 21 - 0.15);
+      K.add(ctx);
       for (let i = 0; i < n; i++) {
-        const th = st.dir + (i - (n - 1) / 2) * spread;
-        if ((Math.sin(th) > 0) !== front) continue;
-        const gx = h.x + Math.cos(th) * RF, gy = BY(h.y + Math.sin(th) * RF * 0.92, h.z), col = HUE[i % 7];
-        const dx = gx - st.px, dy = gy - st.py, dl = Math.hypot(dx, dy) || 1, nx = -dy / dl, ny = dx / dl;
-        ctx.fillStyle = A.rgb(col, 0.42 + 0.2 * st.ev);
-        ctx.beginPath(); ctx.moveTo(st.px + nx * 0.04, st.py + ny * 0.04); ctx.lineTo(gx + nx * 0.3, gy + ny * 0.3); ctx.lineTo(gx - nx * 0.3, gy - ny * 0.3); ctx.lineTo(st.px - nx * 0.04, st.py - ny * 0.04); ctx.closePath(); ctx.fill();
-        K.glow(ctx, col, gx, gy, 1.1, 0.7);
+        const th = st.dir + (i - (n - 1) / 2) * spread, cth = Math.cos(th), sth = Math.sin(th);
+        if ((sth > 0) !== front) continue;
+        const dip = DIP + 0.08 * Math.sin(t * 1.3 + i), L = BL * (0.9 + 0.1 * Math.sin(t * 2 + i * 1.7));
+        const e = PJ([O[0] + cth * Math.cos(dip) * L, O[1] + sth * Math.cos(dip) * L, O[2] - Math.sin(dip) * L]), col = HUE[i % 7];
+        const dx = e[0] - o[0], dy = e[1] - o[1], dl = Math.hypot(dx, dy) || 1, nx = -dy / dl, ny = dx / dl, w1 = 0.18 + 0.45 * Math.min(1, dl / L);
+        const g = ctx.createLinearGradient(o[0], o[1], e[0], e[1]);
+        const ba = n > 7 ? 0.55 : 1;
+        g.addColorStop(0, A.rgb(col, 0.3 * ba)); g.addColorStop(0.12, A.rgb(col, 0.8 * ba)); g.addColorStop(0.5, A.rgb(col, 0.36 * ba)); g.addColorStop(1, A.rgb(col, 0));
+        ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(o[0] + nx * 0.05, o[1] + ny * 0.05); ctx.lineTo(e[0] + nx * w1, e[1] + ny * w1); ctx.lineTo(e[0] - nx * w1, e[1] - ny * w1); ctx.lineTo(o[0] - nx * 0.05, o[1] - ny * 0.05); ctx.closePath(); ctx.fill();
+        if (I.q >= 0.7) { ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.lineWidth = 0.04; ctx.beginPath(); ctx.moveTo(o[0], o[1]); ctx.lineTo(o[0] + dx * 0.5, o[1] + dy * 0.5); ctx.stroke(); }
       }
-      ctx.lineCap = 'butt'; K.norm(ctx);
+      K.norm(ctx);
     }
-    function crystal(ctx, I, h, c) {
-      const g = c.age < 0.3 ? K.ease(c.age / 0.3) : 1, f = c.age > c.life - 0.3 ? cl((c.life - c.age) / 0.3) : 1;
-      ctx.globalAlpha = f;
-      for (const s of c.sh) {
-        const bx = c.x + s.dx, by = BY(c.y + s.dy, h.z), tx = bx + s.lean * g, ty = BY(c.y + s.dy, h.z + s.h * g), w = s.w;
-        ctx.fillStyle = c.light; ctx.beginPath(); ctx.moveTo(bx - w, by); ctx.lineTo(tx, ty); ctx.lineTo(bx, by + w * 0.35); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = c.dark; ctx.beginPath(); ctx.moveTo(bx + w, by); ctx.lineTo(tx, ty); ctx.lineTo(bx, by + w * 0.35); ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 0.035; ctx.beginPath(); ctx.moveTo(bx - w, by); ctx.lineTo(tx, ty); ctx.lineTo(bx + w, by); ctx.stroke();
+    // the crown: crystal shards (six-sided, pointed both ends) circling your head, each turning
+    function shardGeo(st, t, i) {
+      const hd = st.hd, ev = st.ev, ph = (i / NS) * TAU + st.cr, rc = 1.45 + 0.8 * ev, cp = Math.cos(ph), sp = Math.sin(ph);
+      const c = [hd[0] + cp * rc, hd[1] + sp * rc, hd[2] + 0.12 * Math.sin(t * 1.6 + i * 1.3) + 0.45 * ev];
+      const a = nrm([cp * 0.38, sp * 0.38, 1]), b1 = [-sp, cp, 0], b2 = cross(a, b1);
+      const hh = 0.66 + 0.1 * (i % 2), hb = 0.4, rr = 0.23, sa = t * 1.7 + i, R = [];
+      for (let k = 0; k < 6; k++) { const q = sa + (k / 6) * TAU, cq = Math.cos(q) * rr, sq = Math.sin(q) * rr; R.push([c[0] + b1[0] * cq + b2[0] * sq, c[1] + b1[1] * cq + b2[1] * sq, c[2] + b1[2] * cq + b2[2] * sq]); }
+      return { c, T: [c[0] + a[0] * hh, c[1] + a[1] * hh, c[2] + a[2] * hh], B: [c[0] - a[0] * hb, c[1] - a[1] * hb, c[2] - a[2] * hb], R, i };
+    }
+    function shard(ctx, g) {
+      const { c, T, B, R, i } = g;
+      ctx.lineJoin = 'round';
+      for (let k = 0; k < 6; k++) {
+        const k2 = (k + 1) % 6;
+        for (const F of [[T, R[k], R[k2]], [B, R[k2], R[k]]]) {
+          let n = cross(sub(F[1], F[0]), sub(F[2], F[0]));
+          const m = [(F[0][0] + F[1][0] + F[2][0]) / 3, (F[0][1] + F[1][1] + F[2][1]) / 3, (F[0][2] + F[1][2] + F[2][2]) / 3];
+          if (dot(n, sub(m, c)) < 0) n = [-n[0], -n[1], -n[2]];
+          n = nrm(n);
+          if (dot(n, CAMV) <= 0) continue;
+          const lit = Math.max(0, dot(n, LT)), p0 = PJ(F[0]), p1 = PJ(F[1]), p2 = PJ(F[2]);
+          ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.closePath();
+          ctx.fillStyle = A.rgb(A.mix(SD[i], SL[i], 0.25 + 0.75 * lit), 0.92); ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 0.02; ctx.stroke();
+        }
       }
-      ctx.globalAlpha = 1;
-      K.add(ctx); K.glow(ctx, c.hue, c.x, BY(c.y, h.z + 0.6), 1.2, 0.45 * f); K.norm(ctx);
     }
-    function spawnCrystal(st, x, y, i) {
-      const hue = HUE[i % 7], sh = [];
-      const n = 2 + ((Math.random() * 3) | 0);
-      for (let k = 0; k < n; k++) sh.push({ dx: A.rnd(-0.35, 0.35), dy: A.rnd(-0.25, 0.25), h: A.rnd(1.1, 2.6) * (k === 0 ? 1.35 : 1), w: A.rnd(0.17, 0.3), lean: A.rnd(-0.35, 0.35) });
-      sh.sort((a, b) => a.dy - b.dy);
-      st.cry.push({ x, y, age: 0, life: A.rnd(2.2, 3.2), hue, light: A.toHex(A.mix(hue, '#ffffff', 0.55)), dark: A.toHex(A.mix(hue, '#000000', 0.25)), sh });
+    function crown(ctx, I, h, front) {
+      const st = I.st;
+      if (!st.SH) return;
+      const L = st.SH.filter((g) => (g.c[1] > st.hd[1]) === front).sort((a, b) => a.c[1] * C + a.c[2] * S - (b.c[1] * C + b.c[2] * S));
+      for (const g of L) shard(ctx, g);
     }
-    function shardUpd(p, dt) { p.vz -= 12 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.rot += dt * 8; if (p.z < p.gz) { p.z = p.gz; p.vz *= -0.3; p.vx *= 0.6; p.vy *= 0.6; } }
-    function shardDraw(ctx, p, bx, by, a) { ctx.save(); ctx.translate(bx, by); ctx.rotate(p.rot); ctx.fillStyle = A.rgb(p.c, 0.9 * a); ctx.beginPath(); ctx.moveTo(0, -p.r); ctx.lineTo(p.r * 0.6, p.r * 0.5); ctx.lineTo(-p.r * 0.6, p.r * 0.5); ctx.closePath(); ctx.fill(); ctx.restore(); }
+    function glints(ctx, I, front) {
+      const st = I.st, t = I.t;
+      if (!st.SH) return;
+      K.add(ctx);
+      for (const g of st.SH) {
+        if ((g.c[1] > st.hd[1]) !== front) continue;
+        const p = PJ(g.c), tp = PJ(g.T), tw = Math.pow(Math.max(0, Math.sin(t * 2.3 + g.i * 1.9)), 12);
+        K.glow(ctx, HUE[g.i], p[0], p[1], 0.55 + 0.3 * st.ev, 0.4 + 0.3 * st.ev);
+        if (tw > 0.05) { ctx.fillStyle = A.rgb('#ffffff', tw); K.flare(ctx, tp[0], tp[1], 0.5 * tw, 0.05, 0.3); ctx.fill(); }
+      }
+      K.norm(ctx);
+    }
     SIG.prismsovereign = {
-      plateZ: 15.5,
-      view: { k: 0.52, y: -3.6 },
-      init(I, st) { st.ct = PER - 2; st.ev = 0; st.spin = 0; st.yaw = 0.3; st.dir = -1.2; st.cry = []; st.cs = 0; st.px = 0; st.py = 0; st.boom = 0; },
-      tint() { return { c: [232, 238, 255], k: 0.34, e: 0.3, ol: 1.3 }; },
+      plateZ: 12.2,
+      view: { k: 0.52, y: -3.9 },
+      init(I, st) { st.ct = PER - 2; st.ev = 0; st.spin = 0; st.yaw = 0.3; st.dir = -1.2; st.cr = 0; st.G = null; st.SH = null; st.hd = [0, 0, 0]; },
+      tint() { return { c: [232, 238, 255], k: 0.3, e: 0.2, ol: 1.3 }; },
       light(I) { return { r: 10 + 3 * (I.st.ev || 0), c: '#ffffff', f: 0.6 + 0.6 * (I.st.ev || 0) }; },
+      // as the prism spins you turn once with it, one hand raised to it
+      pose(I) {
+        const st = I.st, b = st.ev || 0;
+        if (b < 0.01) return {};
+        const cur = (I.mant && I.mant.cur) || {}, m = (k, v) => (cur[k] || 0) * (1 - b) + v * b;
+        return { armR: m('armR', 2.25), armRside: m('armRside', 0.55), look: m('look', 0.5), lean: m('lean', -0.1), spin: TAU * K.ease(Math.min(1, st.ct / 2.2)) };
+      },
       update(I, dt, h) {
-        const st = I.st;
-        st.ct += dt; if (st.ct >= PER) { st.ct -= PER; st.boom = 0; }
+        const st = I.st, t = I.t;
+        st.ct += dt; if (st.ct >= PER) st.ct -= PER;
         st.ev = evAt(st.ct);
-        st.spin += dt * (0.7 + 9 * st.ev); st.yaw += dt * 0.15; st.dir += dt * (0.55 + 1.5 * st.ev);
-        for (const c of st.cry) c.age += dt;
-        for (const c of st.cry) if (c.age >= c.life && !c.dead) {
-          c.dead = 1;
-          if (!h.preview) for (let k = 0; k < 6 * I.q; k++) I.add({ x: c.x, y: c.y, z: h.z + A.rnd(0.3, 1.6), gz: h.z, vx: A.rnd(-2, 2), vy: A.rnd(-2, 2), vz: A.rnd(2, 5), life: A.rnd(0.8, 1.4), r: A.rnd(0.07, 0.16), rot: Math.random() * TAU, c: k % 2 ? c.hue : '#ffffff', upd: shardUpd, draw: shardDraw });
-        }
-        st.cry = st.cry.filter((c) => !c.dead);
-        st.cs -= dt;
-        if (st.cs <= 0) {
-          st.cs = 0.32;
-          const i = (Math.random() * 7) | 0, th = st.dir + (i - 3) * 0.17;
-          spawnCrystal(st, h.x + Math.cos(th) * RF, h.y + Math.sin(th) * RF * 0.92, i);
-        }
-        if (st.ev > 0.6 && !st.boom) {
-          st.boom = 1; I.glitchAmt = Math.max(I.glitchAmt, 0.2);
-          for (let i = 0; i < 14; i++) { const th = (i / 14) * TAU; spawnCrystal(st, h.x + Math.cos(th) * (RF + 0.6), h.y + Math.sin(th) * (RF + 0.6) * 0.92, i); }
-        }
-        if (st.cry.length > 40) st.cry.splice(0, st.cry.length - 40);
+        st.spin += dt * (0.6 + 10 * st.ev); st.yaw += dt * (0.18 + 1.2 * st.ev); st.dir += dt * (0.5 + 1.8 * st.ev); st.cr += dt * (0.55 + 2.6 * st.ev);
+        st.hd = K.head(h, 0.75);
+        st.G = prismGeo(st, h, t);
+        st.SH = []; for (let i = 0; i < NS; i++) st.SH.push(shardGeo(st, t, i));
       },
       ground(ctx, I, h) {
         const st = I.st, t = I.t;
         ctx.save(); K.ground(ctx, h.x, h.y, h.z);
-        const pg = ctx.createRadialGradient(0, 0, 0, 0, 0, 6.5);
-        pg.addColorStop(0, 'rgba(230,240,255,0.32)'); pg.addColorStop(1, 'rgba(230,240,255,0)');
-        ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(0, 0, 6.5, 0, TAU); ctx.fill();
-        // a band of every colour, turning
+        const pg = ctx.createRadialGradient(0, 0, 0, 0, 0, 2.9);
+        pg.addColorStop(0, 'rgba(235,242,255,0.36)'); pg.addColorStop(1, 'rgba(235,242,255,0)');
+        ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(0, 0, 2.9, 0, TAU); ctx.fill();
+        // a small band of every colour, turning, and light netted through the glass
         K.add(ctx);
-        const cg = ctx.createConicGradient(st.dir * 0.5, 0, 0);
+        const cg = ctx.createConicGradient(st.dir, 0, 0);
         for (let i = 0; i <= 7; i++) cg.addColorStop(i / 7, HUE[i % 7]);
         ctx.globalAlpha = 0.32 + 0.3 * st.ev; ctx.fillStyle = cg;
-        ctx.beginPath(); ctx.arc(0, 0, RF + 0.55, 0, TAU); ctx.arc(0, 0, RF - 0.45, 0, TAU, true); ctx.fill();
-        ctx.globalAlpha = 1;
-        // caustics: light netted on the floor through the glass
-        ctx.lineWidth = 0.05;
-        for (let i = 0; i < 6; i++) {
-          ctx.strokeStyle = A.rgb(HUE[(i + Math.floor(t)) % 7], 0.35);
+        ctx.beginPath(); ctx.arc(0, 0, 2.15, 0, TAU); ctx.arc(0, 0, 1.78, 0, TAU, true); ctx.fill();
+        ctx.globalAlpha = 1; ctx.lineWidth = 0.045;
+        for (let i = 0; i < 3; i++) {
+          ctx.strokeStyle = A.rgb(HUE[(i * 2 + Math.floor(t)) % 7], 0.4);
           ctx.beginPath();
-          for (let j = 0; j <= 40; j++) { const a = (j / 40) * TAU, r = 2.2 + i * 0.45 + 0.35 * Math.sin(a * (3 + i) + t * (0.8 + i * 0.2)); j ? ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r) : ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+          for (let j = 0; j <= 36; j++) { const a = (j / 36) * TAU, r = 0.65 + i * 0.36 + 0.14 * Math.sin(a * (3 + i) + t * (0.8 + i * 0.2)); j ? ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r) : ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
           ctx.stroke();
         }
-        if (st.ev > 0) { const r = 1 + (1 - st.ev) * 12; ctx.strokeStyle = A.rgb('#ffffff', 0.7 * st.ev); ctx.lineWidth = 0.18; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke(); }
+        if (st.ct < 1.6) { const e = st.ct / 1.6, r = 2 + K.ease(e) * 4; ctx.strokeStyle = A.rgb('#ffffff', 0.6 * (1 - e)); ctx.lineWidth = 0.16; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke(); }
         K.norm(ctx);
         ctx.restore();
       },
-      back(ctx, I, h) {
-        const st = I.st;
-        for (const c of st.cry) if (c.y <= h.y) crystal(ctx, I, h, c);
-        prism(ctx, I, h);
-        fan(ctx, I, h, false);
-      },
-      front(ctx, I, h) {
-        const st = I.st;
-        for (const c of st.cry) if (c.y > h.y) crystal(ctx, I, h, c);
-        fan(ctx, I, h, true);
-      },
+      solidBack(ctx, I, h) { crown(ctx, I, h, false); prism(ctx, I); },
+      solidFront(ctx, I, h) { crown(ctx, I, h, true); },
+      back(ctx, I, h) { shaft(ctx, I); beams(ctx, I, h, false); glints(ctx, I, false); },
+      front(ctx, I, h) { beams(ctx, I, h, true); glints(ctx, I, true); },
       post(ctx, I, h) {
         if (!h.faces || !h.faces.length) return;
         // light split across you
@@ -307,7 +438,7 @@
         K.add(ctx); facesPath(ctx, h.faces);
         const g = ctx.createLinearGradient(h.x - 1.2, 0, h.x + 1.2, 0), o = Math.floor(t * 3);
         for (let i = 0; i < 4; i++) g.addColorStop(i / 3, HUE[(o + i * 2) % 7]);
-        ctx.globalAlpha = 0.16 + 0.2 * st.ev; ctx.fillStyle = g; ctx.fill(); ctx.globalAlpha = 1;
+        ctx.globalAlpha = 0.14 + 0.2 * st.ev; ctx.fillStyle = g; ctx.fill(); ctx.globalAlpha = 1;
         K.norm(ctx);
       },
     };
