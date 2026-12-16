@@ -200,16 +200,20 @@
     };
   }
   // =====================================================================
-  // THOUSAND EYES — the floor is full of sleeping eyes. They open as you come near and turn to
-  // follow you as you pass. Tears in the air split to look; a great eye hangs over you and
-  // weeps eyes onto the ground. Now and then they all blink at once, stare, light you up —
-  // and then, every one of them, smile.
+  // THOUSAND EYES — a swarm of fleshy eyeballs on long nerves hangs round your back and sides,
+  // drifting and looking about; a great eye with heavy lashed lids hangs over your head on a
+  // nerve of its own. Small eyes open in a patch of veins at your feet. Every so often every eye
+  // blinks at once, then they all turn and stare straight out of the screen — and then, every
+  // one of them, smiles. You hold a hand over your face, and drop it for the stare.
   // =====================================================================
   {
     const VIO = '#b04aff', VIO2 = '#6a1aaa', FLESH = '#2a0c3a', LID = '#12041c', SCL = '#f4eaf4', PUP = '#08000c';
-    const CELL = 1.7, ER = 8.4, PER = 9, SZ = 10.6;
+    const CELL = 1.15, ER = 3.7, PER = 9, GR = 1.18, GZ = 7.4, GY = -0.45;
+    const CAMV = [0, C, S], LW = (() => { const v = [-0.45, 0.35, 0.82], l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; })();
+    const nrm = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+    const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
     const lens = (ctx, w, hh) => { ctx.beginPath(); ctx.moveTo(-w, 0); ctx.quadraticCurveTo(0, -hh * 2, w, 0); ctx.quadraticCurveTo(0, hh * 2, -w, 0); ctx.closePath(); };
-    // one eye centred on 0,0: open 0..1, (px,py) where it looks, wide = staring, happy = the smile
+    // a small flat eye centred on 0,0 (the ones in the floor): open 0..1, (px,py) where it looks
     function eye(ctx, w, hh, open, px, py, wide, happy) {
       if (happy > 0.5) {
         lens(ctx, w * 1.15, hh * 0.85); ctx.fillStyle = FLESH; ctx.fill();
@@ -231,190 +235,257 @@
       ctx.restore();
       lens(ctx, w, o); ctx.strokeStyle = LID; ctx.lineWidth = hh * 0.17; ctx.stroke();
     }
-    // the gaze, as the cycle runs: lid (unison blink), wide (stare), beam, hap (time into the smile)
+    // the gaze, as the cycle runs: lid (unison blink), wide (stare), hap (time into the smile)
     function gaze(st) {
       const c = st.ct, g = st.g;
       g.lid = c < 0.32 ? Math.abs(Math.cos(Math.PI * c / 0.32)) : 1;
       g.wide = c < 0.32 ? 0 : c < 2.5 ? cl((c - 0.32) / 0.15) * cl((2.5 - c) / 0.2) : 0;
       g.beam = c < 0.5 ? 0 : c < 2.4 ? cl((c - 0.5) / 0.2) * cl((2.4 - c) / 0.3) : 0;
       g.hap = c >= 2.45 && c < 4.2 ? c - 2.45 : -1;
-      g.tear = c < 3.9 ? cl(c / 0.25) * cl((3.9 - c) / 0.35) : 0;
     }
     const happyAt = (g, d) => (g.hap >= 0 && g.hap * 16 > d && g.hap < 1.3 + d * 0.03 ? 1 : 0);
-    // the veins under you, and their heartbeat
+    // ---------- a solid eyeball: a fleshy bulb with an almond opening, turned to look along v ----------
+    // c = world centre, r = radius, v = where it looks, open 0..1. Lids, white and iris all sit on
+    // the sphere, so the eye foreshortens properly as it turns.
+    const AP = 18;
+    function bulb(ctx, c, r, v, open, wide, hap, t, big) {
+      const x = c[0], y = BY(c[1], c[2]);
+      // the eye's own frame: forward v, right rt, up up
+      let rt = [v[1], -v[0], 0]; if (Math.hypot(rt[0], rt[1]) < 0.15) rt = [1, 0, 0]; rt = nrm(rt);
+      const up = [rt[1] * v[2] - rt[2] * v[1], rt[2] * v[0] - rt[0] * v[2], rt[0] * v[1] - rt[1] * v[0]];
+      const f = dot(v, CAMV);
+      // point on the sphere at angles (ax across, ay up) from the gaze → screen
+      const sp = (ax, ay) => { const d = nrm([v[0] + rt[0] * ax + up[0] * ay, v[1] + rt[1] * ax + up[1] * ay, v[2] + rt[2] * ax + up[2] * ay]); return [x + d[0] * r, y + (d[1] * S - d[2] * C) * r, dot(d, CAMV)]; };
+      // the bulb
+      const g = ctx.createRadialGradient(x - r * 0.4, y - r * 0.45, r * 0.08, x, y, r);
+      g.addColorStop(0, '#7a3aa0'); g.addColorStop(0.45, '#3a1252'); g.addColorStop(1, '#10031a');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+      ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.clip();
+      const W = big ? 1.05 : 1.05, Hh = (big ? 0.62 : 0.66) * open * (1 + 0.25 * wide);
+      if (hap > 0.5 || open < 0.08) {
+        // shut: a lid line, bowed up into a smile when happy
+        const bow = hap > 0.5 ? 0.42 : -0.08;
+        ctx.beginPath();
+        for (let i = 0; i <= 12; i++) { const u = i / 6 - 1, q = sp(u * W, bow * (1 - u * u)); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }
+        ctx.lineCap = 'round'; ctx.strokeStyle = LID; ctx.lineWidth = r * 0.22; ctx.stroke();
+        if (hap > 0.5) { ctx.strokeStyle = VIO; ctx.lineWidth = r * 0.09; ctx.stroke(); }
+        ctx.lineCap = 'butt';
+      } else if (f > -0.35) {
+        // the opening, as a polygon on the sphere
+        const P = [];
+        for (let i = 0; i <= AP; i++) { const u = i / (AP / 2) - 1; P.push(sp(u * W, Hh * (1 - u * u))); }
+        for (let i = 1; i < AP; i++) { const u = 1 - i / (AP / 2); P.push(sp(u * W, -Hh * 0.8 * (1 - u * u))); }
+        ctx.beginPath(); ctx.moveTo(P[0][0], P[0][1]); for (let i = 1; i < P.length; i++) ctx.lineTo(P[i][0], P[i][1]); ctx.closePath();
+        const sg = ctx.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.1, x, y, r * 1.05);
+        sg.addColorStop(0, '#ffffff'); sg.addColorStop(0.55, SCL); sg.addColorStop(1, '#b49ab8');
+        ctx.fillStyle = sg; ctx.fill();
+        ctx.save(); ctx.clip();
+        // veins in the white
+        if (big) {
+          ctx.strokeStyle = 'rgba(190,60,150,0.5)'; ctx.lineWidth = r * 0.025; ctx.beginPath();
+          for (let i = 0; i < 6; i++) { const s = i < 3 ? -1 : 1, yy = (i % 3 - 1) * 0.22, a = sp(s * W * 0.98, yy), b = sp(s * W * 0.55, yy * 0.4 + (i % 2 ? 0.08 : -0.08)); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
+          ctx.stroke();
+        }
+        // the iris: a disc on the sphere along v, foreshortened as it turns away
+        if (f > 0) {
+          const ir = r * (big ? 0.5 : 0.52), d = r * 0.86, sx = v[0], sy = v[1] * S - v[2] * C;
+          ctx.save(); ctx.translate(x + sx * d, y + sy * d); ctx.rotate(Math.atan2(sy, sx)); ctx.scale(Math.max(0.05, f), 1);
+          const ig = ctx.createRadialGradient(0, 0, 0, 0, 0, ir);
+          ig.addColorStop(0, '#f0c8ff'); ig.addColorStop(0.38, VIO); ig.addColorStop(0.85, VIO2); ig.addColorStop(1, '#2a0848');
+          ctx.fillStyle = ig; ctx.beginPath(); ctx.arc(0, 0, ir, 0, TAU); ctx.fill();
+          if (big) {
+            ctx.strokeStyle = 'rgba(255,230,255,0.35)'; ctx.lineWidth = r * 0.02; ctx.beginPath();
+            for (let i = 0; i < 20; i++) { const a = (i / 20) * TAU; ctx.moveTo(Math.cos(a) * ir * 0.42, Math.sin(a) * ir * 0.42); ctx.lineTo(Math.cos(a + 0.12) * ir * 0.9, Math.sin(a + 0.12) * ir * 0.9); }
+            ctx.stroke();
+          }
+          ctx.fillStyle = PUP; ctx.beginPath(); ctx.arc(0, 0, ir * (0.44 - 0.24 * wide + (big ? 0.04 * Math.sin(t * 2.3) : 0)), 0, TAU); ctx.fill();
+          ctx.restore();
+        }
+        // the shadow of the upper lid on the white
+        ctx.fillStyle = 'rgba(42,12,58,0.38)'; ctx.beginPath();
+        for (let i = 0; i <= 10; i++) { const u = i / 5 - 1, q = sp(u * W, Hh * (1 - u * u)); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }
+        for (let i = 10; i >= 0; i--) { const u = i / 5 - 1, q = sp(u * W, Hh * 0.55 * (1 - u * u)); ctx.lineTo(q[0], q[1]); }
+        ctx.fill();
+        ctx.restore();
+        // a wet glint, fixed to the light
+        ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.beginPath(); ctx.ellipse(x - r * 0.3, y - r * 0.36, r * 0.12, r * 0.08, -0.6, 0, TAU); ctx.fill();
+        // the rims of the lids
+        ctx.beginPath(); ctx.moveTo(P[0][0], P[0][1]); for (let i = 1; i < P.length; i++) ctx.lineTo(P[i][0], P[i][1]); ctx.closePath();
+        ctx.lineJoin = 'round'; ctx.strokeStyle = LID; ctx.lineWidth = r * 0.1; ctx.stroke();
+        // the crease above
+        ctx.beginPath();
+        for (let i = 0; i <= 10; i++) { const u = i / 5 - 1, q = sp(u * W * 1.02, (Hh + 0.2) * (1 - u * u) + 0.06); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }
+        ctx.strokeStyle = 'rgba(12,2,20,0.7)'; ctx.lineWidth = r * 0.05; ctx.stroke();
+        // lashes, standing off the sphere
+        if (big && f > -0.1) {
+          ctx.lineCap = 'round'; ctx.strokeStyle = LID; ctx.lineWidth = r * 0.06; ctx.beginPath();
+          for (let i = 1; i < 12; i++) {
+            const u = i / 6 - 1, q = sp(u * W, Hh * (1 - u * u)), n = sp(u * W * 1.3, Hh * (1 - u * u) + 0.55), L = 0.5 + 0.2 * A.hash(i * 3.7);
+            ctx.moveTo(q[0], q[1]); ctx.quadraticCurveTo(q[0] + (n[0] - q[0]) * 0.8, q[1] + (n[1] - q[1]) * 0.5, q[0] + (n[0] - q[0]) * L * 1.6, q[1] + (n[1] - q[1]) * L * 1.6);
+          }
+          ctx.stroke(); ctx.lineCap = 'butt';
+        }
+      }
+      ctx.restore();
+      // rim light, the colour of the aura
+      ctx.strokeStyle = A.rgb(VIO, 0.55); ctx.lineWidth = r * 0.06; ctx.beginPath(); ctx.arc(x, y, r * 0.97, Math.PI * 0.05, Math.PI * 0.95); ctx.stroke();
+    }
+    // ---------- the swarm ----------
+    const NE = 9, SW = [];
+    for (let i = 0; i < NE; i++) {
+      const u = (i + 0.5) / NE;
+      SW.push({ a: Math.PI / 2 + 1.0 + u * (TAU - 2.0), d: 2.6 + A.hash(i * 3.1) * 0.9, z: 1.5 + ((i * 4) % NE) / NE * 4.9, r: 0.44 + A.hash(i * 5.7) * 0.24, ph: A.hash(i * 9.3) * TAU, sp: 0.18 + A.hash(i * 2.9) * 0.14, i });
+    }
+    // where an eye's nerve leaves your back
+    const root = (h) => { const d = K.dirs(h); const c = K.chest(h, 0, 0.9); return [c[0] - d.fx * 0.55, c[1] - d.fy * 0.55, c[2]]; };
+    function place(E, I, h) {
+      const t = I.t, a = E.a + 0.22 * Math.sin(t * E.sp + E.ph), d = E.d + 0.18 * Math.sin(t * 0.5 + E.ph * 2);
+      return [h.x + Math.cos(a) * d, h.y + Math.sin(a) * d * 0.85, h.bz + E.z + 0.25 * Math.sin(t * 0.7 + E.ph)];
+    }
+    function aim(E, I, h, c, dt) {
+      const st = I.st, g = st.g;
+      E.dart -= dt;
+      if (E.dart <= 0) { E.dart = A.rnd(0.6, 2.2); E.dx = A.rnd(-0.7, 0.7); E.dy = A.rnd(-0.4, 0.5); }
+      let tg;
+      if (g.wide > 0.02) tg = CAMV;
+      else {
+        // look out past you, toward whoever is watching, glancing about now and then
+        tg = nrm([E.dx * 1.1 + (h.x - c[0]) * 0.12, C + E.dy * 0.6, S - 0.3 + E.dy * 0.5]);
+      }
+      const k = Math.min(1, dt * (g.wide > 0.02 ? 14 : 6));
+      E.v = nrm([E.v[0] + (tg[0] - E.v[0]) * k, E.v[1] + (tg[1] - E.v[1]) * k, E.v[2] + (tg[2] - E.v[2]) * k]);
+    }
+    // a nerve from p0 (your back) to p1 (the back of the bulb), drawn only where it is on the
+    // chosen side of you
+    function nerve(ctx, h, p0, p1, bend, w0, w1, front) {
+      const N = 12, P = [];
+      const m = [(p0[0] + p1[0]) / 2 + bend[0], (p0[1] + p1[1]) / 2 + bend[1], (p0[2] + p1[2]) / 2 + bend[2]];
+      for (let i = 0; i <= N; i++) { const u = i / N, a = (1 - u) * (1 - u), b = 2 * u * (1 - u), c = u * u; P.push([a * p0[0] + b * m[0] + c * p1[0], a * p0[1] + b * m[1] + c * p1[1], a * p0[2] + b * m[2] + c * p1[2]]); }
+      ctx.lineCap = 'round';
+      for (let i = 0; i < N; i++) {
+        const q0 = P[i], q1 = P[i + 1];
+        if ((q0[1] + q1[1]) / 2 >= h.y !== front) continue;
+        const u = i / N, w = w0 + (w1 - w0) * u, x0 = q0[0], y0 = BY(q0[1], q0[2]), x1 = q1[0], y1 = BY(q1[1], q1[2]);
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
+        ctx.strokeStyle = '#1c0629'; ctx.lineWidth = w; ctx.stroke();
+        ctx.strokeStyle = 'rgba(140,60,190,0.55)'; ctx.lineWidth = w * 0.3; ctx.beginPath(); ctx.moveTo(x0 - w * 0.2, y0 - w * 0.2); ctx.lineTo(x1 - w * 0.2, y1 - w * 0.2); ctx.stroke();
+      }
+      ctx.lineCap = 'butt';
+    }
+    // what hangs from the great eye, swaying (it hangs straight down, so it is right from any side)
+    const HANG = [];
+    for (let i = 0; i < 6; i++) HANG.push({ u: -0.7 + (i / 5) * 1.4, l: 0.9 + A.hash(i * 6.1) * 1.1, ph: A.hash(i * 2.2) * TAU });
+    function great(I, h) { return [h.x, h.y + GY, h.bz + GZ + Math.sin(I.t * 0.8) * 0.12]; }
+    function solid(ctx, I, h, front) {
+      const st = I.st, t = I.t, g = st.g, R = root(h), d = K.dirs(h), L = [];
+      if (!st.E[0].c) return;
+      for (let i = 0; i < st.n; i++) { const E = st.E[i]; if ((E.c[1] >= h.y) === front) L.push(E); }
+      // the nerves first, then the eyes far to near
+      for (let i = 0; i < st.n; i++) {
+        const E = st.E[i], c = E.c, b = [c[0] - E.v[0] * E.D.r, c[1] - E.v[1] * E.D.r, c[2] - E.v[2] * E.D.r];
+        nerve(ctx, h, R, b, [(c[0] - R[0]) * 0.15 - d.fx * 0.6, (c[1] - R[1]) * 0.15 - d.fy * 0.6, 0.9], 0.16, 0.08, front);
+      }
+      const G = st.G, gv = st.gv, gb = [G[0] - gv[0] * GR, G[1] - gv[1] * GR, G[2] - gv[2] * GR];
+      nerve(ctx, h, K.chest(h, -0.3, 1.5), gb, [-d.fx * 1.4, -d.fy * 1.4, 0.4], 0.3, 0.2, front);
+      const all = L.map((E) => ({ c: E.c, E }));
+      if ((G[1] >= h.y) === front) all.push({ c: G, E: null });
+      all.sort((p, q) => p.c[1] * C + p.c[2] * S - (q.c[1] * C + q.c[2] * S));
+      const open = g.lid * cl(st.age * 2);
+      for (const o of all) {
+        if (o.E) {
+          const E = o.E, D = E.D, bp = (t * 0.21 + D.ph) % 1, own = bp < 0.04 ? Math.abs(Math.cos(Math.PI * bp / 0.04)) : 1;
+          K.add(ctx); K.glow(ctx, VIO, o.c[0], BY(o.c[1], o.c[2]), D.r * (2.6 + 1.5 * g.wide), 0.32 + 0.4 * g.wide); K.norm(ctx);
+          bulb(ctx, o.c, D.r, E.v, open * own, g.wide, happyAt(g, 2 + D.i), t, false);
+        } else {
+          // the great eye: what hangs off it, then the eye
+          const x = G[0], y = BY(G[1], G[2]);
+          K.add(ctx); K.glow(ctx, VIO, x, y, GR * (3.2 + 1.2 * g.wide), 0.45 + 0.35 * g.wide); K.norm(ctx);
+          ctx.lineCap = 'round';
+          for (const Hg of HANG) {
+            const bx = x + Hg.u * GR * 0.8, by = y + GR * Math.sqrt(1 - Hg.u * Hg.u * 0.64) * 0.85, sw = Math.sin(t * 1.3 + Hg.ph) * 0.3;
+            ctx.beginPath(); ctx.moveTo(bx, by - 0.2); ctx.quadraticCurveTo(bx + sw, by + Hg.l * 0.5, bx - sw * 0.6 + Hg.u * 0.3, by + Hg.l);
+            ctx.strokeStyle = LID; ctx.lineWidth = 0.13; ctx.stroke();
+            ctx.strokeStyle = A.rgb(VIO2, 0.7); ctx.lineWidth = 0.045; ctx.stroke();
+          }
+          ctx.lineCap = 'butt';
+          const bp = t % 4.3, own = bp < 0.22 ? Math.abs(Math.cos(Math.PI * bp / 0.22)) : 1;
+          bulb(ctx, G, GR, gv, open * own, g.wide, happyAt(g, 0), t, true);
+          st.px = x + (gv[0]) * GR * 0.86; st.py = y + (gv[1] * S - gv[2] * C) * GR * 0.86;
+        }
+      }
+    }
+    // ---------- the floor: a small patch of veins with eyes opening in it ----------
     const VEIN = (() => {
       const P = new Path2D(), seg = [];
-      for (let i = 0; i < 16; i++) {
-        let a = (i / 16) * TAU + A.hash(i * 2.7) * 0.3, r = 0.7, x = Math.cos(a) * r, y = Math.sin(a) * r;
-        for (let j = 0; j < 10; j++) {
-          a += (A.hash(i * 9.1 + j * 1.7) - 0.5) * 0.55; r += 0.5 + A.hash(i * 3.3 + j) * 0.3;
+      for (let i = 0; i < 14; i++) {
+        let a = (i / 14) * TAU + A.hash(i * 2.7) * 0.3, r = 0.45, x = Math.cos(a) * r, y = Math.sin(a) * r;
+        for (let j = 0; j < 8; j++) {
+          a += (A.hash(i * 9.1 + j * 1.7) - 0.5) * 0.6; r += 0.3 + A.hash(i * 3.3 + j) * 0.16;
           const nx = Math.cos(a) * r, ny = Math.sin(a) * r;
           P.moveTo(x, y); P.lineTo(nx, ny); seg.push([x, y, nx, ny, r]);
-          if (A.hash(i * 7.7 + j * 2.9) < 0.3) { const b = a + (A.hash(i + j * 5.5) < 0.5 ? -1 : 1) * (0.5 + A.hash(j * 1.3) * 0.4), bx = nx + Math.cos(b) * 0.9, by = ny + Math.sin(b) * 0.9; P.moveTo(nx, ny); P.lineTo(bx, by); seg.push([nx, ny, bx, by, r + 0.5]); }
+          if (A.hash(i * 7.7 + j * 2.9) < 0.3) { const b = a + (A.hash(i + j * 5.5) < 0.5 ? -1 : 1) * (0.5 + A.hash(j * 1.3) * 0.4), bx = nx + Math.cos(b) * 0.5, by = ny + Math.sin(b) * 0.5; P.moveTo(nx, ny); P.lineTo(bx, by); seg.push([nx, ny, bx, by, r + 0.3]); }
           x = nx; y = ny;
         }
       }
       return { P, seg };
     })();
-    function pool(ctx, I, h) {
+    function pool(ctx, I) {
       const t = I.t;
-      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 6.8);
-      g.addColorStop(0, 'rgba(16,4,26,0.78)'); g.addColorStop(0.55, 'rgba(34,8,54,0.42)'); g.addColorStop(1, 'rgba(34,8,54,0)');
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 6.8, 0, TAU); ctx.fill();
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 3.9);
+      g.addColorStop(0, 'rgba(16,4,26,0.8)'); g.addColorStop(0.6, 'rgba(34,8,54,0.45)'); g.addColorStop(1, 'rgba(34,8,54,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 3.9, 0, TAU); ctx.fill();
       ctx.lineCap = 'round';
-      ctx.strokeStyle = 'rgba(74,20,120,0.7)'; ctx.lineWidth = 0.09; ctx.stroke(VEIN.P);
+      ctx.strokeStyle = 'rgba(74,20,120,0.7)'; ctx.lineWidth = 0.07; ctx.stroke(VEIN.P);
       // a heartbeat runs out along the veins
-      const pr = ((t / 1.2) % 1) * 8;
+      const pr = ((t / 1.2) % 1) * 4.2;
       const near = new Path2D(), mid = new Path2D();
-      for (const s of VEIN.seg) { const d = Math.abs(s[4] - pr); if (d < 1.6) { const P = d < 0.7 ? near : mid; P.moveTo(s[0], s[1]); P.lineTo(s[2], s[3]); } }
+      for (const s of VEIN.seg) { const d = Math.abs(s[4] - pr); if (d < 0.8) { const P = d < 0.35 ? near : mid; P.moveTo(s[0], s[1]); P.lineTo(s[2], s[3]); } }
       K.add(ctx);
-      ctx.strokeStyle = A.rgb(VIO, 0.35); ctx.lineWidth = 0.12; ctx.stroke(mid);
-      ctx.strokeStyle = A.rgb('#e0a8ff', 0.75); ctx.lineWidth = 0.1; ctx.stroke(near);
+      ctx.strokeStyle = A.rgb(VIO, 0.22); ctx.lineWidth = 0.09; ctx.stroke(mid);
+      ctx.strokeStyle = A.rgb('#c890ff', 0.38); ctx.lineWidth = 0.06; ctx.stroke(near);
       K.norm(ctx); ctx.lineCap = 'butt';
     }
-    // the eyes in the floor: fixed to the world, so they open ahead of you and watch you go
+    // eyes in the floor: fixed to the world, so they open ahead of you and watch you go
     function field(ctx, I, h) {
       const st = I.st, t = I.t, g = st.g;
       const x0 = Math.floor((h.x - ER) / CELL), x1 = Math.floor((h.x + ER) / CELL), y0 = Math.floor((h.y - ER) / CELL), y1 = Math.floor((h.y + ER) / CELL);
       for (let gy = y0; gy <= y1; gy++) for (let gx = x0; gx <= x1; gx++) {
         const hs = A.hash(gx * 12.9898 + gy * 78.233);
-        if (hs > 0.46) continue;
+        if (hs > 0.5) continue;
         const ex = (gx + 0.15 + 0.7 * A.hash(gx * 3.1 + gy * 7.7)) * CELL, ey = (gy + 0.15 + 0.7 * A.hash(gx * 9.3 + gy * 1.9)) * CELL;
         const dx = h.x - ex, dy = h.y - ey, d = Math.hypot(dx, dy);
-        if (d > ER || d < 0.95) continue;
-        let open = cl((ER - d) / 2.4 - hs * 0.5) * cl((st.age * 12 - d) / 2);
+        if (d > ER || d < 0.9) continue;
+        let open = cl((ER - d) / 1.3 - hs * 0.4) * cl((st.age * 8 - d) / 1.5);
         const bp = (t * (0.16 + hs * 0.3) + hs * 7) % 1;
         if (bp < 0.05) open *= Math.abs(Math.cos(Math.PI * bp / 0.05));
         open *= g.lid;
-        const big = A.hash(gx * 1.3 + gy * 4.1) < 0.1, w = big ? 0.95 + hs : 0.3 + hs * 0.85, hh = w * 0.46;
+        const w = 0.2 + hs * 0.5, hh = w * 0.46;
         const rot = (A.hash(gx * 5.1 + gy * 2.3) - 0.5) * 0.7, cr = Math.cos(rot), sr = Math.sin(rot);
-        const ux = dx / d, uy = dy / d, lx = ux * cr + uy * sr, ly = -ux * sr + uy * cr;
-        ctx.save(); ctx.globalAlpha = cl((ER - d) / 1.2);
+        const ux = dx / d, uy = dy / d, lx = g.wide > 0.02 ? 0 : ux * cr + uy * sr, ly = g.wide > 0.02 ? 0 : -ux * sr + uy * cr;
+        ctx.save(); ctx.globalAlpha = cl((ER - d) / 0.8);
         ctx.translate(ex - h.x, ey - h.y); ctx.rotate(rot);
-        // little veins from the corners
-        ctx.strokeStyle = 'rgba(90,26,140,0.55)'; ctx.lineWidth = 0.05; ctx.beginPath();
-        ctx.moveTo(-w * 1.1, 0); ctx.quadraticCurveTo(-w * 1.5, -w * 0.3, -w * 1.9, -w * 0.1);
-        ctx.moveTo(w * 1.1, 0); ctx.quadraticCurveTo(w * 1.5, w * 0.3, w * 1.85, w * 0.45);
-        ctx.stroke();
         eye(ctx, w, hh, open, lx, ly, g.wide, happyAt(g, d));
         ctx.restore();
-        if (g.wide > 0 && open > 0.3) { K.add(ctx); K.glow(ctx, VIO, ex - h.x + lx * w * 0.3, ey - h.y + ly * w * 0.3, w * 1.3, 0.5 * g.wide); K.norm(ctx); }
       }
-    }
-    // tears in the air that split open to look at you
-    const RIFT = [];
-    for (let i = 0; i < 6; i++) RIFT.push({ a: -Math.PI + 0.12 + (i / 5) * (Math.PI - 0.24), r: 4.3 + A.hash(i * 4.3) * 1.2, z: (i % 2 ? 0.9 : 2.1) + A.hash(i * 2.9) * 1.1, P: 5.5 + A.hash(i * 7.1) * 3, off: A.hash(i * 1.7) * 9, hg: 1.2 + A.hash(i * 5.9) * 0.7, wd: 0.5 + A.hash(i * 8.3) * 0.25, i });
-    RIFT.push({ a: 0.35, r: 4.6, z: 1.3, P: 6.6, off: 2.2, hg: 1.2, wd: 0.55, i: 7 }, { a: Math.PI - 0.35, r: 4.6, z: 1.5, P: 7.3, off: 5.1, hg: 1.25, wd: 0.58, i: 8 });
-    function rift(ctx, I, h, R) {
-      const st = I.st, t = I.t, g = st.g, P = R.P, s = (t + R.off) % P, close = P * 0.72;
-      let tear = s < 0.45 ? K.ease(s / 0.45) : s < close ? 1 : s < close + 0.45 ? 1 - K.ease((s - close) / 0.45) : 0;
-      let open = cl((s - 0.35) / 0.3) * cl(1 - (s - close) / 0.25);
-      tear = Math.max(tear, g.tear); open = Math.max(open, cl(g.tear * 1.6 - 0.4)) * g.lid;
-      if (tear < 0.02) return;
-      const rx = h.x + Math.cos(R.a) * R.r * 1.1, ry = BY(h.y + Math.sin(R.a) * R.r * 0.62, h.z + R.z + Math.sin(t * 0.9 + R.i) * 0.12);
-      const hg = R.hg, wd = R.wd * tear;
-      K.add(ctx); K.glow(ctx, VIO, rx, ry, (R.wd * 2 + 0.6) * tear, 0.5 * tear); K.norm(ctx);
-      // the torn edge, jagged
-      ctx.beginPath();
-      for (let k = 0; k <= 8; k++) { const v = k / 8, hw = wd * Math.sin(Math.PI * v) * (1 + (A.hash(R.i * 13 + k) - 0.5) * 0.6); ctx.lineTo(rx + hw, ry - hg + 2 * hg * v); }
-      for (let k = 8; k >= 0; k--) { const v = k / 8, hw = wd * Math.sin(Math.PI * v) * (1 + (A.hash(R.i * 17 + k) - 0.5) * 0.6); ctx.lineTo(rx - hw, ry - hg + 2 * hg * v); }
-      ctx.closePath();
-      ctx.fillStyle = '#06000c'; ctx.fill();
-      ctx.save(); ctx.clip();
-      // where it looks: around, at first; then at you
-      let px, py;
-      if (g.wide > 0 || s > 1.7) { const tx = h.x - rx, ty = BY(h.y, h.z + 2) - ry, tl = Math.hypot(tx, ty) || 1; px = tx / tl; py = ty / tl; }
-      else { px = Math.sin(t * 1.7 + R.off); py = Math.cos(t * 1.3 + R.off * 2) * 0.6; }
-      ctx.translate(rx, ry);
-      eye(ctx, R.wd * 0.95, R.wd * 0.5, open, px, py, g.wide, happyAt(g, 3));
-      ctx.restore();
-      K.add(ctx); ctx.lineJoin = 'round';
-      ctx.strokeStyle = A.rgb(VIO, 0.75 * tear); ctx.lineWidth = 0.14; ctx.stroke();
-      ctx.strokeStyle = A.rgb('#f0d8ff', 0.8 * tear); ctx.lineWidth = 0.04; ctx.stroke();
-      K.norm(ctx);
-    }
-    // the great eye over you
-    const LASH = [];
-    for (let i = 0; i < 11; i++) LASH.push({ u: -0.88 + (i / 10) * 1.76, l: 0.55 + A.hash(i * 3.7) * 0.45 });
-    const HANG = [];
-    for (let i = 0; i < 7; i++) HANG.push({ u: -0.75 + (i / 6) * 1.5, l: 1.2 + A.hash(i * 6.1) * 1.4, ph: A.hash(i * 2.2) * TAU });
-    function sky(ctx, I, h) {
-      const st = I.st, t = I.t, g = st.g, W = 2.9, HH = 1.24;
-      const ex = h.x, ey = BY(h.y - 0.6, h.z + SZ) + Math.sin(t * 0.8) * 0.12;
-      // the dark it hangs in
-      ctx.save(); ctx.translate(ex, ey); ctx.scale(1, 0.62);
-      const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, 4.4);
-      gr.addColorStop(0, 'rgba(10,2,18,0.85)'); gr.addColorStop(0.6, 'rgba(26,6,42,0.5)'); gr.addColorStop(1, 'rgba(26,6,42,0)');
-      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, 4.4, 0, TAU); ctx.fill();
-      ctx.restore();
-      K.add(ctx); K.glow(ctx, VIO, ex, ey, 4.2 + 1.5 * g.beam, 0.35 + 0.4 * g.beam); K.norm(ctx);
-      const bp = t % 4.3;
-      let open = (bp < 0.22 ? Math.abs(Math.cos(Math.PI * bp / 0.22)) : 1) * g.lid * cl(st.age * 2);
-      const o = HH * open * (1 + 0.2 * g.wide), hap = happyAt(g, 0);
-      ctx.save(); ctx.translate(ex, ey);
-      // what hangs from it, swaying
-      ctx.lineCap = 'round';
-      for (const L of HANG) {
-        const bx = L.u * W, by = (hap ? HH * 0.4 : o) * (1 - L.u * L.u) + 0.05, sw = Math.sin(t * 1.3 + L.ph) * 0.35;
-        ctx.beginPath(); ctx.moveTo(bx, by); ctx.quadraticCurveTo(bx + sw, by + L.l * 0.5, bx - sw * 0.6 + L.u * 0.4, by + L.l);
-        ctx.strokeStyle = LID; ctx.lineWidth = 0.16; ctx.stroke();
-        ctx.strokeStyle = A.rgb(VIO2, 0.7); ctx.lineWidth = 0.05; ctx.stroke();
-      }
-      // lashes
-      for (const L of LASH) {
-        const bx = L.u * W, by = -(hap ? HH * 0.9 : Math.max(o, HH * 0.15)) * (1 - L.u * L.u) - 0.05, a = -Math.PI / 2 + L.u * 1.1;
-        ctx.beginPath(); ctx.moveTo(bx, by); ctx.quadraticCurveTo(bx + Math.cos(a) * L.l * 0.6, by + Math.sin(a) * L.l * 0.6 - 0.1, bx + Math.cos(a + 0.35 * Math.sign(L.u || 1)) * L.l, by + Math.sin(a + 0.35 * Math.sign(L.u || 1)) * L.l);
-        ctx.strokeStyle = LID; ctx.lineWidth = 0.14; ctx.stroke();
-      }
-      ctx.lineCap = 'butt';
-      if (hap) eye(ctx, W, HH, 1, 0, 0, 0, 1);
-      else {
-        lens(ctx, W * 1.12, HH * 1.3); ctx.fillStyle = FLESH; ctx.fill();
-        if (o > HH * 0.07) {
-          ctx.save(); lens(ctx, W, o); ctx.fillStyle = SCL; ctx.fill(); ctx.clip();
-          // veins in the white
-          ctx.strokeStyle = 'rgba(170,60,150,0.5)'; ctx.lineWidth = 0.035; ctx.beginPath();
-          for (let i = 0; i < 6; i++) { const sx = (i < 3 ? -1 : 1) * W * 0.98, sy = (i % 3 - 1) * HH * 0.3; ctx.moveTo(sx, sy); ctx.quadraticCurveTo(sx * 0.8, sy + (i % 2 ? 0.2 : -0.2), sx * 0.62, sy * 0.4); }
-          ctx.stroke();
-          const ir = HH * 0.95, lx = cl(st.lx * 0.5 + 0.5) * 2 - 1, ix = lx * W * 0.35 * (1 - g.wide), iy = 0.28 * HH * (1 - g.wide * 0.6);
-          const ig = ctx.createRadialGradient(ix, iy, 0, ix, iy, ir);
-          ig.addColorStop(0, '#f0c8ff'); ig.addColorStop(0.35, VIO); ig.addColorStop(0.85, VIO2); ig.addColorStop(1, '#2a0848');
-          ctx.fillStyle = ig; ctx.beginPath(); ctx.arc(ix, iy, ir, 0, TAU); ctx.fill();
-          ctx.strokeStyle = 'rgba(255,230,255,0.35)'; ctx.lineWidth = 0.03; ctx.beginPath();
-          for (let i = 0; i < 22; i++) { const a = (i / 22) * TAU + 0.1; ctx.moveTo(ix + Math.cos(a) * ir * 0.42, iy + Math.sin(a) * ir * 0.42); ctx.lineTo(ix + Math.cos(a + 0.12) * ir * 0.9, iy + Math.sin(a + 0.12) * ir * 0.9); }
-          ctx.stroke();
-          const pr = ir * (0.4 - 0.22 * g.wide + 0.04 * Math.sin(t * 2.3));
-          ctx.fillStyle = PUP; ctx.beginPath(); ctx.arc(ix, iy, pr, 0, TAU); ctx.fill();
-          ctx.strokeStyle = A.rgb('#ff8aff', 0.5); ctx.lineWidth = 0.05; ctx.stroke();
-          ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(ix - ir * 0.35, iy - ir * 0.38, ir * 0.16, 0, TAU); ctx.fill();
-          ctx.beginPath(); ctx.arc(ix + ir * 0.3, iy + ir * 0.3, ir * 0.06, 0, TAU); ctx.fill();
-          ctx.fillStyle = 'rgba(42,12,58,0.45)'; ctx.fillRect(-W, -o, W * 2, o * 0.4);
-          ctx.restore();
-          st.px = ex + ix; st.py = ey + iy;
-        } else { st.px = ex; st.py = ey; }
-        lens(ctx, W, Math.max(o, HH * 0.06)); ctx.strokeStyle = LID; ctx.lineWidth = 0.15; ctx.stroke();
-        ctx.strokeStyle = A.rgb(VIO, 0.6); ctx.lineWidth = 0.04; ctx.stroke();
-      }
-      ctx.restore();
     }
     // the great eye weeps; where a tear lands, another eye opens
     function tearUpd(p, dt) {
-      if (p.st === 0) { p.vz -= 16 * dt; p.z += p.vz * dt; if (p.z <= p.gz) { p.z = p.gz; p.st = 1; p.la = 0; } }
+      if (p.st === 0) { p.vz -= 16 * dt; p.z += p.vz * dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.z <= p.gz) { p.z = p.gz; p.st = 1; p.la = 0; } }
       else p.la += dt;
       if (p.st === 1 && p.la > 3.2) p.life = 0;
     }
     function tearDraw(ctx, p) {
       if (p.st === 0) {
         const x = p.x, y = BY(p.y, p.z);
-        ctx.fillStyle = VIO; ctx.beginPath(); ctx.moveTo(x, y - 0.32); ctx.quadraticCurveTo(x + 0.13, y - 0.02, x, y + 0.08); ctx.quadraticCurveTo(x - 0.13, y - 0.02, x, y - 0.32); ctx.fill();
-        K.add(ctx); K.glow(ctx, VIO, x, y, 0.5, 0.6); K.norm(ctx);
+        ctx.fillStyle = VIO; ctx.beginPath(); ctx.moveTo(x, y - 0.3); ctx.quadraticCurveTo(x + 0.12, y - 0.02, x, y + 0.07); ctx.quadraticCurveTo(x - 0.12, y - 0.02, x, y - 0.3); ctx.fill();
+        K.add(ctx); K.glow(ctx, VIO, x, y, 0.45, 0.6); K.norm(ctx);
         return;
       }
       const a = p.la, op = a < 0.6 ? K.ease(a / 0.4) : a < 2.6 ? 1 : 1 - K.ease((a - 2.6) / 0.6);
       ctx.save(); K.ground(ctx, p.x, p.y, p.gz);
-      if (a < 0.7) { ctx.strokeStyle = A.rgb(VIO, 0.8 * (1 - a / 0.7)); ctx.lineWidth = 0.06; ctx.beginPath(); ctx.arc(0, 0, 0.2 + a * 1.8, 0, TAU); ctx.stroke(); }
+      if (a < 0.7) { ctx.strokeStyle = A.rgb(VIO, 0.8 * (1 - a / 0.7)); ctx.lineWidth = 0.05; ctx.beginPath(); ctx.arc(0, 0, 0.15 + a * 1.2, 0, TAU); ctx.stroke(); }
       ctx.globalAlpha = op;
-      eye(ctx, 0.42, 0.2, a < 0.25 ? 0 : op, Math.sin(a * 2), 0.3, 0, 0);
+      eye(ctx, 0.36, 0.17, a < 0.25 ? 0 : op, Math.sin(a * 2), 0.3, 0, 0);
       ctx.restore();
     }
     function sparkUpd(p, dt) { p.z += dt * 0.6; }
@@ -423,184 +494,200 @@
       ctx.fillStyle = A.rgb(k < 0.3 ? '#ffffff' : '#e0a8ff', 0.95 * a); K.flare(ctx, bx, by, r, 0.14, 0); ctx.fill();
     }
     SIG.thousandeyes = {
-      plateZ: 17,
-      view: { k: 0.5, y: -4.4 },
-      init(I, st) { st.ct = PER - 2.6; st.age = 0; st.g = {}; st.lx = 0; st.ox = null; st.tears = 0.4; gaze(st); },
-      tint() { return { c: [34, 12, 52], k: 0.72, e: 0.06, ol: 1.6 }; },
-      light(I) { const g = I.st.g || {}; return { r: 8 + 4 * (g.beam || 0), c: VIO, f: 0.45 + 0.9 * (g.beam || 0) }; },
+      plateZ: 11.2,
+      view: { k: 0.5, y: -3.6 },
+      init(I, st) { st.ct = PER - 2.6; st.age = 0; st.g = {}; st.tears = 0.6; st.n = NE; st.G = [0, 0, 0]; st.gv = [0, C, S]; st.gd = 0; st.gx = 0; st.gy = 0; st.hand = 0; st.E = SW.map((D) => ({ D, c: null, v: [0, C, S], dart: 0, dx: 0, dy: 0 })); gaze(st); },
+      tint() { return { c: [190, 120, 255], k: 0.34, e: 0.05, ol: 1.5 }; },
+      light(I) { const g = I.st.g || {}; return { r: 8 + 4 * (g.wide || 0), c: VIO, f: 0.55 + 0.7 * (g.wide || 0) }; },
+      // the hand over your face drops for the stare, and you look out with them
+      pose(I) {
+        const b = I.st.hand || 0;
+        if (b < 0.01) return {};
+        const cur = (I.mant && I.mant.cur) || {}, m = (k, v) => (cur[k] || 0) * (1 - b) + v * b;
+        return { armL: m('armL', 0.35), armLside: m('armLside', 0.55), look: m('look', 0.3), roll: m('roll', 0), lean: m('lean', -0.04) };
+      },
       update(I, dt, h) {
-        const st = I.st;
+        const st = I.st, g = st.g;
         st.age += dt; st.ct += dt;
         if (st.ct >= PER) st.ct -= PER;
-        const was = st.g.hap;
+        st.n = I.q < 0.6 ? 7 : NE;
+        const was = g.hap;
         gaze(st);
-        // the great eye follows the way you go
-        if (st.ox !== null) { const vx = (h.x - st.ox) / Math.max(dt, 1e-3); st.lx += (cl(vx / 6 * 0.5 + 0.5) * 2 - 1 + Math.sin(I.t * 0.7) * 0.25 - st.lx) * Math.min(1, dt * 4); }
-        st.ox = h.x;
-        if (was < 0 && st.g.hap >= 0) {
-          for (let i = 0; i < 26 * I.q; i++) { const a = Math.random() * TAU, r = A.rnd(1.2, 7.5); I.add({ x: h.x + Math.cos(a) * r, y: h.y + Math.sin(a) * r * 0.8, z: h.z + A.rnd(0.3, 5), life: A.rnd(0.7, 1.3), r: A.rnd(0.25, 0.55), add: 1, upd: sparkUpd, draw: sparkDraw }); }
+        st.hand += ((g.wide > 0.02 || (g.hap >= 0 && g.hap < 1.2) ? 1 : 0) - st.hand) * Math.min(1, dt * 7);
+        for (let i = 0; i < NE; i++) { const E = st.E[i]; E.c = place(E.D, I, h); aim(E, I, h, E.c, dt); }
+        // the great eye looks about, and at whoever is watching
+        st.G = great(I, h);
+        st.gd -= dt;
+        if (st.gd <= 0) { st.gd = A.rnd(0.8, 2.4); st.gx = A.rnd(-0.6, 0.6); st.gy = A.rnd(-0.25, 0.3); }
+        const tg = g.wide > 0.02 ? CAMV : nrm([st.gx, C + st.gy, S - 0.35]), k = Math.min(1, dt * (g.wide > 0.02 ? 14 : 5)), gv = st.gv;
+        st.gv = nrm([gv[0] + (tg[0] - gv[0]) * k, gv[1] + (tg[1] - gv[1]) * k, gv[2] + (tg[2] - gv[2]) * k]);
+        if (was < 0 && g.hap >= 0) {
+          for (let i = 0; i < 22 * I.q; i++) { const a = Math.random() * TAU, r = A.rnd(1.2, 4); I.add({ x: h.x + Math.cos(a) * r, y: h.y + Math.sin(a) * r * 0.8, z: h.bz + A.rnd(0.5, 7), life: A.rnd(0.7, 1.3), r: A.rnd(0.22, 0.5), add: 1, upd: sparkUpd, draw: sparkDraw }); }
         }
         st.tears -= dt;
-        if (st.tears <= 0 && !h.preview) {
-          st.tears = A.rnd(0.9, 1.8);
-          const u = A.rnd(-0.6, 0.6), a = Math.random() * TAU, r = A.rnd(1.6, 4.5);
-          I.add({ x: h.x + u * 2.8, y: h.y - 0.6, z: h.z + SZ - 0.4, gz: h.z + 0.02, vz: 0, st: 0, life: 99, upd: tearUpd, draw: tearDraw, tx: a, tr: r });
+        if (st.tears <= 0 && !h.preview && g.wide < 0.02) {
+          st.tears = A.rnd(1.1, 2.2);
+          const G = st.G;
+          I.add({ x: G[0] + A.rnd(-0.4, 0.4), y: G[1] + 0.3, z: G[2] - GR * 0.8, gz: h.z + 0.02, vx: A.rnd(-1.2, 1.2), vy: A.rnd(-0.4, 0.9), vz: 0, st: 0, life: 99, upd: tearUpd, draw: tearDraw });
         }
       },
       ground(ctx, I, h) {
-        const st = I.st, g = st.g;
         ctx.save(); K.ground(ctx, h.x, h.y, h.z);
-        pool(ctx, I, h);
+        pool(ctx, I);
         field(ctx, I, h);
-        if (g.beam > 0) { K.add(ctx); ctx.fillStyle = A.rgb(VIO, 0.35 * g.beam); ctx.beginPath(); ctx.ellipse(0, 0, 1.9, 1.9, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = A.rgb('#ffffff', 0.7 * g.beam); ctx.lineWidth = 0.06; ctx.stroke(); K.norm(ctx); }
         ctx.restore();
       },
-      back(ctx, I, h) {
-        sky(ctx, I, h);
-        for (const R of RIFT) if (Math.sin(R.a) <= 0) rift(ctx, I, h, R);
-      },
-      front(ctx, I, h) { for (const R of RIFT) if (Math.sin(R.a) > 0) rift(ctx, I, h, R); },
+      solidBack(ctx, I, h) { solid(ctx, I, h, false); },
+      solidFront(ctx, I, h) { solid(ctx, I, h, true); },
       post(ctx, I, h) {
         const st = I.st, g = st.g;
         if (g.beam <= 0) return;
-        // the stare, made of light: from the great pupil straight down onto you
-        const x0 = st.px || h.x, y0 = st.py || BY(h.y, h.z + SZ), fy = BY(h.y, h.z), b = g.beam;
+        // the stare: every eye lights up at once
         K.add(ctx);
-        const lg = ctx.createLinearGradient(0, y0, 0, fy);
-        lg.addColorStop(0, A.rgb('#ffffff', 0.5 * b)); lg.addColorStop(0.3, A.rgb(VIO, 0.3 * b)); lg.addColorStop(1, A.rgb(VIO, 0.22 * b));
-        ctx.fillStyle = lg; ctx.beginPath(); ctx.moveTo(x0 - 0.25, y0); ctx.lineTo(x0 + 0.25, y0); ctx.lineTo(h.x + 1.8, fy); ctx.lineTo(h.x - 1.8, fy); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = A.rgb('#ffffff', 0.35 * b); ctx.beginPath(); ctx.moveTo(x0 - 0.06, y0); ctx.lineTo(x0 + 0.06, y0); ctx.lineTo(h.x + 0.5, fy); ctx.lineTo(h.x - 0.5, fy); ctx.closePath(); ctx.fill();
-        if (h.faces && h.faces.length) { facesPath(ctx, h.faces); ctx.fillStyle = A.rgb(VIO, 0.35 * b); ctx.fill(); }
-        K.glow(ctx, '#ffffff', x0, y0, 1.2, 0.8 * b);
+        if (st.E[0].c) for (let i = 0; i < st.n; i++) { const E = st.E[i]; K.glow(ctx, '#e8c8ff', E.c[0], BY(E.c[1], E.c[2]), E.D.r * 1.6, 0.35 * g.beam); }
+        K.glow(ctx, '#ffffff', st.px, st.py, GR * 1.4, 0.45 * g.beam);
+        if (h.faces && h.faces.length) { facesPath(ctx, h.faces); ctx.fillStyle = A.rgb(VIO, 0.18 * g.beam); ctx.fill(); }
         K.norm(ctx);
       },
     };
   }
   // =====================================================================
-  // HELIOS — you wear the sun: a gold disk behind your head with deco rays and living
-  // prominences. The ground round you is a sundial and you are its gnomon; sunflowers spring up
-  // wherever you walk, turn their faces to follow you, and wilt once you have gone. Every few
-  // seconds the sun flares: the rays reach out, the sundial flashes, and every flower blooms.
+  // HELIOS — you wear the sun: a burning gold core behind your head with solid gold spikes
+  // thrown out in every direction, turning slowly, so it is a sun from any side. A small sundial
+  // lies under your feet and you are its gnomon; sunflowers spring up round you and turn their
+  // faces to follow you. You hold your arms up to it. Every few seconds it flares: the spikes
+  // shoot out, flame streams off them, and your arms fly open.
   // =====================================================================
   {
-    const GOLD = '#ffd23a', ORG = '#ff8a1a', WHITE = '#fffbe0', PER = 9;
-    const DZ = 5.0, DY = -0.4, DR = 1.2;
+    const GOLD = '#ffd23a', ORG = '#ff8a1a', WHITE = '#fffbe0', PER = 9, CR = 0.88;
+    const CAMV = [0, C, S];
     const ROMAN = ['XII', 'I', 'II', 'III', 'IIII', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
-    const flareAt = (c) => (c < 0.18 ? K.ease(c / 0.18) : c < 1.8 ? 1 - K.ease((c - 0.18) / 1.62) : 0);
-    function disk(ctx, I, h) {
-      const st = I.st, t = I.t, f = st.f, cx = h.x, cy = BY(h.y + DY, h.z + DZ), rot = t * 0.12;
-      K.add(ctx);
-      K.glow(ctx, ORG, cx, cy, 5.5 + 3 * f, 0.35 + 0.3 * f);
-      K.glow(ctx, GOLD, cx, cy, 3 + 1.5 * f, 0.55 + 0.3 * f);
-      K.norm(ctx);
-      // the deco rays: long straight blades and short flames, turning
-      const L = 1 + 0.55 * f;
-      ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot);
-      const PB = new Path2D(), PW = new Path2D(), PF = new Path2D();
-      for (let i = 0; i < 24; i++) {
-        const a = (i / 24) * TAU, ca = Math.cos(a), sa = Math.sin(a);
-        // local (x, y) rotated by a: x' = x ca - y sa, y' = x sa + y ca
-        const R = (x, y) => [x * ca - y * sa, x * sa + y * ca];
-        const mv = (P, x, y) => { const q = R(x, y); P.moveTo(q[0], q[1]); }, ln = (P, x, y) => { const q = R(x, y); P.lineTo(q[0], q[1]); };
-        if (i % 2 === 0) {
-          const len = (i % 4 === 0 ? 3.7 : 2.9) * L;
-          mv(PB, -0.17, -DR * 0.95); ln(PB, 0, -DR - len); ln(PB, 0.17, -DR * 0.95); PB.closePath();
-          mv(PW, -0.05, -DR); ln(PW, 0, -DR - len * 0.94); ln(PW, 0.05, -DR); PW.closePath();
-        } else {
-          const len = 1.6 * L, w = Math.sin(t * 5 + i) * 0.12;
-          mv(PF, -0.2, -DR * 0.95); ln(PF, -0.22 + w, -DR - len * 0.4); ln(PF, w * 2, -DR - len); ln(PF, 0.26 - w, -DR - len * 0.45); ln(PF, 0.2, -DR * 0.95); PF.closePath();
-        }
-      }
-      ctx.fillStyle = ORG; ctx.fill(PF); ctx.fillStyle = GOLD; ctx.fill(PB); ctx.fillStyle = WHITE; ctx.fill(PW);
-      // a ring of beads at the tips of the long rays
-      ctx.fillStyle = WHITE;
-      for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU - Math.PI / 2, r = DR + 3.7 * L + 0.25; ctx.beginPath(); ctx.arc(Math.cos(a) * r, Math.sin(a) * r, 0.11, 0, TAU); ctx.fill(); }
-      ctx.restore();
-      // the disk itself, engraved
-      const g = ctx.createRadialGradient(cx - 0.3, cy - 0.35, 0.1, cx, cy, DR);
-      g.addColorStop(0, '#ffffff'); g.addColorStop(0.45, '#fff2a0'); g.addColorStop(0.85, GOLD); g.addColorStop(1, '#ff9a1a');
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, DR, 0, TAU); ctx.fill();
-      ctx.strokeStyle = 'rgba(200,110,0,0.75)'; ctx.lineWidth = 0.06; ctx.stroke();
-      ctx.strokeStyle = 'rgba(200,120,0,0.45)'; ctx.lineWidth = 0.035;
-      for (const r of [0.92, 0.62]) { ctx.beginPath(); ctx.arc(cx, cy, DR * r, 0, TAU); ctx.stroke(); }
-      ctx.beginPath();
-      for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU - rot * 2; ctx.moveTo(cx + Math.cos(a) * DR * 0.64, cy + Math.sin(a) * DR * 0.64); ctx.lineTo(cx + Math.cos(a) * DR * 0.9, cy + Math.sin(a) * DR * 0.9); }
-      ctx.stroke();
-      // prominences: loops of fire that rise off the rim and let go
-      K.add(ctx); ctx.lineCap = 'round';
-      for (let i = 0; i < 4; i++) {
-        const P = 3.2 + i * 0.45, u = ((t + i * 1.3) % P) / P, a = (i / 4) * TAU + 0.6 + Math.floor((t + i * 1.3) / P) * 2.1;
-        const hgt = Math.sin(Math.PI * Math.min(1, u * 1.3)) * (1.1 + 0.6 * f), al = Math.sin(Math.PI * u);
-        const a0 = a - 0.32, a1 = a + 0.32, ca = a + Math.sin(t * 2 + i) * 0.15;
-        const x0 = cx + Math.cos(a0) * DR, y0 = cy + Math.sin(a0) * DR, x1 = cx + Math.cos(a1) * DR, y1 = cy + Math.sin(a1) * DR;
-        const qx = cx + Math.cos(ca) * (DR + hgt * 2.2), qy = cy + Math.sin(ca) * (DR + hgt * 2.2);
-        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(qx, qy, x1, y1);
-        ctx.strokeStyle = A.rgb(ORG, 0.55 * al); ctx.lineWidth = 0.3; ctx.stroke();
-        ctx.strokeStyle = A.rgb('#fff0a0', 0.8 * al); ctx.lineWidth = 0.08; ctx.stroke();
-        for (let j = 0; j < 3; j++) {
-          const v = (t * 0.7 + j / 3 + i * 0.2) % 1, w = 1 - v;
-          K.glow(ctx, GOLD, w * w * x0 + 2 * w * v * qx + v * v * x1, w * w * y0 + 2 * w * v * qy + v * v * y1, 0.35, al);
-        }
-      }
-      ctx.lineCap = 'butt';
-      // try not to blink: the flare streaks across the disk
-      if (f > 0.05) {
-        ctx.fillStyle = A.rgb(WHITE, 0.85 * f); ctx.beginPath(); ctx.ellipse(cx, cy, 6 + 6 * f, 0.09 + 0.1 * f, 0, 0, TAU); ctx.fill();
-        ctx.fillStyle = A.rgb(GOLD, 0.4 * f); ctx.beginPath(); ctx.ellipse(cx, cy, 9 + 5 * f, 0.3, 0, 0, TAU); ctx.fill();
-        K.glow(ctx, '#ffffff', cx, cy, DR * 2.2, 0.8 * f);
-      }
-      K.norm(ctx);
+    const flareAt = (c) => (c < 0.22 ? K.ease(c / 0.22) : c < 1.9 ? 1 - K.ease((c - 0.22) / 1.68) : 0);
+    const nrm = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+    const LW = nrm([-0.5, 0.45, 0.75]);
+    // spikes all over a sphere (a golden-angle spiral), long and short in turn
+    const NSP = 34, SPK = [];
+    for (let i = 0; i < NSP; i++) {
+      const zz = 1 - (2 * (i + 0.5)) / NSP, rr = Math.sqrt(1 - zz * zz), a = i * 2.39996;
+      const lg = i % 2 === 0;
+      SPK.push({ d: [Math.cos(a) * rr, Math.sin(a) * rr, zz], L: lg ? 1.45 + A.hash(i * 5.1) * 0.5 : 0.7 + A.hash(i * 3.3) * 0.25, w: lg ? 0.25 : 0.19, lg, i });
     }
-    // the floor is a sundial and you are the gnomon
-    function dial(ctx, I, h) {
-      const st = I.st, t = I.t, f = st.f, R0 = 5.1, R1 = 6.0, sa = st.sun;
-      // the sunlit floor, warm
+    // where the sun sits: behind your head, a little above it
+    function centre(h) { const d = K.dirs(h); return [h.x - d.fx * 1.05, h.y - d.fy * 1.05, h.bz + 5.75]; }
+    // turn a spike direction: about the upright axis, then tipped toward you a little
+    function turn(v, a) {
+      const ca = Math.cos(a), sa = Math.sin(a), x = v[0] * ca - v[1] * sa, y = v[0] * sa + v[1] * ca, z = v[2];
+      const tc = Math.cos(0.38), ts = Math.sin(0.38);
+      return [x, y * tc - z * ts, y * ts + z * tc];
+    }
+    // one solid spike: a cone from inside the core out to its tip, lit on one side
+    function spike(ctx, c, s, f, t) {
+      const d = s.dv, L = CR + s.L * (1 + 0.85 * f * (s.lg ? 1 : 0.6)) + (s.lg ? 0.04 * Math.sin(t * 3 + s.i) : 0);
+      const bx = c[0] + d[0] * CR * 0.8, byw = c[1] + d[1] * CR * 0.8, bz = c[2] + d[2] * CR * 0.8;
+      const B = [bx, BY(byw, bz)], T = [c[0] + d[0] * L, BY(c[1] + d[1] * L, c[2] + d[2] * L)];
+      let ax = T[0] - B[0], ay = T[1] - B[1]; const al = Math.hypot(ax, ay) || 1e-3; ax /= al; ay /= al;
+      const px = -ay, py = ax, w = s.w * (1 + 0.25 * f), fc = Math.abs(d[1] * C + d[2] * S);
+      const lit = Math.max(0, d[0] * LW[0] + d[1] * LW[1] + d[2] * LW[2]);
+      // the side of the cone turned to the light is bright, the other in shade
+      const upL = px * -0.6 + py * -0.8 > 0;
+      const c1 = A.rgb(A.mix('#ffc21a', '#fff4b0', lit)), c2 = A.rgb(A.mix('#c85a00', '#ffa41a', lit));
+      ctx.fillStyle = upL ? c1 : c2;
+      ctx.beginPath(); ctx.moveTo(B[0], B[1]); ctx.lineTo(B[0] + px * w, B[1] + py * w); ctx.lineTo(T[0], T[1]); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = upL ? c2 : c1;
+      ctx.beginPath(); ctx.moveTo(B[0], B[1]); ctx.lineTo(B[0] - px * w, B[1] - py * w); ctx.lineTo(T[0], T[1]); ctx.closePath(); ctx.fill();
+      // seen end-on it is a round base with the point in the middle
+      if (fc > 0.55) { ctx.fillStyle = c1; ctx.beginPath(); ctx.ellipse(B[0], B[1], w, w * fc, Math.atan2(py, px), 0, TAU); ctx.fill(); }
+      ctx.strokeStyle = 'rgba(140,60,0,0.45)'; ctx.lineWidth = 0.025; ctx.lineJoin = 'round';
+      ctx.beginPath(); ctx.moveTo(B[0] + px * w, B[1] + py * w); ctx.lineTo(T[0], T[1]); ctx.lineTo(B[0] - px * w, B[1] - py * w); ctx.stroke();
+      s.T = T; s.Lc = L;
+    }
+    function core(ctx, c, f, t) {
+      const x = c[0], y = BY(c[1], c[2]);
+      const g = ctx.createRadialGradient(x - CR * 0.3, y - CR * 0.35, CR * 0.05, x, y, CR);
+      g.addColorStop(0, '#ffffff'); g.addColorStop(0.4, '#fff6b8'); g.addColorStop(0.8, GOLD); g.addColorStop(1, '#ff9a1a');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, CR, 0, TAU); ctx.fill();
+      // boiling surface
+      ctx.save(); ctx.clip();
       K.add(ctx);
-      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, R1 + 0.6);
-      g.addColorStop(0, A.rgb(GOLD, 0.13 + 0.2 * f)); g.addColorStop(0.75, A.rgb(ORG, 0.07 + 0.1 * f)); g.addColorStop(1, A.rgb(ORG, 0));
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R1 + 0.6, 0, TAU); ctx.fill();
+      for (let i = 0; i < 7; i++) { const a = i * 2.1 + t * (0.3 + i * 0.05), r = CR * (0.2 + 0.55 * A.hash(i * 4.4)); K.glow(ctx, i % 2 ? '#ffffff' : '#ffe060', x + Math.cos(a) * r, y + Math.sin(a) * r * 0.9, CR * 0.5, 0.35 + 0.3 * f); }
       K.norm(ctx);
-      // your shadow, the hand of the dial, long and turning
+      ctx.restore();
+      ctx.strokeStyle = 'rgba(210,110,0,0.6)'; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.arc(x, y, CR, 0, TAU); ctx.stroke();
+    }
+    function sun(ctx, I, h, front) {
+      const st = I.st, t = I.t, f = st.f, c = st.c;
+      if ((c[1] >= h.y) !== front) return;
+      const x = c[0], y = BY(c[1], c[2]), rot = t * 0.22;
+      K.add(ctx);
+      K.glow(ctx, ORG, x, y, 4.4 + 2.6 * f, 0.4 + 0.3 * f);
+      K.glow(ctx, GOLD, x, y, 2.4 + 1.4 * f, 0.55 + 0.3 * f);
+      K.norm(ctx);
+      const back = [], fore = [];
+      for (const s of SPK) { s.dv = turn(s.d, rot); s.dp = s.dv[1] * C + s.dv[2] * S; (s.dp < 0 ? back : fore).push(s); }
+      back.sort((a, b) => a.dp - b.dp); fore.sort((a, b) => a.dp - b.dp);
+      for (const s of back) spike(ctx, c, s, f, t);
+      core(ctx, c, f, t);
+      for (const s of fore) spike(ctx, c, s, f, t);
+    }
+    // flame streaming off the spike tips in the flare (light, so it blooms)
+    function flames(ctx, I, h, front) {
+      const st = I.st, f = st.f, t = I.t, c = st.c;
+      if (f < 0.03 || (c[1] >= h.y) !== front) return;
+      K.add(ctx); ctx.lineCap = 'round';
+      for (const s of SPK) {
+        if (!s.T || !s.lg) continue;
+        const d = s.dv, L = s.Lc, e = L + 1.6 * f;
+        const tx = c[0] + d[0] * e, ty = BY(c[1] + d[1] * e, c[2] + d[2] * e);
+        ctx.strokeStyle = A.rgb(ORG, 0.5 * f); ctx.lineWidth = 0.32 * f; ctx.beginPath(); ctx.moveTo(s.T[0], s.T[1]); ctx.lineTo(tx, ty); ctx.stroke();
+        ctx.strokeStyle = A.rgb('#fff0a0', 0.8 * f); ctx.lineWidth = 0.08; ctx.stroke();
+        K.glow(ctx, GOLD, tx, ty, 0.5 + 0.3 * Math.sin(t * 9 + s.i), 0.7 * f);
+      }
+      const x = c[0], y = BY(c[1], c[2]);
+      K.glow(ctx, '#ffffff', x, y, CR * 2.6, 0.75 * f);
+      ctx.lineCap = 'butt'; K.norm(ctx);
+    }
+    // the floor: a small sundial, and you are its gnomon
+    const R0 = 2.15, R1 = 2.75;
+    function dial(ctx, I) {
+      const st = I.st, f = st.f, sa = st.sun;
+      K.add(ctx);
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, R1 + 0.5);
+      g.addColorStop(0, A.rgb(GOLD, 0.16 + 0.22 * f)); g.addColorStop(0.75, A.rgb(ORG, 0.08 + 0.1 * f)); g.addColorStop(1, A.rgb(ORG, 0));
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R1 + 0.5, 0, TAU); ctx.fill();
+      K.norm(ctx);
       const sx = Math.cos(sa), sy = Math.sin(sa);
       ctx.fillStyle = 'rgba(70,34,0,0.32)';
-      ctx.beginPath(); ctx.moveTo(-sy * 0.55, sx * 0.55); ctx.lineTo(sx * R0 - sy * 0.08, sy * R0 + sx * 0.08); ctx.lineTo(sx * R0 + sy * 0.08, sy * R0 - sx * 0.08); ctx.lineTo(sy * 0.55, -sx * 0.55); ctx.closePath(); ctx.fill();
-      // the band of hours
-      ctx.strokeStyle = 'rgba(150,90,10,0.55)'; ctx.lineWidth = 0.06;
+      ctx.beginPath(); ctx.moveTo(-sy * 0.4, sx * 0.4); ctx.lineTo(sx * R0 - sy * 0.06, sy * R0 + sx * 0.06); ctx.lineTo(sx * R0 + sy * 0.06, sy * R0 - sx * 0.06); ctx.lineTo(sy * 0.4, -sx * 0.4); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(150,90,10,0.6)'; ctx.lineWidth = 0.05;
       ctx.beginPath(); ctx.arc(0, 0, R0, 0, TAU); ctx.moveTo(R1, 0); ctx.arc(0, 0, R1, 0, TAU); ctx.stroke();
-      ctx.fillStyle = 'rgba(255,214,90,0.22)'; ctx.beginPath(); ctx.arc(0, 0, R1, 0, TAU); ctx.arc(0, 0, R0, 0, TAU, true); ctx.fill();
-      ctx.beginPath();
-      for (let i = 0; i < 48; i++) { const a = (i / 48) * TAU - Math.PI / 2, r = i % 4 ? R0 + 0.12 : R0 + 0.02; ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); ctx.lineTo(Math.cos(a) * (R0 + 0.28), Math.sin(a) * (R0 + 0.28)); }
-      ctx.stroke();
-      // the hour your shadow points at is lit
+      ctx.fillStyle = 'rgba(255,214,90,0.24)'; ctx.beginPath(); ctx.arc(0, 0, R1, 0, TAU); ctx.arc(0, 0, R0, 0, TAU, true); ctx.fill();
       const hr = ((Math.round(((sa + Math.PI / 2) / TAU) * 12) % 12) + 12) % 12;
-      ctx.font = '600 0.5px Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = '600 0.26px Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       for (let i = 0; i < 12; i++) {
-        const a = (i / 12) * TAU - Math.PI / 2, r = (R0 + R1) / 2 + 0.07;
+        const a = (i / 12) * TAU - Math.PI / 2, r = (R0 + R1) / 2 + 0.03;
         ctx.save(); ctx.translate(Math.cos(a) * r, Math.sin(a) * r); ctx.rotate(a + Math.PI / 2);
-        ctx.fillStyle = i === hr ? '#fff6c8' : 'rgba(130,70,0,0.75)'; ctx.fillText(ROMAN[i], 0, 0);
+        ctx.fillStyle = i === hr ? '#fff6c8' : 'rgba(130,70,0,0.8)'; ctx.fillText(ROMAN[i], 0, 0);
         ctx.restore();
       }
       K.add(ctx);
-      { const a = (hr / 12) * TAU - Math.PI / 2, r = (R0 + R1) / 2; K.glow(ctx, GOLD, Math.cos(a) * r, Math.sin(a) * r, 1, 0.7); }
-      // the flare runs out over the floor
-      if (st.ct < 2.4) {
-        const e = st.ct / 2.4, r = 1 + K.ease(e) * 15;
-        ctx.strokeStyle = A.rgb(GOLD, 0.7 * (1 - e)); ctx.lineWidth = 0.5 * (1 - e) + 0.06; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
-        ctx.strokeStyle = A.rgb('#ffffff', 0.8 * (1 - e)); ctx.lineWidth = 0.06; ctx.stroke();
+      { const a = (hr / 12) * TAU - Math.PI / 2, r = (R0 + R1) / 2; K.glow(ctx, GOLD, Math.cos(a) * r, Math.sin(a) * r, 0.6, 0.7); }
+      if (st.ct < 1.8) {
+        const e = st.ct / 1.8, r = 0.8 + K.ease(e) * 5;
+        ctx.strokeStyle = A.rgb(GOLD, 0.65 * (1 - e)); ctx.lineWidth = 0.3 * (1 - e) + 0.05; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
       }
       K.norm(ctx);
     }
     // sunflowers, fixed to the ground where they sprang up
-    const FC = 1.35, FR = 6.9;
+    const FC = 1.25, FR = 4.4;
     function flowers(st, h, dt) {
       const M = st.fl, x0 = Math.floor((h.x - FR) / FC), x1 = Math.floor((h.x + FR) / FC), y0 = Math.floor((h.y - FR) / FC), y1 = Math.floor((h.y + FR) / FC);
       for (const v of M.values()) v.seen = 0;
       for (let gy = y0; gy <= y1; gy++) for (let gx = x0; gx <= x1; gx++) {
         const hs = A.hash(gx * 41.3 + gy * 17.9);
-        if (hs > 0.36) continue;
+        if (hs > 0.42) continue;
         const fx = (gx + 0.2 + 0.6 * A.hash(gx * 2.3 + gy * 5.1)) * FC, fy = (gy + 0.2 + 0.6 * A.hash(gx * 8.9 + gy * 3.7)) * FC;
         const d = Math.hypot(fx - h.x, fy - h.y);
-        if (d > FR || d < 1.9 || fy - h.y > 1.2 + Math.abs(fx - h.x) * 0.3) continue;
+        if (d > FR || d < 1.7 || fy - h.y > 0.9 + Math.abs(fx - h.x) * 0.3) continue;
         const key = gx * 100003 + gy;
         let v = M.get(key);
         if (!v) { v = { x: fx, y: fy, g: 0, w: 0, hs, del: hs * 0.9 + d * 0.05 }; M.set(key, v); }
@@ -611,85 +698,104 @@
         else { v.w = Math.min(1, v.w + dt * 0.9); if (v.w >= 1) v.g -= dt * 0.8; if (v.g <= 0) M.delete(key); }
       }
     }
+    // a sunflower: a real stem, and a head with thickness that turns to face you
     function flower(ctx, I, h, v) {
-      const st = I.st, t = I.t, gk = K.ease(v.g), bloom = 1 + 0.3 * st.f;
+      const st = I.st, t = I.t, gk = K.ease(v.g), bloom = 1 + 0.25 * st.f;
       if (gk < 0.02) return;
-      const z0 = h.z, hgt = (1.4 + v.hs * 3.4) * gk * (1 - 0.3 * v.w);
+      const z0 = h.z, hgt = (1.5 + v.hs * 2.4) * gk * (1 - 0.3 * v.w);
       let dx = h.x - v.x, dy = h.y - v.y; const dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl;
       const sway = Math.sin(t * 1.6 + v.hs * 20) * 0.06;
       const hx = v.x + dx * 0.25 * gk + sway, hy = v.y + dy * 0.25 * gk, hz = z0 + hgt - v.w * 0.35;
       const bx = v.x, by = BY(v.y, z0), tx = hx, ty = BY(hy, hz);
-      // stem and two leaves
-      ctx.strokeStyle = v.w > 0.5 ? '#6a7a2a' : '#3a8a2a'; ctx.lineWidth = 0.11; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(bx, by); ctx.quadraticCurveTo(bx - sway * 2, (by + ty) / 2, tx, ty); ctx.stroke(); ctx.lineCap = 'butt';
-      ctx.fillStyle = v.w > 0.5 ? '#7a8a30' : '#4aa83a';
-      for (const s of [-1, 1]) { const ly = by + (ty - by) * (s < 0 ? 0.35 : 0.55); ctx.beginPath(); ctx.ellipse(bx + s * 0.3 * gk, ly, 0.34 * gk, 0.11 * gk, s * 0.5, 0, TAU); ctx.fill(); }
-      // the head turns to you; looks up at you; droops once you have gone
-      const tl = 0.5 - v.w * 1.4, ct = Math.cos(tl), sn = Math.sin(tl);
+      ctx.strokeStyle = v.w > 0.5 ? '#5a6a22' : '#2f7a24'; ctx.lineWidth = 0.13; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(bx, by); ctx.quadraticCurveTo(bx - sway * 2, (by + ty) / 2, tx, ty); ctx.stroke();
+      ctx.strokeStyle = 'rgba(140,210,90,0.5)'; ctx.lineWidth = 0.04; ctx.stroke(); ctx.lineCap = 'butt';
+      // leaves, each a little plane off the stem
+      for (const s of [-1, 1]) {
+        const u = s < 0 ? 0.38 : 0.58, lx = bx + (tx - bx) * u, ly = by + (ty - by) * u, ex = -dy * s, ey = dx * s;
+        const tipx = lx + ex * 0.55 * gk, tipy = ly + ey * 0.55 * gk * S - 0.12 * gk;
+        ctx.fillStyle = v.w > 0.5 ? '#6a7a2a' : s < 0 ? '#3f9a32' : '#358a2c';
+        ctx.beginPath(); ctx.moveTo(lx, ly); ctx.quadraticCurveTo((lx + tipx) / 2 - ey * 0.12, (ly + tipy) / 2 - 0.16 * gk, tipx, tipy); ctx.quadraticCurveTo((lx + tipx) / 2 + ey * 0.1, (ly + tipy) / 2 + 0.08 * gk, lx, ly); ctx.fill();
+      }
+      // the head turns to you and looks up at you; droops once you have gone
+      const tl = 0.45 - v.w * 1.4, ct = Math.cos(tl), sn = Math.sin(tl);
       const e1x = -dy, e1y = dx * S, e2x = -dx * sn, e2y = -dy * sn * S - ct * C;
-      const face = dy * ct * C + sn * S > 0;
-      const r = (0.4 + 0.5 * v.hs) * gk * bloom * (1 - 0.25 * v.w);
-      ctx.save(); ctx.transform(e1x, e1y, e2x, e2y, tx, ty);
-      if (face) {
-        ctx.fillStyle = v.w > 0.6 ? '#b8782a' : v.w > 0.2 ? '#e8a828' : GOLD;
-        ctx.beginPath();
-        for (let i = 0; i < 14; i++) { const a = (i / 14) * TAU + v.hs * 3, ca = Math.cos(a), sa = Math.sin(a); ctx.moveTo(-sa * r * 1.45 + ca * r * 0.24, ca * r * 1.45 + sa * r * 0.24); ctx.ellipse(-sa * r * 1.45, ca * r * 1.45, r * 0.24, r * 0.62 * (1 - 0.4 * v.w), a, 0, TAU); }
+      const nx = dx * ct, ny = dy * ct, nz = sn, fc = ny * C + nz * S, face = fc > 0;
+      const r = (0.34 + 0.36 * v.hs) * gk * bloom * (1 - 0.25 * v.w);
+      // thickness: the green back sits a little behind the face
+      const ox = -nx * 0.16, oy = -(ny * S - nz * C) * 0.16;
+      const petals = (col, k, rr) => {
+        ctx.fillStyle = col; ctx.beginPath();
+        for (let i = 0; i < 16; i++) { const a = (i / 16) * TAU + v.hs * 3 + k, ca = Math.cos(a), sa = Math.sin(a); ctx.moveTo(-sa * r * rr + ca * r * 0.23, ca * r * rr + sa * r * 0.23); ctx.ellipse(-sa * r * rr, ca * r * rr, r * 0.23, r * 0.6 * (1 - 0.4 * v.w), a, 0, TAU); }
         ctx.fill();
-        ctx.fillStyle = '#5a2e0a'; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();
-        ctx.fillStyle = '#8a4a12'; ctx.beginPath(); ctx.arc(0, 0, r * 0.62, 0, TAU); ctx.fill();
-        ctx.fillStyle = 'rgba(255,200,80,0.5)';
-        for (let i = 0; i < 9; i++) { const a = i * 2.4, rr = r * 0.85 * Math.sqrt((i + 0.5) / 9); ctx.fillRect(Math.cos(a) * rr - 0.025, Math.sin(a) * rr - 0.025, 0.05, 0.05); }
-      } else {
-        ctx.fillStyle = '#c89a1a';
-        ctx.beginPath();
-        for (let i = 0; i < 14; i++) { const a = (i / 14) * TAU, ca = Math.cos(a), sa = Math.sin(a); ctx.moveTo(-sa * r * 1.4 + ca * r * 0.22, ca * r * 1.4 + sa * r * 0.22); ctx.ellipse(-sa * r * 1.4, ca * r * 1.4, r * 0.22, r * 0.55, a, 0, TAU); }
-        ctx.fill();
-        ctx.fillStyle = '#3a7a22'; ctx.beginPath(); ctx.arc(0, 0, r * 1.02, 0, TAU); ctx.fill();
+      };
+      const pc = v.w > 0.6 ? '#b8782a' : v.w > 0.2 ? '#e8a828' : GOLD;
+      ctx.save(); ctx.transform(e1x, e1y, e2x, e2y, tx + (face ? ox : 0), ty + (face ? oy : 0));
+      // whichever side is turned away is drawn first
+      if (face) { ctx.fillStyle = '#2f6a1e'; ctx.beginPath(); ctx.arc(0, 0, r * 1.05, 0, TAU); ctx.fill(); }
+      else {
+        petals('#c8921a', 0.2, 1.38);
+        ctx.fillStyle = '#3a7a22'; ctx.beginPath(); ctx.arc(0, 0, r * 1.05, 0, TAU); ctx.fill();
         ctx.strokeStyle = '#2a5a18'; ctx.lineWidth = 0.03; ctx.beginPath();
         for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
         ctx.stroke();
       }
       ctx.restore();
+      if (face) {
+        ctx.save(); ctx.transform(e1x, e1y, e2x, e2y, tx, ty);
+        petals('#e89a10', 0.2, 1.3); petals(pc, 0, 1.45);
+        const sg = ctx.createRadialGradient(-r * 0.3, -r * 0.3, 0, 0, 0, r);
+        sg.addColorStop(0, '#9a5a1a'); sg.addColorStop(0.7, '#5a2e0a'); sg.addColorStop(1, '#3a1a04');
+        ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();
+        ctx.fillStyle = 'rgba(255,200,80,0.55)';
+        for (let i = 0; i < 11; i++) { const a = i * 2.4, rr = r * 0.85 * Math.sqrt((i + 0.5) / 11); ctx.fillRect(Math.cos(a) * rr - 0.025, Math.sin(a) * rr - 0.025, 0.05, 0.05); }
+        ctx.restore();
+      }
+    }
+    function sideFlowers(ctx, I, h, front) {
+      const L = [];
+      for (const v of I.st.fl.values()) if ((v.y > h.y) === front) L.push(v);
+      L.sort((a, b) => a.y - b.y);
+      for (const v of L) flower(ctx, I, h, v);
     }
     function emberUpd(p, dt) { p.vz += dt * 0.6; p.x += Math.sin(p.ph + p.age * 3) * dt * 0.3; }
     SIG.helios = {
-      plateZ: 11.5,
-      view: { k: 0.62, y: -3 },
-      init(I, st) { st.ct = PER - 2.2; st.f = 0; st.fl = new Map(); st.sun = -2.2; st.em = 0; },
-      tint() { return { c: [255, 226, 150], k: 0.32, e: 0.32, ol: 1.2 }; },
+      plateZ: 11.3,
+      view: { k: 0.6, y: -3.4 },
+      init(I, st) { st.ct = PER - 2.2; st.f = 0; st.fl = new Map(); st.sun = -2.2; st.em = 0; st.c = [0, 0, 0]; st.fa = 0; },
+      tint(I) { const f = (I.st && I.st.f) || 0; return { c: [255, 214, 140], k: 0.3 + 0.1 * f, e: 0.12 + 0.2 * f, ol: 1.2 }; },
       light(I) { const f = I.st.f || 0; return { r: 11 + 5 * f, c: GOLD, f: 0.9 + 0.9 * f }; },
+      // in the flare your arms fly open and your head goes back
+      pose(I) {
+        const b = I.st.fa || 0;
+        if (b < 0.01) return {};
+        const cur = (I.mant && I.mant.cur) || {}, m = (k, v) => (cur[k] || 0) * (1 - b) + v * b;
+        return { armL: m('armL', 0.1), armR: m('armR', 0.1), armLside: m('armLside', 2.35), armRside: m('armRside', -2.35), look: m('look', 0.62), lean: m('lean', -0.18) };
+      },
       update(I, dt, h) {
         const st = I.st;
         st.ct += dt; if (st.ct >= PER) st.ct -= PER;
         st.f = flareAt(st.ct);
+        st.fa += ((st.ct < 1.5 ? 1 : 0) - st.fa) * Math.min(1, dt * (st.ct < 1.5 ? 12 : 3));
         st.sun += dt * 0.26;
+        st.c = centre(h);
         flowers(st, h, dt);
-        st.em += dt * (6 + 30 * st.f) * I.q;
+        st.em += dt * (5 + 26 * st.f) * I.q;
         while (st.em > 1) {
           st.em -= 1;
-          const a = Math.random() * TAU, r = A.rnd(0.4, DR + 1.2);
-          I.add({ x: h.x + Math.cos(a) * r, y: h.y + DY, z: h.z + DZ + Math.sin(a) * r / C * 0.5, vz: A.rnd(0.6, 1.6), life: A.rnd(1, 2), sz: A.rnd(0.07, 0.15), c: Math.random() < 0.5 ? GOLD : ORG, add: 1, ph: Math.random() * TAU, upd: emberUpd,
+          const a = Math.random() * TAU, b = Math.acos(A.rnd(-1, 1)), r = CR * A.rnd(1, 2.4), c = st.c;
+          I.add({ x: c[0] + Math.cos(a) * Math.sin(b) * r, y: c[1] + Math.sin(a) * Math.sin(b) * r, z: c[2] + Math.cos(b) * r, vz: A.rnd(0.6, 1.6), life: A.rnd(1, 2), sz: A.rnd(0.07, 0.14), c: Math.random() < 0.5 ? GOLD : ORG, add: 1, ph: Math.random() * TAU, upd: emberUpd,
             draw(ctx, p, bx, by, al) { K.glow(ctx, p.c, bx, by, p.sz * 4, al); } });
         }
       },
-      ground(ctx, I, h) { ctx.save(); K.ground(ctx, h.x, h.y, h.z); dial(ctx, I, h); ctx.restore(); },
-      back(ctx, I, h) {
-        const st = I.st, L = [];
-        for (const v of st.fl.values()) if (v.y <= h.y) L.push(v);
-        L.sort((a, b) => a.y - b.y);
-        for (const v of L) flower(ctx, I, h, v);
-        disk(ctx, I, h);
-      },
-      front(ctx, I, h) {
-        const st = I.st, L = [];
-        for (const v of st.fl.values()) if (v.y > h.y) L.push(v);
-        L.sort((a, b) => a.y - b.y);
-        for (const v of L) flower(ctx, I, h, v);
-      },
+      ground(ctx, I, h) { ctx.save(); K.ground(ctx, h.x, h.y, h.z); dial(ctx, I); ctx.restore(); },
+      solidBack(ctx, I, h) { sideFlowers(ctx, I, h, false); sun(ctx, I, h, false); },
+      solidFront(ctx, I, h) { sideFlowers(ctx, I, h, true); sun(ctx, I, h, true); },
+      back(ctx, I, h) { flames(ctx, I, h, false); },
+      front(ctx, I, h) { flames(ctx, I, h, true); },
       post(ctx, I, h) {
-        const st = I.st, f = st.f;
-        // sunlight on you, from behind
-        if (h.faces && h.faces.length) { K.add(ctx); facesPath(ctx, h.faces); ctx.fillStyle = A.rgb(GOLD, 0.12 + 0.3 * f); ctx.fill(); K.norm(ctx); }
+        const f = I.st.f;
+        if (h.faces && h.faces.length) { K.add(ctx); facesPath(ctx, h.faces); ctx.fillStyle = A.rgb(GOLD, 0.08 + 0.26 * f); ctx.fill(); K.norm(ctx); }
       },
     };
   }

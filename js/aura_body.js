@@ -143,6 +143,34 @@
       { dz: 1.0 + 0.1 * sn(t * 1.1), bob: 0, lean: 0.08, look: -0.38, roll: 0.04 * sn(t * 0.6), legL: 0.35 + 0.05 * sn(t * 1.1), legR: 0.12 + 0.05 * sn(t * 1.1 + 1), legLside: 0.06, legRside: -0.06, armL: 0.35, armR: 0.3, armLside: 0.5 + 0.05 * sn(t * 1.1), armRside: -0.5 - 0.05 * sn(t * 1.1) },
       { dz: 1.05, bob: 0, lean: 0.45, look: 0.2, roll: 0, legL: -0.5, legR: -0.35, legLside: 0.04, legRside: -0.04, armL: -0.6, armR: -0.6, armLside: 0.35, armRside: -0.35 },
     ],
+    // seen by too much: floating, head bowed and tipped, the left hand over your face, the right
+    // arm hanging open at your side
+    seer: (t) => [
+      { dz: 0.6 + 0.08 * sn(t * 1.0), bob: 0, lean: 0.06, look: -0.22, roll: -0.12 + 0.04 * sn(t * 0.6), legL: 0.06, legR: -0.12 + 0.04 * sn(t * 1.0), legLside: 0.04, legRside: -0.06, armL: 2.35 + 0.04 * sn(t * 1.3), armR: 0.3, armLside: 0.92, armRside: -0.62 - 0.05 * sn(t * 1.0) },
+      { dz: 0.65, bob: 0, lean: 0.32, look: 0.05, roll: -0.05, legL: -0.45, legR: -0.3, legLside: 0.03, legRside: -0.03, armL: 2.15, armR: -0.4, armLside: 0.85, armRside: -0.38 },
+    ],
+    // basking in the sun behind you: floating, arms spread wide and a little raised, palms up,
+    // face lifted to the sky
+    sunward: (t) => [
+      { dz: 0.95 + 0.12 * sn(t * 1.1), bob: 0, lean: -0.1, look: 0.4 + 0.04 * sn(t * 0.7), legL: 0.04, legR: -0.14, legLside: 0.04, legRside: -0.04, armL: 0.28 + 0.05 * sn(t * 1.1), armR: 0.28 + 0.05 * sn(t * 1.1 + 0.5), armLside: 1.62 + 0.06 * sn(t * 1.1), armRside: -1.62 - 0.06 * sn(t * 1.1 + 0.5) },
+      { dz: 1.0, bob: 0, lean: 0.3, look: 0.3, legL: -0.45, legR: -0.3, legLside: 0.03, legRside: -0.03, armL: -0.3, armR: -0.3, armLside: 1.25, armRside: -1.25 },
+    ],
+    // the choirmaster: you stand and walk; the right hand beats out four in a bar, the left holds
+    // the choir, the head follows the beat
+    maestro: (t) => {
+      const b = (t * 1.5) % 4, k = Math.floor(b), u = b - k, e = u * u * (3 - 2 * u);
+      const B = [[0.85, -0.12], [1.2, 0.28], [1.25, -0.7], [1.9, -0.3]], p0 = B[k], p1 = B[(k + 1) % 4];
+      const ar = p0[0] + (p1[0] - p0[0]) * e, as = p0[1] + (p1[1] - p0[1]) * e, hit = k === 0 ? (1 - u) * (1 - u) : 0;
+      return [
+        { lean: -0.04 + 0.05 * hit, look: 0.16 + 0.04 * sn(t * 0.75), headYaw: -0.35 * as, armR: ar, armRside: as, armL: 1.6 + 0.12 * sn(t * 0.75), armLside: 0.42 },
+        { lean: 0.12, look: 0.1, headYaw: 0, armR: 0.6 + 0.3 * ar, armRside: -0.2, armL: 0.9, armLside: 0.3 },
+      ];
+    },
+    // looking up into an eclipse: head back, the right hand held flat over your eyes; you still walk
+    visor: (t) => [
+      { lean: -0.08, look: 0.5 + 0.03 * sn(t * 0.6), headYaw: 0.1 * sn(t * 0.3), armR: 2.55, armRside: -0.75, armL: -0.12 + 0.03 * sn(t * 1.1), armLside: 0.2 },
+      { lean: 0.08, look: 0.32, headYaw: 0, armR: 2.45, armRside: -0.7, armL: -0.3, armLside: 0.16 },
+    ],
     // upside down, hanging in the air with your feet to the sky
     inverted: (t) => [
       { dz: 3.4 + 0.12 * sn(t * 1.1), bob: 0, lean: Math.PI, look: 0.25, roll: 0.06 * sn(t * 0.7), legL: 0.08, legR: -0.08, legLside: 0.05, legRside: -0.05, armL: 0.1, armR: 0.1, armLside: 0.35, armRside: -0.35 },
@@ -182,8 +210,8 @@
     hollowking: ['menace', 'smoke'], celestine: ['angel', 'holy', { k: 0.5 }], thunderhead: ['power', 'spark'],
     borealis: ['ascend', 'wisp'], midnightsovereign: ['sovereign', 'cosmic'], dragonsoul: ['power', 'flame'], wintercrown: ['sovereign', 'frost'],
     mirage: ['tilt', 'sand'], singularity: ['slump', 'cosmic', { k: 0.7 }], daydream: ['sleep', 'wisp', { w: 1.3 }], requiem: ['mourn', 'wisp', { k: 0.55 }],
-    prismsovereign: ['sovereign', 'shine', { rainbow: 1, k: 0.6 }], crimsoneclipse: ['menace', 'smoke'], maelstrom: ['vortex', 'water', { lift: 0 }],
-    umbralchoir: ['conduct', 'smoke'], helios: ['ascend', 'flame', { lift: 0, k: 0.45 }], thousandeyes: ['tilt', 'smoke'],
+    prismsovereign: ['sovereign', 'shine', { rainbow: 1, k: 0.6 }], crimsoneclipse: ['visor', 'smoke', { lift: 0, k: 0.45 }], maelstrom: ['vortex', 'water', { lift: 0 }],
+    umbralchoir: ['maestro', 'smoke', { lift: 0, k: 0.5 }], helios: ['sunward', 'flame', { lift: 0, k: 0.45 }], thousandeyes: ['seer', 'smoke', { lift: 0, k: 0.5 }],
     supernova: ['core', 'flame', { lift: 0, k: 0.6 }], genesis: ['bless', 'holy', { lift: 0, k: 0.32 }], nullborn: ['hollow', 'smoke', { lift: 0 }], astralthrone: ['sovereign', 'cosmic'],
     fragmented: ['tilt', 'glitch'], paradiselost: ['fallen', 'holy'], shatterpoint: ['impact', 'shine'],
     eventhorizon: ['slump', 'cosmic'], cosmogenesis: ['creator', 'cosmic', { lift: 0 }], empyrean: ['ascend', 'holy', { lift: 0, k: 0.75 }], eternity: ['lotus', 'wisp', { lift: 0, k: 0.75 }],
@@ -193,10 +221,10 @@
   FX.WEAR = WEAR;
   // auras whose floor piece took over the picture: how much smaller to draw it
   const GS = {
-    primordial: 0.6, crimsoneclipse: 0.72, astralthrone: 0.74, infernoregent: 0.75,
+    primordial: 0.6, astralthrone: 0.74, infernoregent: 0.75,
     errorborn: 0.8, sanguine: 0.8, thunderhead: 0.8, eclipsewarden: 0.8, leviathan: 0.8, midnightsovereign: 0.8, empyrean: 0.82,
-    tempest: 0.85, requiem: 0.85, umbralchoir: 0.85, mirage: 0.85, starfallen: 0.85, chronos: 0.85, wintercrown: 0.85, starweaver: 0.85,
-    stardust: 0.85, helios: 0.85, eternity: 0.85, verdantmonarch: 0.85, eventhorizon: 0.85, polaris: 0.88,
+    tempest: 0.85, requiem: 0.85, mirage: 0.85, starfallen: 0.85, chronos: 0.85, wintercrown: 0.85, starweaver: 0.85,
+    stardust: 0.85, eternity: 0.85, verdantmonarch: 0.85, eventhorizon: 0.85, polaris: 0.88,
   };
   FX.GS = GS;
 

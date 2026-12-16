@@ -314,117 +314,164 @@
   }
 
   // =====================================================================
-  // CRIMSON ECLIPSE — a red moon crosses the sun over your head. While it crosses, every gap
-  // between the leaves of light on the ground is a little crescent; at totality the corona
-  // streams out, beads of light break along the rim, the ground goes dark with a red sunset all
-  // the way round the horizon — and the moon keeps burning red. Then the diamond ring.
+  // CRIMSON ECLIPSE — a sun hangs over you and a red moon, a real ball nearer to you than the
+  // sun, slides across in front of it. You shade your eyes and look up. At totality the corona
+  // streams out in every direction round the black-red moon, beads of light break along the
+  // rim, you drop your hand to stare — then the diamond ring flashes and you flinch from it.
+  // Under you, every gap in the light on the ground is a little crescent.
   // =====================================================================
   {
-    const RED = '#ff2a3a', SUN = '#fff0d8', PER = 12, SR = 1.95, EZ = 8.7, TILT = -0.42;
-    const off = (c) => (c < 3.6 ? -2.2 * (1 - c / 3.6) : c < 7 ? 0 : c < 10.4 ? 2.2 * ((c - 7) / 3.4) : 2.2 + (c - 10.4) * 0.6);
-    const STRM = [];
-    for (let i = 0; i < 18; i++) STRM.push({ a: (i / 18) * TAU + A.hash(i * 3.1) * 0.3, len: 1.8 + A.hash(i * 5.3) * 3.6, w: 0.22 + A.hash(i * 2.2) * 0.3, bend: (A.hash(i * 9.9) - 0.5) * 0.8 });
+    const RED = '#ff2a3a', SUN = '#fff0d8', PER = 12, SR = 1.42, MR = 1.5, CAMV = [0, C, S];
+    const nrm = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+    const off = (c) => (c < 4 ? -4.2 * Math.pow(1 - c / 4, 1.5) : c < 7 ? 0.06 * ((c - 4) / 3 - 0.5) : c < 11 ? 0.03 + 4.2 * Math.pow((c - 7) / 4, 1.5) : 4.23 + (c - 11));
+    // streamers: mostly across your view, some leaning toward you or away
+    const U = [0, -S, C], STRM = [];
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * TAU + A.hash(i * 3.1) * 0.3, k = (A.hash(i * 7.7) - 0.5) * 1.1;
+      STRM.push({ d: nrm([Math.cos(a), Math.sin(a) * U[1] + k * C, Math.sin(a) * U[2] + k * S]), len: 1.1 + A.hash(i * 5.3) * 2.2, w: 0.2 + A.hash(i * 2.2) * 0.22, bend: (A.hash(i * 9.9) - 0.5) * 0.9, i });
+    }
+    // marks on the moon, on its surface, turning slowly with it
+    const MAR = [];
+    for (let i = 0; i < 7; i++) { const a = A.hash(i * 4.4) * TAU, z = A.hash(i * 2.6) * 1.6 - 0.8, r = Math.sqrt(1 - z * z); MAR.push({ v: [Math.cos(a) * r, Math.sin(a) * r, z], s: 0.16 + A.hash(i * 6.2) * 0.22 }); }
     const DAP = [];
-    for (let i = 0; i < 34; i++) { const a = A.hash(i * 4.7) * TAU, r = 1.6 + Math.sqrt(A.hash(i * 1.9)) * 5; DAP.push({ x: Math.cos(a) * r, y: Math.sin(a) * r, s: 0.16 + A.hash(i * 7.3) * 0.16 }); }
-    function sky(ctx, I, h) {
-      const st = I.st, t = I.t, o = st.o, cor = st.cor, cx = h.x, cy = BY(h.y - 1, h.z + EZ) + Math.sin(t * 0.7) * 0.1;
-      const dx = Math.cos(TILT), dy = Math.sin(TILT), mx = cx + o * SR * dx, my = cy + o * SR * dy;
-      const bare = cl(Math.abs(o) / 1.6);
+    for (let i = 0; i < 22; i++) { const a = A.hash(i * 4.7) * TAU, r = 0.9 + Math.sqrt(A.hash(i * 1.9)) * 1.45; DAP.push({ x: Math.cos(a) * r, y: Math.sin(a) * r, s: 0.1 + A.hash(i * 7.3) * 0.09 }); }
+    const sunAt = (I, h) => [h.x, h.y - 1.0, h.bz + 8.5 + Math.sin(I.t * 0.6) * 0.08];
+    // the sun and the moon: solid, unbloomed, drawn behind you
+    function bodies(ctx, I, h) {
+      const st = I.st, t = I.t, o = st.o, cor = st.cor, c = st.S, x = c[0], y = BY(c[1], c[2]);
+      const mx = x + o, my = y, ma = cl((4.0 - Math.abs(o)) / 0.8), bare = cl(Math.abs(o) / 1.8);
       K.add(ctx);
-      K.glow(ctx, '#ffd8a0', cx, cy, 5 + 3 * bare, 0.2 + 0.45 * bare);
-      // the corona: streamers flowing out from behind the moon
+      K.glow(ctx, '#ffd8a0', x, y, 4.2 + 2.4 * bare, 0.25 + 0.45 * bare);
+      if (cor > 0.02) { K.glow(ctx, RED, x, y, 6, 0.5 * cor); K.glow(ctx, '#ffc8d0', x, y, SR * 2.1, 0.4 * cor); }
+      K.norm(ctx);
+      const sg = ctx.createRadialGradient(x, y, 0, x, y, SR);
+      sg.addColorStop(0, '#ffffff'); sg.addColorStop(0.65, SUN); sg.addColorStop(1, '#ffb070');
+      ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(x, y, SR, 0, TAU); ctx.fill();
+      if (ma <= 0.01) return;
+      ctx.globalAlpha = ma;
+      // the moon: lit from behind, so its face is dark, burning red at the edge
+      ctx.fillStyle = '#17030a'; ctx.beginPath(); ctx.arc(mx, my, MR, 0, TAU); ctx.fill();
+      ctx.save(); ctx.clip();
+      const rot = t * 0.08, cr = Math.cos(rot), sr = Math.sin(rot);
+      for (const M of MAR) {
+        const vx = M.v[0] * cr - M.v[1] * sr, vy = M.v[0] * sr + M.v[1] * cr, vz = M.v[2], f = vy * C + vz * S;
+        if (f <= 0.05) continue;
+        const px = vx, py = vy * S - vz * C;
+        ctx.save(); ctx.translate(mx + px * MR * 0.95, my + py * MR * 0.95); ctx.rotate(Math.atan2(py, px)); ctx.scale(f, 1);
+        ctx.fillStyle = 'rgba(70,6,16,0.55)'; ctx.beginPath(); ctx.arc(0, 0, M.s * MR * 0.6, 0, TAU); ctx.fill();
+        ctx.restore();
+      }
+      const rg = ctx.createRadialGradient(mx, my, MR * 0.45, mx, my, MR);
+      rg.addColorStop(0, 'rgba(120,0,16,0)'); rg.addColorStop(0.8, 'rgba(150,10,28,' + (0.2 + 0.3 * cor) + ')'); rg.addColorStop(1, 'rgba(230,30,50,' + (0.45 + 0.4 * cor) + ')');
+      ctx.fillStyle = rg; ctx.fillRect(mx - MR, my - MR, MR * 2, MR * 2);
+      // the side toward the sun catches a thin crescent of fire
+      if (Math.abs(o) > 0.05) {
+        const s = -Math.sign(o), k = cl(Math.abs(o) / 1.2);
+        const lg = ctx.createLinearGradient(mx + s * MR, my, mx + s * MR * 0.55, my);
+        lg.addColorStop(0, 'rgba(255,90,60,' + 0.55 * k + ')'); lg.addColorStop(1, 'rgba(255,90,60,0)');
+        ctx.fillStyle = lg; ctx.fillRect(mx - MR, my - MR, MR * 2, MR * 2);
+      }
+      ctx.restore();
+      ctx.strokeStyle = A.rgb(RED, 0.55 + 0.4 * cor); ctx.lineWidth = 0.07; ctx.beginPath(); ctx.arc(mx, my, MR, 0, TAU); ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    // the corona, the beads and the diamond ring: light, so they bloom
+    function corona(ctx, I, h) {
+      const st = I.st, t = I.t, o = st.o, cor = st.cor, c = st.S, x = c[0], y = BY(c[1], c[2]), mx = x + o;
+      ctx.save();
+      // nothing of the light shows through the moon
+      ctx.beginPath(); ctx.rect(x - 30, y - 30, 60, 60); ctx.arc(mx, y, MR * 0.99, 0, TAU, true); ctx.clip();
+      K.add(ctx);
       if (cor > 0.02) {
-        K.glow(ctx, RED, cx, cy, 7.5, 0.55 * cor);
-        K.glow(ctx, '#ffe0e0', cx, cy, SR * 2.1, 0.75 * cor);
+        const rot = t * 0.06, cr = Math.cos(rot), sr = Math.sin(rot);
         const SP = new Path2D(), LP = new Path2D();
         for (const s of STRM) {
-          const a = s.a + t * 0.04, L = SR + s.len * (0.55 + 0.45 * cor) * (1 + 0.08 * Math.sin(t * 1.3 + s.a * 3)), ca = Math.cos(a), sa = Math.sin(a), b = a + s.bend;
-          const tx = cx + Math.cos(b) * L, ty = cy + Math.sin(b) * L, qx = cx + ca * (SR + (L - SR) * 0.5), qy = cy + sa * (SR + (L - SR) * 0.5);
-          SP.moveTo(cx + Math.cos(a - s.w) * SR, cy + Math.sin(a - s.w) * SR); SP.quadraticCurveTo(qx - sa * s.w * 0.7, qy + ca * s.w * 0.7, tx, ty); SP.quadraticCurveTo(qx + sa * s.w * 0.7, qy - ca * s.w * 0.7, cx + Math.cos(a + s.w) * SR, cy + Math.sin(a + s.w) * SR); SP.closePath();
-          LP.moveTo(cx + ca * SR, cy + sa * SR); LP.quadraticCurveTo(qx, qy, tx, ty);
+          const d = [s.d[0] * cr - s.d[1] * sr, s.d[0] * sr + s.d[1] * cr, s.d[2]];
+          const side = nrm([d[1] * CAMV[2] - d[2] * CAMV[1], d[2] * CAMV[0] - d[0] * CAMV[2], d[0] * CAMV[1] - d[1] * CAMV[0]]);
+          const L = SR + s.len * (0.55 + 0.45 * cor) * (1 + 0.08 * Math.sin(t * 1.3 + s.i)), Lm = SR + (L - SR) * 0.5;
+          const b = [d[0] * SR, d[1] * SR * S - d[2] * SR * C];
+          const m = [d[0] * Lm + side[0] * s.bend, (d[1] * Lm + side[1] * s.bend) * S - (d[2] * Lm + side[2] * s.bend) * C];
+          const e = [d[0] * L + side[0] * s.bend * 1.6, (d[1] * L + side[1] * s.bend * 1.6) * S - (d[2] * L + side[2] * s.bend * 1.6) * C];
+          let px = -b[1], py = b[0]; const pl = Math.hypot(px, py) || 1; px /= pl; py /= pl;
+          const w = s.w * (0.5 + 0.5 * Math.hypot(b[0], b[1]) / SR);
+          SP.moveTo(x + b[0] + px * w, y + b[1] + py * w); SP.quadraticCurveTo(x + m[0] + px * w * 0.6, y + m[1] + py * w * 0.6, x + e[0], y + e[1]);
+          SP.quadraticCurveTo(x + m[0] - px * w * 0.6, y + m[1] - py * w * 0.6, x + b[0] - px * w, y + b[1] - py * w); SP.closePath();
+          LP.moveTo(x + b[0], y + b[1]); LP.quadraticCurveTo(x + m[0], y + m[1], x + e[0], y + e[1]);
         }
-        K.norm(ctx);
-        ctx.fillStyle = A.rgb('#ff3a52', 0.42 * cor); ctx.fill(SP);
-        K.add(ctx);
-        ctx.fillStyle = A.rgb('#ff8090', 0.35 * cor); ctx.fill(SP);
-        ctx.strokeStyle = A.rgb('#fff0f0', 0.6 * cor); ctx.lineWidth = 0.05; ctx.stroke(LP);
-      }
-      K.norm(ctx);
-      // the sun
-      const sg = ctx.createRadialGradient(cx, cy, 0, cx, cy, SR);
-      sg.addColorStop(0, '#ffffff'); sg.addColorStop(0.7, SUN); sg.addColorStop(1, '#ffc890');
-      ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(cx, cy, SR, 0, TAU); ctx.fill();
-      // the moon, burning at the edge
-      ctx.fillStyle = '#140205'; ctx.beginPath(); ctx.arc(mx, my, SR * 1.005, 0, TAU); ctx.fill();
-      const rg = ctx.createRadialGradient(mx, my, SR * 0.5, mx, my, SR);
-      rg.addColorStop(0, 'rgba(120,0,16,0)'); rg.addColorStop(1, 'rgba(200,20,40,' + (0.35 + 0.4 * cor) + ')');
-      ctx.fillStyle = rg; ctx.fill();
-      K.add(ctx);
-      ctx.strokeStyle = A.rgb(RED, 0.5 + 0.4 * cor); ctx.lineWidth = 0.08; ctx.beginPath(); ctx.arc(mx, my, SR, 0, TAU); ctx.stroke();
-      // prominences peeking round the rim
-      if (cor > 0.1) {
+        ctx.fillStyle = A.rgb('#ff2a40', 0.34 * cor); ctx.fill(SP);
+        ctx.fillStyle = A.rgb('#ff7088', 0.1 * cor); ctx.fill(SP);
+        ctx.strokeStyle = A.rgb('#ffd0d8', 0.32 * cor); ctx.lineWidth = 0.045; ctx.stroke(LP);
+        // prominences peeking round the rim
         ctx.fillStyle = A.rgb('#ff4a5a', 0.85 * cor);
         for (let i = 0; i < 5; i++) {
-          const a = i * 1.37 + 0.4, hgt = 0.18 + 0.12 * Math.sin(t * 1.5 + i), ca = Math.cos(a), sa = Math.sin(a);
-          ctx.beginPath(); ctx.moveTo(cx + Math.cos(a - 0.1) * SR, cy + Math.sin(a - 0.1) * SR); ctx.quadraticCurveTo(cx + ca * (SR + hgt * 2), cy + sa * (SR + hgt * 2), cx + Math.cos(a + 0.12) * SR, cy + Math.sin(a + 0.12) * SR); ctx.closePath(); ctx.fill();
+          const a = i * 1.37 + 0.4, hg = 0.16 + 0.1 * Math.sin(t * 1.5 + i), ca = Math.cos(a), sa = Math.sin(a);
+          ctx.beginPath(); ctx.moveTo(mx + Math.cos(a - 0.1) * MR, y + Math.sin(a - 0.1) * MR); ctx.quadraticCurveTo(mx + ca * (MR + hg * 2), y + sa * (MR + hg * 2), mx + Math.cos(a + 0.12) * MR, y + Math.sin(a + 0.12) * MR); ctx.closePath(); ctx.fill();
+        }
+        // stars come out
+        for (let i = 0; i < 12; i++) {
+          const a = A.hash(i * 3.9) * TAU, r = 3.6 + A.hash(i * 7.7) * 3, k = (0.5 + 0.5 * Math.sin(t * 2 + i)) * cor;
+          ctx.fillStyle = A.rgb('#ffffff', k); K.flare(ctx, x + Math.cos(a) * r, y + Math.sin(a) * r * 0.7, 0.22, 0.15, 0); ctx.fill();
         }
       }
-      // beads of light and the diamond ring, on the side the moon is leaving uncovered
-      const ao = Math.abs(o), ea = Math.atan2(dy, dx) + (o > 0 ? Math.PI : 0);
-      if (ao > 0.005 && ao < 0.18) {
-        for (let i = 0; i < 6; i++) { const a = ea + (i - 2.5) * 0.14, k = 0.5 + 0.5 * Math.sin(t * 9 + i * 2); K.glow(ctx, '#ffffff', cx + Math.cos(a) * SR, cy + Math.sin(a) * SR, 0.3 + 0.2 * k, 0.9); }
+      // beads of light, and the diamond ring, on the side the moon is leaving uncovered
+      const ao = Math.abs(o), ea = o > 0 ? Math.PI : 0;
+      if (ao > 0.005 && ao < 0.2) {
+        for (let i = 0; i < 6; i++) { const a = ea + (i - 2.5) * 0.15, k = 0.5 + 0.5 * Math.sin(t * 9 + i * 2); K.glow(ctx, '#ffffff', x + Math.cos(a) * SR, y + Math.sin(a) * SR, 0.28 + 0.18 * k, 0.9); }
       }
-      if (o > 0.02 && o < 0.45) {
-        const k = Math.sin(Math.PI * (o - 0.02) / 0.43), px = cx + Math.cos(ea) * SR, py = cy + Math.sin(ea) * SR;
-        K.glow(ctx, '#ffffff', px, py, 1.6 + 2.6 * k, k);
-        ctx.fillStyle = A.rgb('#ffffff', k); K.flare(ctx, px, py, 1.2 + 3.5 * k, 0.05, 0.2); ctx.fill();
-        ctx.strokeStyle = A.rgb('#fff0f0', 0.7 * k); ctx.lineWidth = 0.06; ctx.beginPath(); ctx.arc(cx, cy, SR * 1.04, 0, TAU); ctx.stroke();
-      }
-      // the stars that come out
-      if (cor > 0.2) for (let i = 0; i < 14; i++) {
-        const a = A.hash(i * 3.9) * TAU, r = 4 + A.hash(i * 7.7) * 4, k = (0.5 + 0.5 * Math.sin(t * 2 + i)) * cor;
-        ctx.fillStyle = A.rgb('#ffffff', k); K.flare(ctx, cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.6, 0.25, 0.15, 0); ctx.fill();
+      if (st.dr > 0.01) {
+        const k = st.dr, px = x + Math.cos(ea) * SR, py = y + Math.sin(ea) * SR;
+        K.glow(ctx, '#ffffff', px, py, 1.4 + 2.4 * k, k);
+        ctx.fillStyle = A.rgb('#ffffff', k); K.flare(ctx, px, py, 1.1 + 3.2 * k, 0.05, 0.2); ctx.fill();
+        ctx.strokeStyle = A.rgb('#fff0f0', 0.7 * k); ctx.lineWidth = 0.06; ctx.beginPath(); ctx.arc(mx, y, MR * 1.03, 0, TAU); ctx.stroke();
       }
       K.norm(ctx);
+      ctx.restore();
     }
     function emberUpd(p, dt) { p.vz += dt * 0.4; p.x += Math.sin(p.age * 2 + p.ph) * dt * 0.4; }
     SIG.crimsoneclipse = {
-      plateZ: 16.5,
+      plateZ: 13.9,
       view: { k: 0.5, y: -4 },
-      init(I, st) { st.ct = 2.6; st.o = off(st.ct); st.cor = 0; st.em = 0; },
-      tint(I) { const c = (I.st && I.st.cor) || 0; return { c: [60 - 30 * c, 8, 14], k: 0.6 + 0.3 * c, e: 0.04, ol: 1.6 }; },
-      light(I) { const st = I.st; return st.cor > 0.3 ? { r: 9, c: RED, f: 0.55 } : { r: 11, c: '#ffd8b0', f: 0.5 + 0.4 * cl(Math.abs(st.o) / 1.5) }; },
+      init(I, st) { st.ct = 2.4; st.o = off(st.ct); st.cor = 0; st.em = 0; st.dr = 0; st.S = [0, 0, 0]; st.awe = 0; st.fl = 0; },
+      tint(I) { const c = (I.st && I.st.cor) || 0; return { c: [255 - 195 * c, 214 - 208 * c, 196 - 182 * c], k: 0.2 + 0.58 * c, e: 0.02, ol: 1.5 }; },
+      light(I) { const st = I.st; return st.cor > 0.3 ? { r: 9, c: RED, f: 0.6 } : { r: 11, c: '#ffd8b0', f: 0.5 + 0.4 * cl(Math.abs(st.o) / 1.5) }; },
+      // at totality you lower your hand and stare; the diamond ring makes you flinch
+      pose(I) {
+        const st = I.st, a = st.awe || 0, f = st.fl || 0;
+        if (a < 0.01 && f < 0.01) return {};
+        const cur = (I.mant && I.mant.cur) || {}, m = (k, v, w) => (cur[k] || 0) * (1 - w) + v * w;
+        const o = { armR: m('armR', 0.3, a), armRside: m('armRside', -0.28, a), armL: m('armL', 0.3, a), armLside: m('armLside', 0.34, a), look: m('look', 0.66, a), lean: m('lean', -0.04, a) };
+        if (f > 0.01) { o.armR = o.armR * (1 - f) + 2.7 * f; o.armRside = o.armRside * (1 - f) - 0.8 * f; o.look = o.look * (1 - f) + 0.28 * f; o.lean = o.lean * (1 - f) - 0.16 * f; }
+        return o;
+      },
       update(I, dt, h) {
         const st = I.st;
         st.ct += dt; if (st.ct >= PER) st.ct -= PER;
         st.o = off(st.ct);
-        st.cor = Math.pow(cl(1 - Math.abs(st.o) / 0.4), 1.5);
-        st.em += dt * (6 + 14 * st.cor) * I.q;
+        st.cor = Math.pow(cl(1 - Math.abs(st.o) / 0.5), 1.5);
+        st.dr = st.o > 0.02 && st.o < 0.5 ? Math.sin(Math.PI * (st.o - 0.02) / 0.48) : 0;
+        st.S = sunAt(I, h);
+        st.awe += ((st.cor > 0.6 ? 1 : 0) - st.awe) * Math.min(1, dt * 3);
+        st.fl += ((st.dr > 0.15 ? 1 : 0) - st.fl) * Math.min(1, dt * (st.dr > 0.15 ? 14 : 2.5));
+        st.em += dt * (4 + 12 * st.cor) * I.q;
         while (st.em > 1) {
           st.em -= 1;
-          const a = Math.random() * TAU, r = A.rnd(0.5, 5);
-          I.add({ x: h.x + Math.cos(a) * r, y: h.y + Math.sin(a) * r * 0.9, z: h.z + A.rnd(0, 1), vz: A.rnd(0.6, 1.4), life: A.rnd(1.5, 2.5), sz: A.rnd(0.06, 0.13), add: 1, ph: Math.random() * TAU, upd: emberUpd,
+          const a = Math.random() * TAU, r = A.rnd(0.5, 2.6);
+          I.add({ x: h.x + Math.cos(a) * r, y: h.y + Math.sin(a) * r * 0.9, z: h.z + A.rnd(0, 1), vz: A.rnd(0.6, 1.4), life: A.rnd(1.5, 2.5), sz: A.rnd(0.06, 0.12), add: 1, ph: Math.random() * TAU, upd: emberUpd,
             draw(ctx, p, bx, by, al) { K.glow(ctx, RED, bx, by, p.sz * 5, al); ctx.fillStyle = A.rgb('#ffd0d0', al); ctx.fillRect(bx - p.sz * 0.4, by - p.sz * 0.4, p.sz * 0.8, p.sz * 0.8); } });
         }
       },
       ground(ctx, I, h) {
         const st = I.st, o = st.o, cor = st.cor;
         ctx.save(); K.ground(ctx, h.x, h.y, h.z);
-        // the shadow of the moon, and the sunset all round the horizon
-        const ug = ctx.createRadialGradient(0, 0, 0, 0, 0, 9.5);
-        ug.addColorStop(0, 'rgba(14,2,12,' + (0.22 + 0.55 * cor) + ')'); ug.addColorStop(0.68, 'rgba(20,2,14,' + (0.14 + 0.45 * cor) + ')'); ug.addColorStop(1, 'rgba(20,2,14,0)');
-        ctx.fillStyle = ug; ctx.beginPath(); ctx.arc(0, 0, 9.5, 0, TAU); ctx.fill();
-        if (cor > 0.02) {
-          const sg = ctx.createRadialGradient(0, 0, 6, 0, 0, 10.5);
-          sg.addColorStop(0, 'rgba(255,80,40,0)'); sg.addColorStop(0.42, 'rgba(255,110,50,' + 0.5 * cor + ')'); sg.addColorStop(0.7, 'rgba(230,30,70,' + 0.35 * cor + ')'); sg.addColorStop(1, 'rgba(230,30,70,0)');
-          ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(0, 0, 10.5, 0, TAU); ctx.fill();
-        }
+        const ug = ctx.createRadialGradient(0, 0, 0, 0, 0, 2.7);
+        ug.addColorStop(0, 'rgba(14,2,12,' + (0.4 + 0.4 * cor) + ')'); ug.addColorStop(0.7, 'rgba(26,2,14,' + (0.25 + 0.35 * cor) + ')'); ug.addColorStop(1, 'rgba(26,2,14,0)');
+        ctx.fillStyle = ug; ctx.beginPath(); ctx.arc(0, 0, 2.7, 0, TAU); ctx.fill();
         K.add(ctx);
-        // pinhole crescents, the eclipse turned upside down on the ground
-        const ao = Math.abs(o), lit = cl((ao - 0.06) / 0.4) * cl((2.6 - ao) / 0.5);
+        if (cor > 0.02) { ctx.strokeStyle = A.rgb(RED, 0.55 * cor); ctx.lineWidth = 0.06; ctx.beginPath(); ctx.arc(0, 0, 2.45, 0, TAU); ctx.stroke(); }
+        // pinhole crescents: the eclipse, upside down on the ground
+        const ao = Math.abs(o), lit = cl((ao - 0.06) / 0.4) * cl((3 - ao) / 0.5);
         if (lit > 0.01) {
-          // a crescent: the sun's rim the long way round, then back along the moon's edge
-          const th = TILT + (o > 0 ? Math.PI : 0), sh = Math.min(ao, 2.2), al = sh >= 2 ? 0 : Math.acos(sh / 2);
+          const th = o > 0 ? Math.PI : 0, sh = Math.min(ao / SR, 2.2), al = sh >= 2 ? 0 : Math.acos(sh / 2);
           ctx.beginPath();
           for (const d of DAP) {
             if (sh >= 2) { ctx.moveTo(d.x + d.s, d.y); ctx.arc(d.x, d.y, d.s, 0, TAU); continue; }
@@ -439,137 +486,237 @@
         K.norm(ctx);
         ctx.restore();
       },
-      back(ctx, I, h) { sky(ctx, I, h); },
+      solidBack(ctx, I, h) { bodies(ctx, I, h); },
+      back(ctx, I, h) { corona(ctx, I, h); },
       post(ctx, I, h) {
         const st = I.st;
-        if (st.cor > 0.05 && h.faces && h.faces.length) { K.add(ctx); ctx.lineJoin = 'round'; facesPath(ctx, h.faces); ctx.strokeStyle = A.rgb(RED, 0.55 * st.cor); ctx.lineWidth = 0.16; ctx.stroke(); K.norm(ctx); }
+        if (st.dr > 0.05 && h.faces && h.faces.length) { K.add(ctx); facesPath(ctx, h.faces); ctx.fillStyle = A.rgb('#fff0e0', 0.25 * st.dr); ctx.fill(); K.norm(ctx); }
       },
     };
   }
 
   // =====================================================================
-  // UMBRAL CHOIR — tall hooded shapes stand in a half-ring behind you, and they sing: hollow
-  // mouths opening and closing, each in its own part, rings of sound rolling off them and
-  // across the floor toward you. They follow you where you go. Every so often they lift their
-  // heads together for the crescendo and the sound comes down on you as light.
+  // UMBRAL CHOIR — seven robed singers stand round your back and sides, solid, hooded, faces
+  // nothing but dark with two lit eyes and a singing mouth. They hold glowing hymnals, sway, and
+  // sing; rings of sound roll off them toward you. You conduct them. Every so often they lift
+  // their heads together for the crescendo, your arms go up, and light pours down on you.
   // =====================================================================
   {
-    const VIO = '#9a6aff', INK = '#0a0412', PER = 10;
+    const VIO = '#9a6aff', PER = 10, CAMV = [0, C, S];
+    const nrm = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+    const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const P2 = (p) => [p[0], BY(p[1], p[2])];
+    const LW = nrm([-0.5, 0.45, 0.75]);
     const SING = [];
-    // two rows in a half ring behind you: the back row taller
-    for (let i = 0; i < 9; i++) {
-      const back = i % 2 === 0, k = i / 8, mid = 1 - Math.abs(k - 0.5) * 2;
-      SING.push({ a: Math.PI - 0.12 + k * (Math.PI + 0.24), r: back ? 6.1 : 5.1, H: (back ? 6.4 : 5.2) + A.hash(i * 2.7) * 1.2 + mid * 1.2, w: 0.85 + A.hash(i * 5.1) * 0.3, sp: 1.1 + A.hash(i * 3.3) * 1.0, ph: A.hash(i * 8.1) * TAU, i });
+    for (let i = 0; i < 7; i++) {
+      const u = i / 6, mid = 1 - Math.abs(u - 0.5) * 2;
+      SING.push({ a: Math.PI / 2 + 1.3 + u * (TAU - 2.6), r: 3.5 + (i % 2) * 0.5, H: 3.6 + A.hash(i * 2.7) * 0.6 + mid * 0.7, w: 0.84 + A.hash(i * 5.1) * 0.16, sp: 1.1 + A.hash(i * 3.3) * 1.0, ph: A.hash(i * 8.1) * TAU, i });
     }
-    const NS = SING.length;
-    const crAt = (c) => (c < 0.5 ? K.ease(c / 0.5) : c < 2.4 ? 1 - K.ease((c - 0.5) / 1.9) : 0);
-    function singer(ctx, I, h, s) {
+    const NS = SING.length, NF = 10;
+    const crAt = (c) => (c < 0.6 ? K.ease(c / 0.6) : c < 2.6 ? 1 - K.ease((c - 0.6) / 2.0) : 0);
+    // a singer's frame this frame: where it stands, which way it faces, how it sways
+    function frame(I, h, s) {
       const st = I.st, t = I.t, cr = st.cr;
-      const wx = st.cx + Math.cos(s.a) * s.r, wy = st.cy + Math.sin(s.a) * s.r * 0.9;
-      const bx = wx, by = BY(wy, h.z), Hs = s.H * C * (1 + 0.1 * cr) * (0.85 + 0.15 * cl(st.age * 2)), w = s.w;
-      const sway = Math.sin(t * 0.5 + s.ph) * 0.16, lean = sway + (h.x - bx) * 0.025, lift = cr * 0.15;
-      const sh = by - Hs * 0.66, hx = bx + lean, hy = by - Hs * 0.81 - lift;
-      // robe, the hem fraying into smoke
-      const P = new Path2D();
-      P.moveTo(bx - w * 1.25, by);
-      for (let k = 0; k <= 10; k++) { const u = k / 10; P.lineTo(bx - w * 1.25 + u * w * 2.5, by + 0.1 * Math.sin(u * 11 + t * 2 + s.ph) + (k % 2 ? 0.22 : 0)); }
-      P.quadraticCurveTo(bx + w * 0.95, by - Hs * 0.35, bx + w * 0.82 + lean * 0.6, sh);
-      // the hood, tall and drooping to a point
-      P.quadraticCurveTo(bx + w * 0.6 + lean, hy + Hs * 0.02, bx + w * 0.42 + lean, hy - Hs * 0.08);
-      P.quadraticCurveTo(hx + w * 0.25, hy - Hs * 0.2, hx + sway * 1.5 - w * 0.1, hy - Hs * 0.24);
-      P.quadraticCurveTo(hx - w * 0.35, hy - Hs * 0.17, bx - w * 0.42 + lean, hy - Hs * 0.06);
-      P.quadraticCurveTo(bx - w * 0.6 + lean, hy + Hs * 0.02, bx - w * 0.82 + lean * 0.6, sh);
-      P.quadraticCurveTo(bx - w * 0.95, by - Hs * 0.35, bx - w * 1.25, by);
-      P.closePath();
-      // bell sleeves, hands hidden, held together
-      const sl = new Path2D();
+      const B = [st.cx + Math.cos(s.a) * s.r, st.cy + Math.sin(s.a) * s.r, h.z];
+      let nx = h.x - B[0], ny = h.y - B[1]; const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
+      const ex = -ny, ey = nx, sway = Math.sin(t * 0.5 + s.ph) * 0.18;
+      const H = s.H * (0.85 + 0.15 * cl(st.age * 2)), hs = H * 0.66, w = s.w;
+      const T = [B[0] + nx * 0.12 + ex * sway, B[1] + ny * 0.12 + ey * sway, B[2] + hs];
+      const lift = -0.12 + 1.0 * cr, cl1 = Math.cos(lift), sl1 = Math.sin(lift);
+      const nf = [nx * cl1, ny * cl1, sl1], hr = 0.46 * w;
+      const Hc = [T[0] + ex * sway * 0.3 - nx * 0.05, T[1] + ey * sway * 0.3 - ny * 0.05, T[2] + hr * 0.78 + 0.1 * cr];
+      return { B, T, H, hs, w, nx, ny, ex, ey, nf, hr, Hc, d: B[1] * C };
+    }
+    function robe(ctx, F) {
+      const { B, T, hs, w } = F, rb = 0.95 * w, rt = 0.42 * w, base = Math.atan2(F.ny, F.nx);
+      const slope = (rb - rt) / hs, vis = [];
+      for (let k = 0; k < NF; k++) {
+        const a0 = base + (k / NF) * TAU, a1 = base + ((k + 1) / NF) * TAU, am = (a0 + a1) / 2;
+        const n = nrm([Math.cos(am), Math.sin(am), slope]);
+        if (dot(n, CAMV) <= 0) continue;
+        const lit = Math.max(0, dot(n, LW));
+        const q = [P2([B[0] + Math.cos(a0) * rb, B[1] + Math.sin(a0) * rb, B[2]]), P2([B[0] + Math.cos(a1) * rb, B[1] + Math.sin(a1) * rb, B[2]]), P2([T[0] + Math.cos(a1) * rt, T[1] + Math.sin(a1) * rt, T[2]]), P2([T[0] + Math.cos(a0) * rt, T[1] + Math.sin(a0) * rt, T[2]])];
+        const col = A.rgb(A.mix('#0c0516', '#3c2268', lit * 0.9 + 0.1));
+        ctx.fillStyle = col; ctx.strokeStyle = col; ctx.lineWidth = 0.025;
+        ctx.beginPath(); ctx.moveTo(q[0][0], q[0][1]); ctx.lineTo(q[1][0], q[1][1]); ctx.lineTo(q[2][0], q[2][1]); ctx.lineTo(q[3][0], q[3][1]); ctx.closePath(); ctx.fill(); ctx.stroke();
+        vis.push(q);
+      }
+      // a ragged hem and a violet rim where the robe turns away from you
+      if (vis.length) {
+        ctx.strokeStyle = A.rgb(VIO, 0.4); ctx.lineWidth = 0.05; ctx.lineJoin = 'round';
+        ctx.beginPath(); ctx.moveTo(vis[0][3][0], vis[0][3][1]); ctx.lineTo(vis[0][0][0], vis[0][0][1]);
+        const l = vis[vis.length - 1]; ctx.moveTo(l[2][0], l[2][1]); ctx.lineTo(l[1][0], l[1][1]); ctx.stroke();
+        ctx.fillStyle = '#0a0412';
+        for (const q of vis) { ctx.beginPath(); ctx.moveTo(q[0][0], q[0][1]); ctx.lineTo((q[0][0] + q[1][0]) / 2, (q[0][1] + q[1][1]) / 2 + 0.2); ctx.lineTo(q[1][0], q[1][1]); ctx.closePath(); ctx.fill(); }
+      }
+    }
+    // the hood: a rounded head with a point falling back, and the face, which is nothing
+    function hood(ctx, I, F, s, m) {
+      const { Hc, hr, nf } = F, t = I.t, cr = I.st.cr;
+      const tip = [Hc[0] - nf[0] * 0.5, Hc[1] - nf[1] * 0.5, Hc[2] + 0.42 - nf[2] * 0.3];
+      const c2 = P2(Hc), tp = P2(tip), tipBehind = tip[1] * C + tip[2] * S < Hc[1] * C + Hc[2] * S;
+      const drawTip = () => {
+        let ax = tp[0] - c2[0], ay = tp[1] - c2[1]; const al = Math.hypot(ax, ay) || 1; ax /= al; ay /= al;
+        ctx.fillStyle = '#160a26'; ctx.beginPath(); ctx.moveTo(c2[0] - ay * hr * 0.92, c2[1] + ax * hr * 0.92); ctx.quadraticCurveTo(c2[0] + ax * al * 0.6 - ay * hr * 0.3, c2[1] + ay * al * 0.6 + ax * hr * 0.3, tp[0], tp[1]); ctx.quadraticCurveTo(c2[0] + ax * al * 0.6 + ay * hr * 0.3, c2[1] + ay * al * 0.6 - ax * hr * 0.3, c2[0] + ay * hr * 0.92, c2[1] - ax * hr * 0.92); ctx.fill();
+      };
+      if (tipBehind) drawTip();
+      const g = ctx.createRadialGradient(c2[0] - hr * 0.35, c2[1] - hr * 0.4, hr * 0.05, c2[0], c2[1], hr);
+      g.addColorStop(0, '#6a4aa8'); g.addColorStop(0.55, '#33205a'); g.addColorStop(1, '#120a22');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c2[0], c2[1], hr, 0, TAU); ctx.fill();
+      // the face: an opening on the front of the hood, foreshortened as it turns
+      const f = dot(nf, CAMV);
+      if (f > 0.02) {
+        const e1 = nrm([-F.ny, F.nx, 0]), e2 = cross(nf, e1), O = P2([Hc[0] + nf[0] * hr * 0.72, Hc[1] + nf[1] * hr * 0.72, Hc[2] + nf[2] * hr * 0.72]);
+        const p1 = [e1[0], e1[1] * S - e1[2] * C], p2 = [e2[0], e2[1] * S - e2[2] * C];
+        ctx.save(); ctx.beginPath(); ctx.arc(c2[0], c2[1], hr, 0, TAU); ctx.clip();
+        ctx.transform(p1[0], p1[1], p2[0], p2[1], O[0], O[1]);
+        ctx.globalAlpha = cl(f * 5);
+        ctx.fillStyle = '#000000'; ctx.beginPath(); ctx.ellipse(0, 0, hr * 0.6, hr * 0.74, 0, 0, TAU); ctx.fill();
+        K.add(ctx);
+        const eg = 0.75 + 0.25 * cr;
+        for (const sx of [-1, 1]) { ctx.fillStyle = A.rgb('#e8dcff', eg); ctx.beginPath(); ctx.ellipse(sx * hr * 0.23, hr * 0.2, hr * 0.12, hr * 0.075, 0, 0, TAU); ctx.fill(); K.glow(ctx, VIO, sx * hr * 0.23, hr * 0.2, hr * 0.4, 0.6); }
+        ctx.fillStyle = A.rgb(VIO, 0.6 + 0.4 * cr); ctx.beginPath(); ctx.ellipse(0, -hr * 0.24, hr * (0.08 + 0.06 * m), hr * (0.05 + 0.24 * m), 0, 0, TAU); ctx.fill();
+        K.norm(ctx);
+        ctx.fillStyle = '#000000'; ctx.beginPath(); ctx.ellipse(0, -hr * 0.24, hr * (0.045 + 0.035 * m), hr * (0.02 + 0.16 * m), 0, 0, TAU); ctx.fill();
+        ctx.restore();
+        F.O = O; F.f = f;
+      } else F.O = null;
+      ctx.strokeStyle = A.rgb(VIO, 0.35 + 0.3 * cr); ctx.lineWidth = 0.04; ctx.beginPath(); ctx.arc(c2[0], c2[1], hr * 0.98, Math.PI * 0.1, Math.PI * 0.9); ctx.stroke();
+      if (!tipBehind) drawTip();
+    }
+    // sleeves held together in front, and an open hymnal glowing up into the hood
+    function book(ctx, I, F) {
+      const { B, T, hs, w, nx, ny, ex, ey } = F, cr = I.st.cr;
+      const bk = [B[0] + nx * w * 0.72, B[1] + ny * w * 0.72, B[2] + hs * 0.74];
+      const pn = nrm([-nx * 0.55, -ny * 0.55, 0.85]), up = cross([ex, ey, 0], pn);
+      ctx.lineCap = 'round';
       for (const sd of [-1, 1]) {
-        sl.moveTo(bx + sd * w * 0.8 + lean * 0.6, sh + Hs * 0.02);
-        sl.quadraticCurveTo(bx + sd * w * 1.3, sh + Hs * 0.18, bx + sd * w * 1.15, sh + Hs * 0.33);
-        sl.lineTo(bx + sd * w * 0.15 + lean * 0.3, sh + Hs * 0.3);
-        sl.quadraticCurveTo(bx + sd * w * 0.5, sh + Hs * 0.15, bx + sd * w * 0.8 + lean * 0.6, sh + Hs * 0.02);
+        const sh = P2([T[0] + ex * sd * w * 0.4, T[1] + ey * sd * w * 0.4, T[2] - 0.1]), hd = P2([bk[0] + ex * sd * 0.24 - nx * 0.1, bk[1] + ey * sd * 0.24 - ny * 0.1, bk[2] - 0.12]);
+        ctx.strokeStyle = '#120820'; ctx.lineWidth = 0.32; ctx.beginPath(); ctx.moveTo(sh[0], sh[1]); ctx.lineTo(hd[0], hd[1]); ctx.stroke();
+        ctx.strokeStyle = 'rgba(80,50,140,0.5)'; ctx.lineWidth = 0.06; ctx.beginPath(); ctx.moveTo(sh[0] - 0.08, sh[1] - 0.06); ctx.lineTo(hd[0] - 0.08, hd[1] - 0.06); ctx.stroke();
       }
-      ctx.fillStyle = 'rgba(10,4,18,0.95)'; ctx.fill(P); ctx.fillStyle = 'rgba(18,8,30,0.97)'; ctx.fill(sl);
-      K.add(ctx); ctx.lineJoin = 'round'; ctx.strokeStyle = A.rgb(VIO, 0.3 + 0.35 * cr); ctx.lineWidth = 0.05; ctx.stroke(P); ctx.strokeStyle = A.rgb(VIO, 0.18); ctx.stroke(sl); K.norm(ctx);
-      // the opening of the hood: nothing inside but the mouth
-      ctx.fillStyle = '#000000'; ctx.beginPath(); ctx.ellipse(hx, hy, w * 0.33, Hs * 0.075, 0, 0, TAU); ctx.fill();
-      const m = cr > 0.05 ? 0.6 + 0.9 * cr : 0.2 + 0.8 * Math.abs(Math.sin(t * s.sp + s.ph)), my = hy + Hs * 0.012;
-      K.add(ctx);
-      K.glow(ctx, VIO, hx, my, 0.45 + 0.5 * m, 0.5 + 0.35 * cr);
-      ctx.fillStyle = A.rgb('#e8dcff', 0.9); ctx.beginPath(); ctx.ellipse(hx, my, 0.06 + 0.03 * m, 0.05 + 0.17 * m, 0, 0, TAU); ctx.fill();
+      ctx.lineCap = 'butt';
+      // two pages in a shallow V
+      const sp = (a, b) => P2([bk[0] + ex * a + up[0] * b + pn[0] * Math.abs(a) * 0.35, bk[1] + ey * a + up[1] * b + pn[1] * Math.abs(a) * 0.35, bk[2] + up[2] * b + pn[2] * Math.abs(a) * 0.35]);
+      const pf = dot(pn, CAMV) > 0;
+      for (const sd of [-1, 1]) {
+        const q = [sp(0, -0.2), sp(sd * 0.34, -0.2), sp(sd * 0.34, 0.2), sp(0, 0.2)];
+        ctx.fillStyle = pf ? A.rgb(A.mix('#c8b8f0', '#ffffff', cr)) : '#2a1440';
+        ctx.beginPath(); ctx.moveTo(q[0][0], q[0][1]); for (let i = 1; i < 4; i++) ctx.lineTo(q[i][0], q[i][1]); ctx.closePath(); ctx.fill();
+        if (pf) {
+          ctx.strokeStyle = 'rgba(90,60,160,0.55)'; ctx.lineWidth = 0.02; ctx.beginPath();
+          for (let j = 1; j < 5; j++) { const v = -0.2 + j * 0.08, a = sp(sd * 0.06, v), b = sp(sd * 0.29, v); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
+          ctx.stroke();
+        }
+      }
+      const bc = P2(bk);
+      K.add(ctx); K.glow(ctx, VIO, bc[0], bc[1], 0.75 + 0.5 * cr, 0.35 + 0.4 * cr); K.norm(ctx);
+    }
+    function singer(ctx, I, h, s) {
+      const st = I.st, t = I.t, cr = st.cr, F = s.F;
+      const m = cr > 0.05 ? 0.6 + 0.4 * cr : 0.2 + 0.8 * Math.abs(Math.sin(t * s.sp + s.ph));
+      robe(ctx, F);
+      // the hymnal is in front of the robe when it faces you, behind the hood
+      book(ctx, I, F);
+      hood(ctx, I, F, s, m);
+      s.m = m;
+    }
+    function solid(ctx, I, h, front) {
+      const L = [];
+      for (const s of SING) if (s.F && (s.F.B[1] >= h.y) === front) L.push(s);
+      L.sort((a, b) => a.F.d - b.F.d);
+      for (const s of L) singer(ctx, I, h, s);
+    }
+    // the song: rings that roll off each mouth toward you
+    function rings(ctx, I, h, front) {
+      const t = I.t, cr = I.st.cr, hd = K.head(h, 0.2);
+      K.add(ctx); ctx.lineWidth = 0.05;
+      for (const s of SING) {
+        const F = s.F;
+        if (!F || !F.O) continue;
+        const o = [F.Hc[0] + F.nf[0] * F.hr, F.Hc[1] + F.nf[1] * F.hr, F.Hc[2] + F.nf[2] * F.hr];
+        const dd = nrm([hd[0] - o[0], hd[1] - o[1], hd[2] - o[2]]), dl = Math.hypot(hd[0] - o[0], hd[1] - o[1], hd[2] - o[2]);
+        const e1 = nrm([-dd[1], dd[0], 0]), e2 = cross(dd, e1), p1 = [e1[0], e1[1] * S - e1[2] * C], p2 = [e2[0], e2[1] * S - e2[2] * C];
+        for (let j = 0; j < 3; j++) {
+          const u = (t * 0.55 * s.sp + j / 3 + s.ph) % 1, c = [o[0] + dd[0] * dl * u * 0.7, o[1] + dd[1] * dl * u * 0.7, o[2] + dd[2] * dl * u * 0.7];
+          if ((c[1] >= h.y) !== front) continue;
+          const r = 0.18 + u * 0.75, al = 0.55 * (1 - u) * cl(u * 6) * (0.4 + 0.6 * (s.m || 0.5)) * (1 + cr);
+          if (al < 0.02) continue;
+          const q = P2(c);
+          ctx.save(); ctx.transform(p1[0], p1[1], p2[0], p2[1], q[0], q[1]);
+          ctx.strokeStyle = A.rgb(VIO, Math.min(1, al)); ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
+          ctx.restore();
+        }
+      }
       K.norm(ctx);
-      ctx.fillStyle = '#000000'; ctx.beginPath(); ctx.ellipse(hx, my + 0.01, 0.035 + 0.02 * m, 0.03 + 0.12 * m, 0, 0, TAU); ctx.fill();
-      // the sound, rolling forward off it toward you
-      const da = Math.atan2(BY(h.y, h.z + 2) - my, h.x - hx);
-      K.add(ctx); ctx.lineWidth = 0.05; ctx.lineCap = 'round';
-      for (let j = 0; j < 3; j++) {
-        const u = (t * 0.6 * s.sp + j / 3 + s.ph) % 1, r = 0.35 + u * 2.4;
-        ctx.strokeStyle = A.rgb(VIO, 0.5 * (1 - u) * (0.4 + 0.6 * m)); ctx.beginPath(); ctx.arc(hx, my, r, da - 0.55, da + 0.55); ctx.stroke();
-      }
-      ctx.lineCap = 'butt'; K.norm(ctx);
-      s.mx = hx; s.my = my;
     }
     function wispUpd(p, dt) { p.z += dt * 0.5; p.x += p.vx * dt; }
-    function wispDraw(ctx, p, bx, by, a) { ctx.fillStyle = A.rgb('#140a24', 0.55 * a * (1 - p.age / p.life)); ctx.beginPath(); ctx.arc(bx, by, 0.12 + p.age * 0.18, 0, TAU); ctx.fill(); }
+    function wispDraw(ctx, p, bx, by, a) { ctx.fillStyle = A.rgb('#140a24', 0.5 * a * (1 - p.age / p.life)); ctx.beginPath(); ctx.arc(bx, by, 0.1 + p.age * 0.16, 0, TAU); ctx.fill(); }
     SIG.umbralchoir = {
-      plateZ: 13,
-      view: { k: 0.5, y: -3 },
-      init(I, st) { st.ct = PER - 2; st.cr = 0; st.cx = null; st.cy = 0; st.age = 0; st.ws = 0; st.boom = 0; },
-      tint() { return { c: [18, 10, 30], k: 0.82, e: 0.03, ol: 1.8 }; },
-      light(I) { return { r: 8 + 3 * (I.st.cr || 0), c: VIO, f: 0.4 + 0.7 * (I.st.cr || 0) }; },
+      plateZ: 8.7,
+      view: { k: 0.55, y: -2.6 },
+      init(I, st) { st.ct = PER - 2; st.cr = 0; st.cx = null; st.cy = 0; st.age = 0; st.ws = 0; st.boom = 0; st.up = 0; },
+      tint(I) { const c = (I.st && I.st.cr) || 0; return { c: [170, 130, 255], k: 0.3 + 0.12 * c, e: 0.03 + 0.12 * c, ol: 1.6 }; },
+      light(I) { return { r: 8 + 3 * (I.st.cr || 0), c: VIO, f: 0.5 + 0.7 * (I.st.cr || 0) }; },
+      // the crescendo: both arms go up and you look up into the light
+      pose(I) {
+        const b = I.st.up || 0;
+        if (b < 0.01) return {};
+        const cur = (I.mant && I.mant.cur) || {}, m = (k, v) => (cur[k] || 0) * (1 - b) + v * b;
+        return { armL: m('armL', 2.75), armR: m('armR', 2.75), armLside: m('armLside', 0.5), armRside: m('armRside', -0.5), look: m('look', 0.5), lean: m('lean', -0.1) };
+      },
       update(I, dt, h) {
         const st = I.st;
         st.age += dt; st.ct += dt; if (st.ct >= PER) { st.ct -= PER; st.boom = 0; }
         st.cr = crAt(st.ct);
-        if (st.cr > 0.8 && !st.boom) { st.boom = 1; I.glitchAmt = Math.max(I.glitchAmt, 0.25); }
+        st.up += ((st.ct < 2.2 ? 1 : 0) - st.up) * Math.min(1, dt * (st.ct < 2.2 ? 9 : 3));
+        if (st.cr > 0.8 && !st.boom) { st.boom = 1; I.glitchAmt = Math.max(I.glitchAmt, 0.2); }
         if (st.cx === null) { st.cx = h.x; st.cy = h.y; }
-        const k = Math.min(1, dt * 1.4);
+        const k = Math.min(1, dt * 1.6);
         st.cx += (h.x - st.cx) * k; st.cy += (h.y - st.cy) * k;
         const dx = st.cx - h.x, dy = st.cy - h.y, dl = Math.hypot(dx, dy);
-        if (dl > 2.6) { st.cx = h.x + dx / dl * 2.6; st.cy = h.y + dy / dl * 2.6; }
-        st.ws += dt * 9 * I.q;
+        if (dl > 1.3) { st.cx = h.x + dx / dl * 1.3; st.cy = h.y + dy / dl * 1.3; }
+        for (const s of SING) s.F = frame(I, h, s);
+        st.ws += dt * 7 * I.q;
         while (st.ws > 1) {
           st.ws -= 1;
-          const s = SING[(Math.random() * NS) | 0];
-          I.add({ x: st.cx + Math.cos(s.a) * s.r + A.rnd(-0.8, 0.8), y: st.cy + Math.sin(s.a) * s.r * 0.9, z: h.z + 0.1, vx: A.rnd(-0.3, 0.3), life: A.rnd(1.4, 2.2), upd: wispUpd, draw: wispDraw });
+          const s = SING[(Math.random() * NS) | 0], a = Math.random() * TAU;
+          I.add({ x: s.F.B[0] + Math.cos(a) * 0.8, y: s.F.B[1] + Math.sin(a) * 0.8, z: h.z + 0.1, vx: A.rnd(-0.3, 0.3), life: A.rnd(1.2, 2), upd: wispUpd, draw: wispDraw });
         }
       },
       ground(ctx, I, h) {
         const st = I.st, t = I.t, cr = st.cr;
         ctx.save(); K.ground(ctx, h.x, h.y, h.z);
-        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 7);
-        g.addColorStop(0, 'rgba(10,4,18,' + (0.55 + 0.25 * cr) + ')'); g.addColorStop(0.7, 'rgba(14,6,26,' + (0.35 + 0.2 * cr) + ')'); g.addColorStop(1, 'rgba(14,6,26,0)');
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 7, 0, TAU); ctx.fill();
-        // the song rolling in across the floor, toward you
+        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 2.7);
+        g.addColorStop(0, 'rgba(10,4,18,' + (0.55 + 0.2 * cr) + ')'); g.addColorStop(0.7, 'rgba(14,6,26,' + (0.32 + 0.2 * cr) + ')'); g.addColorStop(1, 'rgba(14,6,26,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 2.7, 0, TAU); ctx.fill();
         K.add(ctx);
-        for (let i = 0; i < 6; i++) {
-          const u = 1 - ((t * 0.32 + i / 6) % 1), r = 0.6 + u * 5.6;
-          ctx.strokeStyle = A.rgb(VIO, 0.32 * Math.sin(Math.PI * u)); ctx.lineWidth = 0.06 + 0.08 * (1 - u);
-          ctx.beginPath(); ctx.arc(0, 0, r, Math.PI * 0.95, Math.PI * 2.05); ctx.stroke();
+        for (let i = 0; i < 3; i++) {
+          const u = 1 - ((t * 0.4 + i / 3) % 1), r = 0.5 + u * 2;
+          ctx.strokeStyle = A.rgb(VIO, 0.3 * Math.sin(Math.PI * u)); ctx.lineWidth = 0.05;
+          ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
         }
-        if (st.ct < 2.4) { const e = st.ct / 2.4, r = 0.8 + K.ease(e) * 13; ctx.strokeStyle = A.rgb('#e8dcff', 0.8 * (1 - e)); ctx.lineWidth = 0.1 + 0.4 * (1 - e); ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke(); }
+        if (cr > 0.02) { ctx.fillStyle = A.rgb('#d8c8ff', 0.3 * cr); ctx.beginPath(); ctx.arc(0, 0, 1.6, 0, TAU); ctx.fill(); }
         K.norm(ctx);
         ctx.restore();
       },
-      back(ctx, I, h) {
-        const L = SING.slice().sort((a, b) => Math.sin(a.a) * a.r - Math.sin(b.a) * b.r);
-        for (const s of L) if (Math.sin(s.a) <= 0.05) singer(ctx, I, h, s);
-      },
-      front(ctx, I, h) { for (const s of SING) if (Math.sin(s.a) > 0.05) singer(ctx, I, h, s); },
+      solidBack(ctx, I, h) { solid(ctx, I, h, false); },
+      solidFront(ctx, I, h) { solid(ctx, I, h, true); },
+      back(ctx, I, h) { rings(ctx, I, h, false); },
+      front(ctx, I, h) { rings(ctx, I, h, true); },
       post(ctx, I, h) {
         const st = I.st, cr = st.cr;
         if (cr < 0.03) return;
         // the crescendo comes down on you as light
-        const tx = h.x, ty = BY(h.y, h.z + 2.6);
-        K.add(ctx); ctx.lineCap = 'round';
-        for (const s of SING) {
-          if (s.mx === undefined) continue;
-          ctx.strokeStyle = A.rgb(VIO, 0.35 * cr); ctx.lineWidth = 0.28; ctx.beginPath(); ctx.moveTo(s.mx, s.my); ctx.lineTo(tx, ty); ctx.stroke();
-          ctx.strokeStyle = A.rgb('#f0e8ff', 0.6 * cr); ctx.lineWidth = 0.06; ctx.stroke();
-        }
-        if (h.faces && h.faces.length) { facesPath(ctx, h.faces); ctx.fillStyle = A.rgb(VIO, 0.4 * cr); ctx.fill(); }
-        K.glow(ctx, '#e8dcff', tx, ty, 2.5, 0.6 * cr);
-        ctx.lineCap = 'butt'; K.norm(ctx);
+        const x = h.x, top = BY(h.y, h.bz + 15), hy = BY(h.y, h.bz + 5.5), fy = BY(h.y, h.z);
+        K.add(ctx);
+        const lg = ctx.createLinearGradient(0, top, 0, fy);
+        lg.addColorStop(0, A.rgb('#e8dcff', 0)); lg.addColorStop(0.55, A.rgb('#e8dcff', 0.32 * cr)); lg.addColorStop(1, A.rgb(VIO, 0.18 * cr));
+        ctx.fillStyle = lg; ctx.beginPath(); ctx.moveTo(x - 0.9, top); ctx.lineTo(x + 0.9, top); ctx.lineTo(x + 1.9, fy); ctx.lineTo(x - 1.9, fy); ctx.closePath(); ctx.fill();
+        if (h.faces && h.faces.length) { facesPath(ctx, h.faces); ctx.fillStyle = A.rgb(VIO, 0.22 * cr); ctx.fill(); }
+        K.glow(ctx, '#f0e8ff', x, hy, 2.2, 0.5 * cr);
+        K.norm(ctx);
       },
     };
   }
