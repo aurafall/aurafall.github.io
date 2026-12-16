@@ -854,7 +854,7 @@
         f.g = (f.cov ? 0.35 : 0) + (f.cov === 2 ? 0.25 : 0); // how far the layer sits off the wing
       }
     }
-    const BURN = FEA.filter((f) => f.ch > 0.5), EDGE = BURN.slice().sort((a, b) => a.tip[0] - b.tip[0]);
+    const BURN = FEA.filter((f) => f.ch > 0.5), EDGE = BURN.slice().sort((a, b) => a.tip[0] - b.tip[0]), TIP = EDGE[EDGE.length - 1];
     const CRACKS = [];
     {
       const rr = K.rng(4242);
@@ -882,7 +882,7 @@
     // n back; the wing cups backward toward its tip
     function basis(I, h, sd) {
       const B = K.chest(h, -0.42, 0.55), d = K.dirs(h);
-      const W = K.wingPlane({ x: B[0], y: B[1], yaw: h.yaw }, sd, B[2], { sweep: 0.24, v: 1, back: 0, spread: 0.32 });
+      const W = K.wingPlane({ x: B[0], y: B[1], yaw: h.yaw }, sd, B[2], { sweep: 0.24 + 0.42 * (I.st.mv || 0), v: 1, back: 0, spread: 0.32 });
       const ul = Math.hypot(W.ox, W.oy) || 1, U = [W.ox / ul, W.oy / ul, 0];
       let n = [U[1], -U[0], 0];
       if (n[0] * -d.fx + n[1] * -d.fy < 0) n = [-n[0], -n[1], 0];
@@ -1011,6 +1011,7 @@
     function goldDraw(ctx, p, bx, by, a) { K.glow(ctx, '#ffe08a', bx, by, p.sz * 3, a); ctx.fillStyle = A.rgb('#ffffff', a); ctx.fillRect(bx - p.sz * 0.3, by - p.sz * 0.3, p.sz * 0.6, p.sz * 0.6); }
     function blastUpd(p, dt) { p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vx *= 1 - dt * 2; p.vy *= 1 - dt * 2; }
     function dustUpd(p, dt) { p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vx *= 1 - dt * 3; p.vy *= 1 - dt * 3; }
+    function emberFly(p, dt) { p.z += p.vz * dt; p.x += p.vx * dt; p.y += (p.vy || 0) * dt; p.vx *= 1 - dt * 1.5; p.vy = (p.vy || 0) * (1 - dt * 1.5); }
     function emberUpd(p, dt) { p.z += p.vz * dt; p.x += p.vx * dt + Math.sin(p.age * 6 + p.sw) * 0.4 * dt; }
     function emberDraw(ctx, p, bx, by, a, k) { K.glow(ctx, k < 0.4 ? '#ffd36a' : '#ff5a14', bx, by, p.sz * 3, a); }
     function smokeUpd(p, dt) { p.z += 0.9 * dt; p.x += Math.sin(p.age + p.sw) * 0.3 * dt; }
@@ -1076,7 +1077,7 @@
     SIG.paradiselost = {
       plateZ: 13.5,
       view: { k: 0.52, y: -4.0 },
-      init(I, st) { st.ember = 0; st.fall = 0.4; st.smoke = 0; st.hf = 1; st.ct = 1.5; st.fl = 0; st.craters = []; st.burns = []; st.blasts = []; st.still = 0; st.spk = 0; st.mv = 0; st.cg = 0; st.broke = 0; st.drip = 0; st.L = []; },
+      init(I, st) { st.ember = 0; st.fall = 0.4; st.smoke = 0; st.hf = 1; st.ct = 1.5; st.fl = 0; st.craters = []; st.burns = []; st.blasts = []; st.still = 0; st.spk = 0; st.mv = 0; st.cg = 0; st.broke = 0; st.drip = 0; st.L = []; st.tips = [[], []]; st.path = []; st.pT = 0; },
       tint() { return { c: [96, 70, 54], k: 0.3, e: 0.12 }; },
       light() { return { r: 11, c: '#ff8a3a', f: 0.95 }; },
       // knelt where you fell, head bowed; at the beat you rise, arms flung back, then sink again
@@ -1097,7 +1098,8 @@
         const prev = st.ct;
         st.ct = (st.ct + dt) % PER;
         const ct = st.ct;
-        st.fl = flapAt(t, ct);
+        // in flight the wings really beat, and sweep back
+        st.fl = flapAt(t, ct) * (1 - st.mv) + st.mv * (Math.sin(t * 5.2) * 0.32 + 0.06);
         st.W = [basis(I, h, -1), basis(I, h, 1)];
         haloPts(I, h);
         const hz = st.H.c[2];
@@ -1112,6 +1114,19 @@
         }
         st.snapT = Math.max(0, (st.snapT || 0) - dt);
         chainLinks(I, h);
+        // the tips of the wings leave fire in the air behind you, and the ground you pass over burns
+        for (let k = 0; k < 2; k++) {
+          const q = st.tips[k], p = wp(st.W[k], TIP.tip[0], TIP.tip[1]);
+          q.push([p[0], p[1], p[2], t]);
+          while (q.length && q[0][3] < t - 0.42) q.shift();
+        }
+        for (const p of st.path) p[2] += dt;
+        st.path = st.path.filter((p) => p[2] < 1.5);
+        st.pT -= dt;
+        if (mv && st.pT <= 0) {
+          st.pT = 0.07; st.path.push([h.x + A.rnd(-0.3, 0.3), h.y + A.rnd(-0.2, 0.2), 0, Math.random()]);
+          if (Math.random() < 0.5) I.add({ x: h.x, y: h.y, z: h.z + 0.2, vz: A.rnd(1, 2.5), vx: A.rnd(-0.4, 0.4), life: A.rnd(0.7, 1.3), sz: A.rnd(0.05, 0.1), add: 1, post: 1, upd: emberUpd, draw: emberDraw });
+        }
         // molten gold dripping from the broken ends of the halo
         st.drip -= dt;
         if (st.drip <= 0) { st.drip = A.rnd(0.18, 0.4); const e = Math.random() < 0.5 ? st.H.ring[0] : st.H.ring[st.H.ring.length - 1]; I.add({ x: e[0], y: e[1], z: e[2] - 0.08, vz: -0.3, vx: A.rnd(-0.1, 0.1), life: A.rnd(0.7, 1.1), sz: A.rnd(0.06, 0.1), add: 1, post: 1, upd: dropUpd, draw: goldDraw }); }
@@ -1150,11 +1165,12 @@
         }
         for (const b of st.burns) b.age += dt;
         st.burns = st.burns.filter((b) => b.age < 7);
-        st.ember += dt * 30 * I.q;
+        st.ember += dt * (30 + 40 * st.mv) * I.q;
         while (st.ember > 1) {
           st.ember -= 1;
           const f = BURN[(Math.random() * BURN.length) | 0], p = wp(st.W[Math.random() < 0.5 ? 0 : 1], f.tip[0], f.tip[1]);
-          I.add({ x: p[0], y: p[1], z: p[2], vz: A.rnd(1, 2.4), vx: A.rnd(-0.3, 0.3), life: A.rnd(0.8, 1.6), sz: A.rnd(0.05, 0.1), add: 1, post: 1, upd: emberUpd, draw: emberDraw });
+          const dd = K.dirs(h), bk = st.mv * A.rnd(2, 4.5);
+          I.add({ x: p[0], y: p[1], z: p[2], vz: A.rnd(1, 2.4), vx: A.rnd(-0.3, 0.3) - dd.fx * bk, vy: -dd.fy * bk, life: A.rnd(0.8, 1.6), sz: A.rnd(0.05, 0.1), add: 1, post: 1, upd: emberFly, draw: emberDraw });
         }
         st.smoke += dt * 6 * I.q;
         while (st.smoke > 1) {
@@ -1171,6 +1187,21 @@
       },
       ground(ctx, I, h) {
         const t = I.t, st = I.st;
+        // the path you flew over, scorched and burning out
+        if (st.path.length) {
+          for (const p of st.path) {
+            const k = p[2] / 1.5, x = p[0], y = BY(p[1], h.z);
+            ctx.fillStyle = A.rgb('#1a0c06', 0.35 * (1 - k)); ctx.beginPath(); ctx.ellipse(x, y, 0.55, 0.55 * S, 0, 0, TAU); ctx.fill();
+          }
+          K.add(ctx);
+          for (const p of st.path) {
+            const k = p[2] / 1.5, x = p[0], y = BY(p[1], h.z), n = A.noise1(t * 7 + p[3] * 30), hg = (0.5 + 0.6 * n) * (1 - k);
+            if (hg < 0.05) continue;
+            ctx.fillStyle = A.rgb('#ff5a14', 0.6 * (1 - k)); flameShape(ctx, x, y, 0.2, hg, Math.sin(t * 9 + p[3] * 9) * 0.08); ctx.fill();
+            ctx.fillStyle = A.rgb('#ffd36a', 0.7 * (1 - k)); flameShape(ctx, x, y, 0.09, hg * 0.55, 0); ctx.fill();
+          }
+          K.norm(ctx);
+        }
         // the crater where you came down: the base, glowing, cooling once you leave
         for (const c of st.craters) {
           const land = K.ease(c.grow / 0.35 + (c.left ? 1 : 0)), heat = c.left ? Math.max(0, 1 - c.cool / 4) : 1, fade = c.cool > 5 ? 1 - (c.cool - 5) / 2 : 1;
@@ -1264,6 +1295,16 @@
             const n = A.noise1(t * 5 + f.i * 3.1 + Wb.U[0] * 7), hg = (0.35 + 0.5 * n) * (0.6 + f.ch * 0.6), sw = Math.sin(t * 7 + f.i) * 0.12;
             ctx.fillStyle = 'rgba(255,90,20,0.55)'; flameShape(ctx, p[0], sy + 0.05, 0.16, hg, sw); ctx.fill();
             ctx.fillStyle = 'rgba(255,211,106,0.7)'; flameShape(ctx, p[0], sy + 0.03, 0.08, hg * 0.55, sw * 0.6); ctx.fill();
+          }
+        }
+        // ribbons of fire off the wingtips while you fly
+        if (st.mv > 0.05) for (const q of st.tips) {
+          K.add(ctx); ctx.lineCap = 'round';
+          for (let i = 1; i < q.length; i++) {
+            const k = i / q.length, a0 = q[i - 1], a1 = q[i];
+            ctx.beginPath(); ctx.moveTo(a0[0], BY(a0[1], a0[2])); ctx.lineTo(a1[0], BY(a1[1], a1[2]));
+            ctx.strokeStyle = A.rgb('#ff4a10', 0.4 * k * st.mv); ctx.lineWidth = 0.15 + 0.55 * k; ctx.stroke();
+            ctx.strokeStyle = A.rgb('#ffe08a', 0.7 * k * st.mv); ctx.lineWidth = 0.05 + 0.12 * k; ctx.stroke();
           }
         }
         // the whole trailing edge of each wing is on fire

@@ -98,7 +98,7 @@
     // arms hanging
     fallen: (t) => [
       { dz: -1.25 + 0.03 * sn(t * 1.1), bob: 0, lean: 0.22, look: -0.6 + 0.04 * sn(t * 1.1), roll: 0, legL: -1.03, legR: -1.03, legLside: 0.12, legRside: -0.12, armL: 0.08, armR: 0.08, armLside: 0.16 + 0.03 * sn(t * 1.1), armRside: -0.16 - 0.03 * sn(t * 1.1) },
-      { dz: 1.05, bob: 0, lean: 0.3, look: 0.25, roll: 0, legL: -0.5, legR: -0.35, legLside: 0.03, legRside: -0.03, armL: -0.3, armR: -0.3, armLside: 0.55, armRside: -0.55 },
+      { dz: 1.25 + 0.12 * sn(t * 5.2), bob: 0, lean: 0.5, look: 0.4, roll: 0.08 * sn(t * 2.6), legL: -0.55, legR: -0.3, legLside: 0.04, legRside: -0.04, armL: -0.85, armR: -0.85, armLside: 0.32, armRside: -0.32 },
     ],
     // walking out ahead of your stars: chin up, hands back, gliding a little off the ground
     sovereign: (t) => [
