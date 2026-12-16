@@ -104,6 +104,16 @@
       prev = P;
     }
   };
+  // where the posed body really is this frame (host.rig comes from the character emitter):
+  // a point in a part's own space → world [x, y, z]. side -1 is the left arm, 1 the right.
+  //   K.hand(h, side), K.shoulder(h, side), K.head(h, up), K.chest(h, fwd)
+  const RM = A.R.M;
+  K.joint = (h, part, v) => (h.rig && h.rig[part] ? RM.ap(h.rig[part], v) : null);
+  K.hand = (h, side) => K.joint(h, side < 0 ? 'armL' : 'armR', [0, 0, -1.78]) || (() => { const d = K.dirs(h); return [h.x + d.rx * 1.5 * side, h.y + d.ry * 1.5 * side, h.z + 1.9]; })();
+  K.shoulder = (h, side) => K.joint(h, side < 0 ? 'armL' : 'armR', [0, 0, 0.05]) || (() => { const d = K.dirs(h); return [h.x + d.rx * 1.5 * side, h.y + d.ry * 1.5 * side, h.z + 3.8]; })();
+  K.head = (h, up = 0) => K.joint(h, 'head', [0, 0, up]) || [h.x, h.y, h.z + 4.6 + up];
+  K.chest = (h, fwd = 0, up = 0) => K.joint(h, 'torso', [0, fwd, up]) || [h.x, h.y, h.z + 3 + up];
+  K.S2 = (p) => [p[0], K.BY(p[1], p[2])];
   // world point (local to host) → screen-in-world coords
   K.P = (h, x, y, z) => [h.x + x, K.BY(h.y + y, h.z + z)];
 })();

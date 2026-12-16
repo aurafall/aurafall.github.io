@@ -10,26 +10,64 @@
   const flare4 = (ctx, x, y, r, col) => { ctx.fillStyle = col; K.flare(ctx, x, y, r, 0.18, 0); ctx.fill(); };
   const disc = (ctx, h, r, inner, outer) => { ctx.save(); K.ground(ctx, h.x, h.y, h.z); const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, inner); g.addColorStop(1, outer); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill(); ctx.restore(); };
 
-  // FAINT — a soft rim of light hugs your outline, breathing, and a thin ring of light lies at your feet.
-  SIG.faint = {
-    tint() { return { c: [236, 242, 250], k: 0.12, e: 0.1 }; },
-    light() { return { r: 6, c: '#e9eef6', f: 0.4 }; },
-    update(I, dt, h) { const st = I.st; st.ms = (st.ms || 0) + dt * 2.5; while (st.ms > 1) { st.ms -= 1; const a = Math.random() * TAU; I.add({ x: h.x + Math.cos(a) * 0.7, y: h.y + Math.sin(a) * 0.5, z: h.z + A.rnd(0.5, 3), vz: A.rnd(0.4, 0.8), life: 2.2, draw: (c, p, bx, by, al) => flare4(c, bx, by, 0.16, A.rgb('#ffffff', al)) }); } },
-    ground(ctx, I, h) {
-      const t = I.t, b = 0.5 + 0.5 * Math.sin(t * 1.6);
-      disc(ctx, h, 2.2, 'rgba(220,232,250,0.35)', 'rgba(220,232,250,0)');
-      ctx.save(); K.ground(ctx, h.x, h.y, h.z); ctx.lineWidth = 0.07;
-      ctx.strokeStyle = 'rgba(120,140,175,0.45)'; ctx.beginPath(); ctx.arc(0, 0, 1.55 + b * 0.12, 0, TAU); ctx.stroke();
-      ctx.strokeStyle = A.rgb('#ffffff', 0.6 + 0.3 * b); ctx.lineWidth = 0.035; ctx.stroke(); ctx.restore();
-    },
-    back(ctx, I, h) {
-      const st = I.st, fc = K.faces(ctx, h, st, 'rgb(205,222,255)', 'rim'); if (!fc) return;
-      const fy = BY(h.y, h.z), b = 0.5 + 0.5 * Math.sin(I.t * 1.6), d = 0.08 + 0.04 * b;
-      ctx.globalAlpha = 0.16 + 0.08 * b;
-      for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; ctx.drawImage(fc.cv, 0, 0, fc.w, fc.h, h.x + fc.ox + Math.cos(a) * d, fy + fc.oy + Math.sin(a) * d, fc.ww, fc.wh); }
-      ctx.globalAlpha = 1;
-    },
-  };
+  // FAINT — almost nothing, which is the point: a pale shimmer, like breath on a cold morning, keeps
+  // rising off your shoulders and the crown of your head and drifting away. Stand still and it
+  // gathers and brightens; walk and it thins, trailing behind you.
+  {
+    const W = 'rgb(214,228,255)';
+    // a wisp is born at a point on you and rises, swaying; it is drawn as the curve of where its
+    // head has been, so it bends and lags like real vapour (and is left behind when you move)
+    function wisp(ctx, w, al) {
+      const n = 11, age = w.age, pts = [];
+      for (let k = 0; k < n; k++) {
+        const a = Math.max(0, age - k * 0.13);
+        pts.push([w.x + Math.sin(a * 1.6 + w.ph) * w.amp * a + w.dx * a, w.y + Math.cos(a * 1.2 + w.ph) * w.amp * 0.6 * a, w.z + a * w.vz]);
+      }
+      const life = Math.sin(Math.PI * Math.min(1, age / w.life));
+      ctx.lineCap = 'round';
+      for (let k = 0; k < n - 1; k++) {
+        const u = k / (n - 1), f = Math.sin(Math.PI * Math.min(1, u * 1.25 + 0.08)), p0 = pts[k], p1 = pts[k + 1];
+        const x0 = p0[0], y0 = BY(p0[1], p0[2]), x1 = p1[0], y1 = BY(p1[1], p1[2]);
+        ctx.globalAlpha = al * life * f * 0.5; ctx.strokeStyle = W; ctx.lineWidth = 0.32 * f + 0.06;
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+        ctx.globalAlpha = al * life * f * 0.9; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 0.09 * f + 0.02;
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1; ctx.lineCap = 'butt';
+    }
+    function wisps(ctx, I, h, front) {
+      const st = I.st; if (!st.w) return;
+      K.add(ctx);
+      const al = 0.4 + 0.6 * (st.still || 0);
+      for (const w of st.w) if ((w.y >= h.y) === front) wisp(ctx, w, al);
+      K.norm(ctx);
+    }
+    SIG.faint = {
+      tint() { return { c: [236, 242, 250], k: 0.12, e: 0.1 }; },
+      light(I) { return { r: 5 + 1.5 * (I.st.still || 0), c: '#e9eef6', f: 0.3 + 0.15 * (I.st.still || 0) }; },
+      update(I, dt, h) {
+        const st = I.st, mv = Math.min(1, h.moving || 0);
+        st.still = Math.max(0, Math.min(1, (st.still || 0) + (mv > 0.1 ? -dt * 2.5 : dt * 0.6)));
+        st.w = st.w || [];
+        for (const w of st.w) w.age += dt;
+        st.w = st.w.filter((w) => w.age < w.life + 1.2);
+        st.wt = (st.wt || 0) - dt * (0.9 + 1.6 * st.still);
+        if (st.wt <= 0 && st.w.length < 14) {
+          st.wt = 0.3 + Math.random() * 0.35;
+          // from a shoulder, or now and then the crown of the head
+          const side = Math.random() < 0.5 ? -1 : 1, top = Math.random() < 0.3;
+          const p = top ? K.head(h, 0.55) : K.shoulder(h, side);
+          const d = K.dirs(h);
+          st.w.push({ x: p[0] + (top ? 0 : -d.rx * side * 0.25), y: p[1] + (top ? 0 : -d.ry * side * 0.25), z: p[2] + 0.05, age: 0, life: 1.8 + Math.random() * 0.8, vz: 0.75 + Math.random() * 0.35, amp: 0.14 + Math.random() * 0.14, ph: Math.random() * TAU, dx: (top ? 0 : side * d.rx * 0.18) });
+        }
+        // a rare mote of light lifts away when you have been still a while
+        st.ms = (st.ms || 0) + dt * 1.2 * st.still;
+        while (st.ms > 1) { st.ms -= 1; const p = K.chest(h, 0, A.rnd(-0.6, 1.4)); I.add({ x: p[0] + A.rnd(-1, 1), y: p[1] + A.rnd(-0.4, 0.4), z: p[2], vz: A.rnd(0.3, 0.6), life: 2.4, draw: (c, q, bx, by, al) => flare4(c, bx, by, 0.12, A.rgb('#ffffff', al * 0.8)) }); }
+      },
+      back(ctx, I, h) { wisps(ctx, I, h, false); },
+      front(ctx, I, h) { wisps(ctx, I, h, true); },
+    };
+  }
 
   // DUST — a shaft of old sunlight falls on you at a slant, and dust drifts and glints inside it.
   {

@@ -42,7 +42,10 @@
         else if (tint.c) c = A.mix(col, tint.c, tint.k === undefined ? 1 : tint.k);
         e = tint.e || 0;
       }
-      return { c, a: alpha, e, ol: tint && tint.ol !== undefined ? tint.ol : 0.6, bias: o.bias || 0 };
+      const s = { c, a: alpha, e, ol: tint && tint.ol !== undefined ? tint.ol : 0.6, bias: o.bias || 0 };
+      // tint.lc / tint.lk: the aura lights you in its colour instead of painting you
+      if (tint && tint.lk) { s.lk = tint.lk; s.lc = tint.lrainbow ? A.hslRgb(t * 90 + idx * 40, 85, 66) : tint.lc; }
+      return s;
     };
     // legs
     const legL = M.chain(base, M.t(-0.5, 0, 2), M.rz(pose.legLturn || 0), M.ry(pose.legLside || 0), M.rx(pose.legL !== undefined ? pose.legL : swing), M.t(0, 0, -1));

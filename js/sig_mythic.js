@@ -694,227 +694,214 @@
     };
   }
   // =====================================================================
-  // MAELSTROM — the ground round you turns to sea and the sea turns round you: a whirlpool
-  // with foam arms, a wall of water at its rim, wreckage circling in and going under, and
-  // two ropes of water winding up your body. Every so often the middle opens into the deep,
-  // a wave climbs up behind you, and it comes down all round you.
+  // MAELSTROM — you are the eye of it. A tornado of sea water stands up out of a small whirlpool at
+  // your feet and turns round you, three times your height, flinging spray off its rim; the wreckage
+  // it has swallowed (planks, barrels, a crate, a bottle) rides up inside it. You float in the calm
+  // middle, arms raised, slowly turning. Every few seconds it surges: it pulls in tight and tall,
+  // throws everything outward, and lets it fall back in.
   // =====================================================================
   {
-    const TEAL = '#1ad8ff', FOAM = '#e8ffff', DEEP = '#04306a', RW = 5.5, PER = 10;
-    // the event: abyss opens, wave rises, wave crashes
-    function phase(c) {
-      const o = c < 1.6 ? K.ease(c / 0.9) : c < 3.4 ? 1 - K.ease((c - 2.6) / 0.8) : 0;      // the mouth
-      const w = c < 0.8 ? 0 : c < 2.7 ? K.ease((c - 0.8) / 1.9) : c < 3.1 ? 1 - K.ease((c - 2.7) / 0.4) : 0;  // the wave
-      const k = c >= 2.85 && c < 4.6 ? (c - 2.85) / 1.75 : -1;                                // the crash
-      return { o, w, k };
-    }
-    // the whirlpool is a real funnel: the further in, the deeper, so the far wall shows
-    const dep = (st, r) => (2.2 + 3.2 * st.ev.o) * Math.pow(1 - Math.min(1, r / RW), 1.7);
-    const SEAC = ['#1aa8e0', '#1590d0', '#1078bc', '#0c64a8', '#0a5294', '#08427c', '#063466', '#052850', '#041e3e', '#03152e', '#020e20', '#010812'];
+    const TEAL = '#1ad8ff', FOAM = '#e8ffff', RW = 2.6, PER = 7.5, H = 11.5, R0 = 1.15, R1 = 3.8;
+    // the surge: 0 calm → 1 at its tightest, then it lets go
+    const surgeAt = (c) => (c < 5 ? 0 : c < 6.1 ? K.ease((c - 5) / 1.1) : c < 6.6 ? 1 - K.ease((c - 6.1) / 0.5) : 0);
+    // the funnel's radius at height u (0 feet → 1 top); it pinches as it surges
+    const rad = (st, u) => (R0 + (R1 - R0) * Math.pow(u, 1.4)) * (1 - 0.2 * st.sg) + 0.12 * Math.sin(u * 9 - st.rot * 1.3);
+    const top = (st) => H * (1 + 0.16 * st.sg);
+    // the column's middle line bends and wanders, more the higher up
+    const bend = (st, u) => [Math.sin(st.t * 0.7 + u * 2.4) * 0.75 * u * u, Math.cos(st.t * 0.55 + u * 2.0) * 0.5 * u * u];
+    // the whirlpool is a real funnel: the further in, the deeper
+    const dep = (st, r) => (1.2 + 1.2 * st.sg) * Math.pow(1 - Math.min(1, r / RW), 1.7);
+    const SEAC = ['#1aa8e0', '#1590d0', '#1078bc', '#0c64a8', '#0a5294', '#08427c', '#063466', '#052850', '#041e3e', '#03152e'];
     function sea(ctx, I, h) {
-      const st = I.st, t = I.t, ev = st.ev, rot = t * 0.9, N = SEAC.length;
+      const st = I.st, t = I.t, rot = st.rot, N = SEAC.length;
       const P = (r, a) => [h.x + Math.cos(a) * r, BY(h.y + Math.sin(a) * r, h.z - dep(st, r))];
-      // shelves of darker and darker water, each one deeper
       for (let i = 0; i < N; i++) {
         const r = RW * Math.pow(1 - i / N, 1.15), cy = BY(h.y, h.z - dep(st, r));
-        ctx.fillStyle = SEAC[i]; ctx.globalAlpha = i === 0 ? 0.82 : 1;
+        ctx.fillStyle = SEAC[i]; ctx.globalAlpha = i === 0 ? 0.8 : 1;
         ctx.beginPath(); ctx.ellipse(h.x, cy, r, r * S, 0, 0, TAU); ctx.fill();
       }
       ctx.globalAlpha = 1;
-      // light catching the far wall
-      K.add(ctx);
-      ctx.strokeStyle = 'rgba(120,230,255,0.22)'; ctx.lineWidth = 0.1;
-      for (let i = 1; i < 7; i++) { const r = RW * (1 - i / 8), cy = BY(h.y, h.z - dep(st, r)); ctx.beginPath(); ctx.ellipse(h.x, cy, r, r * S, 0, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke(); }
-      K.norm(ctx);
-      // the foam arms, wound in a spiral and running down it
       ctx.lineCap = 'round';
-      for (let arm = 0; arm < 6; arm++) {
+      for (let arm = 0; arm < 5; arm++) {
         const Q = new Path2D();
-        for (let i = 0; i <= 44; i++) {
-          const r = RW - (i / 44) * (RW - 0.5), a = (arm / 6) * TAU + 1.25 * Math.log(RW / r) - rot, q = P(r, a);
+        for (let i = 0; i <= 30; i++) {
+          const r = RW - (i / 30) * (RW - 0.3), a = (arm / 5) * TAU + 1.1 * Math.log(RW / r) - rot, q = P(r, a);
           if (i === 0) Q.moveTo(q[0], q[1]); else Q.lineTo(q[0], q[1]);
         }
-        ctx.setLineDash([1.6, 0.9, 0.5, 0.7]); ctx.lineDashOffset = -t * 5 - arm;
-        ctx.strokeStyle = 'rgba(26,216,255,0.3)'; ctx.lineWidth = 0.4; ctx.stroke(Q);
-        ctx.strokeStyle = 'rgba(232,255,255,0.75)'; ctx.lineWidth = 0.09; ctx.stroke(Q);
+        ctx.strokeStyle = 'rgba(26,216,255,0.3)'; ctx.lineWidth = 0.3; ctx.stroke(Q);
+        ctx.strokeStyle = 'rgba(232,255,255,0.75)'; ctx.lineWidth = 0.07; ctx.stroke(Q);
       }
-      ctx.setLineDash([]); ctx.lineCap = 'butt';
-      // flecks of foam riding the current down
-      ctx.fillStyle = 'rgba(232,255,255,0.8)';
-      for (let i = 0; i < 46; i++) {
-        const u = (t * (0.12 + A.hash(i) * 0.08) + A.hash(i * 3.1)) % 1, r = RW * (1 - u) + 0.3, a = A.hash(i * 7.3) * TAU + 1.25 * Math.log(RW / r) - rot * (1 + u), q = P(r, a);
-        ctx.fillRect(q[0] - 0.05, q[1] - 0.03, 0.1, 0.06);
+      ctx.lineCap = 'butt';
+      // the white lip where the sea meets the grass
+      ctx.save(); K.ground(ctx, h.x, h.y, h.z);
+      ctx.strokeStyle = 'rgba(232,255,255,0.8)'; ctx.lineWidth = 0.12; ctx.setLineDash([0.5, 0.3]); ctx.lineDashOffset = -t * 2;
+      ctx.beginPath(); ctx.arc(0, 0, RW, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+      // the ring of foam thrown out when it lets go
+      if (st.ring >= 0) {
+        const e = st.ring, r = RW + K.ease(e) * 5.5;
+        ctx.strokeStyle = A.rgb('#ffffff', 0.8 * (1 - e)); ctx.lineWidth = 0.16 * (1 - e) + 0.03; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
+        ctx.fillStyle = A.rgb(FOAM, 0.25 * (1 - e)); ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.arc(0, 0, Math.max(0, r - 1.2), 0, TAU, true); ctx.fill();
       }
-      // the throat
-      const q0 = P(0.01, 0);
-      K.add(ctx); K.glow(ctx, '#0a5a9a', q0[0], q0[1], 1.6 + ev.o * 2, 0.5); K.norm(ctx);
-      { const tr = 0.5 + ev.o * 1.1, tg = ctx.createRadialGradient(q0[0], q0[1], 0, q0[0], q0[1], tr);
-        tg.addColorStop(0, 'rgba(0,0,4,1)'); tg.addColorStop(0.65, 'rgba(0,2,10,0.95)'); tg.addColorStop(1, 'rgba(1,8,18,0)');
-        ctx.save(); ctx.translate(0, q0[1]); ctx.scale(1, S); ctx.translate(0, -q0[1]); ctx.fillStyle = tg; ctx.beginPath(); ctx.arc(q0[0], q0[1], tr, 0, TAU); ctx.fill(); ctx.restore(); }
-      // the crash, running out over the ground
-      if (ev.k >= 0) {
-        const e = ev.k, r = RW * 0.7 + K.ease(e) * 9;
-        ctx.save(); K.ground(ctx, h.x, h.y, h.z);
-        ctx.fillStyle = A.rgb(FOAM, 0.4 * (1 - e)); ctx.beginPath(); ctx.arc(0, 0, r + 0.7, 0, TAU); ctx.arc(0, 0, Math.max(0, r - 1.6), 0, TAU, true); ctx.fill();
-        ctx.strokeStyle = A.rgb('#ffffff', 0.85 * (1 - e)); ctx.lineWidth = 0.14; ctx.beginPath(); ctx.arc(0, 0, r + 0.7, 0, TAU); ctx.stroke();
-        ctx.restore();
-      }
-    }
-    // the wall of water at the rim; it climbs and curls over during the event (only the back half)
-    function wall(ctx, I, h, front) {
-      const st = I.st, t = I.t, ev = st.ev, N = 56, rot = t * 0.9;
-      const top = [], bot = [];
-      for (let i = 0; i <= N; i++) {
-        const a = front ? (i / N) * Math.PI : Math.PI + (i / N) * Math.PI;
-        const back = Math.max(0, -Math.sin(a)), wv = front ? 0 : ev.w * Math.pow(back, 0.8);
-        const hc = (front ? 0.35 : 0.85 * (0.4 + 0.6 * back)) + 0.22 * Math.sin(a * 5 - rot * 2.2) + 0.12 * Math.sin(a * 11 + t * 3) + wv * 9.5;
-        const rt = RW - wv * 1.4;
-        bot.push([h.x + Math.cos(a) * RW, BY(h.y + Math.sin(a) * RW, h.z)]);
-        top.push([h.x + Math.cos(a) * rt, BY(h.y + Math.sin(a) * rt, h.z + hc), hc]);
-      }
-      ctx.beginPath(); ctx.moveTo(bot[0][0], bot[0][1]);
-      for (const q of top) ctx.lineTo(q[0], q[1]);
-      for (let i = bot.length - 1; i >= 0; i--) ctx.lineTo(bot[i][0], bot[i][1]);
-      ctx.closePath();
-      const y0 = front ? BY(h.y + RW, h.z + 1) : BY(h.y - RW + 1.4 * ev.w, h.z + 1.2 + ev.w * 9.5), y1 = front ? BY(h.y + RW, h.z) : BY(h.y - RW, h.z);
-      const lg = ctx.createLinearGradient(0, y0, 0, y1);
-      lg.addColorStop(0, 'rgba(190,250,255,0.92)'); lg.addColorStop(0.18, 'rgba(40,190,240,0.88)'); lg.addColorStop(0.6, 'rgba(10,100,180,0.86)'); lg.addColorStop(1, 'rgba(4,50,110,0.82)');
-      ctx.fillStyle = lg; ctx.fill();
-      // the crest, all foam
-      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      ctx.beginPath(); ctx.moveTo(top[0][0], top[0][1]); for (const q of top) ctx.lineTo(q[0], q[1]);
-      ctx.strokeStyle = 'rgba(232,255,255,0.95)'; ctx.lineWidth = 0.16 + ev.w * 0.2; ctx.stroke();
-      // streaks running down the face
-      ctx.strokeStyle = 'rgba(232,255,255,0.35)'; ctx.lineWidth = 0.05; ctx.beginPath();
-      for (let i = 2; i < top.length - 1; i += 3) { const q = top[i], b = bot[i], u = (t * 0.8 + i * 0.37) % 1; ctx.moveTo(q[0], q[1] + (b[1] - q[1]) * u * 0.6); ctx.lineTo(q[0] + (b[0] - q[0]) * 0.2, q[1] + (b[1] - q[1]) * (u * 0.6 + 0.25)); }
-      ctx.stroke();
-      // the lip when it curls: a white overhang
-      if (!front && ev.w > 0.25) {
-        const k = (ev.w - 0.25) / 0.75;
-        // the lip curls over toward you and hangs, foaming
-        ctx.beginPath();
-        for (let i = 4; i <= N - 4; i++) { const q = top[i], dr = Math.sin(Math.PI * (i / N)); ctx.lineTo(q[0], q[1] + 1.6 * k * dr * dr); }
-        for (let i = N - 4; i >= 4; i--) { const q = top[i]; ctx.lineTo(q[0], q[1] - 0.05); }
-        ctx.closePath(); ctx.fillStyle = 'rgba(160,240,255,0.85)'; ctx.fill();
-        ctx.beginPath();
-        for (let i = 4; i <= N - 4; i++) { const q = top[i], dr = Math.sin(Math.PI * (i / N)); ctx.lineTo(q[0], q[1] + 1.6 * k * dr * dr); }
-        ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 0.3 * k + 0.05; ctx.stroke();
-        // spray blown off the top
-        ctx.fillStyle = 'rgba(240,255,255,0.8)';
-        for (let i = 0; i < 40; i++) { const j = 4 + ((i * 7) % (N - 8)), q = top[j], u = (t * 1.3 + A.hash(i) ) % 1; ctx.beginPath(); ctx.arc(q[0] + (A.hash(i * 3) - 0.5) * 0.8, q[1] - u * 1.6 * k, 0.06 + 0.06 * (1 - u), 0, TAU); ctx.fill(); }
-      }
-      ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
-    }
-    // wreckage going round and under
-    const KIND = ['plank', 'barrel', 'crate', 'plank', 'bottle', 'barrel', 'plank', 'crate', 'plank', 'barrel'];
-    function junk(ctx, I, h, d) {
-      const t = I.t, x = h.x + Math.cos(d.a) * d.r, y = h.y + Math.sin(d.a) * d.r, sk = d.sink, sc = 1 - sk;
-      if (sc <= 0.03) return;
-      const z = h.z - dep(I.st, d.r) + 0.08 * Math.sin(t * 2.4 + d.ph) - sk * 0.8, bx = x, by = BY(y, z), dir = d.a + Math.PI / 2;
-      ctx.save(); ctx.translate(bx, by); ctx.scale(1.45, 1.45); ctx.translate(-bx, -by);
-      ctx.save(); ctx.globalAlpha = sc;
-      if (d.kind === 'plank') {
-        ctx.translate(bx, by); ctx.scale(1, S); ctx.rotate(dir + d.ph);
-        ctx.fillStyle = '#7a4a22'; ctx.fillRect(-0.55 * sc, -0.14, 1.1 * sc, 0.28);
-        ctx.strokeStyle = '#4a2a10'; ctx.lineWidth = 0.04; ctx.strokeRect(-0.55 * sc, -0.14, 1.1 * sc, 0.28);
-        ctx.beginPath(); ctx.moveTo(-0.5 * sc, 0); ctx.lineTo(0.5 * sc, 0); ctx.stroke();
-      } else if (d.kind === 'barrel') {
-        const r = 0.24 * sc, hg = 0.5 * sc;
-        ctx.fillStyle = '#8a5428'; ctx.fillRect(bx - r, by - hg * C, r * 2, hg * C);
-        ctx.fillStyle = '#5a3416'; ctx.fillRect(bx - r, by - hg * C * 0.75, r * 2, 0.05); ctx.fillRect(bx - r, by - hg * C * 0.3, r * 2, 0.05);
-        ctx.fillStyle = '#a8703a'; ctx.beginPath(); ctx.ellipse(bx, by - hg * C, r, r * S, 0, 0, TAU); ctx.fill();
-        ctx.strokeStyle = '#4a2a10'; ctx.lineWidth = 0.03; ctx.stroke();
-      } else if (d.kind === 'crate') {
-        const s = 0.26 * sc, top = by - s * 1.4 * C;
-        ctx.fillStyle = '#9a6a30'; ctx.fillRect(bx - s, top, s * 2, s * 1.4 * C + s * S * 0.0);
-        ctx.fillStyle = '#c08a48'; ctx.fillRect(bx - s, top - s * S, s * 2, s * S * 2 * 0.5);
-        ctx.strokeStyle = '#5a3a14'; ctx.lineWidth = 0.035; ctx.strokeRect(bx - s, top - s * S, s * 2, s * S + s * 1.4 * C);
-        ctx.beginPath(); ctx.moveTo(bx - s, top); ctx.lineTo(bx + s, by); ctx.stroke();
-      } else {
-        ctx.translate(bx, by); ctx.rotate(dir);
-        ctx.fillStyle = 'rgba(80,200,120,0.85)'; ctx.fillRect(-0.22 * sc, -0.08, 0.36 * sc, 0.16); ctx.fillRect(0.14 * sc, -0.04, 0.12 * sc, 0.08);
-        ctx.fillStyle = '#c8a070'; ctx.fillRect(0.26 * sc, -0.04, 0.05, 0.08);
-      }
-      ctx.restore(); ctx.restore();
-      // a little wake behind it
-      ctx.save(); K.ground(ctx, x, y, z); ctx.rotate(dir);
-      ctx.strokeStyle = A.rgb(FOAM, 0.45 * sc); ctx.lineWidth = 0.04;
-      ctx.beginPath(); ctx.moveTo(-0.3, 0.2); ctx.quadraticCurveTo(-0.6, 0, -0.9, 0.35); ctx.moveTo(-0.3, -0.2); ctx.quadraticCurveTo(-0.6, 0, -0.9, -0.35); ctx.stroke();
       ctx.restore();
     }
-    // two ropes of water winding up you
-    function helix(ctx, I, h, front) {
-      const t = I.t, N = 34;
+    // the column of water itself: a sheet (darker where you look through both walls), then the
+    // streaks of water racing up and round it, foam-white at the core
+    function sheet(ctx, I, h, front) {
+      const st = I.st, n = 18, Ht = top(st), L = [], Rr = [];
+      for (let i = 0; i <= n; i++) { const u = i / n, r = rad(st, u), z = h.z + u * Ht, b = bend(st, u); L.push([h.x + b[0] - r, BY(h.y + b[1], z)]); Rr.push([h.x + b[0] + r, BY(h.y + b[1], z)]); }
+      const rt = rad(st, 1), rb = rad(st, 0), zt = h.z + Ht, bt = bend(st, 1);
+      ctx.beginPath();
+      ctx.moveTo(L[0][0], L[0][1]);
+      for (const q of L) ctx.lineTo(q[0], q[1]);
+      ctx.ellipse(h.x + bt[0], BY(h.y + bt[1], zt), rt, rt * S, 0, Math.PI, front ? 0 : TAU, front);
+      for (let i = n; i >= 0; i--) ctx.lineTo(Rr[i][0], Rr[i][1]);
+      ctx.ellipse(h.x, BY(h.y, h.z), rb, rb * S, 0, 0, Math.PI, !front);
+      ctx.closePath();
+      const g = ctx.createLinearGradient(0, BY(h.y, zt), 0, BY(h.y, h.z));
+      if (front) { g.addColorStop(0, 'rgba(150,240,255,0.1)'); g.addColorStop(0.6, 'rgba(40,180,240,0.05)'); g.addColorStop(1, 'rgba(20,120,200,0.14)'); }
+      else { g.addColorStop(0, 'rgba(90,215,250,0.3)'); g.addColorStop(0.3, 'rgba(30,160,230,0.38)'); g.addColorStop(0.7, 'rgba(10,100,180,0.5)'); g.addColorStop(1, 'rgba(6,60,130,0.62)'); }
+      ctx.fillStyle = g; ctx.fill();
+      // the rim at the top, all foam
+      ctx.lineCap = 'round'; ctx.setLineDash([0.9, 0.5, 0.3, 0.6]); ctx.lineDashOffset = -st.rot * 3;
+      ctx.beginPath(); ctx.ellipse(h.x + bt[0], BY(h.y + bt[1], zt), rt, rt * S, 0, front ? 0 : Math.PI, front ? Math.PI : TAU);
+      ctx.strokeStyle = 'rgba(232,255,255,0.85)'; ctx.lineWidth = 0.24; ctx.stroke(); ctx.setLineDash([]); ctx.lineCap = 'butt';
+    }
+    const NS = 16;
+    function streaks(ctx, I, h, front) {
+      const st = I.st, t = I.t, Ht = top(st), m = 26;
       ctx.lineCap = 'round';
-      for (let k = 0; k < 2; k++) {
-        const P = new Path2D(), Q = new Path2D();
-        for (let i = 0; i < N; i++) {
-          const u0 = i / N, u1 = (i + 1) / N;
-          const f0 = t * 3.2 + u0 * 4 * Math.PI + k * Math.PI, f1 = t * 3.2 + u1 * 4 * Math.PI + k * Math.PI;
-          if ((Math.sin((f0 + f1) / 2) > 0) !== front) continue;
-          const r0 = 1.0 + 0.35 * u0, r1 = 1.0 + 0.35 * u1;
-          const x0 = h.x + Math.cos(f0) * r0, y0 = BY(h.y + Math.sin(f0) * r0 * 0.9, h.z - 1.4 + u0 * 6.2);
-          const x1 = h.x + Math.cos(f1) * r1, y1 = BY(h.y + Math.sin(f1) * r1 * 0.9, h.z - 1.4 + u1 * 6.2);
-          P.moveTo(x0, y0); P.lineTo(x1, y1);
-          if (i % 3 !== 0) { Q.moveTo(x0, y0); Q.lineTo(x1, y1); }
+      for (let k = 0; k < NS; k++) {
+        const len = 0.35 + 0.25 * A.hash(k * 3.7), s0 = ((t * (0.22 + 0.1 * A.hash(k)) + A.hash(k * 1.9)) % 1) * (1 + len) - len;
+        const a0 = A.hash(k * 5.3) * TAU, tw = 1.6 + 0.6 * A.hash(k * 2.1), w = 0.12 + 0.14 * A.hash(k * 8.1);
+        const Pb = new Path2D(), Pc = new Path2D();
+        let open = false, any = false;
+        for (let i = 0; i <= m; i++) {
+          const u = s0 + (i / m) * len;
+          if (u < 0 || u > 1) { open = false; continue; }
+          const a = a0 + st.rot + tw * u * TAU, r = rad(st, u) * (front ? 1.01 : 0.99);
+          const fr = Math.sin(a) > 0;
+          if (fr !== front) { open = false; continue; }
+          const b = bend(st, u), x = h.x + b[0] + Math.cos(a) * r, y = BY(h.y + b[1] + Math.sin(a) * r, h.z + u * Ht);
+          if (!open) { Pb.moveTo(x, y); Pc.moveTo(x, y); open = true; } else { Pb.lineTo(x, y); Pc.lineTo(x, y); any = true; }
         }
-        ctx.strokeStyle = 'rgba(26,190,255,0.45)'; ctx.lineWidth = 0.32; ctx.stroke(P);
-        ctx.strokeStyle = 'rgba(232,255,255,0.8)'; ctx.lineWidth = 0.07; ctx.stroke(Q);
+        if (!any) continue;
+        ctx.strokeStyle = front ? 'rgba(60,200,255,0.22)' : 'rgba(40,190,255,0.5)'; ctx.lineWidth = w * 2.4; ctx.stroke(Pb);
+        K.add(ctx);
+        ctx.strokeStyle = front ? 'rgba(220,252,255,0.42)' : 'rgba(220,252,255,0.75)'; ctx.lineWidth = w * 0.55; ctx.stroke(Pc);
+        K.norm(ctx);
       }
       ctx.lineCap = 'butt';
     }
+    // wreckage, solid: drawn at a point, turned to its heading, faded in and out at the ends
+    const KIND = ['plank', 'barrel', 'crate', 'plank', 'bottle', 'barrel', 'plank', 'crate'];
+    function piece(ctx, kind, bx, by, dir, spin, al, sc) {
+      ctx.save(); ctx.globalAlpha = al; ctx.translate(bx, by); ctx.scale(sc, sc);
+      if (kind === 'plank') {
+        ctx.rotate(dir + spin);
+        ctx.fillStyle = '#7a4a22'; ctx.fillRect(-0.55, -0.12, 1.1, 0.24);
+        ctx.strokeStyle = '#3a2010'; ctx.lineWidth = 0.04; ctx.strokeRect(-0.55, -0.12, 1.1, 0.24);
+        ctx.beginPath(); ctx.moveTo(-0.5, 0); ctx.lineTo(0.5, 0); ctx.stroke();
+        ctx.fillStyle = '#2a2a30'; ctx.fillRect(-0.4, -0.04, 0.06, 0.06); ctx.fillRect(0.34, -0.04, 0.06, 0.06);
+      } else if (kind === 'barrel') {
+        ctx.rotate(spin * 0.5);
+        const r = 0.24, hg = 0.34;
+        ctx.fillStyle = '#8a5428'; ctx.fillRect(-r, -hg, r * 2, hg * 2);
+        ctx.fillStyle = '#4a4a52'; ctx.fillRect(-r, -hg * 0.6, r * 2, 0.05); ctx.fillRect(-r, hg * 0.5, r * 2, 0.05);
+        ctx.fillStyle = '#a8703a'; ctx.beginPath(); ctx.ellipse(0, -hg, r, r * S, 0, 0, TAU); ctx.fill();
+        ctx.strokeStyle = '#3a2010'; ctx.lineWidth = 0.03; ctx.stroke(); ctx.strokeRect(-r, -hg, r * 2, hg * 2);
+      } else if (kind === 'crate') {
+        ctx.rotate(spin * 0.7);
+        const s = 0.26;
+        ctx.fillStyle = '#9a6a30'; ctx.fillRect(-s, -s, s * 2, s * 2);
+        ctx.strokeStyle = '#4a2a10'; ctx.lineWidth = 0.035; ctx.strokeRect(-s, -s, s * 2, s * 2);
+        ctx.beginPath(); ctx.moveTo(-s, -s); ctx.lineTo(s, s); ctx.moveTo(-s, s * 0.3); ctx.lineTo(s, s * 0.3); ctx.stroke();
+      } else {
+        ctx.rotate(dir + spin * 1.5);
+        ctx.fillStyle = 'rgba(80,200,120,0.9)'; ctx.fillRect(-0.22, -0.08, 0.36, 0.16); ctx.fillRect(0.14, -0.04, 0.12, 0.08);
+        ctx.fillStyle = '#e8d8b0'; ctx.fillRect(-0.12, -0.05, 0.14, 0.1);
+        ctx.fillStyle = '#c8a070'; ctx.fillRect(0.26, -0.04, 0.05, 0.08);
+      }
+      ctx.restore();
+    }
+    function junk(ctx, I, h, front) {
+      const st = I.st, Ht = top(st);
+      for (const d of st.junk) {
+        const r = rad(st, d.u) * 0.82, b = bend(st, d.u), x = h.x + b[0] + Math.cos(d.a) * r, y = h.y + b[1] + Math.sin(d.a) * r;
+        if ((Math.sin(d.a) > 0) !== front) continue;
+        const al = Math.min(1, d.u * 6, (1 - d.u) * 5);
+        if (al <= 0.02) continue;
+        piece(ctx, d.kind, x, BY(y, h.z + d.u * Ht), d.a + Math.PI / 2, d.spin, al, 1.25 + 0.3 * d.u);
+      }
+      // what the surge threw out, falling back
+      for (const d of st.fly) {
+        if ((d.y >= h.y) !== front) continue;
+        piece(ctx, d.kind, d.x, BY(d.y, d.z), d.dir, d.spin, Math.min(1, d.life * 2), 1.4);
+      }
+    }
     function dropUpd(p, dt) { p.vz -= 14 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.z < p.gz) p.life = 0; }
     function dropDraw(ctx, p, bx, by, a) { ctx.fillStyle = A.rgb(p.c, 0.9 * a); ctx.beginPath(); ctx.arc(bx, by, p.r, 0, TAU); ctx.fill(); }
-    function spray(I, h, x, y, n, up, out) {
+    function fling(I, h, n, out) {
+      const st = I.st, Ht = top(st);
       for (let i = 0; i < n; i++) {
-        const a = Math.random() * TAU, sp = A.rnd(0.5, out);
-        I.add({ x: x + A.rnd(-0.3, 0.3), y: y + A.rnd(-0.3, 0.3), z: h.z + A.rnd(0.2, 0.8), gz: h.z, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: A.rnd(up * 0.5, up), life: 3, r: A.rnd(0.05, 0.13), c: Math.random() < 0.6 ? FOAM : TEAL, upd: dropUpd, draw: dropDraw });
+        const u = 0.75 + Math.random() * 0.25, a = Math.random() * TAU, r = rad(st, u), sp = A.rnd(1.5, out);
+        // thrown off along the way it is turning (anticlockwise seen from above), a little outward
+        const tx = -Math.sin(a), ty = Math.cos(a);
+        const b = bend(st, u);
+        I.add({ x: h.x + b[0] + Math.cos(a) * r, y: h.y + b[1] + Math.sin(a) * r, z: h.z + u * Ht, gz: h.z, vx: (tx * 0.8 + Math.cos(a) * 0.6) * sp, vy: (ty * 0.8 + Math.sin(a) * 0.6) * sp, vz: A.rnd(0, 3), life: 3, r: A.rnd(0.07, 0.17), c: Math.random() < 0.6 ? FOAM : TEAL, upd: dropUpd, draw: dropDraw });
       }
     }
     SIG.maelstrom = {
-      plateZ: 10,
-      view: { k: 0.56, y: -1.6 },
+      plateZ: 17.5,
+      view: { k: 0.42, y: -4.6 },
       init(I, st) {
-        st.ct = PER - 3; st.ev = phase(0); st.sp = 0; st.crashed = 0;
-        st.junk = [];
-        for (let i = 0; i < KIND.length; i++) st.junk.push({ kind: KIND[i], a: (i / KIND.length) * TAU, r: 1.8 + (i % 5) * 0.78, ph: A.hash(i * 3.3) * TAU, sink: 0 });
+        st.t = 0; st.ct = 1; st.sg = 0; st.rot = 0; st.sp = 0; st.ring = -1; st.thrown = 0;
+        st.junk = KIND.map((kind, i) => ({ kind, a: (i / KIND.length) * TAU, u: (i / KIND.length) * 0.9 + 0.05, spin: A.hash(i * 3.3) * TAU, vs: A.rnd(-3, 3) }));
+        st.fly = [];
       },
-      tint() { return { c: [60, 170, 210], k: 0.42, e: 0.08, ol: 1.3 }; },
-      light(I) { return { r: 10, c: TEAL, f: 0.6 }; },
+      tint() { return { c: [90, 210, 255], k: 0.5 }; },
+      light(I) { return { r: 10, c: TEAL, f: 0.6 + 0.3 * I.st.sg }; },
       update(I, dt, h) {
         const st = I.st;
-        st.ct += dt; if (st.ct >= PER) { st.ct -= PER; st.crashed = 0; }
-        st.ev = phase(st.ct);
-        const pull = 1 + 2.5 * st.ev.o;
+        st.t += dt; st.ct += dt; if (st.ct >= PER) { st.ct -= PER; st.thrown = 0; }
+        st.sg = surgeAt(st.ct);
+        st.rot += dt * (2.2 + 3.5 * st.sg);
         for (const d of st.junk) {
-          d.a += dt * 2.4 / Math.pow(d.r, 0.75) * pull;
-          if (d.sink > 0) { d.sink += dt * 0.9; if (d.sink >= 1) { d.sink = 0; d.r = A.rnd(5.6, 6.6); d.a = Math.random() * TAU; } }
-          else { d.r -= dt * 0.22 * pull; if (d.r < 1.3 + st.ev.o * 2) d.sink = 0.01; }
+          const r = rad(st, d.u);
+          d.a += dt * (2.6 + 3 * st.sg) / Math.max(0.8, r * 0.7);
+          d.u += dt * (0.05 + 0.12 * st.sg);
+          d.spin += dt * d.vs;
+          if (d.u > 1) { d.u = 0; d.a = Math.random() * TAU; }
         }
-        // spray off the rim
-        st.sp += dt * 14 * I.q;
-        while (st.sp > 1) { st.sp -= 1; const a = Math.random() * TAU; spray(I, h, h.x + Math.cos(a) * RW, h.y + Math.sin(a) * RW, 1, 4, 1.2); }
-        if (st.ev.k >= 0 && !st.crashed) {
-          st.crashed = 1; I.glitchAmt = Math.max(I.glitchAmt, 0.2);
-          for (let i = 0; i < 40 * I.q; i++) { const a = Math.random() * TAU, r = A.rnd(2, RW); spray(I, h, h.x + Math.cos(a) * r, h.y + Math.sin(a) * r, 1, 9, 4); }
-          for (const d of st.junk) { d.r = Math.min(6.6, d.r + 3); d.sink = 0; }
+        // it lets go: the wreckage near the top is thrown out and falls back to the sea
+        if (st.ct > 6.1 && !st.thrown) {
+          st.thrown = 1; st.ring = 0; I.glitchAmt = Math.max(I.glitchAmt || 0, 0.12);
+          const Ht = top(st);
+          for (const d of st.junk) if (d.u > 0.45) {
+            const r = rad(st, d.u), tx = -Math.sin(d.a), ty = Math.cos(d.a), sp = A.rnd(3, 5);
+            st.fly.push({ kind: d.kind, x: h.x + Math.cos(d.a) * r, y: h.y + Math.sin(d.a) * r, z: h.z + d.u * Ht, vx: (tx + Math.cos(d.a) * 0.7) * sp, vy: (ty + Math.sin(d.a) * 0.7) * sp, vz: A.rnd(2, 5), dir: d.a, spin: d.spin, vs: A.rnd(-6, 6), life: 1.6 });
+            d.u = Math.random() * 0.15; d.a = Math.random() * TAU;
+          }
+          fling(I, h, Math.round(60 * I.q), 7);
         }
+        if (st.ring >= 0) { st.ring += dt / 1.4; if (st.ring >= 1) st.ring = -1; }
+        for (const d of st.fly) { d.vz -= 14 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt; d.spin += d.vs * dt; if (d.z < h.z) { d.z = h.z; d.vz = 0; d.vx *= 0.3; d.vy *= 0.3; } d.life -= dt; }
+        st.fly = st.fly.filter((d) => d.life > 0);
+        // spray is always coming off the rim
+        st.sp += dt * (16 + 30 * st.sg) * I.q;
+        while (st.sp > 1) { st.sp -= 1; fling(I, h, 1, 3.5); }
       },
-      ground(ctx, I, h) {
-        sea(ctx, I, h);
+      // the surge pulls your arms in to your chest, and you throw them wide when it lets go
+      pose(I) {
+        const c = I.st.ct || 0, cur = (I.mant && I.mant.cur) || {};
+        const pull = c < 5 ? 0 : c < 6.0 ? K.ease((c - 5) / 0.9) : c < 6.25 ? 1 - K.ease((c - 6.0) / 0.25) : 0;
+        const thr = c >= 6.0 && c < 7.2 ? Math.sin(Math.PI * (c - 6.0) / 1.2) : 0;
+        if (!pull && !thr) return null;
+        const mix = (k, v) => (cur[k] === undefined ? 0 : cur[k]) * (1 - pull) + v * pull;
+        return { armLside: mix('armLside', 0.25) + 0.5 * thr, armRside: mix('armRside', -0.25) - 0.5 * thr, armL: mix('armL', 1.35), armR: mix('armR', 1.35), look: mix('look', -0.25) + 0.2 * thr, legL: mix('legL', 0.5), legR: mix('legR', 0.5), lean: mix('lean', 0.12) - 0.1 * thr };
       },
-      back(ctx, I, h) {
-        const st = I.st;
-        wall(ctx, I, h, false);
-        for (const d of st.junk) if (Math.sin(d.a) <= 0) junk(ctx, I, h, d);
-        helix(ctx, I, h, false);
-      },
-      front(ctx, I, h) {
-        const st = I.st;
-        for (const d of st.junk) if (Math.sin(d.a) > 0) junk(ctx, I, h, d);
-        helix(ctx, I, h, true);
-        wall(ctx, I, h, true);
-      },
+      ground(ctx, I, h) { sea(ctx, I, h); },
+      back(ctx, I, h) { sheet(ctx, I, h, false); streaks(ctx, I, h, false); junk(ctx, I, h, false); },
+      front(ctx, I, h) { junk(ctx, I, h, true); sheet(ctx, I, h, true); streaks(ctx, I, h, true); },
     };
   }
   // =====================================================================

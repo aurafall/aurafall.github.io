@@ -300,7 +300,21 @@
       const k = R.shadeK(f.n);
       const e = st.e || 0;
       const kk = k * (1 - e) + 1.08 * e;
-      const fillC = [Math.min(255, base[0] * kk), Math.min(255, base[1] * kk), Math.min(255, base[2] * kk)];
+      let fillC;
+      if (st.lk) {
+        // lit by coloured light (an aura around you): the surface keeps its own colour, takes on
+        // a little of the light's hue and gains light on top, most on the faces turned edge-on to
+        // the eye, so the outline of the body catches it like a rim
+        const lc = st.lc, lk = st.lk;
+        const vis = Math.max(0, Math.min(1, f.n[1] * C + f.n[2] * S));
+        const g = lk * (0.42 + 0.58 * (1 - vis) + (f.n[2] > 0.65 ? 0.12 : 0)) * 0.8;
+        const mk = 1 - lk * 0.3, ml = lk * 0.3 / 255;
+        fillC = [
+          Math.min(255, base[0] * kk * (mk + lc[0] * ml) + lc[0] * g),
+          Math.min(255, base[1] * kk * (mk + lc[1] * ml) + lc[1] * g),
+          Math.min(255, base[2] * kk * (mk + lc[2] * ml) + lc[2] * g),
+        ];
+      } else fillC = [Math.min(255, base[0] * kk), Math.min(255, base[1] * kk), Math.min(255, base[2] * kk)];
       f.fill = A.rgb(fillC, a);
       const ol = st.ol === undefined ? 0.62 : st.ol;
       f.stroke = ol ? A.rgb([fillC[0] * ol, fillC[1] * ol, fillC[2] * ol], a) : null;

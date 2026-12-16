@@ -89,7 +89,7 @@
         const list = [];
         const tint = this.inst ? this.inst.tint() : null;
         const host = { x: 0, y: 0, z: 0, yaw, moving: 0, faces: list, lw: 1 / zoom, preview: true };
-        A.Char.emit(list, { x: 0, y: 0, z: 0, yaw, t: this.t, tint, glove: this.opt.glove ? this.opt.glove().r : null, acc: this.opt.acc, pose: (this.inst && this.inst.pose(host)) || undefined });
+        host.rig = A.Char.emit(list, { x: 0, y: 0, z: 0, yaw, t: this.t, tint, glove: this.opt.glove ? this.opt.glove().r : null, acc: this.opt.acc, pose: (this.inst && this.inst.pose(host)) || undefined });
         this.host = host;
         if (this.inst) {
           this.inst.update(dt, host);

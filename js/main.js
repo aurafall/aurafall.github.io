@@ -740,7 +740,7 @@
     dyn.push({ key: player.y + 0.01, draw: () => {
       const list = [];
       const gl = G.glove.rainbow ? Object.assign({}, G.glove.r, { gem: A.toHex(A.hslRgb(t * 90, 80, 70)) }) : G.glove.r;
-      A.Char.emit(list, { x: player.x, y: player.y, z: player.z, yaw: player.yaw, walk: player.walk, walkAmt: player.walkAmt, t, tint: G.inst.tint(), glove: gl, pose: G.inst.pose(host) || undefined });
+      host.rig = A.Char.emit(list, { x: player.x, y: player.y, z: player.z, yaw: player.yaw, walk: player.walk, walkAmt: player.walkAmt, t, tint: G.inst.tint(), glove: gl, pose: G.inst.pose(host) || undefined });
       host.faces = list; host.lw = lw;
       G.inst.draw(ctx, host, 'back');
       ctx.lineWidth = lw;

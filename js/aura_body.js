@@ -95,13 +95,26 @@
       { dz: 0.7 + 0.08 * sn(t * 1.1), bob: 0, lean: -0.05, look: 0.12, legL: 0.02, legR: 0.02, legLside: 0.02, legRside: -0.02, armL: -0.3, armR: -0.3, armLside: 0.16, armRside: -0.16 },
       { dz: 0.75, bob: 0, lean: 0.22, look: 0.25, legL: -0.35, legR: -0.25, legLside: 0.02, legRside: -0.02, armL: -0.45, armR: -0.45, armLside: 0.2, armRside: -0.2 },
     ],
+    // the eye of a storm: high up, arms raised in a V, legs trailing, turning slowly on the spot
+    vortex: (t) => [
+      { dz: 1.55 + 0.16 * sn(t * 1.3), bob: 0, lean: -0.04, look: 0.38 + 0.05 * sn(t * 0.9), legL: 0.12 + 0.06 * sn(t * 1.3), legR: -0.08 + 0.06 * sn(t * 1.3 + 1), legLside: 0.06, legRside: -0.06, armL: 0.25, armR: 0.25, armLside: 2.25 + 0.08 * sn(t * 1.3), armRside: -2.25 - 0.08 * sn(t * 1.3) },
+      { dz: 1.6, bob: 0, lean: 0.34, look: 0.3, legL: -0.45, legR: -0.3, legLside: 0.04, legRside: -0.04, armL: -0.3, armR: -0.3, armLside: 1.6, armRside: -1.6 },
+    ],
+    // the maker: floating, one hand raised with something newborn over the palm, the other open and low,
+    // looking up at what you hold
+    creator: (t) => [
+      { dz: 1.05 + 0.12 * sn(t * 1.1), bob: 0, lean: -0.05, look: 0.32, headYaw: -0.3, legL: 0.22 + 0.05 * sn(t * 1.1), legR: -0.12, legLside: 0.05, legRside: -0.03, armL: 0.3, armR: 2.0 + 0.05 * sn(t * 1.4), armLside: 0.62 + 0.05 * sn(t * 1.1), armRside: -0.42 },
+      { dz: 1.1, bob: 0, lean: 0.3, look: 0.3, headYaw: -0.15, legL: -0.45, legR: -0.3, legLside: 0.04, legRside: -0.04, armL: -0.4, armR: 1.6, armLside: 0.5, armRside: -0.35 },
+    ],
     // upside down, hanging in the air with your feet to the sky
     inverted: (t) => [
-      { dz: 2.7 + 0.12 * sn(t * 1.1), bob: 0, lean: Math.PI, look: 0.25, roll: 0.06 * sn(t * 0.7), legL: 0.08, legR: -0.08, legLside: 0.05, legRside: -0.05, armL: 0.1, armR: 0.1, armLside: 0.35, armRside: -0.35 },
-      { dz: 2.7, bob: 0, lean: Math.PI - 0.4, look: 0.1, roll: 0, legL: 0.3, legR: 0.2, legLside: 0.05, legRside: -0.05, armL: 0.5, armR: 0.5, armLside: 0.3, armRside: -0.3 },
+      { dz: 3.4 + 0.12 * sn(t * 1.1), bob: 0, lean: Math.PI, look: 0.25, roll: 0.06 * sn(t * 0.7), legL: 0.08, legR: -0.08, legLside: 0.05, legRside: -0.05, armL: 0.1, armR: 0.1, armLside: 0.35, armRside: -0.35 },
+      { dz: 3.4, bob: 0, lean: Math.PI - 0.4, look: 0.1, roll: 0, legL: 0.3, legR: 0.2, legLside: 0.05, legRside: -0.05, armL: 0.5, armR: 0.5, armLside: 0.3, armRside: -0.3 },
     ],
   };
   FX.POSES = POSES;
+  // poses that turn you slowly on the spot while you stand (radians a second)
+  const SPINS = new Map([[POSES.spin, 1.7], [POSES.vortex, 0.9]]);
 
   // =====================================================================
   // WHO WEARS WHAT — [pose, mantle style, options]
@@ -132,18 +145,18 @@
     hollowking: ['menace', 'smoke'], celestine: ['angel', 'holy', { k: 0.5 }], thunderhead: ['power', 'spark'],
     borealis: ['ascend', 'wisp'], midnightsovereign: ['sovereign', 'cosmic'], dragonsoul: ['power', 'flame'], wintercrown: ['sovereign', 'frost'],
     mirage: ['tilt', 'sand'], singularity: ['slump', 'cosmic', { k: 0.7 }], daydream: ['sleep', 'wisp', { w: 1.3 }], requiem: ['mourn', 'wisp', { k: 0.55 }],
-    prismsovereign: ['sovereign', 'shine', { rainbow: 1, k: 0.6 }], crimsoneclipse: ['menace', 'smoke'], maelstrom: ['spin', 'water', { lift: 0 }],
+    prismsovereign: ['sovereign', 'shine', { rainbow: 1, k: 0.6 }], crimsoneclipse: ['menace', 'smoke'], maelstrom: ['vortex', 'water', { lift: 0 }],
     umbralchoir: ['conduct', 'smoke'], helios: ['ascend', 'flame', { lift: 0, k: 0.45 }], thousandeyes: ['tilt', 'smoke'],
     supernova: ['charge', 'flame'], genesis: ['reach', 'holy', { lift: 0, k: 0.6 }], nullborn: ['slump', 'smoke'], astralthrone: [null, 'cosmic'],
     fragmented: ['tilt', 'glitch'], paradiselost: ['angel', 'holy'], shatterpoint: ['tilt', 'shine'],
-    eventhorizon: ['slump', 'cosmic'], cosmogenesis: ['ascend', 'cosmic', { lift: 0 }], empyrean: ['ascend', 'holy', { lift: 0, k: 0.75 }], eternity: ['lotus', 'wisp', { lift: 0, k: 0.75 }],
+    eventhorizon: ['slump', 'cosmic'], cosmogenesis: ['creator', 'cosmic', { lift: 0 }], empyrean: ['ascend', 'holy', { lift: 0, k: 0.75 }], eternity: ['lotus', 'wisp', { lift: 0, k: 0.75 }],
     primordial: ['charge', 'cosmic', { rainbow: 1, lift: 0 }],
-    paradox: ['inverted', 'glitch', { lift: 0 }], lastlight: ['ascend', 'holy', { lift: 0, k: 0.26, c: ['#ffe0a8', '#fff8e8', '#ffc060'] }],
+    paradox: ['inverted', 'glitch', { lift: 0 }], lastlight: ['ascend', 'holy', { mantle: 1, lift: 0, k: 0.26, c: ['#ffe0a8', '#fff8e8', '#ffc060'] }],
   };
   FX.WEAR = WEAR;
   // auras whose floor piece took over the picture: how much smaller to draw it
   const GS = {
-    primordial: 0.6, cosmogenesis: 0.6, crimsoneclipse: 0.72, astralthrone: 0.74, infernoregent: 0.75,
+    primordial: 0.6, crimsoneclipse: 0.72, astralthrone: 0.74, infernoregent: 0.75,
     errorborn: 0.8, sanguine: 0.8, thunderhead: 0.8, eclipsewarden: 0.8, leviathan: 0.8, midnightsovereign: 0.8, empyrean: 0.82,
     tempest: 0.85, requiem: 0.85, umbralchoir: 0.85, mirage: 0.85, starfallen: 0.85, chronos: 0.85, wintercrown: 0.85, starweaver: 0.85,
     stardust: 0.85, helios: 0.85, genesis: 0.85, eternity: 0.85, verdantmonarch: 0.85, eventhorizon: 0.85, polaris: 0.88,
@@ -257,14 +270,15 @@
       for (const k in idle) tgt[k] = move[k] === undefined ? idle[k] : lerp(idle[k], move[k], K3(mv));
       if (!m.cur) m.cur = tgt;
       else { const e = Math.min(1, dt * 7); for (const k in tgt) m.cur[k] = m.cur[k] === undefined ? tgt[k] : lerp(m.cur[k], tgt[k], e); }
-      if (m.pose === POSES.spin) {
-        if (mv < 0.15) m.spinA += dt * 1.7 * (1 - mv * 4);
+      const sr = SPINS.get(m.pose);
+      if (sr) {
+        if (mv < 0.15) m.spinA += dt * sr * (1 - mv * 4);
         else { const goal = Math.round(m.spinA / TAU) * TAU; m.spinA += (goal - m.spinA) * Math.min(1, dt * 5); }
       }
     }
     host.bz = host.z + (this.lift || 0);
     // static: bolts re-strike every so often
-    if (m.style === 'spark') {
+    if (m.style === 'spark' && m.o.mantle) {
       m.boltT -= dt;
       if (m.boltT <= 0) {
         m.boltT = 0.06 + Math.random() * 0.12;
@@ -292,7 +306,8 @@
   // =====================================================================
   function mantle(ctx, I, h, pass) {
     const m = I.mant;
-    if (!m || m.o.off) return;
+    // the shared envelope is opt-in now: each aura is its own thing, not a recoloured glow
+    if (!m || m.o.off || !m.o.mantle) return;
     const t = I.t, T = m.T, q = I.q === undefined ? 1 : I.q;
     const bz = h.z + (I.lift || 0);
     const yaw = h.yaw === undefined ? Math.PI / 2 : h.yaw;
@@ -568,26 +583,157 @@
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   }
 
+  // =====================================================================
+  // LIGHT ON THE BODY — the aura lights you in its colour; it doesn't paint you. Only a few
+  // auras really change your skin (Nullborn's void, Paradox's inverted self, mutations later):
+  // they say skin:1, or ask for a near-black body outright.
+  // =====================================================================
+  const tint0 = P.tint;
+  P.tint = function () {
+    const m = this.mant || setup(this);
+    const r = tint0.call(this);
+    if (r && (r.lk || r.skin || m.o.skin)) return r;
+    if (r && r.c && (r.k === undefined ? 1 : r.k) >= 0.7 && Math.max(r.c[0], r.c[1], r.c[2]) < 70) return r;
+    const T = Math.min(8, this.aura.tier);
+    let lc, lk = 0.2 + T * 0.04 + (r && r.k ? Math.min(0.9, r.k) * 0.25 : 0);
+    if (m.o.light !== undefined) lk = m.o.light;
+    if (r && r.rainbow) return { lrainbow: true, lk, lc: [255, 255, 255] };
+    lc = r && r.c ? r.c : A.hex(this.aura.c[0]);
+    // light is bright: lift the colour to full strength, whatever the tint's darkness was
+    const mx = Math.max(lc[0], lc[1], lc[2], 1), u = 255 / mx;
+    lc = [lc[0] * u, lc[1] * u, lc[2] * u];
+    return { lc, lk, ol: r ? r.ol : undefined };
+  };
+
+  // =====================================================================
+  // BLOOM — what Roblox's bloom does for Sol's auras: the aura's own bright pieces spill soft
+  // light round themselves. It adds no shapes. For each aura pass, the light the pass added is
+  // measured in a small copy of the screen round you (after, less before: max(after, before) − before,
+  // so smoke and dark pieces add none), the sum is blurred, and it is laid on with 'lighter' after the
+  // night pass, so glows glow in the dark too. The copies are kept large enough to stay on the GPU.
+  // =====================================================================
+  const BWID = 288, BHEI = 352;
+  const [BB, BBX] = mk(BWID, BHEI), [BA, BAX] = mk(BWID, BHEI), [BS, BSX] = mk(BWID, BHEI), [BW, BWX] = mk(BWID, BHEI), [BV, BVX] = mk(BWID >> 2, BHEI >> 2);
+  for (const g of [BBX, BAX, BSX, BWX, BVX]) { g.imageSmoothingEnabled = true; try { g.imageSmoothingQuality = 'high'; } catch (e) {} }
+  let BL = null; // this frame's region: device px box, small size, owner
+  function bloomK(I) {
+    const o = I.mant.o;
+    if (o.bloom !== undefined) return o.bloom;
+    return 0.55 + Math.min(8, I.aura.tier) * 0.06;
+  }
+  function bloomRegion(ctx, I, h) {
+    const tf = ctx.getTransform ? ctx.getTransform() : null;
+    if (!tf || tf.b || tf.c) return null;
+    const T = Math.min(8, I.aura.tier), o = I.mant.o;
+    const rx = o.bx || 4.5 + T * 1.7, up = o.bu || 7.5 + T * 2.1, dn = 3 + T * 0.5;
+    const bz = h.z + (I.lift || 0);
+    let x0 = (h.x - rx) * tf.a + tf.e, x1 = (h.x + rx) * tf.a + tf.e;
+    let y0 = BY(h.y, bz + up) * tf.d + tf.f, y1 = (BY(h.y, h.z) + dn) * tf.d + tf.f;
+    const cw = ctx.canvas.width, ch = ctx.canvas.height;
+    x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0));
+    x1 = Math.min(cw, Math.ceil(x1)); y1 = Math.min(ch, Math.ceil(y1));
+    const pw = x1 - x0, ph = y1 - y0;
+    if (pw < 8 || ph < 8) return null;
+    // the small copy: about one pixel for every 4 to 8 of the screen's
+    const f = Math.max(3, pw / (BWID - 2), ph / (BHEI - 2));
+    return { x0, y0, pw, ph, sw: Math.max(2, Math.round(pw / f)), sh: Math.max(2, Math.round(ph / f)), I, tf, n: 0 };
+  }
+  function grab(dst, ctx, b) {
+    dst.globalCompositeOperation = 'copy';
+    dst.globalAlpha = 1;
+    dst.drawImage(ctx.canvas, b.x0, b.y0, b.pw, b.ph, 0, 0, b.sw, b.sh);
+    dst.globalCompositeOperation = 'source-over';
+  }
+  // after a pass: what it added, into the sum
+  function measure(ctx, b, cut) {
+    grab(BAX, ctx, b);
+    BAX.globalCompositeOperation = 'lighten'; BAX.drawImage(BB, 0, 0, b.sw, b.sh, 0, 0, b.sw, b.sh);
+    BAX.globalCompositeOperation = 'difference'; BAX.drawImage(BB, 0, 0, b.sw, b.sh, 0, 0, b.sw, b.sh);
+    BAX.globalCompositeOperation = 'source-over';
+    if (!b.n) { BSX.globalCompositeOperation = 'copy'; BSX.drawImage(BA, 0, 0, b.sw, b.sh, 0, 0, b.sw, b.sh); }
+    else { BSX.globalCompositeOperation = 'lighter'; BSX.drawImage(BA, 0, 0, b.sw, b.sh, 0, 0, b.sw, b.sh); }
+    BSX.globalCompositeOperation = 'source-over';
+    b.n++;
+    // what was drawn behind you mostly stays behind you: the body takes most of it out again
+    // (painted black, not erased, so the sum stays opaque for the threshold below)
+    if (cut && cut.length) {
+      const f = b.sw / b.pw, tf = b.tf;
+      BSX.save();
+      BSX.setTransform(tf.a * f, 0, 0, tf.d * f, (tf.e - b.x0) * f, (tf.f - b.y0) * f);
+      BSX.globalAlpha = 0.8;
+      R.drawSilhouette(BSX, cut, '#000');
+      BSX.restore();
+    }
+  }
+  function bloomOut(ctx, b) {
+    if (!b.n) return;
+    const k = bloomK(b.I);
+    if (k <= 0) return;
+    const sw = b.sw, sh = b.sh;
+    // only light well above the scene blooms: max(x, t) − t, so dim washes and solid props
+    // (a brown plank over grass is "brighter" in red) add next to nothing; glows and hot cores do
+    BWX.globalCompositeOperation = 'copy'; BWX.globalAlpha = 1;
+    BWX.drawImage(BS, 0, 0, sw, sh, 0, 0, sw, sh);
+    BWX.fillStyle = 'rgb(46,46,46)';
+    BWX.globalCompositeOperation = 'lighten'; BWX.fillRect(0, 0, sw, sh);
+    BWX.globalCompositeOperation = 'difference'; BWX.fillRect(0, 0, sw, sh);
+    BAX.globalCompositeOperation = 'copy'; BAX.drawImage(BW, 0, 0, sw, sh, 0, 0, sw, sh); BAX.globalCompositeOperation = 'source-over';
+    BWX.globalCompositeOperation = 'copy';
+    BWX.filter = BLUR ? 'blur(1.2px)' : 'none';
+    BWX.drawImage(BA, 0, 0, sw, sh, 0, 0, sw, sh);
+    BWX.filter = 'none';
+    BWX.globalCompositeOperation = 'source-over';
+    // a wide, faint second halo from a quarter-size copy
+    const vw = Math.max(1, sw >> 2), vh = Math.max(1, sh >> 2);
+    BVX.globalCompositeOperation = 'copy'; BVX.globalAlpha = 1;
+    BVX.filter = BLUR ? 'blur(1.5px)' : 'none';
+    BVX.drawImage(BW, 0, 0, sw, sh, 0, 0, vw, vh);
+    BVX.filter = 'none';
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = Math.min(1, k);
+    ctx.drawImage(BW, 0, 0, sw, sh, b.x0, b.y0, b.pw, b.ph);
+    ctx.globalAlpha = Math.min(1, k);
+    ctx.drawImage(BV, 0, 0, vw, vh, b.x0, b.y0, b.pw, b.ph);
+    ctx.restore();
+  }
+
   const draw0 = P.draw;
+  function drawPass(I, ctx, host, pass) {
+    // the aura's own pieces float up with you (floor pieces in the ground pass stay down);
+    // the projection is orthographic, so lifting everything by dz is a plain shift up the screen
+    const lf = (I.lift || 0) * (I.mant.o.lift === undefined ? 1 : I.mant.o.lift);
+    const gs = GS[I.aura.id];
+    if (lf && (pass === 'back' || pass === 'front')) { ctx.save(); ctx.translate(0, -lf * C); draw0.call(I, ctx, host, pass); ctx.restore(); }
+    else if (pass === 'ground' && gs && I.sig && I.sig.ground) {
+      // the aura's floor piece, drawn smaller round your feet so the eye goes up to you; particles
+      // (trails, footprints) are left alone, so they stay where they fell
+      const sig = I.sig, fy = BY(host.y, host.z);
+      ctx.save(); ctx.translate(host.x, fy); ctx.scale(gs, gs); ctx.translate(-host.x, -fy);
+      try { sig.ground(ctx, I, host); } catch (e) { console.error('sig', I.aura.id, 'ground', e); }
+      ctx.restore();
+      I.sig = null;
+      try { draw0.call(I, ctx, host, pass); } finally { I.sig = sig; }
+    } else draw0.call(I, ctx, host, pass);
+  }
   P.draw = function (ctx, host, pass) {
     if (!this.mant) setup(this);
     host.bz = host.z + (this.lift || 0);
     if (pass === 'ground' || pass === 'back') { ctx.save(); try { mantle(ctx, this, host, pass); } catch (e) { console.error('mantle', e); } ctx.restore(); }
-    // the aura's own pieces float up with you (floor pieces in the ground pass stay down);
-    // the projection is orthographic, so lifting everything by dz is a plain shift up the screen
-    const lf = (this.lift || 0) * (this.mant.o.lift === undefined ? 1 : this.mant.o.lift);
-    const gs = GS[this.aura.id];
-    if (lf && (pass === 'back' || pass === 'front')) { ctx.save(); ctx.translate(0, -lf * C); draw0.call(this, ctx, host, pass); ctx.restore(); }
-    else if (pass === 'ground' && gs && this.sig && this.sig.ground) {
-      // the aura's floor piece, drawn smaller round your feet so the eye goes up to you; particles
-      // (trails, footprints) are left alone, so they stay where they fell
-      const sig = this.sig, fy = BY(host.y, host.z);
-      ctx.save(); ctx.translate(host.x, fy); ctx.scale(gs, gs); ctx.translate(-host.x, -fy);
-      try { sig.ground(ctx, this, host); } catch (e) { console.error('sig', this.aura.id, 'ground', e); }
-      ctx.restore();
-      this.sig = null;
-      try { draw0.call(this, ctx, host, pass); } finally { this.sig = sig; }
-    } else draw0.call(this, ctx, host, pass);
+    // bloom: measured round the back, front and post passes, laid on after the post pass
+    const blm = A.BLOOM !== false && (pass === 'back' || pass === 'front' || pass === 'post');
+    if (blm && pass === 'back') BL = bloomRegion(ctx, this, host);
+    const b = blm && BL && BL.I === this ? BL : null;
+    if (b) { try { grab(BBX, ctx, b); } catch (e) { BL = null; } }
+    drawPass(this, ctx, host, pass);
     if (pass === 'front') { ctx.save(); try { mantle(ctx, this, host, pass); } catch (e) { console.error('mantle', e); } ctx.restore(); }
+    if (b && BL) {
+      try {
+        measure(ctx, b, pass === 'back' ? host.faces : null);
+        if (pass === 'post') { bloomOut(ctx, b); BL = null; }
+      } catch (e) { console.error('bloom', e); BL = null; }
+    }
   };
 })();

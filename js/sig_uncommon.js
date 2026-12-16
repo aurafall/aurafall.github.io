@@ -332,30 +332,112 @@
     };
   }
 
-  // VOLT — you stand inside a ring of yellow-and-black caution stripe, and you are very much live:
-  // bolts keep jumping from you to the ring, and little warning signs stand round it.
+  // VOLT — you are live. Two little copper coils circle your shoulders, humming, and every so often
+  // the charge jumps from a coil down to your hand in a crack of blue. Static keeps twitching your arms
+  // when you stand about, and you leave a fizz of sparks on the ground where you walk.
   {
-    function bolt(ctx, x0, y0, x1, y1, seed) { const n = 6, P = [[x0, y0]]; for (let k = 1; k < n; k++) { const u = k / n; P.push([x0 + (x1 - x0) * u + (A.hash(seed + k) - 0.5) * 0.5, y0 + (y1 - y0) * u + (A.hash(seed + k * 5) - 0.5) * 0.3]); } P.push([x1, y1]); ctx.lineJoin = 'round'; for (const [c, w] of [['#3a6dff', 0.12], ['#ffffff', 0.045]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); P.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke(); } ctx.lineJoin = 'miter'; }
-    function sign(ctx, x, y) { ctx.fillStyle = '#5a5a62'; ctx.fillRect(x - 0.03, y - 0.7, 0.06, 0.7); ctx.fillStyle = '#ffd400'; ctx.strokeStyle = '#1a1a1a'; ctx.lineWidth = 0.04; ctx.beginPath(); ctx.moveTo(x, y - 1.2); ctx.lineTo(x + 0.28, y - 0.72); ctx.lineTo(x - 0.28, y - 0.72); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#1a1a1a'; ctx.beginPath(); ctx.moveTo(x + 0.04, y - 1.08); ctx.lineTo(x - 0.08, y - 0.9); ctx.lineTo(x, y - 0.9); ctx.lineTo(x - 0.05, y - 0.78); ctx.lineTo(x + 0.08, y - 0.94); ctx.lineTo(x, y - 0.94); ctx.closePath(); ctx.fill(); }
-    const SG = [0.6, 2.7, 4.6];
-    function signs(ctx, h, front) { for (const a of SG) if ((Math.sin(a) > 0) === front) sign(ctx, h.x + Math.cos(a) * 2.55, BY(h.y + Math.sin(a) * 2.55, h.z)); }
+    const COP = '#d98a3a', COPD = '#7a3e14', ARC = '#58a8ff';
+    // a coil: a little spring of copper wire, its axis along its path round the shoulder
+    function coilPts(I, h, side) {
+      const t = I.t, sh = K.shoulder(h, side), d = K.dirs(h);
+      const a = t * 2.1 + (side > 0 ? Math.PI : 0);
+      // orbit: a tilted circle round the shoulder, a little above it
+      const R = 1.0, ox = Math.cos(a) * R, oy = Math.sin(a) * R;
+      const cx = sh[0] + d.rx * side * 0.25 + (d.fx * ox + d.rx * oy * 0.6), cy = sh[1] + d.ry * side * 0.25 + (d.fy * ox + d.ry * oy * 0.6), cz = sh[2] + 0.9 + Math.sin(a) * 0.35 * side;
+      // tangent of the orbit: the coil's axis
+      let ax = d.fx * -Math.sin(a) + d.rx * Math.cos(a) * 0.6, ay = d.fy * -Math.sin(a) + d.ry * Math.cos(a) * 0.6, az = Math.cos(a) * 0.3 * side;
+      const al = Math.hypot(ax, ay, az) || 1; ax /= al; ay /= al; az /= al;
+      // two directions across the axis
+      let bx = -ay, by = ax, bz = 0; const bl = Math.hypot(bx, by) || 1; bx /= bl; by /= bl;
+      const qx = ay * bz - az * by, qy = az * bx - ax * bz, qz = ax * by - ay * bx;
+      const P = [], n = 56, len = 1.05, r = 0.3, turns = 7, spin = t * 9;
+      for (let i = 0; i <= n; i++) {
+        const u = i / n, w = u * turns * TAU + spin, c = Math.cos(w) * r, sN = Math.sin(w) * r, l = (u - 0.5) * len;
+        P.push([cx + ax * l + bx * c + qx * sN, cy + ay * l + by * c + qy * sN, cz + az * l + bz * c + qz * sN]);
+      }
+      return { P, c: [cx, cy, cz], e0: [cx - ax * len * 0.55, cy - ay * len * 0.55, cz - az * len * 0.55], e1: [cx + ax * len * 0.55, cy + ay * len * 0.55, cz + az * len * 0.55] };
+    }
+    function coil(ctx, I, k) {
+      const P = k.P, t = I.t;
+      // the charge in it: a soft blue glow along the core
+      K.add(ctx);
+      const [sx, sy] = K.S2(k.c);
+      K.glow(ctx, ARC, sx, sy, 1.3, 0.6 + 0.25 * Math.sin(t * 23)); K.glow(ctx, '#d8f0ff', sx, sy, 0.45, 0.7);
+      K.norm(ctx);
+      // the wire, darker where it turns away
+      ctx.lineCap = 'round';
+      for (let i = 0; i < P.length - 1; i++) {
+        const p0 = P[i], p1 = P[i + 1], away = (p0[1] < k.c[1]);
+        ctx.strokeStyle = away ? COPD : COP; ctx.lineWidth = 0.1;
+        ctx.beginPath(); ctx.moveTo(p0[0], BY(p0[1], p0[2])); ctx.lineTo(p1[0], BY(p1[1], p1[2])); ctx.stroke();
+        if (!away && i % 2 === 0) { ctx.strokeStyle = '#ffe2b8'; ctx.lineWidth = 0.035; ctx.stroke(); }
+      }
+      ctx.lineCap = 'butt';
+      // sparks at the ends
+      K.add(ctx);
+      for (const e of [k.e0, k.e1]) { const [ex, ey] = K.S2(e); if (Math.sin(t * 31 + e[0] * 9) > 0.2) flare4(ctx, ex + A.rnd(-0.04, 0.04), ey + A.rnd(-0.04, 0.04), 0.4, '#d8f0ff'); }
+      K.norm(ctx);
+    }
+    // a jagged crack of light between two world points
+    function arc(ctx, p0, p1, seed, al) {
+      const n = 8, P = [];
+      for (let i = 0; i <= n; i++) {
+        const u = i / n, j = i && i < n ? 0.28 : 0;
+        P.push([p0[0] + (p1[0] - p0[0]) * u + (A.hash(seed + i * 3) - 0.5) * j, BY(p0[1] + (p1[1] - p0[1]) * u, p0[2] + (p1[2] - p0[2]) * u + (A.hash(seed + i * 7) - 0.5) * j)]);
+      }
+      K.add(ctx); ctx.lineJoin = 'round';
+      for (const [c, w, a] of [[ARC, 0.2, 0.35], [ARC, 0.09, 0.85], ['#ffffff', 0.035, 1]]) {
+        ctx.globalAlpha = a * al; ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); P.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
+      }
+      ctx.globalAlpha = 1; ctx.lineJoin = 'miter';
+      const [ex, ey] = P[n]; flare4(ctx, ex, ey, 0.4 * al, '#ffffff'); K.glow(ctx, ARC, ex, ey, 0.7, 0.6 * al);
+      K.norm(ctx);
+    }
+    function draw(ctx, I, h, front) {
+      const st = I.st;
+      for (const side of [-1, 1]) {
+        const k = coilPts(I, h, side);
+        if ((k.c[1] >= h.y) === front) coil(ctx, I, k);
+      }
+      // the jump: coil → hand on the same side (drawn in front if the hand is)
+      if (st.arc > 0) {
+        const k = coilPts(I, h, st.as), hd = K.hand(h, st.as);
+        if ((hd[1] >= h.y - 0.2) === front) arc(ctx, k.e1, hd, st.seed + Math.floor(I.t * 30) * 13, Math.min(1, st.arc / 0.06));
+      }
+      // the two coils talk to each other over your head, flickering
+      if (!front && A.hash(Math.floor(I.t * 12)) > 0.35) { const a = coilPts(I, h, -1), b = coilPts(I, h, 1); arc(ctx, a.e1, b.e0, Math.floor(I.t * 24) * 7, 0.55); }
+      // fingertips crackle
+      if (front) {
+        K.add(ctx);
+        for (const side of [-1, 1]) { const hd = K.hand(h, side), [x, y] = K.S2(hd); if (A.hash(Math.floor(I.t * 14) * 3 + side) > 0.55) { flare4(ctx, x + A.rnd(-0.12, 0.12), y + A.rnd(-0.1, 0.1), 0.18, '#cfe8ff'); K.glow(ctx, ARC, x, y, 0.45, 0.35); } }
+        K.norm(ctx);
+      }
+    }
     SIG.volt = {
-      tint() { return { c: [210, 236, 255], k: 0.2, e: 0.1 }; },
-      light(I) { return { r: 7, c: '#7fd8ff', f: 0.45 + 0.2 * ((Math.floor(I.t * 10) % 4) === 0 ? 1 : 0) }; },
-      ground(ctx, I, h) {
-        const t = I.t;
-        disc(ctx, h, 2.6, 'rgba(127,216,255,0.3)', 'rgba(127,216,255,0)');
-        ctx.save(); K.ground(ctx, h.x, h.y, h.z);
-        ctx.fillStyle = '#ffd400'; ctx.beginPath(); ctx.arc(0, 0, 2.35, 0, TAU); ctx.arc(0, 0, 2.0, 0, TAU, true); ctx.fill('evenodd');
-        ctx.fillStyle = '#1a1a1a'; ctx.beginPath(); for (let i = 0; i < 24; i++) { const a = (i / 24) * TAU, b = a + TAU / 48; ctx.moveTo(Math.cos(a) * 2.0, Math.sin(a) * 2.0); ctx.lineTo(Math.cos(a + 0.06) * 2.35, Math.sin(a + 0.06) * 2.35); ctx.lineTo(Math.cos(b + 0.06) * 2.35, Math.sin(b + 0.06) * 2.35); ctx.lineTo(Math.cos(b) * 2.0, Math.sin(b) * 2.0); ctx.closePath(); } ctx.fill();
-        ctx.strokeStyle = '#1a1a1a'; ctx.lineWidth = 0.03; ctx.beginPath(); ctx.arc(0, 0, 2.35, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.arc(0, 0, 2.0, 0, TAU); ctx.stroke();
-        ctx.restore();
+      tint(I) { return { c: [150, 200, 255], k: 0.3 + 0.4 * Math.max(0, I.st.arc || 0) / 0.18, e: 0 }; },
+      light(I) { const st = I.st; return { r: 6.5, c: '#7fc8ff', f: 0.4 + 0.35 * Math.max(0, st.arc || 0) / 0.18 + 0.25 * (st.jolt || 0) }; },
+      update(I, dt, h) {
+        const st = I.st, mv = Math.min(1, h.moving || 0);
+        // the jump
+        st.arc = (st.arc || 0) - dt;
+        st.at = (st.at === undefined ? 0.6 : st.at) - dt;
+        if (st.at <= 0) { st.at = 0.3 + Math.random() * 0.6; st.arc = 0.22; st.as = Math.random() < 0.5 ? -1 : 1; st.seed = Math.floor(Math.random() * 1000); }
+        // static: every few seconds stood still, your arms jerk with it
+        st.jt = (st.jt === undefined ? 2.5 : st.jt) - dt * (mv > 0.2 ? 0 : 1);
+        if (st.jt <= 0) { st.jt = 3 + Math.random() * 2.5; st.jolt = 1; st.arc = 0.25; st.as = Math.random() < 0.5 ? -1 : 1; st.seed = Math.floor(Math.random() * 1000);
+          for (let i = 0; i < 10; i++) { const p = K.chest(h, 0, A.rnd(-1, 1)); I.add({ x: p[0], y: p[1], z: p[2], vx: A.rnd(-3, 3), vy: A.rnd(-2, 2), vz: A.rnd(1, 4), g: -12, floor: 0.4, life: 0.45, add: 1, draw: (c, q, bx, by, al) => flare4(c, bx, by, 0.16, A.rgb('#d8f0ff', al)) }); } }
+        st.jolt = Math.max(0, (st.jolt || 0) - dt * 3.2);
+        // walking leaves a fizz of sparks that skitter on the ground
+        st.ft = (st.ft || 0) + dt * 14 * mv;
+        while (st.ft > 1) { st.ft -= 1; I.add({ x: h.x + A.rnd(-0.5, 0.5), y: h.y + A.rnd(-0.3, 0.3), z: h.z + 0.05, vx: A.rnd(-1.5, 1.5), vy: A.rnd(-1, 1), vz: A.rnd(0.5, 2.5), g: -14, floor: 0.45, life: 0.5 + Math.random() * 0.4, add: 1, draw: (c, q, bx, by, al) => { c.strokeStyle = A.rgb('#bfe2ff', al); c.lineWidth = 0.035; c.beginPath(); c.moveTo(bx, by); c.lineTo(bx - q.vx * 0.04, by + q.vz * 0.04); c.stroke(); flare4(c, bx, by, 0.1, A.rgb('#ffffff', al)); } }); }
       },
-      back(ctx, I, h) { signs(ctx, h, false); },
-      front(ctx, I, h) {
-        const t = I.t, f = Math.floor(t * 10); signs(ctx, h, true);
-        for (let k = 0; k < 2; k++) { if (((f + k * 3) % 4) > 1) continue; const a = A.hash(f * 7 + k) * TAU, [sx, sy] = bodyPt(h, 0, (A.hash(f * 3 + k) - 0.5) * 1.2, 1.4 + A.hash(f * 5 + k) * 2.2); bolt(ctx, sx, sy, h.x + Math.cos(a) * 2.15, BY(h.y + Math.sin(a) * 2.15, h.z), f * 11 + k); flare4(ctx, h.x + Math.cos(a) * 2.15, BY(h.y + Math.sin(a) * 2.15, h.z), 0.35, '#ffffff'); }
+      pose(I) {
+        const j = I.st.jolt || 0; if (j <= 0) return null;
+        const c = (I.mant && I.mant.cur) || {}, e = Math.sin(j * Math.PI) * (j > 0.5 ? 1 : 0.6), z = Math.sin(I.t * 70) * 0.12 * j;
+        return { armLside: (c.armLside || 0.2) + 0.55 * e + z, armRside: (c.armRside || -0.2) - 0.55 * e - z, armL: (c.armL || 0) + 0.35 * e, armR: (c.armR || 0) + 0.25 * e, look: (c.look || 0) - 0.2 * e, headYaw: z * 1.5, dz: (c.dz || 0) + 0.12 * e };
       },
+      back(ctx, I, h) { draw(ctx, I, h, false); },
+      front(ctx, I, h) { draw(ctx, I, h, true); },
     };
   }
 

@@ -555,7 +555,7 @@
       for (const n of st.nk) {
         const a = n.a0 + st.tt * 0.11, sa = Math.sin(a);
         if ((sa >= 0) !== front) continue;
-        const x = h.x + Math.cos(a) * 8, y = BY(h.y + sa * 6.2, h.z + n.z + 0.4 * Math.sin(st.tt * 0.8 + n.a0)), q = n.s, o = q * 0.55;
+        const x = h.x + Math.cos(a) * 8.2, y = BY(h.y + sa * 5.5, h.z + n.z + 0.4 * Math.sin(st.tt * 0.8 + n.a0)), q = n.s, o = q * 0.55;
         // the two squares, and which corner is hidden in each reading
         const S0 = [[x - q, y - q + o], [x + q - o, y - q + o], [x + q - o, y + q], [x - q, y + q]];
         const S1 = S0.map(([px, py]) => [px + o, py - o]);
@@ -582,152 +582,190 @@
         ctx.setLineDash([]);
       }
     }
+    // the same field of cubes, upright, filling the hollow of the standing triangle (local units)
+    function cubesUp(ctx, st, R) {
+      const paths = new Map(), hx = HX * 0.8, hy = HY * 0.8, ca = CA * 0.8;
+      for (let j = -Math.ceil(R / hy) - 1; j <= Math.ceil(R / hy) + 1; j++) {
+        const ox0 = (j & 1) * hx * 0.5;
+        for (let i = -Math.ceil(R / hx) - 1; i <= Math.ceil(R / hx) + 1; i++) {
+          const lx = i * hx + ox0, ly = j * hy, d = Math.hypot(lx, ly);
+          if (d > R + ca) continue;
+          let ph = st.ubase;
+          for (const w of st.uw) ph += K.ease(((st.wt - w) * WSP * 0.7 - d) / WBAND + 0.5);
+          const pf = Math.floor(ph), fr = Math.round((ph - pf) * 4) / 4;
+          for (let k = 0; k < 3; k++) {
+            const c0 = SHR[(k + pf) % 3], c1 = SHR[(k + pf + 1) % 3];
+            const key = 'rgb(' + Math.round(c0[0] + (c1[0] - c0[0]) * fr) + ',' + Math.round(c0[1] + (c1[1] - c0[1]) * fr) + ',' + Math.round(c0[2] + (c1[2] - c0[2]) * fr) + ')';
+            let pa = paths.get(key);
+            if (!pa) paths.set(key, (pa = new Path2D()));
+            pa.moveTo(lx, ly);
+            for (const v of FACES[k]) pa.lineTo(lx + VX[v] * ca, ly + VY[v] * ca);
+            pa.closePath();
+          }
+        }
+      }
+      for (const [col, pa] of paths) { ctx.fillStyle = col; ctx.fill(pa); }
+      K.add(ctx);
+      for (const w of st.uw) {
+        const r = (st.wt - w) * WSP * 0.7, fa = Math.max(0, 1 - r / (R * 1.6));
+        if (fa <= 0 || r < 0.1) continue;
+        ctx.strokeStyle = 'rgba(255,58,106,' + 0.55 * fa + ')'; ctx.lineWidth = 0.12;
+        ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
+      }
+      K.norm(ctx);
+    }
+    // ---- the standing triangle: it faces you whichever way you turn (it is a picture of something
+    // that cannot exist, and it only works from where you look), and you hang upside down in its hollow
+    const TS = 2.15;
+    function triO(I, h) { const st = I.st, c = K.chest(h, 0, 0); return [st.ox === undefined ? c[0] : st.ox, BY(st.oy === undefined ? c[1] : st.oy, st.oz === undefined ? c[2] : st.oz) - 1.1]; }
+    function standing(ctx, I, h) {
+      const st = I.st, sp = st.sp, [ox, oy] = triO(I, h), rot = -Math.PI / 2 + st.grot;
+      const frame = () => { ctx.translate(ox, oy); ctx.rotate(rot); ctx.scale(TS, TS); ctx.translate(-GC[0], -GC[1]); };
+      // a red bloom behind it when it comes apart
+      if (sp > 0) { K.add(ctx); K.glow(ctx, '#ff3a6a', ox, oy, 9, 0.35 * sp); K.norm(ctx); }
+      // the hollow: cubes that keep changing their minds
+      ctx.save(); frame(); polyPath(ctx, GH); ctx.clip();
+      ctx.translate(GC[0], GC[1]); ctx.scale(1 / TS, 1 / TS); ctx.rotate(-rot);
+      ctx.globalAlpha = 0.55; cubesUp(ctx, st, 4.2); ctx.globalAlpha = 1;
+      ctx.restore();
+      // the three faces, pulled apart along their own lines when it breaks
+      for (const k of ['x', 'y', 'z']) {
+        ctx.save(); frame();
+        if (sp > 0) ctx.translate(GSPL[k][0] * sp * 0.9, GSPL[k][1] * sp * 0.9);
+        ctx.lineJoin = 'round'; polyPath(ctx, GF[k]);
+        ctx.fillStyle = FC[k]; ctx.fill();
+        K.add(ctx); ctx.strokeStyle = 'rgba(255,58,106,' + (0.3 + 0.45 * sp) + ')'; ctx.lineWidth = 0.14; ctx.stroke(); K.norm(ctx);
+        ctx.strokeStyle = '#ff3a6a'; ctx.lineWidth = 0.03; ctx.stroke();
+        ctx.restore();
+      }
+      if (st.flash > 0) { K.add(ctx); ctx.strokeStyle = 'rgba(255,255,255,' + st.flash + ')'; ctx.lineWidth = 0.3; ctx.beginPath(); ctx.arc(ox, oy, 4 + (1 - st.flash) * 12, 0, TAU); ctx.stroke(); K.norm(ctx); }
+    }
+    // the thread you hang from: the world turned negative, from your feet up into the sky
+    function thread(ctx, I, h) {
+      const st = I.st, f = K.joint(h, 'base', [0, 0, 0.2]) || [h.x, h.y, h.z + 6.5];
+      const fx = f[0], fy = BY(f[1], f[2]), top = BY(f[1], f[2] + 34), cw = 0.5 * (1 + 0.6 * st.sp) + 0.05 * Math.sin(st.tt * 3);
+      const g = ctx.createLinearGradient(0, fy, 0, top);
+      g.addColorStop(0, 'rgba(255,255,255,0.95)'); g.addColorStop(0.5, 'rgba(255,255,255,0.85)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.save(); ctx.globalCompositeOperation = 'difference'; ctx.fillStyle = g;
+      ctx.beginPath(); ctx.moveTo(fx - cw * 0.5, fy); ctx.lineTo(fx - cw, top); ctx.lineTo(fx + cw, top); ctx.lineTo(fx + cw * 0.5, fy); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      const eg = ctx.createLinearGradient(0, fy, 0, top);
+      eg.addColorStop(0, 'rgba(255,58,106,0.9)'); eg.addColorStop(0.6, 'rgba(255,58,106,0.5)'); eg.addColorStop(1, 'rgba(255,58,106,0)');
+      K.add(ctx); ctx.strokeStyle = eg; ctx.lineWidth = 0.07;
+      ctx.beginPath(); ctx.moveTo(fx - cw * 0.5, fy); ctx.lineTo(fx - cw, top); ctx.moveTo(fx + cw * 0.5, fy); ctx.lineTo(fx + cw, top); ctx.stroke();
+      K.norm(ctx);
+    }
+    // a clock for a halo round your head, which now points at the ground; it runs backwards
+    function clock(ctx, I, h) {
+      const st = I.st, hp = K.head(h, 1.0), R = 1.15;
+      ctx.save(); K.ground(ctx, hp[0], hp[1], hp[2]);
+      K.add(ctx);
+      ctx.strokeStyle = 'rgba(255,58,106,' + (0.3 + 0.4 * st.flash) + ')'; ctx.lineWidth = 0.3; ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.stroke();
+      K.norm(ctx);
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 0.06; ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.stroke();
+      ctx.lineWidth = 0.035; ctx.beginPath(); ctx.arc(0, 0, R * 0.83, 0, TAU); ctx.stroke();
+      for (let k = 0; k < 12; k++) {
+        const a = (k / 12) * TAU, r0 = k % 3 ? R * 0.86 : R * 0.76;
+        ctx.strokeStyle = k % 3 ? '#ffffff' : '#ff3a6a'; ctx.lineWidth = k % 3 ? 0.04 : 0.07;
+        ctx.beginPath(); ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); ctx.lineTo(Math.cos(a) * R * 0.97, Math.sin(a) * R * 0.97); ctx.stroke();
+      }
+      const am = -st.tt * 1.1, ah = -st.tt * 0.09;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 0.07; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(ah) * R * 0.5, Math.sin(ah) * R * 0.5); ctx.stroke();
+      ctx.strokeStyle = '#ff3a6a'; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(am) * R * 0.75, Math.sin(am) * R * 0.75); ctx.stroke();
+      ctx.lineCap = 'butt';
+      ctx.restore();
+      K.add(ctx); K.glow(ctx, '#ffffff', hp[0], BY(hp[1], hp[2]), 1.8, 0.2 + 0.5 * st.flash); K.norm(ctx);
+    }
     SIG.paradox = {
-      plateZ: 14,
-      view: { k: 0.5, y: -5.4 },
+      plateZ: 23,
+      view: { k: 0.4, y: -8.4 },
       init(I, st) {
         st.tt = 0; st.rew = 0; st.next = 5; st.rain = 0; st.cub = 0; st.rot = 0; st.grot = 0;
-        st.wt = 0; st.waves = []; st.base = 0; st.wnext = 0.6;
+        st.wt = 0; st.waves = []; st.base = 0; st.wnext = 0.6; st.uw = []; st.ubase = 0;
         st.sp = 0; st.spT = 6; st.spPh = 'idle'; st.flash = 0;
         st.shards = []; st.rip = []; st.ripT = 0;
-        st.nk = [0, 1, 2].map((i) => ({ a0: (i / 3) * TAU + 0.4, z: 3.6 + i * 0.9, s: 1.6 }));
-        for (let i = 0; i < 10; i++) {
-          const n = 3 + (Math.random() < 0.5 ? 1 : 0), sz = A.rnd(0.55, 1.15), pts = [];
+        st.nk = [0, 1, 2].map((i) => ({ a0: (i / 3) * TAU + 0.4, z: 5 + i * 2.2, s: 1.3 }));
+        for (let i = 0; i < 9; i++) {
+          const n = 3 + (Math.random() < 0.5 ? 1 : 0), sz = A.rnd(0.45, 0.95), pts = [];
           for (let k = 0; k < n; k++) { const a = (k / n) * TAU + A.rnd(-0.4, 0.4), r = sz * A.rnd(0.55, 1); pts.push([Math.cos(a) * r, Math.sin(a) * r]); }
-          st.shards.push({ a0: (i / 10) * TAU + A.rnd(-0.2, 0.2), r: A.rnd(3.6, 7.2), z: A.rnd(1.2, 7.5), sp: (i % 2 ? 1 : -1) * A.rnd(0.16, 0.34), spin: A.rnd(-0.9, 0.9), r0: Math.random() * TAU, pts, sz, red: i % 3 === 0 });
+          st.shards.push({ a0: (i / 9) * TAU + A.rnd(-0.2, 0.2), r: A.rnd(2.6, 4.6), z: A.rnd(1.0, 8.0), sp: (i % 2 ? 1 : -1) * A.rnd(0.2, 0.4), spin: A.rnd(-0.9, 0.9), r0: Math.random() * TAU, pts, sz, red: i % 3 === 0 });
         }
       },
       tint() { return { c: [18, 18, 22], k: 0.92, e: 0 }; },
       light() { return { r: 12, c: '#ffffff', f: 0.8 }; },
       update(I, dt, h) {
         const st = I.st;
-        // time runs, then stutters backwards (the shards and the floor triangle run back with it)
+        // the triangle keeps up with you, a beat late
+        const c = K.chest(h, 0, 0);
+        if (st.ox === undefined) { st.ox = c[0]; st.oy = c[1]; st.oz = c[2]; }
+        const e = Math.min(1, dt * 5); st.ox += (c[0] - st.ox) * e; st.oy += (c[1] - st.oy) * e; st.oz += (c[2] - st.oz) * e;
+        // time runs, then stutters backwards (and you spin back with it)
         st.next -= dt;
         if (st.next <= 0 && st.rew <= 0) { st.rew = 0.7; st.next = 5 + Math.random() * 3; I.glitchAmt = 0.6; }
         if (st.rew > 0) { st.rew -= dt; st.tt -= dt * 2.2; I.glitchAmt = Math.max(I.glitchAmt, 0.25); }
         else st.tt += dt;
-        st.rot = st.tt * 0.16; st.grot = -st.tt * 0.06;
-        // waves through the hollow, left where you stood
+        st.rot = st.tt * 0.16; st.grot = Math.sin(st.tt * 0.13) * 0.18;
+        // waves through the hollow behind you, and through the patch at your feet
         st.wt += dt; st.wnext -= dt;
-        if (st.wnext <= 0) { st.waves.push({ x: h.x, y: h.y, t: st.wt }); st.wnext = 2.6; }
+        if (st.wnext <= 0) { st.waves.push({ x: h.x, y: h.y, t: st.wt }); st.uw.push(st.wt); st.wnext = 2.6; }
         while (st.waves.length && (st.wt - st.waves[0].t) * WSP > GR * 2.6) { st.waves.shift(); st.base++; }
-        // the triangle overhead comes apart, hangs there, impossible, then snaps back together
+        while (st.uw.length && (st.wt - st.uw[0]) * WSP * 0.7 > 4.2 * 2.4) { st.uw.shift(); st.ubase++; }
+        // the triangle comes apart, hangs there, impossible, then snaps back together
         st.spT -= dt;
         if (st.spPh === 'idle' && st.spT <= 0) { st.spPh = 'open'; st.spT = 0.9; }
         else if (st.spPh === 'open') { st.sp = K.ease(1 - st.spT / 0.9); if (st.spT <= 0) { st.spPh = 'hold'; st.spT = 1.3; } }
         else if (st.spPh === 'hold') { st.sp = 1; if (st.spT <= 0) { st.spPh = 'snap'; st.spT = 0.18; } }
         else if (st.spPh === 'snap') { st.sp = Math.max(0, st.spT / 0.18); if (st.spT <= 0) { st.sp = 0; st.spPh = 'idle'; st.spT = 8 + Math.random() * 3; st.flash = 1; I.glitchAmt = Math.max(I.glitchAmt, 0.8); } }
         st.flash = Math.max(0, st.flash - dt * 2.2);
-        // rain that falls up, and impossible cubes rising, all across the triangle
-        st.rain += dt * 40 * I.q;
+        // rain that falls up round you, and impossible cubes rising
+        st.rain += dt * 22 * I.q;
         while (st.rain > 1) {
           st.rain -= 1;
-          const a = Math.random() * TAU, r = 0.8 + Math.sqrt(Math.random()) * 10;
-          I.add({ x: h.x + Math.cos(a) * r, y: h.y + Math.sin(a) * r, z: h.z + 0.05, vz: A.rnd(5, 9), life: 1.4, sz: 0.05, draw: upRainDraw, col: (() => { const r = Math.random(); return r < 0.2 ? '#ff3a6a' : r < 0.6 ? '#0a0a0e' : '#ffffff'; })() });
+          const a = Math.random() * TAU, r = 0.8 + Math.sqrt(Math.random()) * 4.5;
+          I.add({ x: h.x + Math.cos(a) * r, y: h.y + Math.sin(a) * r, z: h.z + 0.05, vz: A.rnd(5, 9), life: 1.6, sz: 0.05, draw: upRainDraw, col: (() => { const r = Math.random(); return r < 0.2 ? '#ff3a6a' : r < 0.6 ? '#0a0a0e' : '#ffffff'; })() });
         }
-        // the rain splashes on the sky
-        st.ripT += dt * 9 * I.q;
-        while (st.ripT > 1) { st.ripT -= 1; const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * 10.5; st.rip.push({ x: h.x + Math.cos(a) * r, y: h.y + Math.sin(a) * r, age: 0, red: Math.random() < 0.2 }); }
+        st.ripT += dt * 5 * I.q;
+        while (st.ripT > 1) { st.ripT -= 1; const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * 5; st.rip.push({ x: h.x + Math.cos(a) * r, y: h.y + Math.sin(a) * r, age: 0, red: Math.random() < 0.2 }); }
         for (const r of st.rip) r.age += dt;
         st.rip = st.rip.filter((r) => r.age < 1.1);
-        st.cub += dt * 6 * I.q;
+        st.cub += dt * 3.5 * I.q;
         while (st.cub > 1) {
           st.cub -= 1;
-          const a = Math.random() * TAU, r = 1.5 + Math.random() * 8.5;
+          const a = Math.random() * TAU, r = 1.2 + Math.random() * 3.5;
           I.add({ x: h.x + Math.cos(a) * r, y: h.y + Math.sin(a) * r, z: h.z + 0.3, vz: A.rnd(1.2, 2.4), life: A.rnd(2.4, 3.6), sz: A.rnd(0.16, 0.3), k: (Math.random() * 3) | 0, draw: cubeDraw });
         }
       },
+      // when time stutters back you spin back with it; when the triangle breaks you throw your arms out
+      pose(I) {
+        const st = I.st, cur = (I.mant && I.mant.cur) || {};
+        const rw = st.rew > 0 ? 1 - st.rew / 0.7 : 0, br = st.sp;
+        if (!rw && !br) return null;
+        return { spin: (cur.spin || 0) - K.ease(rw) * TAU, armLside: (cur.armLside || 0.35) + 0.9 * br, armRside: (cur.armRside || -0.35) - 0.9 * br, legLside: (cur.legLside || 0.05) + 0.25 * br, legRside: (cur.legRside || -0.05) - 0.25 * br };
+      },
       ground(ctx, I, h) {
+        // a small patch of the same cubes under you: all that is left on the floor
         const st = I.st;
-        // when it breaks, each piece lifts off the floor and drifts out along its own line
-        const sp = st.sp, piece = (k, f) => {
-          ctx.save(); K.ground(ctx, h.x, h.y, h.z);
-          if (sp > 0) ctx.translate(0, (-sp * 2.2) / S);
-          ctx.rotate(st.grot); ctx.scale(GS, GS); ctx.translate(-GC[0], -GC[1]);
-          if (sp > 0) { ctx.translate(GSPL[k][0] * sp * 0.9, GSPL[k][1] * sp * 0.9); }
-          ctx.lineJoin = 'round'; polyPath(ctx, GF[k]); f(); ctx.restore();
-        };
-        if (sp > 0) {
-          K.add(ctx);
-          for (const k of ['x', 'y', 'z']) { const c = GSPL[k]; K.glow(ctx, '#ff3a6a', h.x + c[0] * sp * 3, BY(h.y + c[1] * sp * 3, h.z), 5, 0.35 * sp); }
-          K.norm(ctx);
-        }
-        for (const k of ['x', 'y', 'z']) piece(k, () => {
-          ctx.fillStyle = FC[k]; ctx.fill();
-          K.add(ctx); ctx.strokeStyle = 'rgba(255,58,106,' + (0.32 + 0.4 * sp) + ')'; ctx.lineWidth = 0.16; ctx.stroke(); K.norm(ctx);
-          ctx.strokeStyle = '#ff3a6a'; ctx.lineWidth = 0.035; ctx.stroke();
-        });
         ctx.save(); K.ground(ctx, h.x, h.y, h.z);
-        ctx.save();
-        ctx.rotate(st.grot); ctx.scale(GS, GS); ctx.translate(-GC[0], -GC[1]);
-        // the hollow you stand in
-        polyPath(ctx, GH); ctx.clip();
-        ctx.translate(GC[0], GC[1]); ctx.scale(1 / GS, 1 / GS); ctx.rotate(-st.grot);
+        ctx.beginPath(); ctx.arc(0, 0, 2.3, 0, TAU); ctx.clip();
         cubes(ctx, st, h);
         ctx.restore();
-        if (st.flash > 0) {
-          K.add(ctx); ctx.strokeStyle = 'rgba(255,255,255,' + st.flash + ')'; ctx.lineWidth = 0.3;
-          ctx.beginPath(); ctx.arc(0, 0, 4 + (1 - st.flash) * 14, 0, TAU); ctx.stroke(); K.norm(ctx);
-        }
+        ctx.save(); K.ground(ctx, h.x, h.y, h.z);
+        K.add(ctx); ctx.strokeStyle = 'rgba(255,58,106,0.6)'; ctx.lineWidth = 0.08; ctx.beginPath(); ctx.arc(0, 0, 2.3, 0, TAU); ctx.stroke(); K.norm(ctx);
         ctx.restore();
       },
       back(ctx, I, h) {
-        const st = I.st;
-        // a column of the world turned negative, rising from where you stand into the sky
-        const fy = BY(h.y, h.z), top = BY(h.y, h.z + 34), cw = 1.25 * (1 + 0.6 * st.sp) + 0.08 * Math.sin(st.tt * 3);
-        const g = ctx.createLinearGradient(0, fy, 0, top);
-        g.addColorStop(0, 'rgba(255,255,255,0.95)'); g.addColorStop(0.55, 'rgba(255,255,255,0.85)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.save();
-        ctx.globalCompositeOperation = 'difference'; ctx.fillStyle = g;
-        ctx.beginPath(); ctx.ellipse(h.x, fy, cw, cw * S, 0, 0, Math.PI); ctx.lineTo(h.x - cw, top); ctx.lineTo(h.x + cw, top); ctx.closePath(); ctx.fill();
-        ctx.restore();
-        const eg = ctx.createLinearGradient(0, fy, 0, top);
-        eg.addColorStop(0, 'rgba(255,58,106,0.9)'); eg.addColorStop(0.6, 'rgba(255,58,106,0.5)'); eg.addColorStop(1, 'rgba(255,58,106,0)');
-        K.add(ctx);
-        ctx.strokeStyle = eg; ctx.lineWidth = 0.09;
-        ctx.beginPath(); ctx.moveTo(h.x - cw, fy); ctx.lineTo(h.x - cw, top); ctx.moveTo(h.x + cw, fy); ctx.lineTo(h.x + cw, top); ctx.stroke();
-        ctx.lineWidth = 0.45; ctx.globalAlpha = 0.35; ctx.stroke(); ctx.globalAlpha = 1;
-        K.norm(ctx);
+        standing(ctx, I, h);
+        thread(ctx, I, h);
+        // you, inverted: a black figure with a white edge, like a photograph's negative
+        if (h.faces) { K.add(ctx); for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; ctx.save(); ctx.translate(Math.cos(a) * 0.1, Math.sin(a) * 0.1); ctx.globalAlpha = 0.55; A.R.drawSilhouette(ctx, h.faces, '#ffffff'); ctx.restore(); } ctx.globalAlpha = 1; K.norm(ctx); }
         necker(ctx, I, h, false);
         shards(ctx, I, h, false);
       },
       front(ctx, I, h) {
         necker(ctx, I, h, true);
         shards(ctx, I, h, true);
-        // ripples where the rain hits the sky
-        for (const r of I.st.rip) {
-          const f = r.age / 1.1;
-          ctx.save(); K.ground(ctx, r.x, r.y, h.z + 13);
-          ctx.beginPath(); ctx.arc(0, 0, 0.2 + f * 2.2, 0, TAU);
-          if (f > 0.25) { ctx.moveTo((f - 0.25) * 1.6, 0); ctx.arc(0, 0, (f - 0.25) * 1.6, 0, TAU); }
-          ctx.strokeStyle = 'rgba(6,6,10,' + 0.55 * (1 - f) + ')'; ctx.lineWidth = 0.28; ctx.stroke();
-          ctx.strokeStyle = r.red ? 'rgba(255,58,106,' + (1 - f) + ')' : 'rgba(255,255,255,' + (1 - f) + ')'; ctx.lineWidth = 0.12; ctx.stroke();
-          ctx.restore();
-        }
-        // a clock for a halo, running backwards; when time stutters its hands whip round the wrong way
-        const st = I.st, hz = h.z + 6.1;
-        ctx.save(); K.ground(ctx, h.x, h.y, hz);
-        K.add(ctx);
-        ctx.strokeStyle = 'rgba(255,58,106,' + (0.3 + 0.4 * st.flash) + ')'; ctx.lineWidth = 0.4;
-        ctx.beginPath(); ctx.arc(0, 0, 1.75, 0, TAU); ctx.stroke();
-        K.norm(ctx);
-        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 0.07;
-        ctx.beginPath(); ctx.arc(0, 0, 1.75, 0, TAU); ctx.stroke();
-        ctx.lineWidth = 0.04; ctx.beginPath(); ctx.arc(0, 0, 1.45, 0, TAU); ctx.stroke();
-        for (let k = 0; k < 12; k++) {
-          const a = (k / 12) * TAU, r0 = k % 3 ? 1.5 : 1.35;
-          ctx.strokeStyle = k % 3 ? '#ffffff' : '#ff3a6a'; ctx.lineWidth = k % 3 ? 0.05 : 0.09;
-          ctx.beginPath(); ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); ctx.lineTo(Math.cos(a) * 1.7, Math.sin(a) * 1.7); ctx.stroke();
-        }
-        const am = -st.tt * 1.1, ah = -st.tt * 0.09;
-        ctx.lineCap = 'round';
-        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 0.09;
-        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(ah) * 0.85, Math.sin(ah) * 0.85); ctx.stroke();
-        ctx.strokeStyle = '#ff3a6a'; ctx.lineWidth = 0.06;
-        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(am) * 1.3, Math.sin(am) * 1.3); ctx.stroke();
-        ctx.lineCap = 'butt';
-        ctx.restore();
-        K.add(ctx); K.glow(ctx, '#ffffff', h.x, BY(h.y, hz), 2.4, 0.25 + 0.5 * st.flash); K.norm(ctx);
+        clock(ctx, I, h);
       },
     };
     function upRainDraw(ctx, p, bx, by, a) {
@@ -1505,270 +1543,227 @@
   }
 
   // =====================================================================
-  // COSMOGENESIS — the floor tears open into deep space and a universe is born under your
-  // feet: a point, a bang, a galaxy that turns beneath you (its arms trailing behind as you
-  // walk), planets that form and circle you, and at the end it all falls back into you.
+  // COSMOGENESIS — a universe is born at your back. A window onto deep space hangs behind you like a
+  // halo, three times your height, and a galaxy turns inside it; small planets circle you, and a newborn
+  // one floats over your raised hand. Every twenty seconds it all falls back into you: the galaxy
+  // winds into your cupped hands, there is a single point of light, and it bangs back out.
   // =====================================================================
   {
-    const RG = 9.6, PER = 24, TB = 1.5, COL = 3.6, NS = 460;
-    const STARS = [], BGS = [], NEB = [];
+    const RP = 6.9, PER = 20, CB = 14.5, TB = 17.2, NS = 380, TILT = 0.12;
+    const STARS = [], NEB = [];
     {
       const rr = K.rng(77);
       for (let i = 0; i < NS; i++) {
         const halo = i % 7 === 0, arm = i % 2;
-        const r = halo ? 0.4 + rr() * RG * 0.95 : 0.3 + (RG * 0.92 - 0.3) * Math.pow(rr(), 0.9);
-        const sc = halo ? rr() * TAU : (rr() - 0.5) * (0.75 / (1 + r * 0.12));
-        const th = halo ? sc : arm * Math.PI + Math.log(r / 0.3) * 1.15 + sc;
-        const col = r < 1.6 ? (rr() < 0.6 ? '#fff4d8' : '#ffe0a8') : r < 4 ? (rr() < 0.5 ? '#ffffff' : '#d8e8ff') : ['#b48cff', '#5ad8ff', '#ff5ab8', '#c8e0ff', '#ffffff'][Math.floor(rr() * 5)];
-        STARS.push({ r, th, th0: rr() * TAU, col, s: 0.035 + rr() * 0.075, big: rr() < 0.13, ph: rr() * TAU });
+        const r = halo ? 0.3 + rr() * RP * 0.9 : 0.25 + (RP * 0.86 - 0.25) * Math.pow(rr(), 0.9);
+        const sc = halo ? rr() * TAU : (rr() - 0.5) * (0.75 / (1 + r * 0.16));
+        const th = halo ? sc : arm * Math.PI + Math.log(r / 0.22) * 1.25 + sc;
+        const col = r < 1.2 ? (rr() < 0.6 ? '#fff4d8' : '#ffe0a8') : r < 3 ? (rr() < 0.5 ? '#ffffff' : '#d8e8ff') : ['#b48cff', '#5ad8ff', '#ff5ab8', '#c8e0ff', '#ffffff'][Math.floor(rr() * 5)];
+        STARS.push({ r, th, th0: rr() * TAU, col, s: 0.03 + rr() * 0.06, big: rr() < 0.12, ph: rr() * TAU });
       }
-      for (let i = 0; i < 70; i++) BGS.push({ a: rr() * TAU, r: Math.sqrt(rr()), s: 0.03 + rr() * 0.05, ph: rr() * TAU });
-      for (let i = 0; i < 9; i++) { const r = 1.8 + i * 0.85; NEB.push({ r, th: (i % 2) * Math.PI + Math.log(r / 0.3) * 1.15 + 0.3, c: ['#ff5ab8', '#5ad8ff', '#b48cff'][i % 3], s: 1.4 + (i % 3) * 0.4 }); }
+      for (let i = 0; i < 9; i++) { const r = 1.2 + i * 0.62; NEB.push({ r, th: (i % 2) * Math.PI + Math.log(r / 0.22) * 1.25 + 0.3, c: ['#ff5ab8', '#5ad8ff', '#b48cff'][i % 3], s: 1.1 + (i % 3) * 0.35 }); }
     }
     const PLANETS = [
-      { r: 3.3, z: 2.6, s: 0.55, sp: 0.9, c: ['#e8d8ff', '#8a5aff', '#2a1458'], born: 4.5 },
-      { r: 4.7, z: 3.4, s: 0.82, sp: 0.55, c: ['#d8fbff', '#3ab8e8', '#0a3a5a'], born: 6.5, ring: 1 },
-      { r: 6.2, z: 2.2, s: 0.66, sp: 0.38, c: ['#ffe0f0', '#ff5ab8', '#5a0a3a'], born: 8.5, moon: 1 },
+      { r: 2.4, s: 0.34, sp: 1.0, inc: 0.45, c: ['#e8d8ff', '#8a5aff', '#2a1458'] },
+      { r: 3.3, s: 0.5, sp: 0.62, inc: -0.3, c: ['#d8fbff', '#3ab8e8', '#0a3a5a'], ring: 1 },
+      { r: 4.2, s: 0.42, sp: 0.42, inc: 0.2, c: ['#ffe0f0', '#ff5ab8', '#5a0a3a'], moon: 1 },
     ];
-    const SPC = document.createElement('canvas'), SPX = SPC.getContext('2d');
-    function moteDraw(ctx, p, bx, by, a) { K.glow(ctx, p.col, bx, by, p.sz * 4, a * 0.7); ctx.fillStyle = A.rgb('#ffffff', a); ctx.fillRect(bx - p.sz * 0.4, by - p.sz * 0.4, p.sz * 0.8, p.sz * 0.8); }
-    const rotAt = (r, life) => life * (0.12 + 0.35 / (1 + r));
+    const GC = document.createElement('canvas'), GX = GC.getContext('2d');
+    const rotAt = (r, life) => life * (0.1 + 0.42 / (1 + r));
     const edge = (th, t) => 1 + 0.035 * Math.sin(5 * th + 1.3) + 0.025 * Math.sin(11 * th - t * 0.2) + 0.015 * Math.sin(23 * th + 2);
+    // the plane of the window: behind your shoulders, leaning back a little, turning as you turn;
+    // as it collapses it slides down into your cupped hands
+    function plane(I, h) {
+      const st = I.st, d = K.dirs(h), sb = Math.sin(TILT), cb = Math.cos(TILT);
+      const back = K.chest(h, -1.5, 2.4), hand = st.cup || back;
+      const k = st.fall * st.fall;
+      // it turns with you, but only part of the way, so it opens toward the eye and is never seen edge-on
+      const sg = d.rx >= 0 ? 1 : -1;
+      let ux = d.rx + sg * 0.9, uy = d.ry; const ul = Math.hypot(ux, uy) || 1; ux /= ul; uy /= ul;
+      const nx = uy * sg, ny = -ux * sg, bk = (d.fx * nx + d.fy * ny) > 0 ? -1 : 1;
+      return { c: [A.lerp(back[0], hand[0], k), A.lerp(back[1], hand[1], k), A.lerp(back[2], hand[2], k)], u: [ux, uy, 0], v: [nx * bk * sb, ny * bk * sb, cb], s: Math.max(0.001, 1 - st.fall) };
+    }
+    // the half of the window on one side of you (the near half goes in front of you)
+    function clipHalf(ctx, pl, h, front, R) {
+      const a = pl.u[1], b = pl.v[1], k = (h.y - pl.c[1]) / pl.s;
+      const sq = [[-R, -R], [R, -R], [R, R], [-R, R]], out = [];
+      const inside = (p) => (a * p[0] + b * p[1] >= k) === front;
+      for (let i = 0; i < 4; i++) {
+        const p = sq[i], q = sq[(i + 1) % 4], ip = inside(p), iq = inside(q);
+        if (ip) out.push(p);
+        if (ip !== iq) { const fp = a * p[0] + b * p[1] - k, fq = a * q[0] + b * q[1] - k, u = fp / (fp - fq); out.push([p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u]); }
+      }
+      if (out.length < 3) return false;
+      ctx.beginPath(); out.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath(); ctx.clip();
+      return true;
+    }
+    // the galaxy, drawn flat into its own canvas at the size it will show
+    function paint(I, pxu) {
+      const st = I.st, t = I.t, life = st.life, col = st.fall;
+      const W = Math.max(160, Math.min(900, Math.ceil(RP * 2.3 * pxu))), g = GX, sc = W / (RP * 2.3);
+      if (GC.width !== W) { GC.width = W; GC.height = W; }
+      g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, W, W);
+      g.setTransform(sc, 0, 0, sc, W / 2, W / 2);
+      const open = st.open;
+      if (open <= 0.01) return;
+      // deep space: a torn round window, nearly black, with nebula colour in it
+      const rad = RP * open;
+      g.beginPath(); for (let i = 0; i <= 72; i++) { const th = (i / 72) * TAU, r = rad * edge(th, t); i ? g.lineTo(Math.cos(th) * r, Math.sin(th) * r) : g.moveTo(Math.cos(th) * r, Math.sin(th) * r); } g.closePath();
+      g.save(); g.clip();
+      const bg = g.createRadialGradient(0, 0, 0, 0, 0, rad);
+      bg.addColorStop(0, 'rgba(18,10,46,0.96)'); bg.addColorStop(0.7, 'rgba(8,5,26,0.94)'); bg.addColorStop(1, 'rgba(6,4,20,0.8)');
+      g.fillStyle = bg; g.fillRect(-RP * 1.2, -RP * 1.2, RP * 2.4, RP * 2.4);
+      g.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 5; i++) { const a = i * 1.25 + t * 0.04, r = RP * (0.2 + 0.12 * (i % 3)); K.glow(g, ['#4a1a8a', '#0a3a6a', '#6a1a5a'][i % 3], Math.cos(a) * r, Math.sin(a) * r, RP * 0.55, 0.5); }
+      if (life >= 0) {
+        const form = K.ease((life - 0.2) / 3.6), ex = 1 - Math.exp(-life * 2.4), sA = form;
+        K.glow(g, '#ffe6c0', 0, 0, 2.6 * (0.4 + 0.6 * sA), 1);
+        K.glow(g, '#ffffff', 0, 0, 1.0 * (0.4 + 0.6 * sA), 0.85);
+        for (const n of NEB) { const th = n.th + rotAt(n.r, life), x = Math.cos(th) * n.r, y = Math.sin(th) * n.r; K.glow(g, n.c, x, y, n.s * 1.5, 0.5 * sA); }
+        for (const s of STARS) {
+          const r = s.r * ex * (1 + 0.5 * (1 - form)), th = A.lerp(s.th0, s.th, form) + rotAt(s.r, life);
+          if (r > rad * 0.98) continue;
+          const x = Math.cos(th) * r, y = Math.sin(th) * r, al = Math.min(1, life * 2) * (0.65 + 0.35 * Math.sin(t * 3 + s.ph));
+          if (s.big) K.glow(g, s.col, x, y, 0.32 + s.s * 2, al * 0.85);
+          g.fillStyle = A.rgb(s.col, al); const ss = s.s * (1 + 0.4 * form); g.fillRect(x - ss, y - ss, ss * 2, ss * 2);
+        }
+        g.globalCompositeOperation = 'source-over';
+        g.strokeStyle = 'rgba(6,4,20,0.45)'; g.lineWidth = 0.22; g.lineCap = 'round';
+        for (let arm = 0; arm < 2; arm++) { g.globalAlpha = sA; g.beginPath(); for (let k = 0; k <= 30; k++) { const r = 0.45 + k * 0.18, th = arm * Math.PI + Math.log(r / 0.22) * 1.25 - 0.3 + rotAt(r, life); k ? g.lineTo(Math.cos(th) * r, Math.sin(th) * r) : g.moveTo(Math.cos(th) * r, Math.sin(th) * r); } g.stroke(); }
+        g.globalAlpha = 1;
+      }
+      g.restore();
+    }
+    function windowPass(ctx, I, h, front) {
+      const st = I.st, t = I.t;
+      if (st.open <= 0.01) return;
+      const pl = plane(I, h), s = pl.s, tf = ctx.getTransform();
+      if (!front) paint(I, tf.a * s * 1.15);
+      ctx.save();
+      // local (X, Y) on the window → the screen
+      const ax = pl.u[0] * s, ay = (pl.u[1] * S - pl.u[2] * C) * s, bx = pl.v[0] * s, by = (pl.v[1] * S - pl.v[2] * C) * s;
+      ctx.transform(ax, ay, bx, by, pl.c[0], BY(pl.c[1], pl.c[2]));
+      if (!clipHalf(ctx, pl, h, front, RP * 1.3)) { ctx.restore(); return; }
+      ctx.globalAlpha = front ? 0.6 : 1;
+      ctx.drawImage(GC, -RP * 1.15, -RP * 1.15, RP * 2.3, RP * 2.3);
+      ctx.globalAlpha = 1;
+      // the torn rim, glowing
+      const rad = RP * st.open, rim = () => { ctx.beginPath(); for (let i = 0; i <= 96; i++) { const th = (i / 96) * TAU, r = rad * edge(th, t); i ? ctx.lineTo(Math.cos(th) * r, Math.sin(th) * r) : ctx.moveTo(Math.cos(th) * r, Math.sin(th) * r); } ctx.closePath(); };
+      K.add(ctx);
+      ctx.strokeStyle = 'rgba(180,140,255,0.4)'; ctx.lineWidth = 0.5; rim(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(120,220,255,0.55)'; ctx.lineWidth = 0.14; rim(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 0.04; rim(); ctx.stroke();
+      K.norm(ctx);
+      ctx.restore();
+    }
+    function planet(ctx, t, p, sx, sy, s) {
+      K.add(ctx); K.glow(ctx, p.c[1], sx, sy, s * 3, 0.45); K.norm(ctx);
+      if (p.ring) { ctx.strokeStyle = A.rgb(p.c[0], 0.55); ctx.lineWidth = 0.05; ctx.beginPath(); ctx.ellipse(sx, sy, s * 1.9, s * 0.55, -0.25, Math.PI, TAU); ctx.stroke(); }
+      const g = ctx.createRadialGradient(sx - s * 0.35, sy - s * 0.4, s * 0.1, sx, sy, s);
+      g.addColorStop(0, p.c[0]); g.addColorStop(0.55, p.c[1]); g.addColorStop(1, p.c[2]);
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy, s, 0, TAU); ctx.fill();
+      ctx.save(); ctx.beginPath(); ctx.arc(sx, sy, s, 0, TAU); ctx.clip();
+      ctx.strokeStyle = A.rgb(p.c[2], 0.3); ctx.lineWidth = s * 0.12;
+      for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.ellipse(sx, sy + i * s * 0.4 + Math.sin(t + i) * s * 0.05, s * 1.1, s * 0.18, 0, 0, TAU); ctx.stroke(); }
+      ctx.restore();
+      if (p.ring) { ctx.strokeStyle = A.rgb(p.c[0], 0.85); ctx.lineWidth = 0.06; ctx.beginPath(); ctx.ellipse(sx, sy, s * 1.9, s * 0.55, -0.25, 0, Math.PI); ctx.stroke(); }
+      if (p.moon) { const ma = t * 2.2; ctx.fillStyle = '#f0e8ff'; ctx.beginPath(); ctx.arc(sx + Math.cos(ma) * s * 1.8, sy + Math.sin(ma) * s * 0.6, s * 0.22, 0, TAU); ctx.fill(); }
+    }
+    const NEWB = { c: ['#fff4e0', '#ffb070', '#8a2a5a'] };
+    function planets(ctx, I, h, front) {
+      const st = I.st, t = I.t, life = st.life, ch = K.chest(h, 0, 0.3), k = 1 - st.fall;
+      if (life > 0.8 || life < 0) for (const p of PLANETS) {
+        const a = t * p.sp * 0.7 + p.r, r = p.r * k * (life >= 0 ? Math.min(1, (life - 0.8) * 1.2) : 1);
+        if (r < 0.05) continue;
+        const x = ch[0] + Math.cos(a) * r, y = ch[1] + Math.sin(a) * r * Math.cos(p.inc), z = ch[2] + Math.sin(a) * r * Math.sin(p.inc);
+        if ((y >= h.y) !== front) continue;
+        planet(ctx, t, p, x, BY(y, z), p.s * Math.max(0.2, k));
+      }
+      // the newborn over your raised hand, turning
+      const nb = st.nb;
+      if (nb > 0.02) {
+        const hp = K.hand(h, 1), x = hp[0], y = hp[1], z = hp[2] + 0.7 + 0.08 * Math.sin(t * 2);
+        if ((y >= h.y - 0.3) === front) {
+          const s = 0.26 * nb, sx = x, sy = BY(y, z);
+          planet(ctx, t * 2, NEWB, sx, sy, s);
+          K.add(ctx); ctx.strokeStyle = A.rgb('#ffe0b0', 0.5 * nb); ctx.lineWidth = 0.03; ctx.beginPath(); ctx.ellipse(sx, sy, s * 2.6, s * 0.7, 0.2, 0, TAU); ctx.stroke();
+          const ma = t * 3; K.glow(ctx, '#ffffff', sx + Math.cos(ma) * s * 2.6, sy + Math.sin(ma) * s * 0.7, 0.12, 0.9 * nb); K.norm(ctx);
+        }
+      }
+    }
+    function moteDraw(ctx, p, bx, by, a) { K.glow(ctx, p.col, bx, by, p.sz * 4, a * 0.7); ctx.fillStyle = A.rgb('#ffffff', a); ctx.fillRect(bx - p.sz * 0.4, by - p.sz * 0.4, p.sz * 0.8, p.sz * 0.8); }
     SIG.cosmogenesis = {
-      plateZ: 9.5,
-      view: { k: 0.4, y: -1.2 },
-      init(I, st) { st.ct = 0.3; st.lx = null; st.ly = null; st.frag = []; st.fs = 0; st.com = null; },
-      tint() { return { c: [44, 34, 92], k: 0.45, e: 0.25 }; },
-      light(I) { const st = I.st; return { r: 10 + (st.flash || 0) * 18, c: st.flash > 0.2 ? '#ffffff' : '#b48cff', f: 0.9 }; },
+      plateZ: 19.5,
+      view: { k: 0.36, y: -5.5 },
+      init(I, st) { st.ct = TB + 6; st.fall = 0; st.open = 1; st.life = 6; st.nb = 1; st.cup = null; },
+      tint(I) { const f = I.st.flash || 0; return { c: f > 0.3 ? [255, 255, 255] : [150, 120, 255], k: 0.75 + f }; },
+      light(I) { const st = I.st; return { r: 11 + (st.flash || 0) * 18, c: st.flash > 0.2 ? '#ffffff' : '#b48cff', f: 0.9 }; },
       update(I, dt, h) {
         const st = I.st;
         st.ct = (st.ct + dt) % PER;
         const ct = st.ct;
-        if (st.lx === null) { st.lx = h.x; st.ly = h.y; }
-        st.lx += (h.x - st.lx) * Math.min(1, dt * 1.3); st.ly += (h.y - st.ly) * Math.min(1, dt * 1.3);
-        st.flash = ct > TB && ct < TB + 1.3 ? Math.pow(1 - (ct - TB) / 1.3, 2) : 0;
-        const life = ct - TB;
-        st.life = life;
-        st.collapse = ct > PER - COL ? K.ease((ct - (PER - COL)) / COL) : 0;
-        st.open = ct < TB ? 0 : Math.min(1, 1 - Math.exp(-life * 3.2)) * (1 - K.ease((st.collapse - 0.55) / 0.45));
-        st.rad = RG * 1.06 * st.open;
-        // the edge of the world crumbling into it
-        if (st.open > 0.3) {
-          st.fs += dt * 7 * I.q;
-          while (st.fs > 1) {
-            st.fs -= 1;
-            const a = Math.random() * TAU, r = st.rad * edge(a, I.t) * A.rnd(0.94, 1.02);
-            st.frag.push({ x: h.x + Math.cos(a) * r, y: h.y + Math.sin(a) * r, z: h.z, vz: A.rnd(0.5, 1.3), age: 0, life: A.rnd(1.6, 2.8), s: A.rnd(0.18, 0.42), rot: Math.random() * TAU, vr: A.rnd(-2, 2), in: Math.random() < 0.5 });
-          }
+        // the fall: from CB the galaxy winds into your hands; at TB the bang
+        st.fall = ct > CB && ct < TB ? K.ease((ct - CB) / (TB - CB - 0.5)) : 0;
+        st.life = ct >= TB ? ct - TB : ct + (PER - TB);
+        st.open = ct >= TB ? Math.min(1, 1 - Math.exp(-(ct - TB) * 3.5)) : st.fall >= 1 ? 0 : 1;
+        st.flash = ct > TB && ct < TB + 1.2 ? Math.pow(1 - (ct - TB) / 1.2, 2) : 0;
+        st.nb = ct >= TB ? K.ease((ct - TB - 2.5) / 1.5) : ct < CB ? 1 : 1 - K.ease((ct - CB) / 1.2);
+        // where your cupped hands are
+        const hl = K.hand(h, -1), hr = K.hand(h, 1);
+        st.cup = [(hl[0] + hr[0]) / 2, (hl[1] + hr[1]) / 2, (hl[2] + hr[2]) / 2 + 0.25];
+        // star-dust rising off you while it all turns
+        if (st.fall === 0 && st.life > 2) {
+          st.ms = (st.ms || 0) + dt * 6 * I.q;
+          while (st.ms > 1) { st.ms -= 1; const p = K.chest(h, A.rnd(-1, 0.3), A.rnd(-2, 1.5)); I.add({ x: p[0] + A.rnd(-1.4, 1.4), y: p[1], z: p[2], vz: A.rnd(0.4, 1.0), life: A.rnd(1.6, 2.6), sz: A.rnd(0.05, 0.09), add: 1, col: ['#b48cff', '#5ad8ff', '#ff5ab8', '#ffffff'][Math.floor(Math.random() * 4)], draw: moteDraw }); }
         }
-        for (const f of st.frag) { f.age += dt; f.z += f.vz * dt; f.rot += f.vr * dt; if (f.in) { f.x += (h.x - f.x) * dt * 0.25; f.y += (h.y - f.y) * dt * 0.25; } }
-        st.frag = st.frag.filter((f) => f.age < f.life);
-        // now and then a comet across the disc
-        if (!st.com && life > 3 && st.collapse === 0 && Math.random() < dt * 0.25) { const a = Math.random() * TAU; st.com = { a, t: 0 }; }
-        if (st.com) { st.com.t += dt / 1.6; if (st.com.t > 1) st.com = null; }
-        if (st.open > 0.5 && st.collapse < 0.5) {
-          st.ms = (st.ms || 0) + dt * 12 * I.q;
-          while (st.ms > 1) {
-            st.ms -= 1;
-            const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * st.rad * 0.9;
-            I.add({ x: h.x + Math.cos(a) * r, y: h.y + Math.sin(a) * r, z: h.z, vz: A.rnd(0.6, 1.6), life: A.rnd(1.6, 2.6), sz: A.rnd(0.05, 0.1), add: 1, col: ['#b48cff', '#5ad8ff', '#ff5ab8', '#ffffff'][Math.floor(Math.random() * 4)], draw: moteDraw });
-          }
-        }
+      },
+      // the fall: your hands come together in front of you; the bang throws them wide
+      pose(I) {
+        const st = I.st, ct = st.ct, cur = (I.mant && I.mant.cur) || {};
+        const cup = ct > CB - 0.4 && ct < TB ? K.ease((ct - CB + 0.4) / 0.9) : 0;
+        const fl = ct >= TB && ct < TB + 1.8 ? Math.sin(Math.PI * Math.min(1, (ct - TB) / 1.8)) : 0;
+        if (!cup && !fl) return null;
+        const mix = (k, v) => (cur[k] === undefined ? 0 : cur[k]) * (1 - cup) + v * cup;
+        return { armL: mix('armL', 1.25) + 0.5 * fl, armR: mix('armR', 1.25) + 0.3 * fl, armLside: mix('armLside', 0.16) + 1.2 * fl, armRside: mix('armRside', -0.16) - 1.2 * fl, look: mix('look', -0.35) + 0.6 * fl, headYaw: mix('headYaw', 0), lean: mix('lean', 0.08) - 0.18 * fl };
       },
       ground(ctx, I, h) {
-        const st = I.st, t = I.t, life = st.life, col = st.collapse;
-        if (st.open <= 0.01) return;
-        // ---------- the hole into space (drawn once to an offscreen, so the trailing arms merge) ----------
-        const cv = ctx.canvas, sc = 0.5, w = Math.ceil(cv.width * sc), hh = Math.ceil(cv.height * sc);
-        if (SPC.width !== w || SPC.height !== hh) { SPC.width = w; SPC.height = hh; }
-        const d = SPX, m = ctx.getTransform();
-        d.setTransform(1, 0, 0, 1, 0, 0); d.globalCompositeOperation = 'source-over'; d.clearRect(0, 0, w, hh);
-        d.setTransform(m.a * sc, m.b * sc, m.c * sc, m.d * sc, m.e * sc, m.f * sc);
-        d.fillStyle = '#07051a';
-        const steps = 5;
-        for (let k = 0; k <= steps; k++) {
-          const f = k / steps, cx = A.lerp(h.x, st.lx, f * 0.85), cy = A.lerp(h.y, st.ly, f * 0.85), rr = st.rad * (1 - f * 0.18);
-          d.save(); K.ground(d, cx, cy, h.z);
-          d.beginPath();
-          for (let i = 0; i <= 72; i++) { const th = (i / 72) * TAU, r = rr * edge(th, t); i ? d.lineTo(Math.cos(th) * r, Math.sin(th) * r) : d.moveTo(Math.cos(th) * r, Math.sin(th) * r); }
-          d.closePath(); d.fill(); d.restore();
-        }
-        // nebula colour and distant stars, only inside the hole
-        d.globalCompositeOperation = 'source-atop';
-        d.save(); K.ground(d, h.x, h.y, h.z);
-        for (let i = 0; i < 6; i++) {
-          const a = i * 1.05 + t * 0.03, r = RG * (0.25 + 0.12 * (i % 3)), x = Math.cos(a) * r, y = Math.sin(a) * r;
-          const g = d.createRadialGradient(x, y, 0, x, y, RG * 0.55);
-          g.addColorStop(0, A.rgb(['#4a1a8a', '#0a3a6a', '#6a1a5a'][i % 3], 0.55)); g.addColorStop(1, 'rgba(10,6,30,0)');
-          d.fillStyle = g; d.fillRect(-RG * 1.4, -RG * 1.4, RG * 2.8, RG * 2.8);
-        }
-        for (const b of BGS) {
-          const a = b.a + t * 0.01, r = b.r * RG;
-          d.fillStyle = A.rgb('#ffffff', 0.35 + 0.35 * Math.sin(t * 2 + b.ph));
-          d.fillRect(Math.cos(a) * r - b.s, Math.sin(a) * r - b.s, b.s * 2, b.s * 2);
-        }
-        d.restore();
-        ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 0.97;
-        ctx.drawImage(SPC, 0, 0, w, hh, 0, 0, cv.width, cv.height);
-        ctx.restore();
-        // the torn rim, glowing
-        ctx.save(); K.ground(ctx, h.x, h.y, h.z);
-        const rim = () => { ctx.beginPath(); for (let i = 0; i <= 96; i++) { const th = (i / 96) * TAU, r = st.rad * edge(th, t); i ? ctx.lineTo(Math.cos(th) * r, Math.sin(th) * r) : ctx.moveTo(Math.cos(th) * r, Math.sin(th) * r); } ctx.closePath(); };
-        K.add(ctx);
-        ctx.strokeStyle = 'rgba(180,140,255,0.35)'; ctx.lineWidth = 0.7; rim(); ctx.stroke();
-        ctx.strokeStyle = 'rgba(120,220,255,0.5)'; ctx.lineWidth = 0.18; rim(); ctx.stroke();
-        ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 0.04; rim(); ctx.stroke();
-        ctx.restore();
-        // pieces of the floor breaking off the edge and drifting up into it
-        for (const f of st.frag) {
-          const k = f.age / f.life, a = Math.min(1, f.age * 4) * (1 - k);
-          const x = f.x, y = BY(f.y, f.z), sz = f.s * (1 - k * 0.5);
-          ctx.save(); ctx.translate(x, y); ctx.rotate(f.rot); ctx.scale(1, 0.7);
-          ctx.fillStyle = A.rgb('#2a2240', a); ctx.fillRect(-sz, -sz, sz * 2, sz * 2);
-          ctx.strokeStyle = A.rgb('#c8b0ff', a); ctx.lineWidth = 0.04; ctx.strokeRect(-sz, -sz, sz * 2, sz * 2);
-          ctx.restore();
-          K.add(ctx); K.glow(ctx, '#b48cff', x, y, sz * 2.5, 0.35 * a); K.norm(ctx);
-        }
-        if (life < 0) { K.norm(ctx); return; }
-        // ---------- the galaxy, lying under your feet ----------
-        const form = K.ease((life - 0.2) / 4.2), ex = 1 - Math.exp(-life * 2.4);
-        const ctr = (r) => { const f = Math.pow(Math.min(1, r / RG), 0.8) * 0.85; return [A.lerp(h.x, st.lx, f), A.lerp(h.y, st.ly, f)]; };
-        const P = (r, th) => { const [cx, cy] = ctr(r); return [cx + Math.cos(th) * r, BY(cy + Math.sin(th) * r, h.z)]; };
-        const sA = form * (1 - col);
-        // core and arms of light
-        ctx.save(); K.ground(ctx, h.x, h.y, h.z);
-        K.glow(ctx, '#ffe6c0', 0, 0, 3.6 * (0.4 + 0.6 * sA) * (1 - col * 0.7), 1);
-        K.glow(ctx, '#ffffff', 0, 0, 1.4 * (0.4 + 0.6 * sA) * (1 - col * 0.7), 0.8);
-        K.glow(ctx, '#b48cff', 0, 0, RG * 0.9 * sA + 0.5, 0.35 * sA);
-        ctx.restore();
-        for (const n of NEB) {
-          const r = n.r * (1 - col), th = n.th + rotAt(n.r, life) + col * 4, [x, y] = P(r, th);
-          ctx.save(); ctx.translate(x, y); ctx.scale(1, S); K.glow(ctx, n.c, 0, 0, n.s * 1.6, 0.5 * sA); ctx.restore();
-        }
-        // stars: flung out by the bang, gathered into arms, wound in at the end
-        for (const s of STARS) {
-          const r = s.r * ex * (1 + 0.5 * (1 - form)) * (1 - col * 0.98);
-          const th = A.lerp(s.th0, s.th, form) + rotAt(s.r, life) + col * col * 5;
-          const [x, y] = P(r, th);
-          const c = col > 0 ? A.mix(s.col, '#ff5a3a', col) : s.col;
-          const al = Math.min(1, life * 2) * (0.65 + 0.35 * Math.sin(t * 3 + s.ph));
-          if (s.big) { K.glow(ctx, s.col, x, y, 0.42 + s.s * 2, al * 0.85); }
-          ctx.fillStyle = A.rgb(c, al);
-          const ss = s.s * (1 + 0.5 * form);
-          ctx.fillRect(x - ss, y - ss * 0.8, ss * 2, ss * 1.6);
-        }
-        // a comet across it
-        if (st.com) {
-          const c = st.com, k = c.t, a = c.a;
-          const ax = Math.cos(a) * RG, ay = Math.sin(a) * RG;
-          const x0 = h.x - ax, y0 = h.y - ay;
-          const px = A.lerp(x0, h.x + ax * 0.6 + ay * 0.5, k), py = A.lerp(y0, h.y + ay * 0.6 - ax * 0.5, k);
-          const tx = px - (ax * 1.6 + ay * 0.5) * 0.18, ty = py - (ay * 1.6 - ax * 0.5) * 0.18;
-          const g = ctx.createLinearGradient(px, BY(py, h.z), tx, BY(ty, h.z));
-          g.addColorStop(0, 'rgba(220,250,255,0.9)'); g.addColorStop(1, 'rgba(90,216,255,0)');
-          ctx.strokeStyle = g; ctx.lineWidth = 0.12;
-          ctx.beginPath(); ctx.moveTo(px, BY(py, h.z)); ctx.lineTo(tx, BY(ty, h.z)); ctx.stroke();
-          K.glow(ctx, '#5ad8ff', px, BY(py, h.z), 0.5, 0.9);
-        }
-        K.norm(ctx);
-        // dust lanes along the arms
-        ctx.strokeStyle = A.rgb('#07051a', 0.45 * sA); ctx.lineWidth = 0.28; ctx.lineCap = 'round';
-        for (let arm = 0; arm < 2; arm++) {
-          ctx.beginPath();
-          for (let k = 0; k <= 36; k++) {
-            const r0 = 0.6 + k * 0.22, r = r0 * (1 - col), th = arm * Math.PI + Math.log(r0 / 0.3) * 1.15 - 0.32 + rotAt(r0, life) + col * col * 5;
-            const [x, y] = P(r, th); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
-          }
-          ctx.stroke();
-        }
-        ctx.lineCap = 'butt';
+        const st = I.st;
+        ctx.save(); K.ground(ctx, h.x, h.y, h.z); K.add(ctx);
+        K.glow(ctx, '#7a4aff', 0, 0, 3.2, 0.35 * st.open);
+        K.norm(ctx); ctx.restore();
       },
-      back(ctx, I, h) { drawSky(ctx, I, h, false); },
-      front(ctx, I, h) { drawSky(ctx, I, h, true); },
+      back(ctx, I, h) { windowPass(ctx, I, h, false); planets(ctx, I, h, false); },
+      front(ctx, I, h) { windowPass(ctx, I, h, true); planets(ctx, I, h, true); },
       post(ctx, I, h) {
-        const st = I.st, ct = st.ct, t = I.t, cx = h.x, cy = BY(h.y, h.z + 2.2);
-        if (ct < TB) {
-          // before time: one point at your heart, and everything leaning towards it
-          const k = ct / TB;
-          const g = ctx.createRadialGradient(cx, cy, 0.5, cx, cy, 14 - k * 6);
-          g.addColorStop(0, 'rgba(6,4,16,0)'); g.addColorStop(0.3, 'rgba(6,4,16,' + 0.5 * k + ')'); g.addColorStop(1, 'rgba(6,4,16,0)');
-          ctx.fillStyle = g; ctx.fillRect(cx - 15, cy - 15, 30, 30);
+        const st = I.st, ct = st.ct, t = I.t, cp = st.cup || [h.x, h.y, h.z + 3];
+        const cx = cp[0], cy = BY(cp[1], cp[2]);
+        if (ct > CB && ct < TB) {
+          // one point of light in your hands, and everything leaning towards it
+          const k = K.ease((ct - CB) / (TB - CB));
           K.add(ctx);
-          ctx.strokeStyle = 'rgba(220,210,255,0.4)'; ctx.lineWidth = 0.035;
-          for (let i = 0; i < 16; i++) {
-            const a = A.hash(i * 3 + Math.floor(ct * 5)) * TAU, r0 = 3 + ((ct * 5 + i * 0.3) % 1) * 7;
+          ctx.strokeStyle = A.rgb('#dcd2ff', 0.45 * k); ctx.lineWidth = 0.035;
+          for (let i = 0; i < 18; i++) {
+            const a = A.hash(i * 3 + Math.floor(ct * 5)) * TAU, r0 = 2 + ((ct * 5 + i * 0.3) % 1) * 7;
             ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); ctx.lineTo(cx + Math.cos(a) * r0 * 0.6, cy + Math.sin(a) * r0 * 0.6); ctx.stroke();
           }
-          K.glow(ctx, '#ffffff', cx, cy, 0.5 + k * 0.6, 0.6 + 0.4 * Math.sin(t * (10 + k * 30)));
-          ctx.fillStyle = '#ffffff'; K.flare(ctx, cx, cy, 0.4 + k * 1.2, 0.07, 0); ctx.fill();
+          K.glow(ctx, '#ffffff', cx, cy, 0.4 + k * 0.9, (0.5 + 0.5 * Math.sin(t * (10 + k * 30))) * k);
+          ctx.fillStyle = A.rgb('#ffffff', k); K.flare(ctx, cx, cy, 0.3 + k * 1.3, 0.07, 0); ctx.fill();
           K.norm(ctx);
         }
         if (st.flash > 0) {
-          // the bang
-          const k = 1 - st.flash;
+          // the bang: light, and rings running out in the plane of the new galaxy
+          const k = 1 - st.flash, pl = plane(I, h);
           K.add(ctx);
-          K.glow(ctx, '#ffffff', cx, cy, 3 + k * 18, st.flash);
-          K.glow(ctx, '#e0d0ff', cx, cy, 8 + k * 26, st.flash * 0.55);
-          ctx.save(); K.ground(ctx, h.x, h.y, h.z);
-          for (let i = 0; i < 3; i++) { ctx.strokeStyle = A.rgb(['#ffffff', '#b48cff', '#5ad8ff'][i], st.flash * 0.8); ctx.lineWidth = 0.4 - i * 0.1; ctx.beginPath(); ctx.arc(0, 0, Math.max(0.05, 1 + k * 30 - i * 0.6), 0, TAU); ctx.stroke(); }
+          K.glow(ctx, '#ffffff', cx, cy, 2.5 + k * 14, st.flash);
+          K.glow(ctx, '#e0d0ff', cx, cy, 7 + k * 20, st.flash * 0.55);
+          ctx.save();
+          ctx.transform(pl.u[0], pl.u[1] * S - pl.u[2] * C, pl.v[0], pl.v[1] * S - pl.v[2] * C, pl.c[0], BY(pl.c[1], pl.c[2]));
+          for (let i = 0; i < 3; i++) { ctx.strokeStyle = A.rgb(['#ffffff', '#b48cff', '#5ad8ff'][i], st.flash * 0.8); ctx.lineWidth = 0.35 - i * 0.08; ctx.beginPath(); ctx.arc(0, 0, Math.max(0.05, 1 + k * 16 - i * 0.6), 0, TAU); ctx.stroke(); }
           ctx.restore();
-          K.norm(ctx);
-        }
-        if (st.collapse > 0) {
-          // everything falls back in
-          const c = st.collapse;
-          K.add(ctx);
-          ctx.lineWidth = 0.04;
-          for (let i = 0; i < 26; i++) {
-            const a = (i / 26) * TAU + A.hash(i) * 0.3, f = (t * (0.8 + c * 2) + A.hash(i * 7)) % 1, r0 = 16 * (1 - f) + 1;
-            ctx.strokeStyle = A.rgb(i % 2 ? '#ff8a5a' : '#b48cff', 0.5 * c * f);
-            ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0 * 0.6); ctx.lineTo(cx + Math.cos(a) * r0 * 0.8, cy + Math.sin(a) * r0 * 0.8 * 0.6); ctx.stroke();
-          }
-          K.glow(ctx, '#ffd0c0', cx, cy, 0.6 + c * 1.6, c * 0.9);
           K.norm(ctx);
         }
       },
     };
-    // planets forming and circling you at chest height
-    function drawSky(ctx, I, h, front) {
-      const st = I.st, life = st.life, col = st.collapse, t = I.t;
-      if (life < 0) return;
-      for (const p of PLANETS) {
-        const age = life - p.born;
-        if (age < -1.5) continue;
-        const a = t * p.sp * 0.6 + p.born, r = p.r * (1 - col);
-        const x = h.x + Math.cos(a) * r, y = h.y + Math.sin(a) * r, z = h.z + p.z * (1 - col * 0.5);
-        if ((y >= h.y) !== front) continue;
-        const sx = x, sy = BY(y, z);
-        if (age < 0) {
-          // dust gathering into a ball
-          const k = 1 + age / 1.5;
-          K.add(ctx);
-          for (let i = 0; i < 14; i++) { const aa = i * 2.4 + t * 3, rr = (1 - k) * 1.4 + 0.15; ctx.fillStyle = A.rgb(p.c[0], 0.8 * k); ctx.fillRect(sx + Math.cos(aa) * rr - 0.03, sy + Math.sin(aa) * rr * 0.6 - 0.03, 0.06, 0.06); }
-          K.glow(ctx, p.c[1], sx, sy, 0.6 * k, 0.6 * k);
-          K.norm(ctx);
-          continue;
-        }
-        const s = p.s * Math.min(1, 0.4 + age * 1.5) * (1 - col * 0.7);
-        ctx.save(); ctx.translate(0, 0);
-        K.add(ctx); K.glow(ctx, p.c[1], sx, sy, s * 3, 0.45); K.norm(ctx);
-        if (p.ring) { ctx.strokeStyle = A.rgb(p.c[0], 0.55); ctx.lineWidth = 0.06; ctx.beginPath(); ctx.ellipse(sx, sy, s * 1.9, s * 0.55, -0.25, Math.PI, TAU); ctx.stroke(); }
-        const g = ctx.createRadialGradient(sx - s * 0.35, sy - s * 0.4, s * 0.1, sx, sy, s);
-        g.addColorStop(0, p.c[0]); g.addColorStop(0.55, p.c[1]); g.addColorStop(1, p.c[2]);
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy, s, 0, TAU); ctx.fill();
-        // bands
-        ctx.save(); ctx.beginPath(); ctx.arc(sx, sy, s, 0, TAU); ctx.clip();
-        ctx.strokeStyle = A.rgb(p.c[2], 0.3); ctx.lineWidth = s * 0.12;
-        for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.ellipse(sx, sy + i * s * 0.4 + Math.sin(t + i) * s * 0.05, s * 1.1, s * 0.18, 0, 0, TAU); ctx.stroke(); }
-        ctx.restore();
-        if (p.ring) { ctx.strokeStyle = A.rgb(p.c[0], 0.85); ctx.lineWidth = 0.07; ctx.beginPath(); ctx.ellipse(sx, sy, s * 1.9, s * 0.55, -0.25, 0, Math.PI); ctx.stroke(); }
-        if (p.moon) { const ma = t * 2.2; ctx.fillStyle = '#f0e8ff'; ctx.beginPath(); ctx.arc(sx + Math.cos(ma) * s * 1.8, sy + Math.sin(ma) * s * 0.6, s * 0.22, 0, TAU); ctx.fill(); }
-        if (age < 0.4) { K.add(ctx); K.glow(ctx, '#ffffff', sx, sy, s * 4, (0.4 - age) * 2); K.norm(ctx); }
-        ctx.restore();
-      }
-      // a thin orbit line for each, in the plane of your chest
-      if (!front) return;
-    }
   }
   // =====================================================================
   // EMPYREAN — a rose window of the highest heaven, and a floor of cloud
