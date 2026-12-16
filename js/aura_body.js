@@ -88,6 +88,21 @@
       { dz: 1.0 + 0.14 * sn(t * 1.2), bob: 0, lean: 0, look: 0.18, legL: -0.28, legR: 0.06, legLside: 0.03, legRside: -0.03, armL: 0.3, armR: 0.3, armLside: 0.48 + 0.05 * sn(t * 1.2), armRside: -0.48 - 0.05 * sn(t * 1.2) },
       { dz: 1.05, bob: 0, lean: 0.3, look: 0.25, legL: -0.5, legR: -0.35, legLside: 0.03, legRside: -0.03, armL: -0.3, armR: -0.3, armLside: 0.55, armRside: -0.55 },
     ],
+    // a fighter's guard, hanging in the air: left fist up, right drawn back, weight on the back foot
+    impact: (t) => [
+      { dz: 0.7 + 0.12 * sn(t * 1.3), bob: 0, lean: 0.06, look: -0.04, roll: 0.03 * sn(t * 0.65), legL: 0.28, legR: -0.22, legLside: 0.16, legRside: -0.14, armL: 0.85 + 0.05 * sn(t * 1.3), armR: 0.35 + 0.05 * sn(t * 1.3 + 1), armLside: 0.12, armRside: -0.28 },
+      { dz: 0.75, bob: 0, lean: 0.38, look: 0.1, roll: 0, legL: -0.45, legR: -0.2, legLside: 0.05, legRside: -0.05, armL: -0.65, armR: -0.65, armLside: 0.2, armRside: -0.2 },
+    ],
+    // knelt where you fell (R6 has no knees: one leg forward, one back), head bowed, a hand on the knee
+    fallen: (t) => [
+      { dz: -1.0 + 0.03 * sn(t * 1.1), bob: 0, lean: 0.3, look: -0.5 + 0.04 * sn(t * 1.1), roll: 0, legL: 1.5, legR: -0.9, legLside: 0.06, legRside: -0.04, armL: -0.1, armR: 0.65 + 0.04 * sn(t * 1.1), armLside: 0.16, armRside: -0.05 },
+      { dz: 1.05, bob: 0, lean: 0.3, look: 0.25, roll: 0, legL: -0.5, legR: -0.35, legLside: 0.03, legRside: -0.03, armL: -0.3, armR: -0.3, armLside: 0.55, armRside: -0.55 },
+    ],
+    // walking out ahead of your stars: chin up, hands back, gliding a little off the ground
+    sovereign: (t) => [
+      { dz: 0.3 + 0.05 * sn(t * 1.2), bob: 0, lean: -0.04, look: 0.14, legL: 0.05, legR: -0.05, armL: -0.15, armR: -0.15, armLside: 0.22, armRside: -0.22, headYaw: 0.2 * sn(t * 0.4) },
+      { dz: 0.4, bob: 0, lean: 0.1, look: 0.1, legL: -0.18, legR: -0.12, legLside: 0.02, legRside: -0.02, armL: -0.45, armR: -0.45, armLside: 0.26, armRside: -0.26 },
+    ],
     tilt: (t) => [
       { dz: 0.85 + 0.1 * sn(t * 1.1), bob: 0, roll: 0.22 + 0.06 * sn(t * 0.6), lean: 0.1, look: -0.1, legL: -0.2, legR: 0.15, legLside: 0.05, legRside: -0.02, armL: 0.2, armR: -0.1, armLside: 0.5, armRside: -0.2 },
       { dz: 0.9, bob: 0, roll: 0.1, lean: 0.36, look: 0.2, legL: -0.5, legR: -0.3, legLside: 0.04, legRside: -0.02, armL: -0.4, armR: -0.4, armLside: 0.4, armRside: -0.25 },
@@ -152,8 +167,8 @@
     mirage: ['tilt', 'sand'], singularity: ['slump', 'cosmic', { k: 0.7 }], daydream: ['sleep', 'wisp', { w: 1.3 }], requiem: ['mourn', 'wisp', { k: 0.55 }],
     prismsovereign: ['sovereign', 'shine', { rainbow: 1, k: 0.6 }], crimsoneclipse: ['menace', 'smoke'], maelstrom: ['vortex', 'water', { lift: 0 }],
     umbralchoir: ['conduct', 'smoke'], helios: ['ascend', 'flame', { lift: 0, k: 0.45 }], thousandeyes: ['tilt', 'smoke'],
-    supernova: ['charge', 'flame'], genesis: ['reach', 'holy', { lift: 0, k: 0.6 }], nullborn: ['slump', 'smoke'], astralthrone: [null, 'cosmic'],
-    fragmented: ['tilt', 'glitch'], paradiselost: ['angel', 'holy'], shatterpoint: ['tilt', 'shine'],
+    supernova: ['charge', 'flame'], genesis: ['reach', 'holy', { lift: 0, k: 0.6 }], nullborn: ['slump', 'smoke'], astralthrone: ['sovereign', 'cosmic'],
+    fragmented: ['tilt', 'glitch'], paradiselost: ['fallen', 'holy'], shatterpoint: ['impact', 'shine'],
     eventhorizon: ['slump', 'cosmic'], cosmogenesis: ['creator', 'cosmic', { lift: 0 }], empyrean: ['ascend', 'holy', { lift: 0, k: 0.75 }], eternity: ['lotus', 'wisp', { lift: 0, k: 0.75 }],
     primordial: ['unborn', 'cosmic', { rainbow: 1, lift: 0 }],
     paradox: ['inverted', 'glitch', { lift: 0 }], lastlight: ['ascend', 'holy', { mantle: 1, lift: 0, k: 0.26, c: ['#ffe0a8', '#fff8e8', '#ffc060'] }],
@@ -740,5 +755,8 @@
         if (pass === 'post') { bloomOut(ctx, b); BL = null; }
       } catch (e) { console.error('bloom', e); BL = null; }
     }
+    // solid pieces in front of you (feathers, stone, glass) that should not glow: drawn after the
+    // front pass was measured for bloom, so they cast none
+    if (pass === 'front' && this.sig && this.sig.solidFront) { ctx.save(); try { this.sig.solidFront(ctx, this, host); } catch (e) { console.error('sig', this.aura.id, 'solidFront', e); } ctx.restore(); }
   };
 })();

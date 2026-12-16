@@ -483,15 +483,22 @@
     const BACK = [4, 12, 14, 16, 18, 17, 15, 13, 5], SEAT = [4, 5, 6, 7];
     const BIG = { 18: 2.3, 19: 1.9 };
     K.THRONE = { N, E, BIG };
+    // stars inside the back, at depths through its thickness
+    const INSIDE = [];
+    {
+      const inPoly = (x, z) => { let c = false; for (let a = 0, b = BACK.length - 1; a < BACK.length; b = a++) { const p = N[BACK[a]], q = N[BACK[b]]; if ((p[2] > z) !== (q[2] > z) && x < ((q[0] - p[0]) * (z - p[2])) / (q[2] - p[2]) + p[0]) c = !c; } return c; };
+      const rr = K.rng(7373);
+      while (INSIDE.length < 54) { const x = (rr() - 0.5) * 4.2, z = 1.6 + rr() * 8.4; if (inPoly(x, z)) INSIDE.push([x, -0.88 - rr() * 0.4, z, 0.025 + rr() * 0.035, rr() < 0.2 ? 1 : 0, rr() * TAU]); }
+    }
     const GROUND = [[[1.1, 0.4], [1.6, 1.1], [2.2, 0.9], [2.4, 1.6]], [[-1.3, -0.2], [-2.0, 0.5], [-1.6, 1.3], [-2.3, 1.9], [-1.9, 2.3]], [[0.2, -1.4], [0.9, -2.0], [0.4, -2.5], [-0.5, -2.2]]];
     // the court's star chart, unrolled on the ground once you sit: constellations round the throne
-    const CR = 10.2, CONS = [];
+    const CR = 7.4, CONS = [];
     {
       const rr = K.rng(7171);
       for (let i = 0; i < 10; i++) {
-        const a = (i / 10) * TAU + rr() * 0.3, r = 5.6 + rr() * 2.6, n = 4 + ((rr() * 3) | 0), pts = [];
+        const a = (i / 10) * TAU + rr() * 0.3, r = 5.0 + rr() * 1.4, n = 4 + ((rr() * 3) | 0), pts = [];
         let x = Math.cos(a) * r, y = Math.sin(a) * r;
-        for (let j = 0; j < n; j++) { pts.push([x, y, 0.05 + rr() * 0.07]); const b = rr() * TAU; x += Math.cos(b) * (0.6 + rr() * 0.7); y += Math.sin(b) * (0.6 + rr() * 0.7); }
+        for (let j = 0; j < n; j++) { pts.push([x, y, 0.05 + rr() * 0.07]); const b = rr() * TAU; x += Math.cos(b) * (0.45 + rr() * 0.45); y += Math.sin(b) * (0.45 + rr() * 0.45); }
         const ed = []; for (let j = 1; j < n; j++) ed.push([rr() < 0.25 && j > 1 ? j - 2 : j - 1, j]);
         CONS.push({ pts, ed, ph: rr() * TAU });
       }
@@ -523,28 +530,35 @@
       const st = I.st, P = st.P, t = I.t;
       if (!P) return;
       const fr = (ly) => (ly > 0.55) === front;
-      // star-glass panes
+      // the back and the seat are slabs of night with a real thickness, stars hanging inside them
+      // at different depths; whichever face is nearer you is laid on last
       for (const F of [BACK, SEAT]) {
         let e = 1, ly = 0;
         for (const i of F) { e = Math.min(e, P[i].e); ly += P[i].ly; }
         ly /= F.length;
         if (e < 0.6 || !fr(ly)) continue;
-        const a = (e - 0.6) / 0.4;
-        ctx.beginPath(); F.forEach((i, k) => (k ? ctx.lineTo(P[i].x, P[i].y) : ctx.moveTo(P[i].x, P[i].y))); ctx.closePath();
-        const top = P[18].y, bot = P[4].y;
-        const g = ctx.createLinearGradient(0, top, 0, bot);
-        g.addColorStop(0, A.rgb('#4a5ac8', 0.5 * a)); g.addColorStop(1, A.rgb('#0c1440', 0.78 * a));
-        ctx.fillStyle = F === BACK ? g : A.rgb('#141c58', 0.6 * a); ctx.fill();
-        if (F === BACK) {
-          ctx.save(); ctx.clip();
-          const x0 = Math.min(P[12].x, P[13].x), x1 = Math.max(P[12].x, P[13].x);
-          for (let k = 0; k < 46; k++) {
-            const x = x0 + (x1 - x0) * A.hash(k * 1.9), y = top + (bot - top) * A.hash(k * 3.7), s = 0.025 + A.hash(k * 7.3) * 0.03;
-            ctx.fillStyle = A.rgb(k % 5 ? '#ffffff' : '#ffd86a', a * (0.45 + 0.45 * Math.sin(t * 2 + k)));
-            ctx.fillRect(x - s, y - s, s * 2, s * 2);
-          }
-          ctx.restore();
+        const a = (e - 0.6) / 0.4, seat = F === SEAT, Q = seat ? st.SQ : st.BQ;
+        const A0 = F.map((i) => [P[i].x, P[i].y]), B0 = Q.map((q) => [q[0], BY(q[1], q[2])]);
+        const poly = (L) => { ctx.beginPath(); L.forEach((p, k) => (k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath(); };
+        // seat: you look down on its top; back: the face toward the camera
+        const nearA = seat ? true : st.fy > 0;
+        const far = nearA ? B0 : A0, near = nearA ? A0 : B0;
+        poly(far); ctx.fillStyle = A.rgb('#070c30', (nearA ? 0.7 : 0.5) * a); ctx.fill();
+        for (let k = 0; k < A0.length; k++) {
+          const j = (k + 1) % A0.length;
+          ctx.beginPath(); ctx.moveTo(A0[k][0], A0[k][1]); ctx.lineTo(A0[j][0], A0[j][1]); ctx.lineTo(B0[j][0], B0[j][1]); ctx.lineTo(B0[k][0], B0[k][1]); ctx.closePath();
+          ctx.fillStyle = A.rgb('#1a2468', 0.55 * a); ctx.fill();
         }
+        if (!seat) for (const q of st.IN) {
+          const s = q[3];
+          ctx.fillStyle = A.rgb(q[4] ? '#ffd86a' : '#ffffff', a * (0.45 + 0.45 * Math.sin(t * 2 + q[5])));
+          ctx.fillRect(q[0] - s, BY(q[1], q[2]) - s, s * 2, s * 2);
+        }
+        poly(near);
+        const top = P[18].y, bot = P[4].y, g = ctx.createLinearGradient(0, top, 0, bot);
+        g.addColorStop(0, A.rgb('#5a6ad8', 0.32 * a)); g.addColorStop(1, A.rgb('#141c58', 0.5 * a));
+        ctx.fillStyle = seat ? A.rgb('#1c2670', 0.62 * a) : g; ctx.fill();
+        ctx.strokeStyle = A.rgb('#c8d6ff', 0.35 * a); ctx.lineWidth = 0.03; ctx.stroke();
       }
       // the lines of the figure
       ctx.lineCap = 'round';
@@ -576,15 +590,22 @@
       }
     }
     SIG.astralthrone = {
-      plateZ: 17.6,
+      plateZ: 15,
       view: { k: 0.54, y: -4.8 },
       init(I, st) { st.sit = 0; st.still = 0; st.ty = Math.PI / 2; st.dust = 0; st.chart = 0; st.fall = 0; st.lands = []; },
       tint() { return { c: [180, 196, 255], k: 0.35, e: 0.25 }; },
       light() { return { r: 10, c: '#9ab4ff', f: 0.85 }; },
       pose(I) {
-        const s = K.ease(I.st.sit || 0);
+        // seated: one leg crossed over the other, an arm along the rest, chin on the other hand,
+        // looking slowly round the court
+        const s = K.ease(I.st.sit || 0), t = I.t;
         if (s < 0.02) return null;
-        return { legL: 1.45 * s, legR: 1.45 * s, armL: 0.5 * s, armR: 0.5 * s, dz: (0.42 + Math.sin(I.t * 1.3) * 0.04) * s };
+        const cur = (I.mant && I.mant.cur) || {}, o = {}, mix = (k, v) => { o[k] = (cur[k] || 0) * (1 - s) + v * s; };
+        mix('legL', 1.5); mix('legR', 1.25); mix('legLside', 0.1); mix('legRside', -0.28); mix('legRturn', 0.3);
+        mix('armL', 0.55); mix('armLside', 0.12); mix('armR', 1.35 + Math.sin(t * 0.9) * 0.04); mix('armRside', 0.42);
+        mix('dz', 0.42 + Math.sin(t * 1.3) * 0.04); mix('lean', -0.06); mix('roll', 0.05); mix('look', 0.08 + Math.sin(t * 0.5) * 0.05); mix('bob', 0);
+        o.headYaw = Math.sin(t * 0.37) * 0.45 * s;
+        return o;
       },
       update(I, dt, h) {
         const st = I.st, t = I.t;
@@ -593,13 +614,25 @@
         st.sit = target ? Math.min(1, st.sit + dt * 0.75) : Math.max(0, st.sit - dt * 3.5);
         st.ty = h.yaw === undefined ? Math.PI / 2 : h.yaw;
         const yw = st.ty, rx = Math.sin(yw), ry = -Math.cos(yw), fx = Math.cos(yw), fy = Math.sin(yw);
+        st.fy = fy;
+        // where you have been: the stars follow your path, a stream of them behind you
+        st.path = st.path || [];
+        st.path.push([t, h.x, h.y]);
+        while (st.path.length > 2 && st.path[1][0] < t - 1.8) st.path.shift();
+        const at = (d) => { const w = t - d; let q = st.path[0]; for (const p of st.path) { if (p[0] <= w) q = p; else break; } return q; };
+        const toW = (x, y, z) => [h.x + x * 1.1 * rx + y * fx, h.y + x * 1.1 * ry + y * fy, h.z + z * (z > 2 ? 1.32 : 1)];
         st.P = N.map((n, i) => {
-          const tx = n[0] * 1.1 * rx + n[1] * fx, ty = n[0] * 1.1 * ry + n[1] * fy, tz = n[2] * (n[2] > 2 ? 1.32 : 1);
-          const a = i * 2.39996 + t * (0.5 + (i % 3) * 0.15), r = 2.4 + A.hash(i * 3.3) * 1.8, z = 1 + A.hash(i * 5.7) * 6.5;
+          const T = toW(n[0], n[1], n[2]), tx = T[0] - h.x, ty = T[1] - h.y, tz = T[2] - h.z;
+          const q = at(0.12 + i * 0.055), sw = Math.sin(t * 1.3 + i * 2.4) * (0.6 + A.hash(i * 3.3) * 0.7);
+          const x = q[1] - h.x + rx * sw, y = q[2] - h.y + ry * sw, z = 1.2 + A.hash(i * 5.7) * 4.5 + Math.sin(t + i) * 0.3;
           const e = K.ease(cl(st.sit * 1.7 - (i / N.length) * 0.7));
-          const x = lerp(Math.cos(a) * r, tx, e), y = lerp(Math.sin(a) * r * 0.8, ty, e), zz = lerp(z, tz, e);
-          return { x: h.x + x, y: BY(h.y + y, h.z + zz), ly: y, e };
+          const X = lerp(x, tx, e), Y = lerp(y, ty, e), Z = lerp(z, tz, e);
+          return { x: h.x + X, y: BY(h.y + Y, h.z + Z), ly: Y, e, w: [h.x + X, h.y + Y, h.z + Z] };
         });
+        // the slabs' far faces (back: further back; seat: underneath), and the stars inside the back
+        st.BQ = BACK.map((i) => { const p = st.P[i].w; return [p[0] - fx * 0.45, p[1] - fy * 0.45, p[2]]; });
+        st.SQ = SEAT.map((i) => { const p = st.P[i].w; return [p[0], p[1], p[2] - 0.32]; });
+        st.IN = INSIDE.map((q) => { const W = toW(q[0], q[1], q[2]); return [W[0], W[1], W[2], q[3], q[4], q[5]]; });
         // the chart unrolls once you are seated, and the sky sends stars down to it
         st.chart = st.sit > 0.9 ? Math.min(1, st.chart + dt * 0.4) : Math.max(0, st.chart - dt * 1.6);
         for (const l of st.lands) l.age += dt;
@@ -609,7 +642,7 @@
           while (st.fall > 1) {
             st.fall -= 1;
             const c = CONS[(Math.random() * CONS.length) | 0], pt = c.pts[(Math.random() * c.pts.length) | 0], dx = Math.random() < 0.5 ? -1 : 1;
-            const ra = -t * 0.025, ox = pt[0] * Math.cos(ra) - pt[1] * Math.sin(ra), oy = pt[0] * Math.sin(ra) + pt[1] * Math.cos(ra), tx = h.x + ox, ty = h.y + oy;
+            const ra = -t * 0.025, gk = (A.FX.GS && A.FX.GS.astralthrone) || 1, ox = (pt[0] * Math.cos(ra) - pt[1] * Math.sin(ra)) * gk, oy = (pt[0] * Math.sin(ra) + pt[1] * Math.cos(ra)) * gk, tx = h.x + ox, ty = h.y + oy;
             I.add({ x: tx, y: ty, z: h.z, sx: tx - dx * A.rnd(3, 6), sy: ty - A.rnd(1, 3), sz0: h.z + A.rnd(12, 17), tx, ty, tz: h.z, life: 0.75, post: 1, add: 1, fin: 0.01, draw: fallDraw, onEnd: 1 });
             st.lands.push({ x: pt[0], y: pt[1], age: -0.75 });
           }
@@ -704,12 +737,13 @@
   }
 
   // =====================================================================
-  // PARADISE LOST — feathered wings burning from the tips inward, a halo that no longer
-  // closes. Heaven's light keeps reaching down for you; your wings beat it back in a ring of
-  // fire. Wherever you stop, you land: a crater, and cracks of fire spreading out from it.
+  // PARADISE LOST — fell from heaven, kept the wings. You kneel where you landed, head bowed,
+  // under a halo that broke and no longer closes; the wings burn from the tips inward, every
+  // feather turned a little on its own so they stay wings from every side. Heaven's light keeps
+  // reaching down for you until you rise and beat it back in a ring of fire.
   // =====================================================================
   {
-    const WS = 1.0, WV = 1.6, PER = 9, PUSH = 5, BEAT = 6.2; // wing scale; extra height so the wings read from above
+    const WS = 0.92, WV = 1.45, PER = 9, PUSH = 5, BEAT = 6.2, RH = 1.05, G0 = 0.3, G1 = 1.15;
     const FEA = [];
     {
       const bone = [[0, 0], [1.2, 1.9], [2.3, 3.3], [3.8, 3.7]];
@@ -718,9 +752,14 @@
       for (let i = 0; i < 6; i++) { const k = i / 5; FEA.push({ b: on(bone[0], bone[1], 0.25 + k * 0.75), a: lerp(-1.92, -1.75, k), L: lerp(1.9, 2.6, k), W: 0.34, ch: 0.25, i }); }
       for (let i = 0; i < 10; i++) { const k = i / 9; FEA.push({ b: on(bone[1], bone[2], k), a: lerp(-1.75, -1.5, k), L: lerp(2.9, 3.2, k), W: 0.36, ch: lerp(0.3, 0.55, k), i: i + 6 }); }
       for (let i = 9; i >= 0; i--) { const k = i / 9; FEA.push({ b: on(bone[2], bone[3], k), a: lerp(-1.45, -0.5, k), L: lerp(3.2, 4.2, k), W: 0.34, ch: lerp(0.6, 1, k), i: i + 16, prim: 1 }); }
-      for (let i = 0; i < 16; i++) { const k = i / 15; FEA.push({ b: along(k), a: lerp(-1.8, -0.8, k), L: lerp(1.1, 1.6, k), W: 0.3, ch: 0.1 + k * 0.3, i: i + 26 }); }
-      for (let i = 0; i < 14; i++) { const k = i / 13, b = along(k); FEA.push({ b: [b[0], b[1] + 0.05], a: lerp(-1.7, -0.6, k), L: 0.7, W: 0.28, ch: 0.04, i: i + 42 }); }
-      for (const f of FEA) f.tip = [f.b[0] + Math.cos(f.a) * f.L * 0.95, f.b[1] + Math.sin(f.a) * f.L * 0.95];
+      for (let i = 0; i < 16; i++) { const k = i / 15; FEA.push({ b: along(k), a: lerp(-1.8, -0.8, k), L: lerp(1.1, 1.6, k), W: 0.3, ch: 0.1 + k * 0.3, i: i + 26, cov: 1 }); }
+      for (let i = 0; i < 14; i++) { const k = i / 13, b = along(k); FEA.push({ b: [b[0], b[1] + 0.05], a: lerp(-1.7, -0.6, k), L: 0.7, W: 0.28, ch: 0.04, i: i + 42, cov: 2 }); }
+      for (const f of FEA) {
+        f.tip = [f.b[0] + Math.cos(f.a) * f.L * 0.95, f.b[1] + Math.sin(f.a) * f.L * 0.95];
+        // each feather turns a little out of the wing, the long ones at the tip the most
+        f.tw = 0.2 + 0.5 * cl(f.tip[0] / 7) + (f.i & 1 ? 0.12 : -0.12) * (f.cov ? 0.4 : 1);
+        f.g = (f.cov ? 0.35 : 0) + (f.cov === 2 ? 0.25 : 0); // how far the layer sits off the wing
+      }
     }
     const BURN = FEA.filter((f) => f.ch > 0.5);
     const CRACKS = [];
@@ -729,53 +768,76 @@
       const crack = (a, r, L, w) => {
         const pts = [[Math.cos(a) * r, Math.sin(a) * r, r]];
         while (r < L) {
-          r += 0.35 + rr() * 0.3; a += (rr() - 0.5) * 0.3 / (1 + r * 0.1); pts.push([Math.cos(a) * r, Math.sin(a) * r, r]);
-          if (w > 0.07 && rr() < 0.09) crack(a + (rr() < 0.5 ? -1 : 1) * (0.25 + rr() * 0.3), r, r + 1.5 + rr() * 2.5, w * 0.6);
+          r += 0.3 + rr() * 0.25; a += (rr() - 0.5) * 0.3 / (1 + r * 0.1); pts.push([Math.cos(a) * r, Math.sin(a) * r, r]);
+          if (w > 0.07 && rr() < 0.1) crack(a + (rr() < 0.5 ? -1 : 1) * (0.25 + rr() * 0.3), r, r + 1 + rr() * 1.4, w * 0.6);
         }
         pts.ph = rr() * TAU; pts.w = w;
         CRACKS.push(pts);
       };
-      for (let i = 0; i < 14; i++) crack((i / 14) * TAU + rr() * 0.3, 0.9, 4.5 + rr() * 5, 0.15);
+      for (let i = 0; i < 12; i++) crack((i / 12) * TAU + rr() * 0.3, 0.7, 2.6 + rr() * 2.4, 0.13);
     }
+    const nrm = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+    const rotv = (v, k, a) => {
+      const c = Math.cos(a), s = Math.sin(a), d = (k[0] * v[0] + k[1] * v[1] + k[2] * v[2]) * (1 - c);
+      const x = [k[1] * v[2] - k[2] * v[1], k[2] * v[0] - k[0] * v[2], k[0] * v[1] - k[1] * v[0]];
+      return [v[0] * c + x[0] * s + k[0] * d, v[1] * c + x[1] * s + k[1] * d, v[2] * c + x[2] * s + k[2] * d];
+    };
+    const scr = (v) => [v[0], v[1] * S - v[2] * C];
     // wings: a slow breath, folding in as the light presses, then one great beat
-    const flapAt = (t, ct) => Math.sin(t * 1.2) * 0.05 - 0.14 * K.ease((ct - PUSH) / (BEAT - PUSH)) * (ct < BEAT ? 1 : 0) + (ct >= BEAT ? Math.sin(Math.min(1, (ct - BEAT) / 0.8) * Math.PI) * 0.5 : 0);
-    // wing space (u outward, v up) → the wing's plane on your back, which turns with you
-    const wplane = (h, sd) => K.wingPlane(h, sd, h.z + 3.45, { sweep: 0.22, v: WV, back: 0.45, spread: 0.45 });
-    const wingM = (ctx, h, sd, fl) => {
-      const W = wplane(h, sd);
-      ctx.transform(...W.m); ctx.scale(WS, WS); ctx.rotate(fl);
-      return W;
+    const flapAt = (t, ct) => Math.sin(t * 1.2) * 0.05 - 0.16 * K.ease((ct - PUSH) / (BEAT - PUSH)) * (ct < BEAT ? 1 : 0) + (ct >= BEAT ? Math.sin(Math.min(1, (ct - BEAT) / 0.8) * Math.PI) * 0.55 : 0);
+    // one wing this frame: rooted on your back (it follows you down when you kneel), u out, v up,
+    // n back; the wing cups backward toward its tip
+    function basis(I, h, sd) {
+      const B = K.chest(h, -0.42, 0.55), d = K.dirs(h);
+      const W = K.wingPlane({ x: B[0], y: B[1], yaw: h.yaw }, sd, B[2], { sweep: 0.24, v: 1, back: 0, spread: 0.32 });
+      const ul = Math.hypot(W.ox, W.oy) || 1, U = [W.ox / ul, W.oy / ul, 0];
+      let n = [U[1], -U[0], 0];
+      if (n[0] * -d.fx + n[1] * -d.fy < 0) n = [-n[0], -n[1], 0];
+      return { O: [W.x0, W.y0, B[2]], U, n, fl: I.st.fl || 0, front: W.y0 + U[1] * 2.5 > h.y };
+    }
+    const wp = (Wb, u, v, off = 0) => {
+      const c = Math.cos(Wb.fl), s = Math.sin(Wb.fl), uu = (u * c - v * s) * WS, vv = (u * s + v * c) * WS;
+      const cb = 0.04 * uu * uu + off;
+      return [Wb.O[0] + Wb.U[0] * uu + Wb.n[0] * cb, Wb.O[1] + Wb.U[1] * uu + Wb.n[1] * cb, Wb.O[2] + WV * vv];
     };
-    const wpt = (h, sd, fl, u, v) => {
-      const W = wplane(h, sd), c = Math.cos(fl), s = Math.sin(fl), uu = (u * c - v * s) * WS, vv = (u * s + v * c) * WS;
-      const y = W.y0 + W.oy * uu, z = h.z + 3.45 + WV * vv;
-      return { x: W.x0 + W.ox * uu, sy: BY(y, z), y, z };
-    };
-    function feather(ctx, f, t) {
-      const L = f.L, W = f.W, ch = f.ch;
-      ctx.save(); ctx.translate(f.b[0], f.b[1]); ctx.rotate(f.a + Math.sin(t * 1.7 + f.i) * 0.015);
+    // a feather, drawn in its own frame: x along it (0..L), y across it
+    function featherPath(ctx, L, W) {
       ctx.beginPath(); ctx.moveTo(0, 0);
       ctx.bezierCurveTo(L * 0.3, -W * 0.55, L * 0.85, -W * 0.5, L, 0);
       ctx.bezierCurveTo(L * 0.85, W * 0.75, L * 0.3, W * 0.8, 0, 0);
+    }
+    function featherFill(ctx, L, ch, lit) {
       const a1 = 1 - 0.5 * ch, a2 = Math.min(0.995, a1 + 0.2);
       const g = ctx.createLinearGradient(0, 0, L, 0);
-      g.addColorStop(0, '#fffaf0'); g.addColorStop(a1 * 0.7, '#f6e2b4'); g.addColorStop(a1, '#b27446'); g.addColorStop(a2, '#2a1810'); g.addColorStop(1, '#120a06');
-      ctx.fillStyle = g; ctx.fill();
+      g.addColorStop(0, lit ? '#fffaf0' : '#e8dcc4'); g.addColorStop(a1 * 0.7, lit ? '#f6e2b4' : '#d8c094'); g.addColorStop(a1, '#a86a3e'); g.addColorStop(a2, '#2a1810'); g.addColorStop(1, '#120a06');
+      return g;
+    }
+    function feather3(ctx, Wb, f, t, lit) {
+      const a = f.a + Math.sin(t * 1.7 + f.i) * 0.015, off = f.g * (Wb.dors ? 1 : -1) * 0.25;
+      const r = wp(Wb, f.b[0], f.b[1], off), tp = wp(Wb, f.b[0] + Math.cos(a) * f.L, f.b[1] + Math.sin(a) * f.L, off), q = wp(Wb, f.b[0] - Math.sin(a) * 0.3, f.b[1] + Math.cos(a) * 0.3, off);
+      const w0 = nrm([q[0] - r[0], q[1] - r[1], q[2] - r[2]]), ct = Math.cos(f.tw), st = Math.sin(f.tw);
+      const w = [w0[0] * ct + Wb.n[0] * st, w0[1] * ct + Wb.n[1] * st, w0[2] * ct + Wb.n[2] * st];
+      const ax = scr([(tp[0] - r[0]) / f.L, (tp[1] - r[1]) / f.L, (tp[2] - r[2]) / f.L]), bw = scr(w);
+      ctx.save(); ctx.transform(ax[0], ax[1], bw[0], bw[1], r[0], BY(r[1], r[2]));
+      featherPath(ctx, f.L, f.W);
+      ctx.fillStyle = featherFill(ctx, f.L, f.ch, lit); ctx.fill();
       ctx.strokeStyle = 'rgba(60,36,22,0.85)'; ctx.lineWidth = 0.035; ctx.stroke();
       ctx.strokeStyle = 'rgba(255,250,235,0.7)'; ctx.lineWidth = 0.025;
-      ctx.beginPath(); ctx.moveTo(0.05, 0); ctx.lineTo(L * 0.9, 0); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0.05, 0); ctx.lineTo(f.L * 0.9, 0); ctx.stroke();
       ctx.restore();
     }
     function wing(ctx, I, h, sd, front) {
-      const t = I.t, fl = I.st.fl || 0;
-      if (wplane(h, sd).front !== front) return;
-      ctx.save(); wingM(ctx, h, sd, fl);
-      for (const f of FEA) feather(ctx, f, t);
+      const t = I.t, Wb = I.st.W && I.st.W[sd > 0 ? 1 : 0];
+      if (!Wb || Wb.front !== front) return;
+      // which face of the wing you see: from behind, the coverts lie over the long feathers
+      Wb.dors = Wb.n[1] * C > 0;
+      const lit = Wb.dors;
+      if (Wb.dors) for (let i = 0; i < FEA.length; i++) feather3(ctx, Wb, FEA[i], t, lit);
+      else for (let i = FEA.length - 1; i >= 0; i--) feather3(ctx, Wb, FEA[i], t, lit);
       // embers smouldering in the charred tips
       K.add(ctx);
-      for (const f of BURN) K.glow(ctx, '#ff6a1a', f.tip[0], f.tip[1], 0.55, 0.45 + 0.35 * Math.sin(t * 5 + f.i * 1.3));
+      for (const f of BURN) { const p = wp(Wb, f.tip[0], f.tip[1]); K.glow(ctx, '#ff6a1a', p[0], BY(p[1], p[2]), 0.5, 0.42 + 0.33 * Math.sin(t * 5 + f.i * 1.3)); }
       K.norm(ctx);
-      ctx.restore();
     }
     function flameShape(ctx, x, y, w, hg, sw) {
       ctx.beginPath(); ctx.moveTo(x - w, y);
@@ -784,124 +846,176 @@
       ctx.quadraticCurveTo(x, y + w * 0.8, x - w, y);
       ctx.closePath();
     }
-    function halo(ctx, I, h, front) {
-      const t = I.t, st = I.st;
-      const cx = h.x + 0.1, cy = BY(h.y, h.z + 5.05 + Math.sin(t * 1.1) * 0.06);
-      ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.22);
-      const segs = front ? [[1.05, Math.PI]] : [[Math.PI, TAU + 0.28]];
-      ctx.lineCap = 'butt';
-      for (const [a0, a1] of segs) {
-        ctx.strokeStyle = '#4a3410'; ctx.lineWidth = 0.18; ctx.beginPath(); ctx.ellipse(0, 0, 0.95, 0.32, 0, a0, a1); ctx.stroke();
-        ctx.strokeStyle = A.rgb('#ffd56a', 0.5 + 0.5 * st.hf); ctx.lineWidth = 0.1; ctx.beginPath(); ctx.ellipse(0, 0, 0.95, 0.32, 0, a0, a1); ctx.stroke();
+    // ---- the halo: a real ring of gold over your head, tipped back, with a piece broken out
+    // of it that hangs below the gap and turns ----
+    function haloPts(I, h) {
+      // above your head in the world, not tipped with it: when you bow, it stays where it was
+      const st = I.st, t = I.t, d = K.dirs(h), hd = K.head(h, 0.3), Hc = [hd[0], hd[1], hd[2] + 1.3 + Math.sin(t * 1.1) * 0.06];
+      const tl = 0.24, a = [d.rx, d.ry, 0], b = [d.fx * Math.cos(tl), d.fy * Math.cos(tl), -Math.sin(tl)];
+      const at = (u) => [Hc[0] + (a[0] * Math.cos(u) + b[0] * Math.sin(u)) * RH, Hc[1] + (a[1] * Math.cos(u) + b[1] * Math.sin(u)) * RH, Hc[2] + (a[2] * Math.cos(u) + b[2] * Math.sin(u)) * RH];
+      const ring = [];
+      for (let i = 0; i <= 44; i++) ring.push(at(lerp(G1, G0 + TAU, i / 44)));
+      // the broken piece
+      const um = (G0 + G1) / 2, pv = at(um), rad = nrm([pv[0] - Hc[0], pv[1] - Hc[1], pv[2] - Hc[2]]), sw = 0.85 + 0.25 * Math.sin(t * 0.7);
+      const drop = [rad[0] * 0.35, rad[1] * 0.35, -0.95 + Math.sin(t * 0.9) * 0.08], piece = [];
+      for (let i = 0; i <= 8; i++) {
+        const p = at(lerp(G0 + 0.07, G1 - 0.07, i / 8)), v = rotv([p[0] - pv[0], p[1] - pv[1], p[2] - pv[2]], rad, sw);
+        piece.push([pv[0] + v[0] + drop[0], pv[1] + v[1] + drop[1], pv[2] + v[2] + drop[2]]);
       }
-      if (front) {
-        // the piece that broke off, hanging below
-        ctx.save(); ctx.translate(0.72, 0.95 + Math.sin(t * 0.9) * 0.08); ctx.rotate(0.5 + Math.sin(t * 0.7) * 0.35);
-        ctx.strokeStyle = '#4a3410'; ctx.lineWidth = 0.17; ctx.beginPath(); ctx.ellipse(-0.6, -0.2, 0.95, 0.32, 0, 0.35, 0.95); ctx.stroke();
-        ctx.strokeStyle = A.rgb('#ffd56a', 0.35 + 0.4 * st.hf); ctx.lineWidth = 0.09; ctx.beginPath(); ctx.ellipse(-0.6, -0.2, 0.95, 0.32, 0, 0.35, 0.95); ctx.stroke();
-        ctx.restore();
-      }
-      ctx.restore();
+      st.H = { c: Hc, ring, piece, dc: Hc[1] * C + Hc[2] * S };
     }
-    function featherUpd(p, dt, I, h) { p.z -= 0.9 * dt; p.x += Math.sin(p.age * 2 + p.sw) * 0.7 * dt; p.rot = Math.sin(p.age * 2.2 + p.sw) * 0.9 + p.r0; if (p.z < h.z) { p.age = p.life; I.st.burns.push({ x: p.x, y: p.y, age: 0, rot: p.rot, s: p.sz }); } }
+    function tube(ctx, P, hf, w) {
+      if (P.length < 2) return;
+      const path = () => { ctx.beginPath(); P.forEach((p, i) => (i ? ctx.lineTo(p[0], BY(p[1], p[2])) : ctx.moveTo(p[0], BY(p[1], p[2])))); };
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      path(); ctx.strokeStyle = '#3a2808'; ctx.lineWidth = 0.24 * w; ctx.stroke();
+      ctx.strokeStyle = A.rgb('#e0a838', 0.85); ctx.lineWidth = 0.16 * w; ctx.stroke();
+      ctx.strokeStyle = A.rgb('#ffe08a', 0.45 + 0.5 * hf); ctx.lineWidth = 0.08 * w; ctx.stroke();
+      ctx.save(); ctx.translate(0, -0.045); path(); ctx.strokeStyle = A.rgb('#fff6d0', 0.35 + 0.5 * hf); ctx.lineWidth = 0.03; ctx.stroke(); ctx.restore();
+    }
+    function halo(ctx, I, h, front) {
+      const H = I.st.H, hf = I.st.hf;
+      if (!H) return;
+      // the ring, near half or far half; cut where it passes your depth
+      let run = [], prev = null;
+      for (const p of H.ring) {
+        if ((p[1] * C + p[2] * S > H.dc) === front) { if (!run.length && prev) run.push(prev); run.push(p); }
+        else if (run.length) { run.push(p); tube(ctx, run, hf, 1); run = []; }
+        prev = p;
+      }
+      tube(ctx, run, hf, 1);
+      const pc = H.piece[4];
+      if ((pc[1] * C + pc[2] * S > H.dc) === front) tube(ctx, H.piece, hf * 0.7, 0.92);
+      // light leaking from the broken ends
+      K.add(ctx);
+      for (const p of [H.ring[0], H.ring[H.ring.length - 1]]) if ((p[1] * C + p[2] * S > H.dc) === front) K.glow(ctx, '#ffd56a', p[0], BY(p[1], p[2]), 0.45, 0.5 * hf + 0.2);
+      K.norm(ctx);
+    }
+    // ---- falling feathers: solid, turning over as they fall, burning down from the tip ----
+    function featherUpd(p, dt, I, h) {
+      p.z -= 0.85 * dt; p.x += Math.sin(p.age * 2 + p.sw) * 0.7 * dt;
+      p.spin += dt * 3.2; p.yaw += dt * 0.7 * (p.sw > 3 ? 1 : -1); p.pitch = Math.sin(p.age * 2.2 + p.sw) * 0.45;
+      if (p.z < h.z) { p.age = p.life; I.st.burns.push({ x: p.x, y: p.y, age: 0, rot: p.yaw, s: p.sz }); }
+    }
+    function featherDraw(ctx, p, bx, by, a, k) {
+      const cp = Math.cos(p.pitch), dv = [Math.cos(p.yaw) * cp, Math.sin(p.yaw) * cp, Math.sin(p.pitch)];
+      const e1 = nrm([-dv[1], dv[0], 0]), e2 = [dv[1] * e1[2] - dv[2] * e1[1], dv[2] * e1[0] - dv[0] * e1[2], dv[0] * e1[1] - dv[1] * e1[0]];
+      const w = [e1[0] * Math.cos(p.spin) + e2[0] * Math.sin(p.spin), e1[1] * Math.cos(p.spin) + e2[1] * Math.sin(p.spin), e1[2] * Math.cos(p.spin) + e2[2] * Math.sin(p.spin)];
+      const ax = scr(dv), bw = scr(w), L = p.sz * (1 - k * 0.6), W = p.sz * 0.3;
+      ctx.save(); ctx.transform(ax[0], ax[1], bw[0], bw[1], bx, by); ctx.translate(-L / 2, 0);
+      ctx.globalAlpha = a;
+      featherPath(ctx, L, W * 1.6);
+      ctx.fillStyle = featherFill(ctx, L, Math.min(1, 0.55 + k * 0.9), true); ctx.fill();
+      ctx.strokeStyle = 'rgba(58,36,24,0.8)'; ctx.lineWidth = 0.02; ctx.stroke();
+      ctx.restore();
+      // the burning end
+      const tx = bx + ax[0] * L / 2, ty = by + ax[1] * L / 2, n = A.noise1(p.age * 6 + p.sw);
+      K.add(ctx);
+      ctx.fillStyle = A.rgb('#ff6a1a', a * 0.6); flameShape(ctx, tx, ty, 0.08, 0.18 + 0.16 * n, 0); ctx.fill();
+      K.glow(ctx, '#ff7a1a', tx, ty, 0.28, a * 0.85);
+      K.norm(ctx);
+    }
     function goldDraw(ctx, p, bx, by, a) { K.glow(ctx, '#ffe08a', bx, by, p.sz * 3, a); ctx.fillStyle = A.rgb('#ffffff', a); ctx.fillRect(bx - p.sz * 0.3, by - p.sz * 0.3, p.sz * 0.6, p.sz * 0.6); }
     function blastUpd(p, dt) { p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vx *= 1 - dt * 2; p.vy *= 1 - dt * 2; }
     function dustUpd(p, dt) { p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vx *= 1 - dt * 3; p.vy *= 1 - dt * 3; }
-    function featherDraw(ctx, p, bx, by, a, k) {
-      const L = p.sz * (1 - k * 0.85), W = p.sz * 0.28;
-      ctx.save(); ctx.translate(bx, by); ctx.rotate(p.rot);
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.bezierCurveTo(L * 0.3, -W, L * 0.8, -W, L, 0); ctx.bezierCurveTo(L * 0.8, W * 1.2, L * 0.3, W * 1.2, 0, 0);
-      ctx.fillStyle = A.rgb(A.mix('#f6e8c8', '#2a1810', k), a); ctx.fill();
-      ctx.strokeStyle = A.rgb('#3a2418', a * 0.8); ctx.lineWidth = 0.02; ctx.stroke();
-      K.add(ctx); K.glow(ctx, '#ff7a1a', L, 0, 0.28, a * 0.9); K.norm(ctx);
-      ctx.restore();
-    }
     function emberUpd(p, dt) { p.z += p.vz * dt; p.x += p.vx * dt + Math.sin(p.age * 6 + p.sw) * 0.4 * dt; }
     function emberDraw(ctx, p, bx, by, a, k) { K.glow(ctx, k < 0.4 ? '#ffd36a' : '#ff5a14', bx, by, p.sz * 3, a); }
     function smokeUpd(p, dt) { p.z += 0.9 * dt; p.x += Math.sin(p.age + p.sw) * 0.3 * dt; }
     function smokeDraw(ctx, p, bx, by, a, k) { ctx.fillStyle = A.rgb('#3a2e2a', a * 0.28 * (1 - k)); ctx.beginPath(); ctx.arc(bx, by, p.sz * (0.6 + k * 1.6), 0, TAU); ctx.fill(); }
-
     SIG.paradiselost = {
-      plateZ: 14.5,
-      view: { k: 0.52, y: -4.4 },
-      init(I, st) { st.ember = 0; st.fall = 0.4; st.smoke = 0; st.hf = 1; st.ct = 1.5; st.fl = 0; st.craters = []; st.burns = []; st.blasts = []; st.still = 0; st.spk = 0; },
-      tint() { return { c: [74, 54, 44], k: 0.5, e: 0.12 }; },
+      plateZ: 13.5,
+      view: { k: 0.52, y: -4.0 },
+      init(I, st) { st.ember = 0; st.fall = 0.4; st.smoke = 0; st.hf = 1; st.ct = 1.5; st.fl = 0; st.craters = []; st.burns = []; st.blasts = []; st.still = 0; st.spk = 0; st.mv = 0; },
+      tint() { return { c: [96, 70, 54], k: 0.3, e: 0.12 }; },
       light() { return { r: 11, c: '#ff8a3a', f: 0.95 }; },
+      // knelt where you fell, head bowed; at the beat you rise, arms flung back, then sink again
+      pose(I) {
+        const st = I.st, cur = (I.mant && I.mant.cur) || {}, ct = st.ct || 0;
+        const k = (ct >= BEAT ? K.ease(cl((ct - BEAT + 0.15) / 0.35)) * (1 - K.ease(cl((ct - BEAT - 1.0) / 1.3))) : ct >= PUSH ? -0.6 * K.ease((ct - PUSH) / (BEAT - PUSH)) : 0) * (1 - st.mv);
+        if (!k) return {};
+        const o = {}, mix = (key, v, w) => { o[key] = (o[key] !== undefined ? o[key] : cur[key] || 0) * (1 - w) + v * w; };
+        if (k < 0) { const w = -k; mix('look', -0.85, w); mix('lean', 0.48, w); return o; } // the light presses you down
+        mix('dz', 0.9, k); mix('legL', -0.15, k); mix('legR', 0.1, k); mix('lean', -0.16, k); mix('look', 0.4, k);
+        mix('armL', -0.55, k); mix('armR', -0.55, k); mix('armLside', 1.0, k); mix('armRside', -1.0, k);
+        return o;
+      },
       update(I, dt, h) {
         const st = I.st, t = I.t, mv = (h.moving || 0) > 0.12;
-        st.hf = A.noise1(t * 6) > 0.28 ? 1 : 0.15;
+        st.mv += ((mv ? 1 : 0) - st.mv) * Math.min(1, dt * 5);
+        st.hf = A.noise1(t * 6) > 0.28 ? 1 : 0.45;
         const prev = st.ct;
         st.ct = (st.ct + dt) % PER;
         const ct = st.ct;
         st.fl = flapAt(t, ct);
-        const fl = st.fl;
+        st.W = [basis(I, h, -1), basis(I, h, 1)];
+        haloPts(I, h);
+        const hz = st.H.c[2];
         // heaven's light: creeping back, pressing down, then thrown off by the beat
         st.beam = ct < BEAT ? Math.min(1, 0.15 + 0.85 * Math.pow(ct / PUSH, 2)) : Math.max(0, 1 - (ct - BEAT) * 3);
         if (prev < BEAT && ct >= BEAT) {
           st.blasts.push({ x: h.x, y: h.y, age: 0 });
-          for (let i = 0; i < 40; i++) { const a = Math.random() * TAU; I.add({ x: h.x + Math.cos(a) * 0.4, y: h.y + Math.sin(a) * 0.3, z: h.z + 5.6, vz: A.rnd(2, 6), vx: Math.cos(a) * A.rnd(1, 3.5), life: A.rnd(0.6, 1.2), sz: A.rnd(0.06, 0.12), add: 1, post: 1, upd: emberUpd, draw: goldDraw }); }
-          for (let i = 0; i < 30; i++) { const a = Math.random() * TAU, sp = A.rnd(4, 9); I.add({ x: h.x, y: h.y, z: h.z + 0.4, vx: Math.cos(a) * sp, vz: A.rnd(0.5, 2), life: A.rnd(0.6, 1.1), sz: A.rnd(0.07, 0.13), add: 1, post: 1, vy: Math.sin(a) * sp, upd: blastUpd, draw: emberDraw }); }
+          for (let i = 0; i < 40; i++) { const a = Math.random() * TAU; I.add({ x: h.x + Math.cos(a) * 0.4, y: h.y + Math.sin(a) * 0.3, z: hz, vz: A.rnd(2, 6), vx: Math.cos(a) * A.rnd(1, 3.5), life: A.rnd(0.6, 1.2), sz: A.rnd(0.06, 0.12), add: 1, post: 1, upd: emberUpd, draw: goldDraw }); }
+          for (let i = 0; i < 30; i++) { const a = Math.random() * TAU, sp = A.rnd(4, 8); I.add({ x: h.x, y: h.y, z: h.z + 0.4, vx: Math.cos(a) * sp, vz: A.rnd(0.5, 2), life: A.rnd(0.6, 1.1), sz: A.rnd(0.07, 0.13), add: 1, post: 1, vy: Math.sin(a) * sp, upd: blastUpd, draw: emberDraw }); }
+          // the beat shakes feathers loose
+          for (let i = 0; i < 5; i++) { const W = st.W[i & 1], f = FEA[(Math.random() * 42) | 0], p = wp(W, f.tip[0], f.tip[1]); I.add({ x: p[0], y: p[1], z: p[2], life: A.rnd(2.8, 4), sz: A.rnd(0.5, 0.75), sw: Math.random() * 6, spin: Math.random() * TAU, yaw: Math.random() * TAU, pitch: 0, upd: featherUpd, draw: featherDraw }); }
         }
         for (const b of st.blasts) b.age += dt;
         st.blasts = st.blasts.filter((b) => b.age < 1.4);
         // sparks where the light meets the halo and cannot pass
         if (st.beam > 0.25 && ct < BEAT) {
           st.spk += dt * 22 * st.beam * I.q;
-          while (st.spk > 1) { st.spk -= 1; const a = Math.random() * TAU; I.add({ x: h.x + Math.cos(a) * 0.6, y: h.y + Math.sin(a) * 0.2, z: h.z + 5.4, vz: A.rnd(-0.5, 1.5), vx: Math.cos(a) * A.rnd(0.8, 2.2), life: A.rnd(0.3, 0.6), sz: A.rnd(0.04, 0.08), add: 1, post: 1, upd: emberUpd, draw: goldDraw }); }
+          while (st.spk > 1) { st.spk -= 1; const a = Math.random() * TAU; I.add({ x: h.x + Math.cos(a) * 0.6, y: h.y + Math.sin(a) * 0.2, z: hz + 0.2, vz: A.rnd(-0.5, 1.5), vx: Math.cos(a) * A.rnd(0.8, 2.2), life: A.rnd(0.3, 0.6), sz: A.rnd(0.04, 0.08), add: 1, post: 1, upd: emberUpd, draw: goldDraw }); }
         }
-        // stop, and you land: a crater where you stand, cracks spreading the longer you stay
+        // stop, and you land: a crater where you kneel, cracks spreading the longer you stay
         st.still = mv ? 0 : st.still + dt;
         let cur = st.craters.find((c) => !c.left);
         if (cur && mv && Math.hypot(cur.x - h.x, cur.y - h.y) > 1.5) { cur.left = true; cur = null; }
-        if (!cur && st.still > 0.1) {
+        if (!cur && st.still > 0.25) {
           cur = { x: h.x, y: h.y, grow: 0, cool: 0, left: false };
           st.craters.push(cur);
-          for (let i = 0; i < 16; i++) { const a = Math.random() * TAU, sp = A.rnd(1.5, 4); I.add({ x: h.x, y: h.y, z: h.z + 0.2, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: A.rnd(0.5, 1.5), life: A.rnd(0.6, 1), sz: A.rnd(0.35, 0.6), upd: dustUpd, draw: smokeDraw }); }
+          for (let i = 0; i < 16; i++) { const a = Math.random() * TAU, sp = A.rnd(1.5, 3.5); I.add({ x: h.x, y: h.y, z: h.z + 0.2, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: A.rnd(0.5, 1.5), life: A.rnd(0.6, 1), sz: A.rnd(0.35, 0.6), upd: dustUpd, draw: smokeDraw }); }
         }
         for (const c of st.craters) { if (c.left) c.cool += dt; else c.grow += dt; }
         st.craters = st.craters.filter((c) => c.cool < 7);
-        // the ground where the cracks run breathes out embers
         for (const c of st.craters) {
-          if (c.cool > 3 || Math.random() > dt * 10 * I.q) continue;
-          const cr = CRACKS[(Math.random() * CRACKS.length) | 0], reach = Math.min(10, 4.5 + c.grow * 7), pt = cr[(Math.random() * cr.length) | 0];
+          if (c.cool > 3 || Math.random() > dt * 8 * I.q) continue;
+          const cr = CRACKS[(Math.random() * CRACKS.length) | 0], reach = Math.min(5.5, 2.5 + c.grow * 3), pt = cr[(Math.random() * cr.length) | 0];
           if (pt[2] > reach) continue;
           I.add({ x: c.x + pt[0], y: c.y + pt[1], z: h.z, vz: A.rnd(0.8, 2), vx: A.rnd(-0.2, 0.2), life: A.rnd(0.8, 1.6), sz: A.rnd(0.05, 0.09), add: 1, post: 1, upd: emberUpd, draw: emberDraw });
         }
         for (const b of st.burns) b.age += dt;
         st.burns = st.burns.filter((b) => b.age < 7);
-        st.ember += dt * 34 * I.q;
+        st.ember += dt * 30 * I.q;
         while (st.ember > 1) {
           st.ember -= 1;
-          const f = BURN[(Math.random() * BURN.length) | 0], sd = Math.random() < 0.5 ? -1 : 1, p = wpt(h, sd, fl, f.tip[0], f.tip[1]);
-          I.add({ x: p.x, y: p.y, z: p.z, vz: A.rnd(1, 2.4), vx: A.rnd(-0.3, 0.3), life: A.rnd(0.8, 1.6), sz: A.rnd(0.05, 0.1), add: 1, post: 1, upd: emberUpd, draw: emberDraw });
+          const f = BURN[(Math.random() * BURN.length) | 0], p = wp(st.W[Math.random() < 0.5 ? 0 : 1], f.tip[0], f.tip[1]);
+          I.add({ x: p[0], y: p[1], z: p[2], vz: A.rnd(1, 2.4), vx: A.rnd(-0.3, 0.3), life: A.rnd(0.8, 1.6), sz: A.rnd(0.05, 0.1), add: 1, post: 1, upd: emberUpd, draw: emberDraw });
         }
-        st.smoke += dt * 7 * I.q;
+        st.smoke += dt * 6 * I.q;
         while (st.smoke > 1) {
           st.smoke -= 1;
-          const f = BURN[(Math.random() * BURN.length) | 0], sd = Math.random() < 0.5 ? -1 : 1, p = wpt(h, sd, fl, f.tip[0], f.tip[1]);
-          I.add({ x: p.x, y: p.y - 0.05, z: p.z, life: A.rnd(1.6, 2.6), sz: A.rnd(0.3, 0.5), upd: smokeUpd, draw: smokeDraw });
+          const f = BURN[(Math.random() * BURN.length) | 0], p = wp(st.W[Math.random() < 0.5 ? 0 : 1], f.tip[0], f.tip[1]);
+          I.add({ x: p[0], y: p[1] - 0.05, z: p[2], life: A.rnd(1.6, 2.6), sz: A.rnd(0.3, 0.5), upd: smokeUpd, draw: smokeDraw });
         }
         st.fall -= dt;
         if (st.fall <= 0) {
-          st.fall = (mv ? 0.25 : 0.5) + Math.random() * 0.4;
-          const f = FEA[(Math.random() * 42) | 0], sd = Math.random() < 0.5 ? -1 : 1, p = wpt(h, sd, fl, f.tip[0], f.tip[1]);
-          I.add({ x: p.x, y: p.y + 0.02, z: p.z, life: A.rnd(2.8, 4), sz: A.rnd(0.45, 0.7), r0: Math.random() * TAU, upd: featherUpd, draw: featherDraw });
+          st.fall = (mv ? 0.35 : 0.7) + Math.random() * 0.5;
+          const f = FEA[(Math.random() * 42) | 0], p = wp(st.W[Math.random() < 0.5 ? 0 : 1], f.tip[0], f.tip[1]);
+          I.add({ x: p[0], y: p[1] + 0.02, z: p[2], life: A.rnd(2.8, 4), sz: A.rnd(0.5, 0.75), sw: Math.random() * 6, spin: Math.random() * TAU, yaw: Math.random() * TAU, pitch: 0, upd: featherUpd, draw: featherDraw });
         }
       },
       ground(ctx, I, h) {
         const t = I.t, st = I.st;
-        // craters where you came down, glowing, then cooling once you leave
+        // the crater where you came down: the base, glowing, cooling once you leave
         for (const c of st.craters) {
           const land = K.ease(c.grow / 0.35 + (c.left ? 1 : 0)), heat = c.left ? Math.max(0, 1 - c.cool / 4) : 1, fade = c.cool > 5 ? 1 - (c.cool - 5) / 2 : 1;
-          const reach = Math.min(10, 4.5 + c.grow * 7), R0 = 3.4 + Math.min(1.5, c.grow * 0.3);
+          const reach = Math.min(5.5, 2.5 + c.grow * 3), R0 = 2.1 + Math.min(0.8, c.grow * 0.2);
           ctx.save(); K.ground(ctx, c.x, c.y, h.z);
-          const g = ctx.createRadialGradient(0, 0, 0.5, 0, 0, R0 * 1.4);
+          const g = ctx.createRadialGradient(0, 0, 0.4, 0, 0, R0 * 1.4);
           g.addColorStop(0, A.rgb('#140a06', 0.8 * fade)); g.addColorStop(0.5, A.rgb('#28160c', 0.5 * fade)); g.addColorStop(0.8, A.rgb('#463228', 0.25 * fade)); g.addColorStop(1, 'rgba(70,50,40,0)');
           ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R0 * 1.4 * land, 0, TAU); ctx.fill();
-          ctx.strokeStyle = A.rgb('#5a504a', 0.35 * fade); ctx.lineWidth = 0.45;
+          ctx.strokeStyle = A.rgb('#5a504a', 0.35 * fade); ctx.lineWidth = 0.35;
           ctx.beginPath(); ctx.arc(0, 0, R0 * land, 0, TAU); ctx.stroke();
-          ctx.lineJoin = 'round'; ctx.lineCap = 'round';
           for (const cr of CRACKS) {
             ctx.beginPath(); let n = 0;
             for (let i = 0; i < cr.length; i++) { if (cr[i][2] > reach * land) break; i ? ctx.lineTo(cr[i][0], cr[i][1]) : ctx.moveTo(cr[i][0], cr[i][1]); n++; }
@@ -915,7 +1029,7 @@
               K.norm(ctx);
             }
           }
-          if (heat > 0) { K.add(ctx); K.glow(ctx, '#ff6a1a', 0, 0, R0 * 1.1, 0.35 * heat); K.norm(ctx); }
+          if (heat > 0) { K.add(ctx); K.glow(ctx, '#ff6a1a', 0, 0, R0 * 1.1, 0.3 * heat); K.norm(ctx); }
           ctx.restore();
         }
         // feathers that fell and are burning where they lie
@@ -936,57 +1050,57 @@
         }
         // the ring of fire thrown out by the wingbeat
         for (const b of st.blasts) {
-          const k = b.age / 1.4, r = 1 + (1 - Math.pow(1 - Math.min(1, b.age / 0.9), 2)) * 9.5, a = (1 - k) * (1 - k);
+          const k = b.age / 1.4, r = 1 + (1 - Math.pow(1 - Math.min(1, b.age / 0.9), 2)) * 6, a = (1 - k) * (1 - k);
           ctx.save(); K.ground(ctx, b.x, b.y, h.z); K.add(ctx);
-          ctx.strokeStyle = A.rgb('#ff5a14', 0.6 * a); ctx.lineWidth = 0.9 * (1 - k) + 0.1; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
-          ctx.strokeStyle = A.rgb('#ffd36a', 0.8 * a); ctx.lineWidth = 0.15; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
+          ctx.strokeStyle = A.rgb('#ff5a14', 0.6 * a); ctx.lineWidth = 0.7 * (1 - k) + 0.1; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
+          ctx.strokeStyle = A.rgb('#ffd36a', 0.8 * a); ctx.lineWidth = 0.13; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
           ctx.restore();
           K.add(ctx);
-          for (let i = 0; i < 48; i++) {
-            const an = (i / 48) * TAU, x = b.x + Math.cos(an) * r, y = BY(b.y + Math.sin(an) * r, h.z), n = A.noise1(i * 1.7 + b.age * 9);
-            ctx.fillStyle = A.rgb('#ff6a1a', 0.55 * a); flameShape(ctx, x, y, 0.22, (0.6 + 0.7 * n) * (1 - k * 0.5), Math.sin(i + b.age * 10) * 0.1); ctx.fill();
-            ctx.fillStyle = A.rgb('#ffe08a', 0.6 * a); flameShape(ctx, x, y, 0.1, (0.3 + 0.35 * n) * (1 - k * 0.5), 0); ctx.fill();
+          for (let i = 0; i < 40; i++) {
+            const an = (i / 40) * TAU, x = b.x + Math.cos(an) * r, y = BY(b.y + Math.sin(an) * r, h.z), n = A.noise1(i * 1.7 + b.age * 9);
+            ctx.fillStyle = A.rgb('#ff6a1a', 0.55 * a); flameShape(ctx, x, y, 0.2, (0.55 + 0.6 * n) * (1 - k * 0.5), Math.sin(i + b.age * 10) * 0.1); ctx.fill();
+            ctx.fillStyle = A.rgb('#ffe08a', 0.6 * a); flameShape(ctx, x, y, 0.09, (0.28 + 0.3 * n) * (1 - k * 0.5), 0); ctx.fill();
           }
           K.norm(ctx);
         }
-      },
-      back(ctx, I, h) {
+        // the wings behind you are solid feathers: drawn here, under you, so they do not bloom
         wing(ctx, I, h, -1, false); wing(ctx, I, h, 1, false);
-        halo(ctx, I, h, false);
       },
-      front(ctx, I, h) { wing(ctx, I, h, -1, true); wing(ctx, I, h, 1, true); halo(ctx, I, h, true); },
+      back(ctx, I, h) { halo(ctx, I, h, false); },
+      front(ctx, I, h) { halo(ctx, I, h, true); },
+      // the wing in front of you is solid too: laid on after the bloom has been measured
+      solidFront(ctx, I, h) { wing(ctx, I, h, -1, true); wing(ctx, I, h, 1, true); },
       post(ctx, I, h) {
-        const t = I.t, st = I.st, fl = st.fl || 0;
+        const t = I.t, st = I.st;
+        if (!st.W || !st.H) return;
         // heaven's light, reaching down for you and stopped at your halo
         const op = st.beam || 0, bw = 0.7 + 0.5 * op;
-        const top = BY(h.y, h.z + 40), bot = BY(h.y, h.z + 5.6);
+        const top = BY(h.y, h.z + 40), bot = BY(st.H.c[1], st.H.c[2] + 0.2);
         K.add(ctx);
         if (op > 0.01) {
           for (let i = 1; i <= 4; i++) {
             const bg = ctx.createLinearGradient(0, top, 0, bot);
-            bg.addColorStop(0, 'rgba(255,248,225,0)'); bg.addColorStop(0.7, A.rgb('#fff4d0', 0.05 * op)); bg.addColorStop(1, A.rgb('#fff8e1', 0.12 * op));
+            bg.addColorStop(0, 'rgba(255,248,225,0)'); bg.addColorStop(0.7, A.rgb('#fff4d0', 0.03 * op)); bg.addColorStop(1, A.rgb('#fff8e1', 0.075 * op));
             ctx.fillStyle = bg;
-            const w = bw * i * 0.5;
-            ctx.beginPath(); ctx.moveTo(h.x - w * 1.8, top); ctx.lineTo(h.x + w * 1.8, top); ctx.lineTo(h.x + w, bot); ctx.lineTo(h.x - w, bot); ctx.closePath(); ctx.fill();
+            const w = bw * i * 0.5, cx = st.H.c[0];
+            ctx.beginPath(); ctx.moveTo(cx - w * 1.8, top); ctx.lineTo(cx + w * 1.8, top); ctx.lineTo(cx + w, bot); ctx.lineTo(cx - w, bot); ctx.closePath(); ctx.fill();
           }
-          // where it meets you it spreads like light on glass
-          ctx.save(); ctx.translate(h.x, bot); ctx.scale(1, 0.32);
-          K.glow(ctx, '#fff0c0', 0, 0, 2.2 + op * 1.4, 0.55 * op);
+          ctx.save(); ctx.translate(st.H.c[0], bot); ctx.scale(1, 0.32);
+          K.glow(ctx, '#fff0c0', 0, 0, 1.8 + op * 1, 0.3 * op);
           ctx.restore();
-          ctx.fillStyle = A.rgb('#ffffff', 0.5 * op); ctx.fillRect(h.x - (1.4 + op), bot - 0.03, (1.4 + op) * 2, 0.06);
         }
         // the beat: a flash of fire off the wings
-        if (st.ct >= BEAT && st.ct < BEAT + 0.6) { const k = (st.ct - BEAT) / 0.6; K.glow(ctx, '#ff8a3a', h.x, BY(h.y, h.z + 3.4), 4 + k * 8, 0.5 * (1 - k)); }
+        if (st.ct >= BEAT && st.ct < BEAT + 0.6) { const k = (st.ct - BEAT) / 0.6, c = K.chest(h); K.glow(ctx, '#ff8a3a', c[0], BY(c[1], c[2]), 4 + k * 7, 0.45 * (1 - k)); }
         // fire along the burning edges
-        for (const sd of [-1, 1]) {
+        for (const Wb of st.W) {
           for (const f of BURN) {
-            const p = wpt(h, sd, fl, f.tip[0], f.tip[1]);
-            const n = A.noise1(t * 5 + f.i * 3.1 + sd * 7), hg = (0.35 + 0.5 * n) * (0.6 + f.ch * 0.6), sw = Math.sin(t * 7 + f.i) * 0.12;
-            ctx.fillStyle = 'rgba(255,90,20,0.55)'; flameShape(ctx, p.x, p.sy + 0.05, 0.16, hg, sw); ctx.fill();
-            ctx.fillStyle = 'rgba(255,211,106,0.7)'; flameShape(ctx, p.x, p.sy + 0.03, 0.08, hg * 0.55, sw * 0.6); ctx.fill();
+            const p = wp(Wb, f.tip[0], f.tip[1]), sy = BY(p[1], p[2]);
+            const n = A.noise1(t * 5 + f.i * 3.1 + Wb.U[0] * 7), hg = (0.35 + 0.5 * n) * (0.6 + f.ch * 0.6), sw = Math.sin(t * 7 + f.i) * 0.12;
+            ctx.fillStyle = 'rgba(255,90,20,0.55)'; flameShape(ctx, p[0], sy + 0.05, 0.16, hg, sw); ctx.fill();
+            ctx.fillStyle = 'rgba(255,211,106,0.7)'; flameShape(ctx, p[0], sy + 0.03, 0.08, hg * 0.55, sw * 0.6); ctx.fill();
           }
         }
-        K.glow(ctx, '#ffd56a', h.x + 0.1, BY(h.y, h.z + 5.05), 1.3, 0.35 * st.hf);
+        K.glow(ctx, '#ffd56a', st.H.c[0], BY(st.H.c[1], st.H.c[2]), 1.3, 0.3 * st.hf);
         K.norm(ctx);
       },
     };
