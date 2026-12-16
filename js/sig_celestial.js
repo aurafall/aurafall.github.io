@@ -879,8 +879,8 @@
         }
         K.norm(ctx);
         ctx.restore();
-        clocks(ctx, I, h, false);
         drawFrame(ctx, I, h, 'solid');
+        clocks(ctx, I, h, false);
       },
       back(ctx, I, h) {
         const ny = feet(h) - NV, t = I.st.lt;
@@ -1005,68 +1005,84 @@
     // three gold clock rings turn round you at different angles, like a gyroscope; each has its
     // twelve hours marked and a bright hand running round it. When time stops, they stop too.
     const CLK = [{ r: 5.0, b: 0.32, w: 0.16, h: 0.9 }, { r: 5.9, b: 1.05, w: -0.11, h: -0.6 }];
-    function clocks(ctx, I, h, front) {
-      const st = I.st, t = st.lt, c0 = [h.x, h.y, h.z + 5.6];
+    // the solid gold of the hourglass (pillars and clock rings), cut into small pieces and sorted by
+    // how near each piece is, so wherever a ring crosses a ring or a pillar the nearer one is on top
+    const ringBasis = (h, st, i) => {
+      const R = CLK[i], t = st.lt, al = t * R.w + i * 2.1 + (st.rw || 0) * (i ? -0.5 : 0.5), be = R.b + 0.15 * Math.sin(t * 0.3 + i);
+      const e1 = [Math.cos(al), Math.sin(al), 0], e2 = [-Math.sin(al) * Math.cos(be), Math.cos(al) * Math.cos(be), Math.sin(be)], c0 = [h.x, h.y, h.z + 5.6];
+      return { e1, e2, P: (th, r) => { const c = Math.cos(th) * r, s2 = Math.sin(th) * r; return [c0[0] + c * e1[0] + s2 * e2[0], c0[1] + c * e1[1] + s2 * e2[1], c0[2] + c * e1[2] + s2 * e2[2]]; } };
+    };
+    const BW = 0.8;
+    function solidItems(I, h) {
+      const st = I.st, t = st.lt, out = [], rot = t * 0.12, zb = h.z + ZN - HZ;
+      for (let i = 0; i < 3; i++) {
+        const a = rot + (i / 3) * TAU, x = h.x + Math.cos(a) * CAP * 0.84, y = h.y + Math.sin(a) * CAP * 0.84;
+        for (let k = 0; k < 10; k++) { const z0 = zb + (k / 10) * 2 * HZ, z1 = zb + ((k + 1) / 10) * 2 * HZ; out.push({ k: 0, x, y, z0, z1, d: y * C + ((z0 + z1) / 2) * S, f: y >= h.y, i, bead: k > 0 }); }
+      }
       for (let i = 0; i < CLK.length; i++) {
-        const R = CLK[i], al = t * R.w + i * 2.1 + (st.rw || 0) * (i ? -0.5 : 0.5), be = R.b + 0.15 * Math.sin(t * 0.3 + i);
-        const e1 = [Math.cos(al), Math.sin(al), 0], e2 = [-Math.sin(al) * Math.cos(be), Math.cos(al) * Math.cos(be), Math.sin(be)];
-        const P = (th, r) => { const c = Math.cos(th) * r, s2 = Math.sin(th) * r; return [c0[0] + c * e1[0] + s2 * e2[0], c0[1] + c * e1[1] + s2 * e2[1], c0[2] + c * e1[2] + s2 * e2[2]]; };
-        const band = (r, col, w) => {
-          ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); let pen = false;
-          for (let k = 0; k <= 64; k++) { const p = P((k / 64) * TAU, r); if ((p[1] >= h.y) !== front) { pen = false; continue; } const y = BY(p[1], p[2]); pen ? ctx.lineTo(p[0], y) : ctx.moveTo(p[0], y); pen = true; }
-          ctx.stroke();
-        };
-        // a wide flat band of gold, lit by which way it faces
+        const R = CLK[i], B = ringBasis(h, st, i), e1 = B.e1, e2 = B.e2;
         const n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
-        const L = 0.8 + 0.2 * Math.abs(n[1] * C + n[2] * S), BW = 0.8;
-        ctx.fillStyle = 'rgb(' + ((255 * L) | 0) + ',' + ((222 * L) | 0) + ',' + ((140 * L) | 0) + ')';
-        for (let k = 0; k < 48; k++) {
-          const t0 = (k / 48) * TAU, t1 = ((k + 1) / 48) * TAU, a = P(t0, R.r), b = P(t1, R.r), c = P(t1, R.r - BW), d = P(t0, R.r - BW);
-          if ((a[1] >= h.y) !== front) continue;
-          ctx.beginPath(); for (const q of [a, b, c, d]) ctx.lineTo(q[0], BY(q[1], q[2])); ctx.closePath(); ctx.fill();
-          ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 0.02; ctx.stroke();
+        const L = 0.8 + 0.2 * Math.abs(n[1] * C + n[2] * S), fill = 'rgb(' + ((255 * L) | 0) + ',' + ((222 * L) | 0) + ',' + ((140 * L) | 0) + ')';
+        for (let q = 0; q < 48; q++) {
+          const t0 = (q / 48) * TAU, t1 = ((q + 1) / 48) * TAU, a = B.P(t0, R.r), b = B.P(t1, R.r), c = B.P(t1, R.r - BW), d = B.P(t0, R.r - BW);
+          const my = (a[1] + b[1] + c[1] + d[1]) / 4, mz = (a[2] + b[2] + c[2] + d[2]) / 4;
+          out.push({ k: 1, p: [a, b, c, d], fill, d: my * C + mz * S, f: my >= h.y, hr: q % 4 === 0 ? q / 4 : -1, th: t0, B, R });
         }
-        band(R.r, '#fff8e0', 0.07); band(R.r - BW, '#9a7438', 0.05);
-        if (front) { K.add(ctx); band(R.r, A.rgb(iri(t * 0.1 + i * 0.4), 0.45), 0.3); K.norm(ctx); }
-        // the hours, cut into it
-        ctx.strokeStyle = '#5a4018'; ctx.lineCap = 'round';
-        for (let k = 0; k < 12; k++) {
-          const th = (k / 12) * TAU, a = P(th, R.r - 0.08), b = P(th, R.r - (k % 3 ? 0.3 : 0.47));
-          if ((a[1] >= h.y) !== front) continue;
-          ctx.lineWidth = k % 3 ? 0.06 : 0.12; ctx.beginPath(); ctx.moveTo(a[0], BY(a[1], a[2])); ctx.lineTo(b[0], BY(b[1], b[2])); ctx.stroke();
+      }
+      return out.sort((p, q) => p.d - q.d);
+    }
+    function solids(ctx, I, h, front) {
+      const st = I.st, t = st.lt;
+      if (!front || st.soT !== I.t) { st.so = solidItems(I, h); st.soT = I.t; }
+      const sp = (q) => [q[0], BY(q[1], q[2])];
+      for (const o of st.so) {
+        if (o.f !== front) continue;
+        if (o.k === 0) {
+          const y0 = BY(o.y, o.z0), y1 = BY(o.y, o.z1);
+          ctx.strokeStyle = '#6a5636'; ctx.lineWidth = 0.3; ctx.beginPath(); ctx.moveTo(o.x, y0); ctx.lineTo(o.x, y1 - 0.02); ctx.stroke();
+          ctx.strokeStyle = '#e8d4a4'; ctx.lineWidth = 0.18; ctx.beginPath(); ctx.moveTo(o.x, y0); ctx.lineTo(o.x, y1 - 0.02); ctx.stroke();
+          if (o.bead) { ctx.fillStyle = '#f4e6c4'; ctx.beginPath(); ctx.ellipse(o.x, y0, 0.2, 0.1, 0, 0, TAU); ctx.fill(); }
+          K.add(ctx); ctx.strokeStyle = A.rgb(iri(t * 0.1 + o.i * 0.3), 0.8); ctx.lineWidth = 0.05; ctx.beginPath(); ctx.moveTo(o.x, y0); ctx.lineTo(o.x, y1); ctx.stroke(); K.norm(ctx);
+        } else {
+          const [a, b, c, d] = o.p.map(sp);
+          ctx.fillStyle = o.fill; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = o.fill; ctx.lineWidth = 0.02; ctx.stroke();
+          ctx.lineWidth = 0.07; ctx.strokeStyle = '#fff8e0'; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+          ctx.lineWidth = 0.05; ctx.strokeStyle = '#9a7438'; ctx.beginPath(); ctx.moveTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.stroke();
+          if (o.hr >= 0) {
+            // an hour, cut into the gold
+            const p0 = sp(o.B.P(o.th, o.R.r - 0.08)), p1 = sp(o.B.P(o.th, o.R.r - (o.hr % 3 ? 0.3 : 0.47)));
+            ctx.strokeStyle = '#5a4018'; ctx.lineWidth = o.hr % 3 ? 0.06 : 0.12; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke(); ctx.lineCap = 'butt';
+          }
         }
-        ctx.lineCap = 'butt';
-        // the hand: a bright point with a tail, running round
-        K.add(ctx);
+      }
+    }
+    // light on the rings: a shine along their edges and the bright hands running round them
+    function clocks(ctx, I, h, front) {
+      const st = I.st, t = st.lt;
+      K.add(ctx);
+      for (let i = 0; i < CLK.length; i++) {
+        const R = CLK[i], B = ringBasis(h, st, i);
+        if (front) {
+          ctx.strokeStyle = A.rgb(iri(t * 0.1 + i * 0.4), 0.45); ctx.lineWidth = 0.3; ctx.beginPath(); let pen = false;
+          for (let k = 0; k <= 64; k++) { const p = B.P((k / 64) * TAU, R.r); if (p[1] < h.y) { pen = false; continue; } const y = BY(p[1], p[2]); pen ? ctx.lineTo(p[0], y) : ctx.moveTo(p[0], y); pen = true; }
+          ctx.stroke();
+        }
         const hth = t * R.h * 2.2 + i + (st.rw || 0) * 1.6;
         for (let k = 0; k < 10; k++) {
-          const p = P(hth - k * 0.07, R.r);
+          const p = B.P(hth - k * 0.07, R.r);
           if ((p[1] >= h.y) !== front) continue;
           K.glow(ctx, iriN(hth * 0.1 + i * 0.3), p[0], BY(p[1], p[2]), 0.55 - k * 0.04, (1 - k / 10) * 0.8);
         }
-        K.norm(ctx);
       }
+      K.norm(ctx);
     }
     function drawFrame(ctx, I, h, pass) {
       const st = I.st, t = st.lt, W = basis(I, h), front = pass === 'front', solid = pass === 'solid' || front, fy = BY(h.y, h.z);
       // the caps, whichever side of you they are on now
       if (pass === 'solid') cap(ctx, W, -HZ, -HZ - 0.4, t);
-      // three gold pillars turning slowly round you: the far ones now, the near ones after the glass
-      const rot = t * 0.12;
-      const pillars = (near) => { for (let i = 0; i < 3; i++) {
-        const a = rot + (i / 3) * TAU, x = Math.cos(a) * CAP * 0.84, y = Math.sin(a) * CAP * 0.84;
-        const p0 = W(x, y, -HZ), p1 = W(x, y, HZ), mid = W(x, y, 0);
-        if ((mid[1] >= h.y) !== near) continue;
-        const s0 = [p0[0], BY(p0[1], p0[2])], s1 = [p1[0], BY(p1[1], p1[2])];
-        ctx.lineCap = 'round';
-        ctx.strokeStyle = '#6a5636'; ctx.lineWidth = 0.3; ctx.beginPath(); ctx.moveTo(s0[0], s0[1]); ctx.lineTo(s1[0], s1[1]); ctx.stroke();
-        ctx.strokeStyle = '#e8d4a4'; ctx.lineWidth = 0.18; ctx.beginPath(); ctx.moveTo(s0[0], s0[1]); ctx.lineTo(s1[0], s1[1]); ctx.stroke();
-        ctx.fillStyle = '#f4e6c4';
-        for (let k = 1; k < 6; k++) { const q = W(x, y, -HZ + (k / 6) * HZ * 2); ctx.beginPath(); ctx.ellipse(q[0], BY(q[1], q[2]), 0.2, 0.1, 0, 0, TAU); ctx.fill(); }
-        K.add(ctx); ctx.strokeStyle = A.rgb(iri(t * 0.1 + i * 0.3), 0.8); ctx.lineWidth = 0.05; ctx.beginPath(); ctx.moveTo(s0[0], s0[1]); ctx.lineTo(s1[0], s1[1]); ctx.stroke(); K.norm(ctx);
-        ctx.lineCap = 'butt';
-      } };
-      if (pass === 'solid') pillars(false);
+      if (pass === 'solid') solids(ctx, I, h, false);
       if (pass === 'solid') {
         // sand left in the upper bulb, resting on the neck, with a lit surface on top
         if (st.top > 0.01) {
@@ -1129,7 +1145,7 @@
         // neck collar
         const nk = ring(W, 0.42, 0, 20); ctx.fillStyle = '#c8a050'; poly(ctx, nk); ctx.fill();
         // the near pillars stand in front of the glass, and the top cap sits over all of them
-        pillars(true);
+        solids(ctx, I, h, true);
       }
       K.norm(ctx);
       ctx.restore();
