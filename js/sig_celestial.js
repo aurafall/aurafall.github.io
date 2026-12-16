@@ -791,7 +791,7 @@
     const iriN = (u) => IRI[Math.floor((((u % 1) + 1) % 1) * 4)];
     const feet = (h) => BY(h.y, h.z);
     SIG.eternity = {
-      plateZ: 21.6,
+      plateZ: 19.5,
       view: { k: 0.52, y: -4.6 },
       init(I, st) {
         st.ph = 'run'; st.pt = 0; st.sand = 0.85; st.gray = 0; st.wave = -1; st.flip = 0; st.flips = 0; st.lt = 0;
@@ -1553,7 +1553,7 @@
       K.norm(ctx);
     }
     SIG.primordial = {
-      plateZ: 30,
+      plateZ: 12.5,
       view: { k: 0.34, y: -7.4 },
       init(I, st) { st.mote = 0; st.still = 0; st.calm = 1; st.open = 1; st.bt = 0; st.beat = 0; st.rip = []; st.ch = 0; st.E = [0, 0, 3]; },
       tint() { return { c: [255, 236, 250], k: 0.3, e: 0.22 }; },
@@ -1768,7 +1768,7 @@
     }
     function moteDraw(ctx, p, bx, by, a) { K.glow(ctx, p.col, bx, by, p.sz * 4, a * 0.7); ctx.fillStyle = A.rgb('#ffffff', a); ctx.fillRect(bx - p.sz * 0.4, by - p.sz * 0.4, p.sz * 0.8, p.sz * 0.8); }
     SIG.cosmogenesis = {
-      plateZ: 19.5,
+      plateZ: 15.5,
       view: { k: 0.36, y: -5.5 },
       init(I, st) { st.ct = TB + 6; st.fall = 0; st.open = 1; st.life = 6; st.nb = 1; st.cup = null; },
       tint(I) { const f = I.st.flash || 0; return { c: f > 0.3 ? [255, 255, 255] : [150, 120, 255], k: 0.75 + f }; },
@@ -1855,7 +1855,7 @@
     const PUFFS = [];
     { const rr = K.rng(91); for (let i = 0; i < 30; i++) PUFFS.push({ a: (i / 30) * TAU + rr() * 0.2, r: 2.0 + rr() * 2.8, s: 0.55 + rr() * 0.6, z: rr() * 0.3 }); }
     SIG.empyrean = {
-      plateZ: 21.4,
+      plateZ: 19,
       view: { k: 0.48, y: -5.4 },
       init(I, st) { st.m = 0; st.calm = 0; st.still = 0; st.toll = 2.5; st.rings = []; st.fl = 0; st.L = []; st.c = [0, 0]; },
       tint() { return { c: [255, 246, 224], k: 0.5, e: 0.42 }; },
