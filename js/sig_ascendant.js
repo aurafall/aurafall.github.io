@@ -483,6 +483,22 @@
     const BACK = [4, 12, 14, 16, 18, 17, 15, 13, 5], SEAT = [4, 5, 6, 7];
     const BIG = { 18: 2.3, 19: 1.9 };
     K.THRONE = { N, E, BIG };
+    const BE = new Set(BACK.map((a, k) => { const b = BACK[(k + 1) % BACK.length]; return Math.min(a, b) + '-' + Math.max(a, b); }));
+    // the court: constellations hanging in the air behind and beside the throne (throne space)
+    const AIRC = [];
+    {
+      const rr = K.rng(7474), C0 = [[-4.4, -2.4, 4.4], [4.5, -2.1, 5.4], [-3.4, -3.6, 7.6], [3.2, -3.5, 8.4], [0.2, -4.6, 6.2]];
+      for (const c of C0) {
+        const n = 4 + ((rr() * 3) | 0), pts = [];
+        let x = c[0], y = c[1], z = c[2];
+        for (let j = 0; j < n; j++) { pts.push([x, y, z, rr()]); const b = rr() * TAU; x += Math.cos(b) * (0.55 + rr() * 0.4); z += Math.sin(b) * (0.5 + rr() * 0.4); y += (rr() - 0.5) * 0.7; }
+        const ed = []; for (let j = 1; j < n; j++) ed.push([rr() < 0.3 && j > 1 ? j - 2 : j - 1, j]);
+        AIRC.push({ pts, ed });
+      }
+    }
+    const NEB = [[-0.6, -1.05, 6.4, '#8a5aff', 1.7], [0.7, -1.05, 8.6, '#5a8aff', 1.5], [0, -1.05, 4.2, '#ff7ad8', 1.3]];
+    // the orrery turning above the throne: two gold rings, each carrying planets
+    const ORB = { c: [0, -1.0, 8.2], R: [2.9, 2.4], tilt: [1.15, -0.95], sp: [0.3, -0.22], pl: [[0, '#ffd86a', 0.32], [Math.PI, '#9ab4ff', 0.26], [1.7, '#ff9ab4', 0.28]] };
     // stars inside the back, at depths through its thickness
     const INSIDE = [];
     {
@@ -526,10 +542,63 @@
       }
       ctx.stroke(); ctx.restore();
     }
+    function orrery(ctx, I, h, front, near) {
+      const st = I.st;
+      if (!st.OR || st.oe < 0.05) return;
+      const db = h.y * C + (h.z + 3) * S, dc = st.oc[1] * C + st.oc[2] * S, side = (p) => (p[1] * C + p[2] * S > db) === front && (p[1] * C + p[2] * S > dc) === near;
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      for (const R of st.OR) {
+        let run = [];
+        const flush = () => {
+          if (run.length > 1) {
+            ctx.beginPath(); run.forEach((p, i) => (i ? ctx.lineTo(p[0], BY(p[1], p[2])) : ctx.moveTo(p[0], BY(p[1], p[2]))));
+            ctx.strokeStyle = A.rgb('#4a3410', 0.85 * st.oe); ctx.lineWidth = 0.12; ctx.stroke();
+            ctx.strokeStyle = A.rgb('#ffd86a', 0.95 * st.oe); ctx.lineWidth = 0.06; ctx.stroke();
+            ctx.strokeStyle = A.rgb('#fff6d8', 0.8 * st.oe); ctx.lineWidth = 0.02; ctx.stroke();
+          }
+          run = [];
+        };
+        let prev = null;
+        for (const p of R.pts) { if (side(p)) { if (!run.length && prev) run.push(prev); run.push(p); } else if (run.length) { run.push(p); flush(); } prev = p; }
+        flush();
+        for (const q of R.pl) {
+          if (!side(q.p)) continue;
+          const x = q.p[0], y = BY(q.p[1], q.p[2]), g = ctx.createRadialGradient(x - q.r * 0.35, y - q.r * 0.35, q.r * 0.1, x, y, q.r);
+          g.addColorStop(0, '#ffffff'); g.addColorStop(0.35, q.c); g.addColorStop(1, A.toHex(A.mul(A.hex(q.c), 0.35)));
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, q.r, 0, TAU); ctx.fill();
+        }
+      }
+    }
+    // the court's constellations light one at a time once you are seated
+    function court(ctx, I, h, front) {
+      const st = I.st, t = I.t, db = h.y * C + (h.z + 3) * S;
+      if (!st.AC || st.chart <= 0.01) return;
+      ctx.lineCap = 'round';
+      st.AC.forEach((pts, i) => {
+        const on = cl((st.chart - 0.1 - i * 0.12) / 0.2);
+        if (on <= 0) return;
+        const c = AIRC[i];
+        ctx.lineWidth = 0.045;
+        for (const [a, b] of c.ed) {
+          const pa = pts[a], pb = pts[b];
+          if (((pa[1] + pb[1]) / 2 * C + (pa[2] + pb[2]) / 2 * S > db) !== front) continue;
+          ctx.strokeStyle = A.rgb('#d8e2ff', 0.75 * on);
+          ctx.beginPath(); ctx.moveTo(pa[0], BY(pa[1], pa[2])); ctx.lineTo(pb[0], BY(pb[1], pb[2])); ctx.stroke();
+        }
+        for (const p of pts) {
+          if ((p[1] * C + p[2] * S > db) !== front) continue;
+          const tw = 0.75 + 0.25 * Math.sin(t * 3 + p[3] * 20);
+          ctx.fillStyle = A.rgb(p[3] < 0.2 ? '#ffe9a0' : '#ffffff', on);
+          K.flare(ctx, p[0], BY(p[1], p[2]), (0.32 + p[3] * 0.22) * tw, 0.16, 0); ctx.fill();
+        }
+      });
+    }
     function throne(ctx, I, h, front) {
       const st = I.st, P = st.P, t = I.t;
       if (!P) return;
       const fr = (ly) => (ly > 0.55) === front;
+      orrery(ctx, I, h, front, false);
+      court(ctx, I, h, front);
       // the back and the seat are slabs of night with a real thickness, stars hanging inside them
       // at different depths; whichever face is nearer you is laid on last
       for (const F of [BACK, SEAT]) {
@@ -543,11 +612,17 @@
         // seat: you look down on its top; back: the face toward the camera
         const nearA = seat ? true : st.fy > 0;
         const far = nearA ? B0 : A0, near = nearA ? A0 : B0;
-        poly(far); ctx.fillStyle = A.rgb('#070c30', (nearA ? 0.7 : 0.5) * a); ctx.fill();
+        poly(far); ctx.fillStyle = A.rgb('#0a1240', (nearA ? 0.72 : 0.5) * a); ctx.fill();
         for (let k = 0; k < A0.length; k++) {
           const j = (k + 1) % A0.length;
           ctx.beginPath(); ctx.moveTo(A0[k][0], A0[k][1]); ctx.lineTo(A0[j][0], A0[j][1]); ctx.lineTo(B0[j][0], B0[j][1]); ctx.lineTo(B0[k][0], B0[k][1]); ctx.closePath();
-          ctx.fillStyle = A.rgb('#1a2468', 0.55 * a); ctx.fill();
+          ctx.fillStyle = A.rgb('#222c80', 0.6 * a); ctx.fill();
+        }
+        if (!seat) {
+          // a nebula glowing inside the slab
+          ctx.save(); poly(near); ctx.clip(); K.add(ctx);
+          for (const q of st.NB) K.glow(ctx, q[3], q[0], BY(q[1], q[2]), q[4], 0.32 * a);
+          K.norm(ctx); ctx.restore();
         }
         if (!seat) for (const q of st.IN) {
           const s = q[3];
@@ -556,7 +631,7 @@
         }
         poly(near);
         const top = P[18].y, bot = P[4].y, g = ctx.createLinearGradient(0, top, 0, bot);
-        g.addColorStop(0, A.rgb('#5a6ad8', 0.32 * a)); g.addColorStop(1, A.rgb('#141c58', 0.5 * a));
+        g.addColorStop(0, A.rgb('#6a7cf0', 0.4 * a)); g.addColorStop(1, A.rgb('#1c2670', 0.55 * a));
         ctx.fillStyle = seat ? A.rgb('#1c2670', 0.62 * a) : g; ctx.fill();
         ctx.strokeStyle = A.rgb('#c8d6ff', 0.35 * a); ctx.lineWidth = 0.03; ctx.stroke();
       }
@@ -566,8 +641,14 @@
         const pa = P[a], pb = P[b], e = Math.min(pa.e, pb.e);
         if (e < 0.05 || !fr((pa.ly + pb.ly) / 2)) continue;
         ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y);
-        ctx.strokeStyle = A.rgb('#1a2470', 0.55 * e); ctx.lineWidth = 0.15; ctx.stroke();
-        ctx.strokeStyle = A.rgb('#e6edff', 0.95 * e); ctx.lineWidth = 0.05; ctx.stroke();
+        if (BE.has(Math.min(a, b) + '-' + Math.max(a, b))) {
+          ctx.strokeStyle = A.rgb('#5a4010', 0.8 * e); ctx.lineWidth = 0.16; ctx.stroke();
+          ctx.strokeStyle = A.rgb('#ffd86a', 0.95 * e); ctx.lineWidth = 0.08; ctx.stroke();
+          ctx.strokeStyle = A.rgb('#fff6d8', 0.9 * e); ctx.lineWidth = 0.025; ctx.stroke();
+        } else {
+          ctx.strokeStyle = A.rgb('#1a2470', 0.55 * e); ctx.lineWidth = 0.15; ctx.stroke();
+          ctx.strokeStyle = A.rgb('#e6edff', 0.95 * e); ctx.lineWidth = 0.05; ctx.stroke();
+        }
       }
       // loose constellations, while the stars are following you
       if (!front) {
@@ -588,9 +669,10 @@
         K.flare(ctx, p.x, p.y, 0.3 * big * tw, 0.16, BIG[i] ? t * 0.3 : 0); ctx.fill();
         ctx.beginPath(); ctx.arc(p.x, p.y, 0.07 * big, 0, TAU); ctx.fill();
       }
+      orrery(ctx, I, h, front, true);
     }
     SIG.astralthrone = {
-      plateZ: 15,
+      plateZ: 16,
       view: { k: 0.54, y: -4.8 },
       init(I, st) { st.sit = 0; st.still = 0; st.ty = Math.PI / 2; st.dust = 0; st.chart = 0; st.fall = 0; st.lands = []; },
       tint() { return { c: [180, 196, 255], k: 0.35, e: 0.25 }; },
@@ -623,8 +705,8 @@
         const toW = (x, y, z) => [h.x + x * 1.1 * rx + y * fx, h.y + x * 1.1 * ry + y * fy, h.z + z * (z > 2 ? 1.32 : 1)];
         st.P = N.map((n, i) => {
           const T = toW(n[0], n[1], n[2]), tx = T[0] - h.x, ty = T[1] - h.y, tz = T[2] - h.z;
-          const q = at(0.12 + i * 0.055), sw = Math.sin(t * 1.3 + i * 2.4) * (0.6 + A.hash(i * 3.3) * 0.7);
-          const x = q[1] - h.x + rx * sw, y = q[2] - h.y + ry * sw, z = 1.2 + A.hash(i * 5.7) * 4.5 + Math.sin(t + i) * 0.3;
+          const q = at(0.08 + i * 0.04), oa = i * 2.39996 + t * (0.5 + (i % 3) * 0.15), orr = 1.7 + A.hash(i * 3.3) * 1.7;
+          const x = q[1] - h.x + Math.cos(oa) * orr, y = q[2] - h.y + Math.sin(oa) * orr * 0.8, z = 1 + A.hash(i * 5.7) * 6 + Math.sin(t + i) * 0.3;
           const e = K.ease(cl(st.sit * 1.7 - (i / N.length) * 0.7));
           const X = lerp(x, tx, e), Y = lerp(y, ty, e), Z = lerp(z, tz, e);
           return { x: h.x + X, y: BY(h.y + Y, h.z + Z), ly: Y, e, w: [h.x + X, h.y + Y, h.z + Z] };
@@ -633,6 +715,17 @@
         st.BQ = BACK.map((i) => { const p = st.P[i].w; return [p[0] - fx * 0.45, p[1] - fy * 0.45, p[2]]; });
         st.SQ = SEAT.map((i) => { const p = st.P[i].w; return [p[0], p[1], p[2] - 0.32]; });
         st.IN = INSIDE.map((q) => { const W = toW(q[0], q[1], q[2]); return [W[0], W[1], W[2], q[3], q[4], q[5]]; });
+        st.NB = NEB.map((q) => toW(q[0], q[1], q[2]).concat([q[3], q[4]]));
+        st.AC = AIRC.map((c) => c.pts.map((q) => toW(q[0], q[1], q[2]).concat([q[3]])));
+        const oc = toW(ORB.c[0], ORB.c[1], ORB.c[2]), ea = st.P[18].e;
+        st.OR = ORB.R.map((R, k) => {
+          const ph = t * ORB.sp[k] + k * 1.3, tl = ORB.tilt[k], a = [Math.cos(ph), Math.sin(ph), 0], b = [-Math.sin(ph) * Math.cos(tl), Math.cos(ph) * Math.cos(tl), Math.sin(tl)];
+          const at3 = (u) => [oc[0] + (a[0] * Math.cos(u) + b[0] * Math.sin(u)) * R * ea, oc[1] + (a[1] * Math.cos(u) + b[1] * Math.sin(u)) * R * ea, oc[2] + (a[2] * Math.cos(u) + b[2] * Math.sin(u)) * R * ea];
+          const pts = []; for (let i = 0; i <= 48; i++) pts.push(at3((i / 48) * TAU));
+          const pl = ORB.pl.filter((_, j) => j % 2 === k || (k === 0 && j === 2)).map((p) => ({ p: at3(t * (0.7 - k * 0.25) + p[0]), c: p[1], r: p[2] * ea }));
+          return { pts, pl };
+        });
+        st.oc = oc; st.oe = ea;
         // the chart unrolls once you are seated, and the sky sends stars down to it
         st.chart = st.sit > 0.9 ? Math.min(1, st.chart + dt * 0.4) : Math.max(0, st.chart - dt * 1.6);
         for (const l of st.lands) l.age += dt;
@@ -743,7 +836,7 @@
   // reaching down for you until you rise and beat it back in a ring of fire.
   // =====================================================================
   {
-    const WS = 0.92, WV = 1.45, PER = 9, PUSH = 5, BEAT = 6.2, RH = 1.05, G0 = 0.3, G1 = 1.15;
+    const WS = 0.92, WV = 1.45, PER = 9, PUSH = 5, BEAT = 6.2, RH = 1.15, G0 = 0.3, G1 = 1.15;
     const FEA = [];
     {
       const bone = [[0, 0], [1.2, 1.9], [2.3, 3.3], [3.8, 3.7]];
@@ -761,7 +854,7 @@
         f.g = (f.cov ? 0.35 : 0) + (f.cov === 2 ? 0.25 : 0); // how far the layer sits off the wing
       }
     }
-    const BURN = FEA.filter((f) => f.ch > 0.5);
+    const BURN = FEA.filter((f) => f.ch > 0.5), EDGE = BURN.slice().sort((a, b) => a.tip[0] - b.tip[0]);
     const CRACKS = [];
     {
       const rr = K.rng(4242);
@@ -809,7 +902,7 @@
     function featherFill(ctx, L, ch, lit) {
       const a1 = 1 - 0.5 * ch, a2 = Math.min(0.995, a1 + 0.2);
       const g = ctx.createLinearGradient(0, 0, L, 0);
-      g.addColorStop(0, lit ? '#fffaf0' : '#e8dcc4'); g.addColorStop(a1 * 0.7, lit ? '#f6e2b4' : '#d8c094'); g.addColorStop(a1, '#a86a3e'); g.addColorStop(a2, '#2a1810'); g.addColorStop(1, '#120a06');
+      g.addColorStop(0, lit ? '#fffaf0' : '#ece2cc'); g.addColorStop(a1 * 0.72, lit ? '#f8e8c0' : '#e0cca0'); g.addColorStop(Math.max(0, a1 - 0.08), '#ffd36a'); g.addColorStop(a1, '#ff5a14'); g.addColorStop(a2, '#2a1008'); g.addColorStop(1, '#0e0604');
       return g;
     }
     function feather3(ctx, Wb, f, t, lit) {
@@ -868,8 +961,8 @@
       if (P.length < 2) return;
       const path = () => { ctx.beginPath(); P.forEach((p, i) => (i ? ctx.lineTo(p[0], BY(p[1], p[2])) : ctx.moveTo(p[0], BY(p[1], p[2])))); };
       ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      path(); ctx.strokeStyle = '#3a2808'; ctx.lineWidth = 0.24 * w; ctx.stroke();
-      ctx.strokeStyle = A.rgb('#e0a838', 0.85); ctx.lineWidth = 0.16 * w; ctx.stroke();
+      path(); ctx.strokeStyle = '#3a2808'; ctx.lineWidth = 0.27 * w; ctx.stroke();
+      ctx.strokeStyle = A.rgb('#f0b840', 0.95); ctx.lineWidth = 0.18 * w; ctx.stroke();
       ctx.strokeStyle = A.rgb('#ffe08a', 0.45 + 0.5 * hf); ctx.lineWidth = 0.08 * w; ctx.stroke();
       ctx.save(); ctx.translate(0, -0.045); path(); ctx.strokeStyle = A.rgb('#fff6d0', 0.35 + 0.5 * hf); ctx.lineWidth = 0.03; ctx.stroke(); ctx.restore();
     }
@@ -922,10 +1015,68 @@
     function emberDraw(ctx, p, bx, by, a, k) { K.glow(ctx, k < 0.4 ? '#ffd36a' : '#ff5a14', bx, by, p.sz * 3, a); }
     function smokeUpd(p, dt) { p.z += 0.9 * dt; p.x += Math.sin(p.age + p.sw) * 0.3 * dt; }
     function smokeDraw(ctx, p, bx, by, a, k) { ctx.fillStyle = A.rgb('#3a2e2a', a * 0.28 * (1 - k)); ctx.beginPath(); ctx.arc(bx, by, p.sz * (0.6 + k * 1.6), 0, TAU); ctx.fill(); }
+    // ---- heaven's chains: gold chains staked into the ground hold you down by the wrists and
+    // shoulders, pulled tight as the light presses; when you rise they snap ----
+    const CH = [{ at: 'hand', sd: -1, ang: 2.0 }, { at: 'hand', sd: 1, ang: -2.0 }, { at: 'sh', sd: -1, ang: 2.65 }, { at: 'sh', sd: 1, ang: -2.65 }];
+    const CR3 = 3.4, LL = 0.36;
+    function chainLinks(I, h) {
+      const st = I.st, d = K.dirs(h), out = [], g = st.cg;
+      st.anc = [];
+      if (g <= 0.01) { st.L = out; return; }
+      const press = st.ct >= PUSH && st.ct < BEAT ? K.ease((st.ct - PUSH) / (BEAT - PUSH)) : 0, sag = 0.9 * (1 - press) + 0.1;
+      for (const c of CH) {
+        const a = Math.atan2(d.fy, d.fx) + c.ang, an = [h.x + Math.cos(a) * CR3, h.y + Math.sin(a) * CR3, h.z + 0.05];
+        const tp = c.at === 'hand' ? K.hand(h, c.sd) : K.shoulder(h, c.sd);
+        st.anc.push(an);
+        const len = Math.hypot(tp[0] - an[0], tp[1] - an[1], tp[2] - an[2]), n = Math.min(20, Math.max(4, Math.round(len / LL)));
+        const pt = (s) => [lerp(an[0], tp[0], s), lerp(an[1], tp[1], s), Math.max(h.z + 0.06, lerp(an[2], tp[2], s) - sag * 4 * s * (1 - s))];
+        for (let i = 0; i < n; i++) {
+          const s0 = i / n, s1 = (i + 1) / n;
+          if (s1 > g) break;
+          const p0 = pt(s0), p1 = pt(s1), c3 = [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, (p0[2] + p1[2]) / 2];
+          const tv = nrm([p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]]), p1v = nrm([-tv[1], tv[0], 0]);
+          const p2v = [tv[1] * p1v[2] - tv[2] * p1v[1], tv[2] * p1v[0] - tv[0] * p1v[2], tv[0] * p1v[1] - tv[1] * p1v[0]];
+          out.push({ c: c3, t: tv, w: i % 2 ? p1v : p2v, d: c3[1] * C + c3[2] * S, k: c });
+        }
+      }
+      st.L = out;
+    }
+    function linkPath(ctx, c, t, w) {
+      ctx.beginPath();
+      for (let k = 0; k <= 8; k++) {
+        const u = (k / 8) * TAU, ca = Math.cos(u) * 0.22, sa = Math.sin(u) * 0.12;
+        const x = c[0] + t[0] * ca + w[0] * sa, y = c[1] + t[1] * ca + w[1] * sa, z = c[2] + t[2] * ca + w[2] * sa;
+        k ? ctx.lineTo(x, BY(y, z)) : ctx.moveTo(x, BY(y, z));
+      }
+    }
+    function linkInk(ctx) {
+      ctx.strokeStyle = '#3a2406'; ctx.lineWidth = 0.09; ctx.stroke();
+      ctx.strokeStyle = '#e8b040'; ctx.lineWidth = 0.055; ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,244,200,0.85)'; ctx.lineWidth = 0.018; ctx.stroke();
+    }
+    function chains(ctx, I, h, front) {
+      const st = I.st, db = h.y * C + (h.z + 2) * S;
+      if (!st.L || !st.L.length) return;
+      ctx.lineJoin = 'round';
+      for (const l of st.L) { if ((l.d > db) !== front) continue; linkPath(ctx, l.c, l.t, l.w); linkInk(ctx); }
+      // the stakes
+      if (!front) for (const a of st.anc || []) {
+        const x = a[0], y = BY(a[1], h.z), y1 = BY(a[1], h.z + 0.7);
+        ctx.strokeStyle = '#3a2406'; ctx.lineWidth = 0.16; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y1); ctx.stroke();
+        ctx.strokeStyle = '#f0c050'; ctx.lineWidth = 0.08; ctx.stroke();
+      }
+    }
+    function linkUpd(p, dt, I, h) { p.vz -= 13 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.rot += p.vr * dt; p.sp += p.vs * dt; if (p.z < h.z + 0.05) { p.z = h.z + 0.05; p.vz *= -0.35; p.vx *= 0.6; p.vy *= 0.6; p.vr *= 0.5; } }
+    function linkDraw(ctx, p, bx, by, a) {
+      ctx.save(); ctx.translate(bx, by); ctx.rotate(p.rot); ctx.scale(1, Math.max(0.2, Math.abs(Math.cos(p.sp))));
+      ctx.globalAlpha = a; ctx.beginPath(); ctx.ellipse(0, 0, 0.2, 0.11, 0, 0, TAU); linkInk(ctx);
+      ctx.restore();
+    }
+    function dropUpd(p, dt) { p.vz -= 9 * dt; p.z += p.vz * dt; p.x += (p.vx || 0) * dt; }
     SIG.paradiselost = {
       plateZ: 13.5,
       view: { k: 0.52, y: -4.0 },
-      init(I, st) { st.ember = 0; st.fall = 0.4; st.smoke = 0; st.hf = 1; st.ct = 1.5; st.fl = 0; st.craters = []; st.burns = []; st.blasts = []; st.still = 0; st.spk = 0; st.mv = 0; },
+      init(I, st) { st.ember = 0; st.fall = 0.4; st.smoke = 0; st.hf = 1; st.ct = 1.5; st.fl = 0; st.craters = []; st.burns = []; st.blasts = []; st.still = 0; st.spk = 0; st.mv = 0; st.cg = 0; st.broke = 0; st.drip = 0; st.L = []; },
       tint() { return { c: [96, 70, 54], k: 0.3, e: 0.12 }; },
       light() { return { r: 11, c: '#ff8a3a', f: 0.95 }; },
       // knelt where you fell, head bowed; at the beat you rise, arms flung back, then sink again
@@ -934,7 +1085,7 @@
         const k = (ct >= BEAT ? K.ease(cl((ct - BEAT + 0.15) / 0.35)) * (1 - K.ease(cl((ct - BEAT - 1.0) / 1.3))) : ct >= PUSH ? -0.6 * K.ease((ct - PUSH) / (BEAT - PUSH)) : 0) * (1 - st.mv);
         if (!k) return {};
         const o = {}, mix = (key, v, w) => { o[key] = (o[key] !== undefined ? o[key] : cur[key] || 0) * (1 - w) + v * w; };
-        if (k < 0) { const w = -k; mix('look', -0.85, w); mix('lean', 0.48, w); return o; } // the light presses you down
+        if (k < 0) { const w = -k; mix('look', -0.9, w); mix('lean', 0.5, w); mix('legL', -0.75, w); mix('legR', -0.75, w); mix('dz', -1.35, w); return o; } // the light presses you down
         mix('dz', 0.9, k); mix('legL', -0.15, k); mix('legR', 0.1, k); mix('lean', -0.16, k); mix('look', 0.4, k);
         mix('armL', -0.55, k); mix('armR', -0.55, k); mix('armLside', 1.0, k); mix('armRside', -1.0, k);
         return o;
@@ -950,6 +1101,20 @@
         st.W = [basis(I, h, -1), basis(I, h, 1)];
         haloPts(I, h);
         const hz = st.H.c[2];
+        // the chains find you again while you kneel; walking pulls the stakes
+        if (ct < prev) st.broke = 0;
+        if (mv || st.broke) st.cg = Math.max(0, st.cg - dt * (mv ? 3 : 9));
+        else if (st.still > 0.6) st.cg = Math.min(1, st.cg + dt * 0.55);
+        if (prev < BEAT && ct >= BEAT && st.cg > 0.4) {
+          // they snap: every link flies
+          for (const l of st.L) { const o = nrm([l.c[0] - h.x, l.c[1] - h.y, 0]), sp = A.rnd(1.5, 5); I.add({ x: l.c[0], y: l.c[1], z: l.c[2], vx: o[0] * sp, vy: o[1] * sp, vz: A.rnd(2, 6), rot: Math.random() * TAU, vr: A.rnd(-9, 9), sp: Math.random() * TAU, vs: A.rnd(-10, 10), life: A.rnd(1.1, 1.8), upd: linkUpd, draw: linkDraw }); }
+          st.broke = 1; st.cg = 0; st.snapT = 0.5;
+        }
+        st.snapT = Math.max(0, (st.snapT || 0) - dt);
+        chainLinks(I, h);
+        // molten gold dripping from the broken ends of the halo
+        st.drip -= dt;
+        if (st.drip <= 0) { st.drip = A.rnd(0.18, 0.4); const e = Math.random() < 0.5 ? st.H.ring[0] : st.H.ring[st.H.ring.length - 1]; I.add({ x: e[0], y: e[1], z: e[2] - 0.08, vz: -0.3, vx: A.rnd(-0.1, 0.1), life: A.rnd(0.7, 1.1), sz: A.rnd(0.06, 0.1), add: 1, post: 1, upd: dropUpd, draw: goldDraw }); }
         // heaven's light: creeping back, pressing down, then thrown off by the beat
         st.beam = ct < BEAT ? Math.min(1, 0.15 + 0.85 * Math.pow(ct / PUSH, 2)) : Math.max(0, 1 - (ct - BEAT) * 3);
         if (prev < BEAT && ct >= BEAT) {
@@ -1065,11 +1230,12 @@
         }
         // the wings behind you are solid feathers: drawn here, under you, so they do not bloom
         wing(ctx, I, h, -1, false); wing(ctx, I, h, 1, false);
+        chains(ctx, I, h, false);
       },
       back(ctx, I, h) { halo(ctx, I, h, false); },
       front(ctx, I, h) { halo(ctx, I, h, true); },
       // the wing in front of you is solid too: laid on after the bloom has been measured
-      solidFront(ctx, I, h) { wing(ctx, I, h, -1, true); wing(ctx, I, h, 1, true); },
+      solidFront(ctx, I, h) { wing(ctx, I, h, -1, true); wing(ctx, I, h, 1, true); chains(ctx, I, h, true); },
       post(ctx, I, h) {
         const t = I.t, st = I.st;
         if (!st.W || !st.H) return;
@@ -1100,7 +1266,23 @@
             ctx.fillStyle = 'rgba(255,211,106,0.7)'; flameShape(ctx, p[0], sy + 0.03, 0.08, hg * 0.55, sw * 0.6); ctx.fill();
           }
         }
-        K.glow(ctx, '#ffd56a', st.H.c[0], BY(st.H.c[1], st.H.c[2]), 1.3, 0.3 * st.hf);
+        // the whole trailing edge of each wing is on fire
+        for (const Wb of st.W) {
+          ctx.beginPath();
+          EDGE.forEach((f, i) => { const p = wp(Wb, f.tip[0], f.tip[1]); i ? ctx.lineTo(p[0], BY(p[1], p[2])) : ctx.moveTo(p[0], BY(p[1], p[2])); });
+          ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+          ctx.strokeStyle = A.rgb('#ff4a10', 0.22 + 0.08 * Math.sin(t * 6)); ctx.lineWidth = 0.75; ctx.stroke();
+          ctx.strokeStyle = A.rgb('#ffb040', 0.4); ctx.lineWidth = 0.22; ctx.stroke();
+        }
+        // heaven's light runs along the chains
+        if (st.L && st.L.length) {
+          ctx.lineWidth = 0.3; ctx.strokeStyle = A.rgb('#ffe9a0', 0.1 + 0.12 * (st.beam || 0));
+          ctx.beginPath(); let k0 = null;
+          for (const l of st.L) { const x = l.c[0], y = BY(l.c[1], l.c[2]); if (l.k !== k0) { ctx.moveTo(x, y); k0 = l.k; } else ctx.lineTo(x, y); }
+          ctx.stroke();
+        }
+        if (st.snapT > 0) for (const a of st.anc || []) K.glow(ctx, '#ffe08a', a[0], BY(a[1], a[2]), 1.4, st.snapT * 1.4);
+        K.glow(ctx, '#ffd56a', st.H.c[0], BY(st.H.c[1], st.H.c[2]), 1.4, 0.35 * st.hf);
         K.norm(ctx);
       },
     };
