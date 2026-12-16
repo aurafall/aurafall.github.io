@@ -43,6 +43,11 @@
       { dz: 1.25 + 0.14 * sn(t * 1.2), bob: 0, lean: -0.02, look: 0.3, legL: -0.05, legR: -0.13, legLside: 0.02, legRside: -0.02, armL: 0.15 + 0.05 * sn(t), armR: 0.15 + 0.05 * sn(t), armLside: 1.22 + 0.07 * sn(t * 1.2), armRside: -1.22 - 0.07 * sn(t * 1.2) },
       { dz: 1.3, bob: 0, lean: 0.36, look: 0.32, legL: -0.42, legR: -0.3, legLside: 0.03, legRside: -0.03, armL: -0.4, armR: -0.4, armLside: 0.95, armRside: -0.95 },
     ],
+    // not born yet: curled up and floating while the egg is shut; unfurling, arms opening, when it opens
+    unborn: (t) => [
+      { dz: 1.15 + 0.12 * sn(t * 0.9), bob: 0, lean: -0.08, look: 0.34, roll: 0.04 * sn(t * 0.45), legL: 0.22 + 0.06 * sn(t * 0.9), legR: 0.05 + 0.06 * sn(t * 0.9 + 1), legLside: 0.12, legRside: -0.12, armL: 0.5 + 0.08 * sn(t * 0.9), armR: 0.5 + 0.08 * sn(t * 0.9), armLside: 0.95 + 0.1 * sn(t * 0.9), armRside: -0.95 - 0.1 * sn(t * 0.9) },
+      { dz: 1.0, bob: 0, lean: 0.42, look: -0.55, roll: 0, legL: 1.05, legR: 0.9, legLside: 0.05, legRside: -0.05, armL: 0.95, armR: 0.95, armLside: -0.32, armRside: 0.32 },
+    ],
     slump: (t) => [
       { dz: 1.0 + 0.1 * sn(t * 1.1), bob: 0, lean: 0.28, look: -0.5, roll: 0.05 * sn(t * 0.7), legL: 0.18 + 0.1 * sn(t * 0.9), legR: 0.05 + 0.1 * sn(t * 0.9 + 1.2), legLside: 0.06, legRside: -0.06, armL: 0.35, armR: 0.3, armLside: 0.12, armRside: -0.1 },
       { dz: 1.0, bob: 0, lean: 0.5, look: -0.2, roll: 0, legL: -0.2, legR: -0.35, legLside: 0.04, legRside: -0.04, armL: -0.15, armR: -0.15, armLside: 0.18, armRside: -0.18 },
@@ -150,7 +155,7 @@
     supernova: ['charge', 'flame'], genesis: ['reach', 'holy', { lift: 0, k: 0.6 }], nullborn: ['slump', 'smoke'], astralthrone: [null, 'cosmic'],
     fragmented: ['tilt', 'glitch'], paradiselost: ['angel', 'holy'], shatterpoint: ['tilt', 'shine'],
     eventhorizon: ['slump', 'cosmic'], cosmogenesis: ['creator', 'cosmic', { lift: 0 }], empyrean: ['ascend', 'holy', { lift: 0, k: 0.75 }], eternity: ['lotus', 'wisp', { lift: 0, k: 0.75 }],
-    primordial: ['charge', 'cosmic', { rainbow: 1, lift: 0 }],
+    primordial: ['unborn', 'cosmic', { rainbow: 1, lift: 0 }],
     paradox: ['inverted', 'glitch', { lift: 0 }], lastlight: ['ascend', 'holy', { mantle: 1, lift: 0, k: 0.26, c: ['#ffe0a8', '#fff8e8', '#ffc060'] }],
   };
   FX.WEAR = WEAR;
