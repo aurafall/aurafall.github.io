@@ -185,7 +185,7 @@
     state.charms[id] = 1;
     if (id === 'lodestone') state.settings.magnet = true;
     sfx('craft');
-    UI.toast('<small>FORGED</small><b>' + A.esc(ch.n) + '</b><span>' + A.esc(ch.fx) + '. Works with any glove.</span>', { col: ch.c, icon: '<img src="' + A.Icons.url('charm', id, 40) + '" alt="">', big: true });
+    UI.toast('<small>FORGED</small><b>' + A.esc(ch.n) + '</b><span>' + A.esc(ch.fx) + '.</span>', { col: ch.c, icon: '<img src="' + A.Icons.url('charm', id, 40) + '" alt="">', big: true });
     G.save();
     return true;
   };
