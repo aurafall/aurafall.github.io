@@ -177,6 +177,19 @@
     UI.toast('<small>FORGED</small><b>' + A.esc(g.n) + '</b><span>+' + Math.round(g.luck * 100) + '% luck. Now wearing it.</span>', { col: A.GLOVE_TIER_COL[g.tier], icon: '<img src="' + A.Icons.url('glove', id, 40) + '" alt="">', big: true });
     return true;
   };
+  G.magnetOn = () => !!(state.charms && state.charms.lodestone && state.settings.magnet !== false);
+  G.craftCharm = (id) => {
+    const ch = A.CHARM[id];
+    if (!ch || state.charms[id] || !G.canCraft(ch.recipe)) { sfx('deny'); return false; }
+    consume(ch.recipe);
+    state.charms[id] = 1;
+    if (id === 'lodestone') state.settings.magnet = true;
+    sfx('craft');
+    UI.toast('<small>FORGED</small><b>' + A.esc(ch.n) + '</b><span>' + A.esc(ch.fx) + '. Works with any glove.</span>', { col: ch.c, icon: '<img src="' + A.Icons.url('charm', id, 40) + '" alt="">', big: true });
+    G.save();
+    return true;
+  };
+  G.toggleMagnet = () => { state.settings.magnet = state.settings.magnet === false; sfx('ui'); G.save(); };
   G.brew = (id) => {
     const p = A.POTION[id];
     if (!G.canCraft(p.recipe)) { sfx('deny'); return false; }
@@ -417,6 +430,18 @@
       p.t += dt; p.life -= dt; p.born = Math.min(1, p.born + dt * 2);
       const d = Math.hypot(p.x - player.x, p.y - player.y);
       if (d < 3.2 && !p.grab) p.grab = 0.0001;
+      // Lodestone Charm: once a material has appeared, it flies to you from anywhere
+      if (!p.grab && !p.mag && p.born >= 1 && G.magnetOn()) p.mag = 0.0001;
+      if (p.mag && !p.grab) {
+        p.mag += dt;
+        const k = Math.min(d, dt * (12 + d * 2.4 + p.mag * 10)) / Math.max(d, 1e-6);
+        p.dx = (player.x - p.x) / Math.max(d, 1e-6); p.dy = (player.y - p.y) / Math.max(d, 1e-6);
+        p.sp = Math.min(1, (k * d) / Math.max(dt, 1e-4) / 30);
+        p.x += (player.x - p.x) * k; p.y += (player.y - p.y) * k;
+        p.life = Math.max(p.life, 5);
+        if (Math.hypot(p.x - player.x, p.y - player.y) < 3.2) p.grab = 0.0001;
+        continue;
+      }
       if (p.grab) {
         p.grab += dt * 3;
         p.x += (player.x - p.x) * Math.min(1, dt * 10); p.y += (player.y - p.y) * Math.min(1, dt * 10);
@@ -755,11 +780,19 @@
     for (const p of G.pickups) {
       if (p.x < v.x0 - 2 || p.x > v.x1 + 2) continue;
       dyn.push({ key: p.y, draw: () => {
-        const m = A.MAT[p.id], z = 0.9 + Math.sin(p.t * 2.4) * 0.22 + (p.grab ? p.grab * 1.5 : 0);
+        const m = A.MAT[p.id], z = 0.9 + Math.sin(p.t * 2.4) * 0.22 + (p.grab ? p.grab * 1.5 : 0) + (p.mag ? Math.min(1, p.mag * 3) * 1.2 : 0);
         const s = p.born * (p.life < 3 ? p.life / 3 : 1);
         const by = R.by(p.y, z);
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
+        if (p.mag && !p.grab && p.sp) {
+          // pulled by the Lodestone: a short comet trail behind it
+          for (let i = 1; i <= 5; i++) {
+            const o = i * 0.55 * p.sp, r = 1.3 - i * 0.18;
+            ctx.globalAlpha = 0.4 * (1 - i / 6) * s;
+            ctx.drawImage(A.glowSprite(m.c), p.x - p.dx * o - r, R.by(p.y - p.dy * o, z) - r, r * 2, r * 2);
+          }
+        }
         ctx.globalAlpha = 0.55 * s;
         ctx.drawImage(A.glowSprite(m.c), p.x - 1.6, by - 1.6, 3.2, 3.2);
         ctx.restore();
@@ -865,6 +898,7 @@
   let last = performance.now(), T = 0, fpsAcc = 0, fpsN = 0;
   G.fps = 60;
   function frame(now) {
+    if (document.hidden) { requestAnimationFrame(frame); return; } // the worker clock runs things while hidden
     const rdt = Math.min(0.05, Math.max(0, (now - last) / 1000));
     last = now;
     const dt = rdt * CS.timeScale();
@@ -879,6 +913,37 @@
     fpsAcc += rdt; fpsN++;
     if (fpsAcc > 1) { G.fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; }
     requestAnimationFrame(frame);
+  }
+
+  // Browsers stop requestAnimationFrame in hidden tabs. While hidden, a worker clock (worker timers
+  // are not throttled like page timers) keeps rolling, timers, weather and pickups going; nothing is drawn.
+  function bgTick() {
+    if (!document.hidden) return;
+    const now = performance.now();
+    let left = Math.min(2, Math.max(0, (now - last) / 1000));
+    last = now;
+    try {
+      while (left > 1e-4) {
+        const rdt = Math.min(0.05, left);
+        left -= rdt;
+        const dt = rdt * CS.timeScale();
+        T += dt;
+        update(dt, rdt);
+      }
+      UI.update(0.2, now / 1000);
+    } catch (e) {
+      console.error(e);
+    }
+  }
+  function startBgClock() {
+    let worker = null;
+    try {
+      const src = 'setInterval(function(){postMessage(0)},100);';
+      const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+      worker = new Worker(url);
+      worker.onmessage = bgTick;
+    } catch (e) { worker = null; }
+    if (!worker) setInterval(bgTick, 100);
   }
 
   // ---------------- boot ----------------
@@ -915,6 +980,7 @@
     window.addEventListener('pagehide', () => G.save());
     document.addEventListener('visibilitychange', () => { if (document.hidden) G.save(); });
     requestAnimationFrame((n) => { last = n; requestAnimationFrame(frame); });
+    startBgClock();
     const ld = document.getElementById('loading');
     if (ld) ld.remove();
   }

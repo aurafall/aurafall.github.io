@@ -700,9 +700,65 @@
     c.restore();
   };
 
+  // ================= CHARMS =================
+  // a horseshoe lodestone with silver poles, pulling motes into its gap
+  I.charm = (c, s, ch, t = 0) => {
+    c.save();
+    c.scale(s / 100, s / 100);
+    c.lineJoin = 'round'; c.lineCap = 'round';
+    glow(c, 50, 52, 46, ch.c, 0.3 + 0.08 * Math.sin(t * 2));
+    c.fillStyle = 'rgba(0,0,0,0.26)';
+    c.beginPath(); c.ellipse(50, 92, 24, 3.4, 0, 0, TAU); c.fill();
+    const bob = Math.sin(t * 1.6) * 1.5;
+    c.translate(0, bob);
+    // motes streaming into the gap
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    for (let k = 0; k < 7; k++) {
+      const u = (t * 0.55 + k / 7) % 1, a = -Math.PI / 2 + (A.hash(k * 7.3) - 0.5) * 2.2;
+      const r = 40 * (1 - u) + 4;
+      const x = 50 + Math.cos(a) * r, y = 30 + Math.sin(a) * r * 0.6 + 8 * u;
+      c.globalAlpha = Math.sin(u * Math.PI) * 0.9;
+      c.fillStyle = ['#7fdc5a', '#ffd86b', '#9fe3ff', '#fff1a8'][k % 4];
+      c.beginPath(); c.arc(x, y, 2.6 - u * 1.2, 0, TAU); c.fill();
+    }
+    c.restore();
+    // horseshoe body (thick arc, opening up)
+    const path = () => { c.beginPath(); c.arc(50, 50, 24, 0, Math.PI, false); };
+    path(); c.lineWidth = 25; c.strokeStyle = OUT; c.lineCap = 'butt'; c.stroke();
+    c.beginPath(); c.moveTo(26, 50); c.lineTo(26, 30); c.moveTo(74, 50); c.lineTo(74, 30); c.stroke();
+    const body = lin(c, 0, 26, 0, 78, [[0, shade(ch.c, 1.15)], [0.55, ch.c], [1, ch.c2]]);
+    c.strokeStyle = body; c.lineWidth = 19;
+    path(); c.stroke();
+    c.beginPath(); c.moveTo(26, 50.5); c.lineTo(26, 36); c.moveTo(74, 50.5); c.lineTo(74, 36); c.stroke();
+    // stone speckles + highlight
+    c.fillStyle = 'rgba(40,6,6,0.35)';
+    for (let k = 0; k < 9; k++) { const a = (k + 0.5) / 9 * Math.PI; c.beginPath(); c.arc(50 + Math.cos(a) * (22 + A.hash(k) * 5), 50 + Math.sin(a) * (22 + A.hash(k) * 5), 1.3, 0, TAU); c.fill(); }
+    c.strokeStyle = 'rgba(255,220,210,0.55)'; c.lineWidth = 3.2; c.lineCap = 'round';
+    c.beginPath(); c.arc(50, 50, 30, 0.35 * Math.PI, 0.78 * Math.PI); c.stroke();
+    // silver poles
+    for (const x of [26, 74]) {
+      c.fillStyle = OUT; c.fillRect(x - 12.5, 17.5, 25, 20);
+      c.fillStyle = lin(c, x - 10, 0, x + 10, 0, [[0, '#9aa4b8'], [0.45, '#f4f7ff'], [1, '#7d879c']]);
+      c.fillRect(x - 9.5, 20.5, 19, 14);
+      c.fillStyle = 'rgba(255,255,255,0.7)'; c.fillRect(x - 6, 22.5, 3, 10);
+    }
+    // spark between the poles
+    const sp = 0.5 + 0.5 * Math.sin(t * 5);
+    c.save();
+    c.globalAlpha = 0.55 + 0.45 * sp;
+    const g = c.createRadialGradient(50, 27, 0, 50, 27, 9);
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,214,200,0.8)'); g.addColorStop(1, 'rgba(255,120,90,0)');
+    c.fillStyle = g; c.beginPath(); c.arc(50, 27, 9, 0, TAU); c.fill();
+    c.strokeStyle = 'rgba(255,255,255,0.9)'; c.lineWidth = 1.6;
+    c.beginPath(); c.moveTo(39, 27); c.lineTo(44, 24); c.lineTo(48, 29); c.lineTo(53, 24); c.lineTo(57, 29); c.lineTo(61, 27); c.stroke();
+    c.restore();
+    c.restore();
+  };
+
   // ================= caching & live canvases =================
   const cache = new Map();
-  const drawer = { glove: (c, s, id, t) => I.glove(c, s, A.GLOVE[id], t), potion: (c, s, id, t) => I.potion(c, s, A.POTION[id], t), mat: (c, s, id, t) => I.mat(c, s, A.MAT[id], t) };
+  const drawer = { glove: (c, s, id, t) => I.glove(c, s, A.GLOVE[id], t), potion: (c, s, id, t) => I.potion(c, s, A.POTION[id], t), mat: (c, s, id, t) => I.mat(c, s, A.MAT[id], t), charm: (c, s, id, t) => I.charm(c, s, A.CHARM[id], t) };
   I.url = (kind, id, size = 64) => {
     const key = kind + ':' + id + ':' + size;
     if (cache.has(key)) return cache.get(key);

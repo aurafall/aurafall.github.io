@@ -910,8 +910,33 @@
           const own = st.gloves[g.id];
           const can = !own && G.canCraft(g.recipe);
           return '<button class="rrow' + (g.id === forgeSel ? ' sel' : '') + (can ? ' can' : '') + (own ? ' owned' : '') + '" data-id="' + g.id + '" style="--tc:' + A.GLOVE_TIER_COL[g.tier] + '"><img src="' + A.Icons.url('glove', g.id, 40) + '" alt=""><div><b>' + esc(g.n) + '</b><span>+' + Math.round(g.luck * 100) + '% luck' + (g.speed ? ' · +' + Math.round(g.speed * 100) + '% speed' : '') + '</span></div>' + (own ? '<em>Owned</em>' : '') + '</button>';
+        }).join('') + '<div class="rows-h">Charms · work with any glove</div>' + A.CHARMS.map((ch) => {
+          const own = st.charms[ch.id];
+          const can = !own && G.canCraft(ch.recipe);
+          const sid = 'c:' + ch.id;
+          return '<button class="rrow' + (sid === forgeSel ? ' sel' : '') + (can ? ' can' : '') + (own ? ' owned' : '') + '" data-id="' + sid + '" style="--tc:' + ch.c + '"><img src="' + A.Icons.url('charm', ch.id, 40) + '" alt=""><div><b>' + esc(ch.n) + '</b><span>' + esc(ch.fx) + '</span></div>' + (own ? '<em>' + (ch.id !== 'lodestone' || G.magnetOn() ? 'Owned' : 'Off') + '</em>' : '') + '</button>';
         }).join('') + '</div></div><div class="col-detail craft-detail"></div></div>';
+        const showCharm = (id) => {
+          const ch = A.CHARM[id];
+          const own = st.charms[id];
+          const can = !own && G.canCraft(ch.recipe);
+          const on = G.magnetOn();
+          const d = $('.craft-detail', body);
+          d.innerHTML = '<div class="cd-top"><div class="cd-icon" data-live="charm:' + id + ':150"></div><div class="cd-info"><div class="ad-tier" style="color:' + ch.c + '">CHARM · NOT A GLOVE</div><h3>' + esc(ch.n) + '</h3><p>' + esc(ch.d) + '</p>' +
+            '<div class="chips"><span class="chip" style="--cc:' + ch.c + '">' + esc(ch.fx) + '</span><span class="chip">Works with any glove</span></div>' + (own ? '<div class="cd-own">Status: <b>' + (on ? 'Pulling materials' : 'Switched off') + '</b></div>' : '') + '</div></div>' +
+            '<div class="cd-cost-h">Cost</div><div class="costs">' + costHtml(ch.recipe) + '</div><div class="ad-actions">' + (own ? '<button class="btn' + (on ? '' : ' primary') + '" data-mag>' + (on ? 'Switch off' : 'Switch on') + '</button>' : '<button class="btn primary big" data-forge ' + (can ? '' : 'disabled') + '>Forge</button>') + '</div>';
+          mountLive(d);
+          const fb = $('[data-forge]', d);
+          if (fb) fb.addEventListener('click', () => {
+            if (!G.craftCharm(id)) return;
+            const ic = $('.cd-icon', d); ic.classList.remove('pop'); void ic.offsetWidth; ic.classList.add('pop');
+            setTimeout(() => UI.rerender(), 700);
+          });
+          const mb = $('[data-mag]', d);
+          if (mb) mb.addEventListener('click', () => { G.toggleMagnet(); UI.rerender(); });
+        };
         const show = () => {
+          if (forgeSel.startsWith('c:')) return showCharm(forgeSel.slice(2));
           const g = A.GLOVE[forgeSel];
           const own = st.gloves[g.id];
           const can = !own && G.canCraft(g.recipe);
