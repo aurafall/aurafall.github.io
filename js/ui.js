@@ -910,7 +910,7 @@
           const own = st.gloves[g.id];
           const can = !own && G.canCraft(g.recipe);
           return '<button class="rrow' + (g.id === forgeSel ? ' sel' : '') + (can ? ' can' : '') + (own ? ' owned' : '') + '" data-id="' + g.id + '" style="--tc:' + A.GLOVE_TIER_COL[g.tier] + '"><img src="' + A.Icons.url('glove', g.id, 40) + '" alt=""><div><b>' + esc(g.n) + '</b><span>+' + Math.round(g.luck * 100) + '% luck' + (g.speed ? ' · +' + Math.round(g.speed * 100) + '% speed' : '') + '</span></div>' + (own ? '<em>Owned</em>' : '') + '</button>';
-        }).join('') + '<div class="rows-h">Charms · work with any glove</div>' + A.CHARMS.map((ch) => {
+        }).join('') + '<div class="rows-h">Charms</div>' + A.CHARMS.map((ch) => {
           const own = st.charms[ch.id];
           const can = !own && G.canCraft(ch.recipe);
           const sid = 'c:' + ch.id;
@@ -922,8 +922,8 @@
           const can = !own && G.canCraft(ch.recipe);
           const on = G.magnetOn();
           const d = $('.craft-detail', body);
-          d.innerHTML = '<div class="cd-top"><div class="cd-icon" data-live="charm:' + id + ':150"></div><div class="cd-info"><div class="ad-tier" style="color:' + ch.c + '">CHARM · NOT A GLOVE</div><h3>' + esc(ch.n) + '</h3><p>' + esc(ch.d) + '</p>' +
-            '<div class="chips"><span class="chip" style="--cc:' + ch.c + '">' + esc(ch.fx) + '</span><span class="chip">Works with any glove</span></div>' + (own ? '<div class="cd-own">Status: <b>' + (on ? 'Pulling materials' : 'Switched off') + '</b></div>' : '') + '</div></div>' +
+          d.innerHTML = '<div class="cd-top"><div class="cd-icon" data-live="charm:' + id + ':150"></div><div class="cd-info"><div class="ad-tier" style="color:' + ch.c + '">CHARM</div><h3>' + esc(ch.n) + '</h3><p>' + esc(ch.d) + '</p>' +
+            '<div class="chips"><span class="chip" style="--cc:' + ch.c + '">' + esc(ch.fx) + '</span></div>' + (own ? '<div class="cd-own">Status: <b>' + (on ? 'Pulling materials' : 'Switched off') + '</b></div>' : '') + '</div></div>' +
             '<div class="cd-cost-h">Cost</div><div class="costs">' + costHtml(ch.recipe) + '</div><div class="ad-actions">' + (own ? '<button class="btn' + (on ? '' : ' primary') + '" data-mag>' + (on ? 'Switch off' : 'Switch on') + '</button>' : '<button class="btn primary big" data-forge ' + (can ? '' : 'disabled') + '>Forge</button>') + '</div>';
           mountLive(d);
           const fb = $('[data-forge]', d);
