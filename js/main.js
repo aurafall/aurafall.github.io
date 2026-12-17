@@ -82,7 +82,7 @@
   }
   G.pickAura = pickAura;
   G.roll = (forced) => {
-    if (!G.started || G.rolling || CS.active() || G.talking || G.replaying) return false;
+    if (!G.started || G.rolling || CS.active() || G.talking || G.replaying || replay.wait) return false;
     const L = G.luck();
     const aura = forced ? A.AURA[forced] : pickAura(L.total);
     state.rolls++;
@@ -117,7 +117,7 @@
       UI.reelFinish(a, false);
       applyResult(a, isNew, coins);
       if (A.Audio && A.Audio.ready) { if (a.tier >= 1) A.Audio.reveal(a.tier); else sfx('tick', 8); }
-      if (a.tier >= 2) { CS.play(a, {}); }
+      if (a.tier >= 2) { CS.play(a, { quick: true }); }
     }
   }
   function applyResult(a, isNew) {
@@ -372,12 +372,19 @@
   // ---------------- cutscene replay (from the Index) ----------------
   // Plays cutscenes for auras already discovered. Nothing is granted: the aura is only
   // worn for show from the climax until the replay ends, then the equipped aura returns.
-  const replay = { q: [], i: 0, n: 0, hold: 0, last: null };
+  const replay = { q: [], i: 0, n: 0, hold: 0, last: null, wait: null };
   G.replaying = false;
   G.replay = (ids) => {
     ids = (ids || []).filter((id) => A.AURA[id] && state.found[id] && A.AURA[id].tier >= 2);
-    if (!ids.length || G.rolling || CS.active() || G.talking) return;
+    if (!ids.length || G.talking || G.replaying) return;
     UI.closePanel();
+    // mid-roll (auto roll is almost always mid-roll): start as soon as this roll and its reveal finish
+    if (G.rolling || CS.active()) {
+      replay.wait = ids;
+      UI.toast('Cutscene starts after this roll.', { icon: UI.svg('play'), time: 1800 });
+      return;
+    }
+    replay.wait = null;
     replay.q = ids.slice(); replay.n = ids.length; replay.i = 0; replay.hold = 0;
     G.replaying = true;
     replayNext();
@@ -576,6 +583,7 @@
       if (G.rollT >= G.rollDur) finishRoll();
     } else if (state.settings.auto && !CS.active() && !G.talking) G.roll();
     if (replay.hold > 0) { replay.hold -= rdt; if (replay.hold <= 0) replayNext(); }
+    if (replay.wait && !G.rolling && !CS.active() && !G.talking) { const w = replay.wait; replay.wait = null; G.replay(w); }
     // timers (real time)
     for (const b of state.buffs) b.left -= rdt;
     const ended = state.buffs.filter((b) => b.left <= 0);
