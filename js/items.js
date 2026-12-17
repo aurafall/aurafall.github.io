@@ -69,7 +69,7 @@
     { id: 'lodestone', n: 'Lodestone Charm', c: '#ff6a52', c2: '#8a1f1a', tier: 3,
       d: 'A red pocket stone that pulls every loose material on the map straight to you, wherever it lands.',
       fx: 'Auto-collects all materials on the map',
-      recipe: { mats: { clover: 20, glimmer: 15, dewpearl: 6, moonsilk: 2 }, coins: 8000 } },
+      recipe: { mats: { clover: 25, glimmer: 20, dewpearl: 8, moonsilk: 3 }, coins: 12000 } },
   ];
   A.CHARM = {};
   A.CHARMS.forEach((c) => (A.CHARM[c.id] = c));
