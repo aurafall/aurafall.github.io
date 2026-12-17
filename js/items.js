@@ -64,6 +64,15 @@
   ];
   A.GLOVE = {};
   A.GLOVES.forEach((g) => (A.GLOVE[g.id] = g));
+  // ---------- charms (forged at Bram's, not gloves: they work with any glove) ----------
+  A.CHARMS = [
+    { id: 'lodestone', n: 'Lodestone Charm', c: '#ff6a52', c2: '#8a1f1a', tier: 3,
+      d: 'A red pocket stone that pulls every loose material on the map straight to you, wherever it lands.',
+      fx: 'Auto-collects all materials on the map',
+      recipe: { mats: { clover: 10, glimmer: 8, dewpearl: 3 }, coins: 3000 } },
+  ];
+  A.CHARM = {};
+  A.CHARMS.forEach((c) => (A.CHARM[c.id] = c));
   A.GLOVE_TIER_COL = ['#b8b0a0', '#7fe08a', '#5ab4ff', '#b77bff', '#ffb547', '#ff4d6d', '#ffe9a8'];
 
   // ---------- potions ----------
