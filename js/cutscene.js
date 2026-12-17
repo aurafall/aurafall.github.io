@@ -1187,7 +1187,8 @@
   CS.play = (aura, opt = {}) => {
     const tier = aura.tier;
     let kind = 'spark', dur = 2.4;
-    if (tier >= 5) { kind = 'mythic'; dur = [0, 0, 0, 0, 0, 9, 10.5, 12, 13.5][tier]; }
+    if (opt.quick) { /* below the player's cutscene setting: quick reveal only */ }
+    else if (tier >= 5) { kind = 'mythic'; dur = [0, 0, 0, 0, 0, 9, 10.5, 12, 13.5][tier]; }
     else if (tier === 4) { kind = 'ascend'; dur = 6; }
     else if (tier === 3) { kind = 'burst'; dur = 3.8; }
     const cs = {
