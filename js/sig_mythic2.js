@@ -839,8 +839,26 @@
     }
     function wispUpd(p, dt) { p.z += dt * 0.5; p.x += p.vx * dt; }
     function wispDraw(ctx, p, bx, by, a) { ctx.fillStyle = A.rgb('#140a24', 0.5 * a * (1 - p.age / p.life)); ctx.beginPath(); ctx.arc(bx, by, 0.1 + p.age * 0.16, 0, TAU); ctx.fill(); }
+    // ---- what fills the space round them, as particle layers: violet haze rising off the choir,
+    // the light that pours down on you with motes climbing it (thrown up at the crescendo), rings
+    // of song rolling out through the air, spirits of the hymn wheeling high over them, runes of
+    // the score turning overhead, and glints
+    const UV = A.FX.V, UCC = (I, h) => [I.st.cx === null ? h.x : I.st.cx, I.st.cx === null ? h.y : I.st.cy, h.z], UCH = (I, h) => K.chest(h, 0, 0), UHZ = UV.plane([0, 0, 1]);
+    const ucVfx = () => [
+      { kind: 'glow', side: -1, at: UCH, r: 7, sy: 1.1, color: '#4a2a90', alpha: 0.12 },
+      { local: 1, lo: 1, side: -1, at: UCC, shape: { k: 'cyl', even: 1, r: 6.5, r0: 3.6, h: 2, fy: 0.75 }, rate: 3, prewarm: 8, life: [4, 6], speed: [0.9, 1.4], dir: 'up', tex: 'smoke', size: [1.4, 2.6, 3.4], alpha: [0, 0.16, 0], pick: ['#7a4ad0', '#5a2aa8', '#9a6aff'], rot: [0, TAU], spin: [-0.3, 0.3] },
+      { kind: 'beam', side: -1, from: (I, h) => [h.x, h.y - 0.4, h.z + 30], to: (I, h) => K.head(h, 0.5), width: [2.2, 1.2], color: ['#e0d0ff', '#9a6aff'], alpha: [0, 0.18], glow: 2, core: 0, flow: { n: 4, speed: 0.5, size: 0.4 }, seg: 6 },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z + 0.3], shape: { k: 'cyl', r: 1.6, h: 1 }, rate: 12, life: [1.6, 2.4], speed: [1.6, 2.6], dir: 'up', tex: 'glint', size: [0, 0.22, 0], alpha: [0, 1, 0], color: ['#e8dcff'] },
+      { local: 1, at: UCH, shape: { k: 'sphere', r: 1.5 }, when: (I) => I.st.cr || 0, rate: 40, life: [1, 1.6], speed: [3, 5], dir: 'up', spread: 0.4, tex: 'star', size: [0.2, 0.12, 0], alpha: [1, 0], color: ['#ffffff', '#c8a8ff'] },
+      { kind: 'ring', at: (I, h) => [h.x, h.y, h.z + 2.6], every: [1.1, 1.4], life: 2.4, axis: () => UHZ, r: [3.2, 10], alpha: [0.45, 0.2, 0], width: [0.1, 0.05, 0.02], color: ['#c8a8ff', '#6a3ad0'] },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z + 6.5], shape: { k: 'ring', r: 5.5, r0: 3.5 }, rate: 8, prewarm: 4, life: [2.5, 3.5], orbit: 0.7, speed: [0.2, 0.5], dir: 'up', tex: 'wisp', size: [0.4, 0.7, 0.3], alpha: [0, 0.5, 0], color: ['#c8a8ff', '#7a4ad0'] },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z + 7.2], shape: { k: 'ring', r: 3.5, r0: 3.3 }, rate: 6, prewarm: 4, life: [2, 3], spinAxis: [0, 0, 1], orbit: 0.4, tex: 'rune', size: [0.28, 0.32, 0.28], alpha: [0, 0.6, 0], color: ['#a888ff'] },
+      { local: 1, at: UCH, shape: { k: 'shell', r: 7, r0: 3 }, rate: 8, life: [0.6, 1.2], tex: 'glint', size: [0, 0.24, 0], alpha: [0, 1, 0], color: ['#e8dcff'] },
+    ];
     SIG.umbralchoir = {
-      plateZ: 8.7,
+      plateZ: 12,
+      vfx: ucVfx,
+      reach: { rx: 15, up: 22, dn: 10 },
       view: { k: 0.55, y: -2.6 },
       init(I, st) { st.ct = PER - 2; st.cr = 0; st.cx = null; st.cy = 0; st.age = 0; st.ws = 0; st.boom = 0; st.up = 0; },
       tint(I) { const c = (I.st && I.st.cr) || 0; return { c: [170, 130, 255], k: 0.3 + 0.12 * c, e: 0.03 + 0.12 * c, ol: 1.6 }; },

@@ -211,8 +211,39 @@
       ctx.strokeStyle = A.rgb('#e0e6ff', a); ctx.lineWidth = 0.06; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(tx, ty); ctx.stroke(); ctx.lineCap = 'butt';
       K.glow(ctx, '#aab8ff', bx, by, 0.4, a);
     }
+    // ---- what fills the space round you, as particle layers: your constellations hung all round
+    // you and turning slowly, a night sky gathered about you like a cloak, stars falling far off,
+    // blue flame curling up off you, a silver ring of night with motes riding it, and a carpet of
+    // stars under your feet
+    const MSV = A.FX.V, MSC = (I, h) => K.chest(h, 0, 0), MSB = MSV.plane([-0.3, 0.2, 1]), CONS = [];
+    { const r = K.rng(4242); for (let g = 0; g < 6; g++) { let a = (g / 6) * TAU + r() * 0.6, z = 1.5 + r() * 6.5; const pts = []; const n = 4 + Math.floor(r() * 3); for (let i = 0; i < n; i++) { pts.push([a, z, r() * TAU]); a += 0.14 + r() * 0.2; z += (r() - 0.5) * 2.2; } CONS.push(pts); } }
+    function constellations(ctx, I, h, pass) {
+      if (pass !== 'back' && pass !== 'front') return;
+      const front = pass === 'front', t = I.t, R = 7.5;
+      ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+      for (const pts of CONS) {
+        const P = pts.map(([a, z, ph]) => { const aa = a + t * 0.04; return [h.x + Math.cos(aa) * R, h.y + Math.sin(aa) * R * 0.75, h.z + z, ph]; });
+        ctx.strokeStyle = 'rgba(170,190,255,0.3)'; ctx.lineWidth = 0.035; ctx.beginPath();
+        for (let i = 1; i < P.length; i++) { const p = P[i - 1], q = P[i]; if (((p[1] + q[1]) / 2 < h.y) !== front) continue; ctx.moveTo(p[0], BY(p[1], p[2])); ctx.lineTo(q[0], BY(q[1], q[2])); }
+        ctx.stroke();
+        for (const p of P) if ((p[1] < h.y) === front) K.glow(ctx, '#dfe6ff', p[0], BY(p[1], p[2]), 0.3, 0.65 + 0.35 * Math.sin(t * 2.2 + p[3]));
+      }
+    }
+    const msVfx = () => [
+      { kind: 'glow', side: -1, at: MSC, r: 7.5, sy: 1.1, color: '#2a3aa8', alpha: 0.16 },
+      { kind: 'draw', draw: constellations },
+      { local: 1, lo: 1, side: -1, at: (I, h) => [h.x, h.y, h.z + 0.5], shape: { k: 'cyl', even: 1, r: 7, r0: 2.5, h: 8, fy: 0.7 }, rate: 2.2, prewarm: 8, life: [5, 7], orbit: 0.08, tex: 'nebula', size: [2.4, 3.2, 3.6], alpha: [0, 0.28, 0.2, 0], pick: ['#1a2a90', '#2a1a80', '#103a8a'] },
+      { at: (I, h) => [h.x + 3, h.y, h.z + 13], shape: { k: 'cyl', r: 9, h: 2 }, rate: 1.6, life: [0.6, 0.9], speed: [12, 16], dir: [-0.55, 0.15, -1], tex: 'streak', stretch: 0.1, maxLen: 3, size: [0.06, 0.08, 0.02], alpha: [0, 1, 0], color: ['#ffffff', '#a8b8ff'] },
+      { local: 1, at: MSC, shape: { k: 'sphere', r: 1.2 }, rate: 10, life: [0.8, 1.3], speed: [1.2, 1.8], dir: 'up', spread: 0.3, tex: 'wisp', size: [0.3, 0.5, 0.2], alpha: [0, 0.6, 0], color: ['#8aa0ff', '#3a4aff'] },
+      { kind: 'band', at: MSC, axis: () => MSB, r: 5.6, width: 0.035, glow: 5, color: '#c8d4ff', alpha: 0.3 },
+      { local: 1, at: MSC, shape: { k: 'ring', r: 5.9, r0: 5.3, axis: () => MSB }, rate: 20, prewarm: 4, life: [2.5, 4], spinAxis: MSB[2], orbit: 0.35, tex: 'dust', size: [0.05, 0.08, 0.05], alpha: [0, 1, 0], color: ['#dfe6ff'] },
+      { ground: 1, local: 1, at: (I, h) => [h.x, h.y, h.z], shape: { k: 'ring', r: 6, r0: 1.2 }, rate: 10, prewarm: 3, life: [1.5, 2.5], tex: 'star', size: [0, 0.35, 0], alpha: [0, 1, 0], color: ['#dfe6ff', '#8aa0ff'] },
+      { local: 1, at: MSC, shape: { k: 'shell', r: 8, r0: 3.5 }, rate: 10, life: [0.6, 1.2], tex: 'glint', size: [0, 0.25, 0], alpha: [0, 1, 0], color: ['#ffffff'] },
+    ];
     SIG.midnightsovereign = {
       plateZ: 12.4,
+      vfx: msVfx,
+      reach: { rx: 16, up: 22, dn: 10 },
       view: { k: 0.5, y: -4.6 },
       init(I, st) { st.ct = PER - 2.4; st.eye = 0; st.kneel = 0; st.fell = 0; st.wph = 0; st.my = null; st.F = null; },
       tint() { return { c: [52, 62, 170], k: 0.5, e: 0.12, ol: 1.4 }; },

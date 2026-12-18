@@ -206,8 +206,46 @@
       st.tips = L.filter((s) => s.tip);
       st.hc = hc;
     }
+    // ---- what fills the space round you, as particle layers: a blizzard wound round you with wind
+    // streaking through it, frost mist rolling over the floor, great ice shards turning round you,
+    // a ring of frost glinting about your crown, snow sifting down, and frost spreading underfoot
+    const WCV = A.FX.V, WHEAD = (I, h) => K.head(h, 0.6), WCH = (I, h) => K.chest(h, 0, 0), WCR = WCV.plane([0.1, -0.15, 1]);
+    // a shard of clear ice, faceted, turning as it goes
+    function iceShard(ctx, p, i, I) {
+      const t = I.t * (0.6 + i * 0.1) + i * 1.7, tl = 0.45 * Math.sin(i * 2.1 + 0.4), L = 0.8, w = 0.24, ct = Math.cos(tl), st = Math.sin(tl);
+      const V = [[0, 0, L], [0, 0, -L * 0.65]];
+      for (let k = 0; k < 4; k++) { const a = (k * Math.PI) / 2 + t; V.push([Math.cos(a) * w, Math.sin(a) * w, 0.12]); }
+      const Q = V.map(([x, y, z]) => { const y2 = y * ct - z * st, z2 = y * st + z * ct; return [p[0] + x, BY(p[1] + y2, p[2] + z2), p[1] + y2]; });
+      const F = [];
+      for (let k = 0; k < 4; k++) { const a = 2 + k, b = 2 + ((k + 1) % 4); F.push([0, a, b, k, 1], [1, a, b, k, 0]); }
+      F.sort((f, g) => (Q[g[0]][2] + Q[g[1]][2] + Q[g[2]][2]) - (Q[f[0]][2] + Q[f[1]][2] + Q[f[2]][2]));
+      ctx.globalCompositeOperation = 'source-over'; ctx.lineJoin = 'round';
+      for (const [a, b, c, k, up] of F) {
+        ctx.fillStyle = up ? (k % 2 ? 'rgba(223,244,255,0.62)' : 'rgba(170,218,250,0.5)') : (k % 2 ? 'rgba(120,180,232,0.5)' : 'rgba(80,140,210,0.45)');
+        ctx.beginPath(); ctx.moveTo(Q[a][0], Q[a][1]); ctx.lineTo(Q[b][0], Q[b][1]); ctx.lineTo(Q[c][0], Q[c][1]); ctx.closePath(); ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 0.025; ctx.beginPath();
+      for (let k = 0; k < 4; k++) { const q = Q[2 + k]; ctx.moveTo(Q[0][0], Q[0][1]); ctx.lineTo(q[0], q[1]); }
+      ctx.stroke();
+      ctx.globalCompositeOperation = 'lighter'; K.glow(ctx, '#bfe8ff', Q[0][0], Q[0][1], 0.35, 0.7);
+    }
+    const wcVfx = () => [
+      { kind: 'glow', side: -1, at: WCH, r: 7, sy: 1.1, color: '#9fd8ff', alpha: 0.09 },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z], shape: { k: 'cyl', r: 8, r0: 2.6, h: 7 }, rate: 45, prewarm: 3, life: [1.6, 2.6], orbit: 1.4, speed: [0.3, 0.8], dir: 'up', tex: 'flake', size: [0.08, 0.13, 0.06], sj: [0.6, 1.4], alpha: [0, 1, 0], pick: ['#ffffff', '#dff4ff', '#bfe8ff'], rot: [0, TAU], spin: [-2, 2] },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z + 0.5], shape: { k: 'cyl', r: 7, r0: 4, h: 5 }, rate: 10, life: [0.7, 1.1], dir: 'tan', speed: [6, 9], orbit: 1.2, tex: 'streak', stretch: 0.12, maxLen: 2.2, size: [0.03, 0.05, 0.02], alpha: [0, 0.5, 0], color: ['#e8f8ff'] },
+      { local: 1, lo: 1, at: (I, h) => [h.x, h.y, h.z + 0.2], shape: { k: 'cyl', even: 1, r: 7, r0: 2, h: 0.8, fy: 0.75 }, rate: 3, prewarm: 6, life: [4, 6], orbit: 0.25, tex: 'smoke', size: [1.6, 2.6, 3], alpha: [0, 0.22, 0], pick: ['#cfeaff', '#a8d4ff'] },
+      { kind: 'orbit', at: WCH, n: 5, r: [4.6, 5.4, 6.2, 5, 5.8], tilts: [0.25, -0.2, 0.35, -0.4, 0.1], yaws: [0, 1.25, 2.5, 3.75, 5], speed: 0.45, speeds: [1, 0.9, 1.1, 0.95, 1.05], bob: 0.5, draw: iceShard, trail: { time: 0.6, width: [0.08, 0], color: ['#ffffff', '#9fd8ff'], alpha: [0.5, 0] } },
+      { kind: 'band', at: WHEAD, axis: () => WCR, r: 2.4, width: 0.04, glow: 4, color: '#dff4ff', alpha: 0.45 },
+      { local: 1, at: WHEAD, shape: { k: 'ring', r: 2.5, r0: 2.3, axis: () => WCR }, rate: 14, life: [0.6, 1.2], tex: 'glint', size: [0, 0.26, 0], alpha: [0, 1, 0], color: ['#ffffff'] },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z + 9.5], shape: { k: 'cyl', r: 7.5, h: 2 }, rate: 14, prewarm: 6, life: [5, 7], speed: [0.9, 1.3], dir: 'down', spread: 0.25, tex: 'flake', size: [0.1, 0.14, 0.1], alpha: [0, 0.9, 0.8, 0], pick: ['#ffffff', '#dff4ff'], rot: [0, TAU], spin: [-1, 1] },
+      { kind: 'ring', ground: 1, every: [2.6, 3.2], life: 2.6, r: [1.5, 8.5], alpha: [0.5, 0.25, 0], width: [0.14, 0.06, 0.03], color: ['#ffffff', '#9fd8ff', '#4a8ac0'] },
+      { ground: 1, local: 1, add: 0, at: (I, h) => [h.x, h.y, h.z], shape: { k: 'ring', r: 6.5, r0: 1.5 }, rate: 6, prewarm: 3, life: [2, 3], tex: 'flake', size: [0.25, 0.35, 0.3], alpha: [0, 0.7, 0], color: ['#f4fbff'], rot: [0, TAU] },
+      { local: 1, at: WCH, shape: { k: 'sphere', r: 6 }, rate: 10, life: [0.5, 1], tex: 'star', size: [0, 0.22, 0], alpha: [0, 1, 0], color: ['#ffffff'] },
+    ];
     SIG.wintercrown = {
-      plateZ: 10.4,
+      plateZ: 11.5,
+      vfx: wcVfx,
+      reach: { rx: 15, up: 20, dn: 10 },
       view: { k: 0.56, y: -3.3 },
       init(I, st) { st.fs = 0; st.br = 1; st.steps = []; st.lx = null; st.ly = 0; st.F = []; st.B = []; st.tips = []; },
       tint() { return { c: [214, 242, 255], k: 0.42, e: 0.22, ol: 1.2 }; },
@@ -510,8 +548,26 @@
       }
       ctx.strokeStyle = 'rgba(205,218,255,0.85)'; ctx.lineWidth = 0.075; ctx.stroke(P);
     }
+    // ---- what fills the space round it, as particle layers: the storm spreading wide round your
+    // thunderhead, light flickering inside it, lightning jumping to the ground all round you and
+    // from cloud to cloud, the rain wide and slanting with splashes where it lands, static crawling
+    // over you, and wet mist low over the floor
+    const THV = A.FX.V, TCL = (I, h) => [I.st.cx === null ? h.x : I.st.cx, (I.st.cx === null ? h.y : I.st.cy) - 0.45, h.z + 8.1], TCH = (I, h) => K.chest(h, 0, 0);
+    const thVfx = () => [
+      { kind: 'glow', side: -1, at: TCL, r: 7, sy: 0.6, color: '#5a6aff', alpha: 0.1 },
+      { local: 1, add: 0, at: TCL, shape: { k: 'cyl', even: 1, r: 6.5, r0: 2.5, h: 1.6, fy: 0.8 }, rate: 2.6, prewarm: 8, life: [5, 7], orbit: 0.12, speed: [0.1, 0.25], tex: 'smoke', size: [2.4, 3.4, 3.8], alpha: [0, 0.85, 0.7, 0], pick: ['#4a5070', '#5a6080', '#3e4462'], rot: [0, TAU], spin: [-0.2, 0.2] },
+      { local: 1, at: TCL, shape: { k: 'cyl', r: 5.5, h: 1 }, rate: 7, life: [0.12, 0.25], tex: 'glow', size: [2.4, 3.4], alpha: [0.45, 0], color: ['#c8d4ff'] },
+      { kind: 'arc', every: [0.35, 0.9], life: 0.35, ends: (I, h) => { const c = TCL(I, h), a = Math.random() * TAU, r = 2 + Math.random() * 4, b = Math.random() * TAU; return [[c[0] + Math.cos(b) * 3, c[1] + Math.sin(b) * 2, c[2] - 0.6], [h.x + Math.cos(a) * r * 1.3, h.y + Math.sin(a) * r, h.z]]; }, jag: 1.1, seg: 10, width: [0.12, 0.08], color: ['#ffffff', '#a8b8ff'], alpha: [1, 1], glow: 1.6, core: 1 },
+      { kind: 'arc', every: [0.6, 1.4], life: 0.25, ends: (I, h) => { const c = TCL(I, h), a = Math.random() * TAU; return [[c[0] + Math.cos(a) * 5, c[1] + Math.sin(a) * 3.5, c[2]], [c[0] + Math.cos(a + 2) * 5, c[1] + Math.sin(a + 2) * 3.5, c[2] + 0.5]]; }, jag: 0.8, seg: 9, width: [0.08, 0.05], color: ['#ffffff', '#c8d4ff'], alpha: [0.9, 0.9], glow: 1.4, core: 1 },
+      { local: 1, at: TCL, shape: { k: 'cyl', r: 6, h: 0.5 }, rate: 90, life: [0.5, 0.6], speed: [13, 16], dir: [0.15, 0, -1], tex: 'streak', stretch: 0.08, maxLen: 1.2, size: [0.04, 0.045], alpha: [0.75, 0.75], color: ['#d8e4ff'] },
+      { kind: 'ring', ground: 1, every: [0.04, 0.08], life: 0.35, at: (I, h) => { const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * 6; return [h.x + Math.cos(a) * r, h.y + Math.sin(a) * r * 0.8, h.z]; }, r: [0.05, 0.45], alpha: [0.6, 0], width: [0.05, 0.02], color: ['#dfe8ff'] },
+      { local: 1, at: TCH, shape: { k: 'shell', r: 2.4, r0: 1.4 }, rate: 14, life: [0.08, 0.16], tex: 'spark', size: [0.25, 0.1], alpha: [1, 0], color: ['#ffffff', '#a8b8ff'], rot: [0, TAU] },
+      { local: 1, lo: 1, at: (I, h) => [h.x, h.y, h.z + 0.3], shape: { k: 'cyl', even: 1, r: 6.5, r0: 1.5, h: 0.8, fy: 0.8 }, rate: 2.5, prewarm: 6, life: [4, 6], orbit: 0.15, tex: 'smoke', size: [1.6, 2.4, 2.8], alpha: [0, 0.16, 0], pick: ['#9aa8d0', '#7a88b0'] },
+    ];
     SIG.thunderhead = {
       plateZ: 12.1,
+      vfx: thVfx,
+      reach: { rx: 16, up: 22, dn: 10 },
       view: { k: 0.44, y: -4.6 },
       init(I, st) { st.cx = null; st.cy = 0; st.P = null; st.rain = []; st.spl = []; st.scorch = []; st.rs = 0; st.nb = 1.2; st.nf = 0.5; st.flash = 0; st.chg = 0; st.fl = null; st.bolt = null; },
       tint(I) { const f = I.st.flash || 0; return { c: [200, 214, 255], k: 0.34 + 0.45 * f, e: 0.12 + 0.5 * f }; },
