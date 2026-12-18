@@ -1628,9 +1628,9 @@
       { kind: 'glow', under: 1, side: -1, add: 0, at: (I) => { const E = PE(I); return [E[0], E[1], E[2] + 2.5]; }, r: 12.5, color: '#0a0620', alpha: 0.55 },
       { kind: 'glow', under: 1, side: -1, at: (I) => { const E = PE(I); return [E[0], E[1], E[2] + 2]; }, r: 13, color: '#7a4aff', alpha: 0.18 },
       // nebula: big soft clouds of every colour, drifting round, and dark lanes of dust between them
-      { local: 1, at: PF, shape: { k: 'cyl', even: 1, r: 11, r0: 6, h: 11, fy: 0.45 }, rate: 3.5, lo: 1, prewarm: 9, life: [7, 10], orbit: 0.1, tex: 'nebula', size: [2.8, 3.8, 4.2], alpha: [0, 0.55, 0.4, 0], pick: ['#b0189a', '#1a62d0', '#6a28d0', '#b8701a', '#10a088'] },
+      { local: 1, at: PF, shape: { k: 'cyl', even: 1, r: 11, r0: 6, h: 11, fy: 0.45 }, rate: 3.5, lo: 1, prewarm: 9, life: [7, 10], orbit: 0.1, tex: 'nebula', size: [2.8, 3.8, 4.2], alpha: [0, 0.45, 0.32, 0], pick: ['#b0189a', '#1a62d0', '#6a28d0', '#b8701a', '#10a088'] },
       // long threads of gas drawn up through it
-      { local: 1, at: PF, shape: { k: 'cyl', even: 1, r: 10, r0: 5.5, h: 8, fy: 0.5 }, rate: 2.5, lo: 1, prewarm: 6, life: [4, 6], speed: [0.6, 1.1], dir: 'up', orbit: 0.16, tex: 'wisp', size: [1.6, 2.6, 3], alpha: [0, 0.4, 0], pick: ['#e050d0', '#40b8e0', '#9060e0'], rot: [-0.3, 0.3] },
+      { local: 1, at: PF, shape: { k: 'cyl', even: 1, r: 10, r0: 5.5, h: 8, fy: 0.5 }, rate: 2.5, lo: 1, prewarm: 6, life: [4, 6], speed: [0.6, 1.1], dir: 'up', orbit: 0.16, tex: 'wisp', size: [1.6, 2.6, 3], alpha: [0, 0.34, 0], pick: ['#e050d0', '#40b8e0', '#9060e0'], rot: [-0.3, 0.3] },
       { local: 1, at: PF, shape: { k: 'cyl', even: 1, r: 10, r0: 5, h: 11, fy: 0.7 }, rate: 0.45, prewarm: 8, life: [7, 10], orbit: 0.1, tex: 'nebula', add: 0, size: [2, 3, 3.4], alpha: [0, 0.22, 0.16, 0], color: ['#1a0c2a'], rot: [0, TAU], spin: [-0.1, 0.1] },
       // stars lighting all through it, and now and then one being born
       { local: 1, at: (I) => { const E = PE(I); return [E[0], E[1], E[2] + 3]; }, shape: { k: 'shell', r: 13, r0: 5.5 }, rate: 60, prewarm: 2, life: [1, 2.6], tex: 'glint', size: [0, 0.42, 0], sj: [0.6, 1.4], alpha: [0, 1, 0], pick: ['#ffffff', '#ffd8f8', '#d8f8ff', '#fff4c8', '#e0d0ff'] },
