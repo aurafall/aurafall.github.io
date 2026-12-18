@@ -1,391 +1,567 @@
 'use strict';
-/* Aurafall — Dragonsoul. A fire dragon coiled round you, solid and cut in facets like the world it
-   lives in. Its tail lies on the ground, its body winds up round your legs and behind your back, its
-   wings open over your shoulders and its horned head rests on your right shoulder, smoke curling
-   from its nose. You hold a fist up. Now and then it rears up over you and breathes fire into the sky. */
+/* Aurafall — Dragonsoul. A fire dragon coiled around its wearer: scaled body on the ground,
+   torso rearing up behind, bat wings, clawed forelegs, a horned head that breathes fire. */
 (function () {
   const A = window.A, TAU = A.TAU, K = A.FX.K, BY = K.BY, S = K.S, C = K.C;
-  const VW = [0, C, S];
-  const LIT = (() => { const l = [-0.45, 0.42, 0.79], n = Math.hypot(l[0], l[1], l[2]); return [l[0] / n, l[1] / n, l[2] / n]; })();
-  const add = (a, b, k) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
-  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  const crs = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-  const nrm = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
-  const rot = (v, k, a) => { const c = Math.cos(a), s = Math.sin(a), d = dot(k, v), x = crs(k, v); return [v[0] * c + x[0] * s + k[0] * d * (1 - c), v[1] * c + x[1] * s + k[1] * d * (1 - c), v[2] * c + x[2] * s + k[2] * d * (1 - c)]; };
-  const dep = (p) => p[1] * C + p[2] * S;
-  const scr = (p) => [p[0], BY(p[1], p[2])];
 
-  // colours, and their shaded tones cached by how much light a face gets
-  const PAL = {
-    top: [96, 14, 8], flank: [170, 32, 14], belly: [238, 150, 58], spine: [70, 10, 6], horn: [238, 216, 176], bone: [60, 10, 6],
-    memA: [170, 36, 16], memB: [104, 18, 10], mouth: [120, 16, 8], fire: [255, 150, 50], tooth: [250, 240, 214], eye: [255, 214, 70],
-  };
-  const CACHE = {};
-  function tone(name, lam) {
-    const c = CACHE[name] || (CACHE[name] = []), k = Math.max(0, Math.min(15, Math.round(lam * 15)));
-    return c[k] || (c[k] = A.rgb(A.mul(PAL[name], 0.42 + 0.72 * (k / 15))));
-  }
-  const GAP = '#2c0604';
-  // a face of the dragon: corner points in the world, a colour, and whether it shows from behind
-  function face(out, pts, col, two, d0, inset, stroke) {
-    const c = [0, 0, 0];
-    for (const p of pts) { c[0] += p[0]; c[1] += p[1]; c[2] += p[2]; }
-    c[0] /= pts.length; c[1] /= pts.length; c[2] /= pts.length;
-    let n = nrm(crs(sub(pts[1], pts[0]), sub(pts[pts.length - 1], pts[0])));
-    let vd = dot(n, VW);
-    if (vd <= 0.005) { if (!two) return; n = [-n[0], -n[1], -n[2]]; vd = -vd; }
-    const lam = Math.max(0, dot(n, LIT)), q = [];
-    for (const p of pts) { const r = inset ? add(c, sub(p, c), inset) : p; q.push(r[0], BY(r[1], r[2])); }
-    out.push({ d: d0 === undefined ? dep(c) : d0, q, f: tone(col, lam + (1 - vd) * 0.12), st: stroke });
-  }
-  function drawFaces(ctx, L) {
-    for (const it of L) {
-      const q = it.q;
-      ctx.beginPath(); ctx.moveTo(q[0], q[1]); for (let i = 2; i < q.length; i += 2) ctx.lineTo(q[i], q[i + 1]); ctx.closePath();
-      ctx.fillStyle = it.f; ctx.fill();
-      if (it.st) { ctx.strokeStyle = it.f; ctx.lineWidth = 0.025; ctx.stroke(); }
-    }
-  }
-
-  // ---------------- where everything is this frame ----------------
-  // the coil, as (angle round you in degrees, distance out, height as a share of your shoulder height)
-  const COIL = [
-    [150, 2.75, 0.03], [196, 2.6, 0.04], [248, 2.4, 0.06], [298, 2.25, 0.09], [348, 2.2, 0.13], [398, 2.05, 0.2],
-    [450, 1.8, 0.31], [502, 1.95, 0.44], [556, 2.3, 0.6], [612, 1.85, 0.78], [662, 1.55, 0.92], [688, 1.6, 1.02],
+  // spine control points, local to the wearer (x right, y toward the camera, z up). tail → head
+  const CP = [
+    [2.4, 1.5, 0.18], [0.5, 2.75, 0.28], [-2.2, 2.0, 0.38], [-3.1, -0.3, 0.5], [-1.9, -2.6, 0.6],
+    [0.7, -3.15, 0.7], [2.8, -1.9, 0.8], [1.7, -2.1, 1.5], [0.5, -2.2, 3.0], [0.15, -2.0, 4.6],
+    [-0.25, -1.6, 6.0], [-1.0, -1.0, 7.0], [-2.0, -0.35, 7.25],
   ];
-  const WING_CP = 10; // the wings sit on the coil where it passes behind your back
-  const radAt = (u) => (u < 0.22 ? 0.05 + 0.3 * K.ease(u / 0.22) : u < 0.8 ? 0.35 + 0.07 * Math.sin((Math.PI * (u - 0.22)) / 0.58) : A.lerp(0.35, 0.26, (u - 0.8) / 0.2));
-  const HS = 1.3;
-  function build(I, h) {
-    const st = I.st, t = I.t, q = I.q < 0.7, rear = st.rear;
-    const yw = st.yw, fx = Math.cos(yw), fy = Math.sin(yw), rx = Math.sin(yw), ry = -Math.cos(yw);
-    const ex = [rx, ry, 0], ef = [fx, fy, 0], up = [0, 0, 1];
-    const shW = K.shoulder(h, 1), zs = Math.max(2, shW[2] - h.z), lift = (K.chest(h, 0, 0)[2] - h.z) - zs * 0.8;
-    const W = (lr, lf, lz) => [h.x + rx * lr + fx * lf, h.y + ry * lr + fy * lf, h.z + lz];
-    const P = [];
-    for (let i = 0; i < COIL.length; i++) {
-      const [ad, R, zf] = COIL[i], a = (ad * Math.PI) / 180, br = 1 + 0.03 * Math.sin(t * 1.3 + i * 0.8);
-      P.push(W(Math.cos(a) * R * br, Math.sin(a) * R * 0.8 * br, zf * zs + Math.max(0, lift) * Math.min(1, zf * 1.5) + 0.04 * Math.sin(t * 1.7 + i)));
-    }
-    // the head: resting on your right shoulder, or reared up over you
-    const sh = shW, look = 0.16 * Math.sin(t * 0.5) + 0.08 * Math.sin(t * 1.3);
-    const rest = add(add(add(sh, ex, 0.55), ef, 0.7), up, 1.6 + 0.05 * Math.sin(t * 1.1));
-    const high = add(add(add(sh, ex, 0.45), ef, 0.25), up, 3.0);
-    const Hp = [A.lerp(rest[0], high[0], rear), A.lerp(rest[1], high[1], rear), A.lerp(rest[2], high[2], rear)];
-    let hf = nrm(add(add(ef, ex, 0.55), up, -0.2));
-    hf = nrm(rot(hf, up, look * (1 - rear)));
-    hf = nrm([A.lerp(hf[0], ef[0] * 0.55 + ex[0] * 0.6, rear), A.lerp(hf[1], ef[1] * 0.55 + ex[1] * 0.6, rear), A.lerp(hf[2], 0.5, rear)]);
-    const hl = nrm(crs(up, hf)), hu = crs(hf, hl);
-    // the neck comes up behind your shoulder and over it
-    const n1 = add(add(add(sh, ex, -0.05), ef, -0.8 + 0.3 * rear), up, 0.7 + 0.9 * rear);
-    const n2 = add(add(add(sh, ex, 0.2), ef, -0.25), up, 1.3 + 1.3 * rear);
-    P.push(n1, n2, add(Hp, hf, -0.62 * HS));
-    const NS = q ? 40 : 64, Q = K.cr(P, NS), sp = [];
-    for (let i = 0; i < NS; i++) {
-      const p = Q[i], a = Q[Math.max(0, i - 1)], b = Q[Math.min(NS - 1, i + 1)], T = nrm(sub(b, a)), u = i / (NS - 1);
-      // its back faces out, away from you; up the neck it turns to face the sky
-      const out = nrm([p[0] - h.x, p[1] - h.y, 0]), k = K.ease((u - 0.82) / 0.14), ref = nrm([A.lerp(out[0], 0, k), A.lerp(out[1], 0, k), A.lerp(out[2], 1, k)]);
-      const D = nrm(sub(ref, [T[0] * dot(ref, T), T[1] * dot(ref, T), T[2] * dot(ref, T)])), B = crs(T, D);
-      sp.push({ p, T, D, B, r: radAt(u), u });
-    }
-    st.sp = sp; st.H = { Hp, hf, hl, hu }; st.ex = ex; st.ef = ef;
-    st.wi = Math.round((WING_CP / (P.length - 1)) * (NS - 1));
-  }
+  const N = 88;
+  const CHEST = 0.72; // spine fraction where wings and forelegs attach
+  const radAt = (u) => (u < 0.1 ? A.lerp(0.04, 0.3, K.ease(u / 0.1)) : u < 0.6 ? A.lerp(0.3, 0.46, (u - 0.1) / 0.5) : u < 0.74 ? A.lerp(0.46, 0.52, (u - 0.6) / 0.14) : A.lerp(0.52, 0.31, (u - 0.74) / 0.26));
+  const ARCH = [-0.4, 0.6, 3.2];
+  const VIEW = [0, C, S]; // toward the camera
+  const HS = 1.32; // head scale
 
-  // ---------------- the body: faceted rings, dorsal spines, a flame at the tail ----------------
-  function bodyItems(I, h, front, L) {
-    const st = I.st, sp = st.sp, M = I.q < 0.7 ? 6 : 8, n = sp.length;
-    const ring = (s) => { const R = []; for (let k = 0; k < M; k++) { const a = (k / M) * TAU + Math.PI / M; R.push(add(add(s.p, s.D, Math.cos(a) * s.r * 0.92), s.B, Math.sin(a) * s.r)); } return R; };
-    let prev = ring(sp[0]);
-    for (let i = 0; i < n - 1; i++) {
-      const a = sp[i], b = sp[i + 1], next = ring(b);
-      if (((a.p[1] + b.p[1]) / 2 > h.y) === front) {
-        const F = [], d = (dep(a.p) + dep(b.p)) / 2;
-        for (let k = 0; k < M; k++) {
-          const k2 = (k + 1) % M, am = ((k + 0.5) / M) * TAU + Math.PI / M, ca = Math.cos(am);
-          const col = ca < -0.55 ? 'belly' : ca > 0.62 ? 'top' : 'flank';
-          face(F, [prev[k], prev[k2], next[k2], next[k]], col, false, d, 0.84);
+  const COL = { dark: '#2a0504', flank: '#8c180b', top: '#5a0a06', hi: '#c8341a', belly: '#f0a845', belly2: '#c8782a', bone: '#f4e2c0', fire: '#ff6a1a', gold: '#ffd04a' };
+
+  const sig = {
+    plateZ: 15.2,
+    view: { k: 0.52, y: -5.6 },
+    init(I, st) {
+      st.ph = 'idle'; st.pt = 0; st.next = 3.5; st.jaw = 0; st.fire = 0; st.scorch = 0; st.sx = -7.2; st.sy = 3.4;
+      st.blink = 0; st.nextBlink = 2; st.emb = 0; st.smoke = 0;
+      st.sp = []; for (let i = 0; i < N; i++) st.sp.push({ x: 0, y: 0, z: 0, sx: 0, sy: 0, nx: 0, ny: -1, tx: 1, ty: 0, r: 0.3, u: i / (N - 1), bf: 0 });
+    },
+    tint() { return { c: [64, 26, 20], k: 0.45, e: 0.06 }; },
+    light(I) { return { r: 12 + I.st.fire * 8, c: '#ff6a2a', f: 0.85 + I.st.fire * 0.15 }; },
+    pose() { return null; },
+    update(I, dt, h) {
+      const st = I.st, t = I.t;
+      st.lastHost = [h.x, h.y, h.z];
+      // breath cycle: idle → wind-up → breathe → close
+      st.pt += dt;
+      if (st.ph === 'idle' && st.pt > st.next) { st.ph = 'wind'; st.pt = 0; }
+      else if (st.ph === 'wind' && st.pt > 0.8) { st.ph = 'breathe'; st.pt = 0; }
+      else if (st.ph === 'breathe' && st.pt > 1.9) { st.ph = 'close'; st.pt = 0; }
+      else if (st.ph === 'close' && st.pt > 0.6) { st.ph = 'idle'; st.pt = 0; st.next = 7 + Math.random() * 4; }
+      const wind = st.ph === 'wind' ? K.ease(st.pt / 0.8) : st.ph === 'breathe' ? 1 - K.ease(st.pt / 0.25) * 0.6 : 0;
+      const jawT = st.ph === 'wind' ? 0.12 * K.ease(st.pt / 0.8) : st.ph === 'breathe' ? 0.5 : st.ph === 'close' ? 0.5 * (1 - K.ease(st.pt / 0.6)) : 0.04 + 0.04 * Math.sin(t * 0.9);
+      st.jaw += (jawT - st.jaw) * Math.min(1, dt * 12);
+      st.fire += ((st.ph === 'breathe' ? 1 : 0) - st.fire) * Math.min(1, dt * 6);
+      st.scorch = Math.max(0, st.scorch - dt * 0.18);
+      st.wind = wind;
+      st.blink -= dt; st.nextBlink -= dt;
+      if (st.nextBlink <= 0) { st.blink = 0.16; st.nextBlink = 2.5 + Math.random() * 3; }
+
+      // animate control points
+      const P = CP.map((p, i) => {
+        let [x, y, z] = p;
+        if (i <= 6) { const br = 1 + 0.035 * Math.sin(t * 1.25 + i * 0.9); x *= br; y *= br; z += 0.05 * Math.sin(t * 1.8 + i * 1.3); }
+        else {
+          const k = (i - 6) / 6;
+          x += Math.sin(t * 0.62 + i * 0.45) * 0.28 * k;
+          z += Math.sin(t * 0.85 + i * 0.5) * 0.16 * k + 0.08 * Math.sin(t * 1.3) * k;
+          y += Math.cos(t * 0.55 + i) * 0.1 * k;
+          // rear back before breathing, lunge while breathing
+          if (i >= 10) { const kk = (i - 9) / 3; x += 0.55 * wind * kk; z += 0.7 * wind * kk; if (st.ph === 'breathe') { x -= 0.35 * kk; z -= 0.25 * kk; y += 0.3 * kk; } }
         }
-        // a spine on its back, every few rings
-        if (i % 3 === 1 && a.u > 0.1 && a.u < 0.93) {
-          const r = a.r, base0 = add(add(a.p, a.D, r * 0.85), a.T, -0.14), base1 = add(add(a.p, a.D, r * 0.85), a.T, 0.14), tip = add(add(a.p, a.D, r + 0.26 + r * 0.3), a.T, -0.16);
-          face(F, [base0, base1, tip], 'spine', true, d + 0.001);
+        return [x, y, z];
+      });
+      const Q = K.cr(P, N);
+      const sp = st.sp;
+      let pnx = 0, pny = -1;
+      for (let i = 0; i < N; i++) {
+        const s = sp[i], q = Q[i];
+        s.x = q[0]; s.y = q[1]; s.z = q[2];
+        s.sx = h.x + q[0]; s.sy = BY(h.y + q[1], h.z + q[2]);
+        s.r = radAt(s.u);
+      }
+      for (let i = 0; i < N; i++) {
+        const s = sp[i], a = sp[Math.max(0, i - 1)], b = sp[Math.min(N - 1, i + 1)];
+        let tx = b.sx - a.sx, ty = b.sy - a.sy;
+        const tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl;
+        s.tx = tx; s.ty = ty;
+        let nx = -ty, ny = tx;
+        // dorsal direction in the world
+        let dx, dy, dz;
+        const wq = K.ease((s.u - 0.5) / 0.12);
+        const rl = Math.hypot(s.x, s.y) || 1;
+        const cx = 0.25 * s.x / rl, cy = 0.25 * s.y / rl;
+        const ax = s.x - ARCH[0], ay = s.y - ARCH[1], az = s.z - ARCH[2], al = Math.hypot(ax, ay, az) || 1;
+        dx = A.lerp(cx, ax / al, wq); dy = A.lerp(cy, ay / al, wq); dz = A.lerp(1, az / al, wq);
+        const dsx = dx, dsy = dy * S - dz * C, dl = Math.hypot(dsx, dsy) || 1;
+        const dot = (nx * dsx + ny * dsy) / dl;
+        if (Math.abs(dot) > 0.1) { if (dot < 0) { nx = -nx; ny = -ny; } }
+        else if (nx * pnx + ny * pny < 0) { nx = -nx; ny = -ny; }
+        s.nx = nx; s.ny = ny; pnx = nx; pny = ny;
+        const dlen = Math.hypot(dx, dy, dz) || 1;
+        s.bf = Math.max(0, -(dx * VIEW[0] + dy * VIEW[1] + dz * VIEW[2]) / dlen);
+      }
+      // head frame (screen)
+      const e = sp[N - 1], e2 = sp[N - 4];
+      let hx = e.sx - e2.sx, hy = e.sy - e2.sy;
+      let ang = Math.atan2(hy, hx);
+      // keep the head roughly upright and looking down-left
+      const flip = hx < 0;
+      let rel = flip ? ang - Math.PI : ang;
+      while (rel > Math.PI) rel -= TAU; while (rel < -Math.PI) rel += TAU;
+      const up = wind * 0.35 - (st.ph === 'breathe' ? 0.22 : 0);
+      rel = A.clamp(rel, -0.7, 0.75) + (flip ? up : -up);
+      st.head = { x: e.sx, y: e.sy, rel, flip };
+      // mouth position in world (for fire)
+      const [msx, msy] = headPt(st.head, 1.72, 0.06);
+      st.mouth = [msx, msy];
+      const mz = e.z - 0.35;
+      const mwx = msx - h.x, mwy = (msy + (h.z + mz) * C) / S - h.y;
+      // fire
+      if (st.ph === 'breathe' && st.pt > 0.12) {
+        const n = Math.round(dt * 90 * Math.max(0.4, I.q));
+        const tx2 = st.sx + Math.sin(t * 2.2) * 0.8, ty2 = st.sy + Math.cos(t * 1.7) * 0.5;
+        for (let k = 0; k < n; k++) {
+          const fl = A.lerp(0.62, 0.9, Math.random());
+          I.add({
+            x: h.x + mwx, y: h.y + mwy, z: h.z + mz, life: 1.05 + Math.random() * 0.35, post: 1, add: 1, fin: 0.03,
+            vx: (tx2 - mwx) / fl + A.rnd(-0.9, 0.9), vy: (ty2 - mwy) / fl + A.rnd(-0.8, 0.8), vz: -mz / fl + A.rnd(-0.6, 0.6),
+            sz: 0.22, upd: fireUpd, draw: fireDraw, hit: 0,
+          });
         }
-        // the dark between the scales: a band under the faces, as wide as the body
-        const sa = scr(a.p), sb = scr(b.p);
-        let tx = sb[0] - sa[0], ty = sb[1] - sa[1]; const tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl;
-        const ra = a.r * 0.97, rb = b.r * 0.97;
-        L.push({ d: d - 0.0005, q: [sa[0] - ty * ra - tx * 0.04, sa[1] + tx * ra - ty * 0.04, sb[0] - ty * rb + tx * 0.04, sb[1] + tx * rb + ty * 0.04, sb[0] + ty * rb + tx * 0.04, sb[1] - tx * rb + ty * 0.04, sa[0] + ty * ra - tx * 0.04, sa[1] - tx * ra - ty * 0.04], f: GAP, grp: F });
+        st.scorch = Math.min(1, st.scorch + dt * 1.2);
       }
-      prev = next;
-    }
-  }
-
-  // ---------------- wings ----------------
-  function wingItems(I, h, front, L) {
-    const st = I.st, t = I.t, w = st.sp[st.wi], ex = st.ex, ef = st.ef, up = [0, 0, 1], bk = [-ef[0], -ef[1], 0], rear = st.rear;
-    const fl = 0.04 + 0.26 * Math.sin(t * 1.9) * (1 - rear) + rear * (0.4 + 0.42 * Math.sin(t * 5.2));
-    for (const s of [-1, 1]) {
-      const o = [ex[0] * s, ex[1] * s, 0], root = add(add(w.p, w.D, w.r * 0.5), ex, 0.32 * s);
-      const at = (ko, ku, kb) => { let v = add(add(add([0, 0, 0], o, ko * 0.88), up, ku * 0.88), bk, kb * 0.88); v = rot(v, ef, -s * fl); v = rot(v, up, -s * (0.32 - 0.12 * Math.sin(t * 1.9 + 0.6)) * (1 - 0.5 * rear)); return add(root, v, 1); };
-      const E = at(1.3, 0.6, 0.3), Wr = at(2.6, 0.95, 0.45);
-      const F1 = at(4.1, 1.9, 0.7), F2 = at(4.45, 0.55, 0.9), F3 = at(3.7, -0.45, 0.95), F4 = at(2.7, -0.95, 0.85), T0 = at(0.2, -1.2, 0.3);
-      const mem = [[Wr, F1, F2], [Wr, F2, F3], [Wr, F3, F4], [root, E, Wr, F4, T0]];
-      const cy = (root[1] + Wr[1]) / 2;
-      if ((cy > h.y) !== front) continue;
-      for (let m = 0; m < mem.length; m++) {
-        const pts = mem[m], n = nrm(crs(sub(pts[1], pts[0]), sub(pts[2], pts[0]))), vd = dot(n, VW), lam = Math.max(0, dot(n, LIT) * (vd >= 0 ? 1 : -1));
-        const col = A.mul(vd >= 0 ? PAL.memA : PAL.memB, 0.5 + 0.65 * lam);
-        // the trailing edge between two fingers sags inward, the way skin does
-        const c = [0, 0, 0]; for (const q of pts) { c[0] += q[0] / pts.length; c[1] += q[1] / pts.length; c[2] += q[2] / pts.length; }
-        L.push({ d: dep(c), mem: pts.map(scr), sag: m < 3, wr: scr(Wr), f: A.rgb(col, 0.95) });
+      // embers off the body
+      st.emb += dt * 16 * I.q;
+      while (st.emb > 1) {
+        st.emb -= 1;
+        const s = sp[Math.floor(Math.random() * N)];
+        I.add({ x: h.x + s.x, y: h.y + s.y, z: h.z + s.z + s.r * 0.6, vx: A.rnd(-0.3, 0.3), vy: A.rnd(-0.3, 0.3), vz: A.rnd(0.9, 1.8), life: A.rnd(0.9, 1.7), add: 1, sz: A.rnd(0.05, 0.1), draw: emberDraw, sw: Math.random() * TAU, upd: emberUpd });
       }
-      // the bones over the skin
-      const bone = (a, b, wd) => L.push({ d: Math.max(dep(a), dep(b)) + 0.002, ln: [scr(a), scr(b)], wd });
-      bone(root, E, 0.17); bone(E, Wr, 0.13);
-      for (const F of [F1, F2, F3, F4]) bone(Wr, F, 0.065);
-      L.push({ d: dep(Wr) + 0.003, claw: scr(Wr), cl2: scr(add(Wr, up, 0.32)) });
-    }
-  }
-
-  // ---------------- the head ----------------
-  // cross-sections of the skull and snout (x forward, half width, top, bottom) and of the jaw
-  const SKULL = [[-0.5, 0.26, 0.22, -0.16], [-0.15, 0.36, 0.34, -0.18], [0.3, 0.29, 0.26, -0.15], [0.78, 0.22, 0.15, -0.11], [1.2, 0.16, 0.08, -0.08]];
-  const JAW = [[-0.3, 0.3, -0.17, -0.34], [0.4, 0.22, -0.13, -0.27], [1.12, 0.14, -0.09, -0.16]];
-  const HORN = [[-0.32, 0.2, 0.3, 0.11], [-0.72, 0.3, 0.53, 0.085], [-1.1, 0.34, 0.6, 0.055], [-1.42, 0.3, 0.82, 0]];
-  const FRILL = [[-0.85, 0.56, 0.05], [-0.74, 0.5, -0.27], [-0.6, 0.42, 0.28]];
-  function headItems(I, h, L) {
-    const st = I.st, H = st.H, ja = st.jaw;
-    const Wp = (x, y, z) => add(add(add(H.Hp, H.hf, x * HS), H.hl, y * HS), H.hu, z * HS);
-    const F = [];
-    const sec = (x, w, tp, bt) => { const md = (tp + bt) / 2 + 0.04; return [Wp(x, w * 0.55, tp), Wp(x, -w * 0.55, tp), Wp(x, -w, md), Wp(x, -w * 0.85, bt), Wp(x, w * 0.85, bt), Wp(x, w, md)]; };
-    const SK = SKULL.map((s) => sec(s[0], s[1], s[2], s[3]));
-    for (let i = 0; i < SK.length - 1; i++) {
-      const a = SK[i], b = SK[i + 1];
-      for (let k = 0; k < 6; k++) { const k2 = (k + 1) % 6; face(F, [a[k], b[k], b[k2], a[k2]], k === 3 ? 'mouth' : k === 0 ? 'top' : 'flank', false, undefined, 0, true); }
-    }
-    face(F, SK[0].slice().reverse(), 'top', false, undefined, 0, true); face(F, SK[SK.length - 1], 'flank', false, undefined, 0, true);
-    // the jaw swings down from a hinge under the ear
-    const hx = -0.25, hz = -0.17, cj = Math.cos(ja), sj = Math.sin(ja);
-    const Jp = (x, y, z) => Wp(hx + (x - hx) * cj + (z - hz) * sj, y, hz + (z - hz) * cj - (x - hx) * sj);
-    const JS = JAW.map(([x, w, tp, bt]) => [Jp(x, w, tp), Jp(x, -w, tp), Jp(x, -w * 0.8, bt), Jp(x, w * 0.8, bt)]);
-    for (let i = 0; i < JS.length - 1; i++) {
-      const a = JS[i], b = JS[i + 1];
-      for (let k = 0; k < 4; k++) { const k2 = (k + 1) % 4; face(F, [a[k], b[k], b[k2], a[k2]], k === 0 ? 'mouth' : k === 2 ? 'belly' : 'flank', false, undefined, 0, true); }
-    }
-    face(F, JS[0].slice().reverse(), 'flank', false, undefined, 0, true); face(F, JS[JS.length - 1], 'flank', false, undefined, 0, true);
-    // teeth, when it opens up
-    if (ja > 0.06) {
-      for (let k = 0; k < 4; k++) {
-        const x = 0.42 + k * 0.24, w = A.lerp(0.25, 0.14, (x - 0.3) / 0.9) * 0.85, bt = A.lerp(-0.15, -0.08, (x - 0.3) / 0.9);
-        for (const s of [-1, 1]) {
-          face(F, [Wp(x - 0.05, s * w, bt), Wp(x + 0.05, s * w, bt), Wp(x, s * w * 0.92, bt - 0.11)], 'tooth', true);
-          const jx = x - 0.08, jw = A.lerp(0.22, 0.14, (jx + 0.3) / 1.4), jt = A.lerp(-0.13, -0.09, (jx + 0.3) / 1.4);
-          face(F, [Jp(jx - 0.05, s * jw, jt), Jp(jx + 0.05, s * jw, jt), Jp(jx, s * jw * 0.92, jt + 0.1)], 'tooth', true);
-        }
+      // nostril smoke
+      st.smoke += dt * (st.ph === 'wind' ? 14 : 2.2);
+      while (st.smoke > 1) {
+        st.smoke -= 1;
+        I.add({ x: h.x + mwx - (flip ? -0.15 : 0.15), y: h.y + mwy, z: h.z + mz + 0.35, vx: A.rnd(-0.2, 0.2), vy: A.rnd(-0.1, 0.1), vz: A.rnd(0.5, 0.9), life: A.rnd(1.4, 2.2), sz: A.rnd(0.12, 0.2), draw: smokeDraw, drag: 0.6, fin: 0.3 });
       }
-    }
-    // horns sweeping back, and frills of spikes behind the jaw
-    for (const s of [-1, 1]) {
-      const R = HORN.map(([x, y, z, r]) => ({ c: Wp(x, s * y, z), r: r * HS }));
-      for (let i = 0; i < R.length - 1; i++) {
-        const tri = (c, r, T) => { const a = nrm(crs(T, H.hu)), b = crs(a, T); return [0, 1, 2].map((k) => add(add(c, a, Math.cos(k * 2.094) * r), b, Math.sin(k * 2.094) * r)); };
-        const T = nrm(sub(R[i + 1].c, R[i].c)), ra = tri(R[i].c, R[i].r, T), rb = tri(R[i + 1].c, Math.max(0.004, R[i + 1].r), T);
-        for (let k = 0; k < 3; k++) { const k2 = (k + 1) % 3; face(F, [ra[k], rb[k], rb[k2], ra[k2]], 'horn', false, undefined, 0, true); }
+    },
+    ground(ctx, I, h) {
+      const st = I.st, t = I.t;
+      // the coil's shadow and the warmth under it
+      ctx.save(); K.ground(ctx, h.x, h.y, h.z);
+      const g = ctx.createRadialGradient(0, 0, 0.5, 0, 0, 4.2);
+      g.addColorStop(0, 'rgba(20,4,2,0.42)'); g.addColorStop(0.7, 'rgba(20,4,2,0.3)'); g.addColorStop(1, 'rgba(20,4,2,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -0.3, 4.2, 0, TAU); ctx.fill();
+      K.add(ctx);
+      const hb = Math.pow(Math.max(0, Math.sin(t * 2.1)), 10);
+      K.glow(ctx, '#ff4a12', 0, -0.4, 4.6, 0.16 + hb * 0.1 + st.fire * 0.15);
+      // glowing cracks
+      ctx.strokeStyle = A.rgb('#ff7a2a', 0.35 + hb * 0.35 + st.fire * 0.3);
+      ctx.lineWidth = 0.06;
+      const rr = K.rng(7);
+      for (let i = 0; i < 11; i++) {
+        let a = (i / 11) * TAU + rr() * 0.4, r = 1.0;
+        ctx.beginPath(); ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        while (r < 3.6) { r += 0.35 + rr() * 0.45; a += (rr() - 0.5) * 0.5; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+        ctx.stroke();
       }
-      const base = Wp(-0.3, s * 0.33, -0.06);
-      for (const [x, y, z] of FRILL) face(F, [add(base, H.hu, 0.1 * HS), add(base, H.hu, -0.1 * HS), Wp(x, s * y, z)], 'spine', true);
-      // the eye, a burning slit on the side of the head
-      face(F, [Wp(0.18, s * 0.31, 0.1), Wp(0.4, s * 0.265, 0.15), Wp(0.3, s * 0.29, 0.2)], 'eye', false);
-    }
-    F.sort((a, b) => a.d - b.d);
-    L.push({ d: dep(H.Hp), grp: F, head: 1 });
-  }
-
-  function solid(ctx, I, h, front) {
-    const st = I.st;
-    if (!st.sp) return;
-    const L = [];
-    bodyItems(I, h, front, L);
-    wingItems(I, h, front, L);
-    if ((st.H.Hp[1] > h.y) === front) headItems(I, h, L);
-    L.sort((a, b) => a.d - b.d);
-    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-    for (const it of L) {
-      if (it.grp) {
-        if (!it.head) { const q = it.q; ctx.beginPath(); ctx.moveTo(q[0], q[1]); for (let i = 2; i < q.length; i += 2) ctx.lineTo(q[i], q[i + 1]); ctx.closePath(); ctx.fillStyle = it.f; ctx.fill(); }
-        drawFaces(ctx, it.grp);
-      } else if (it.mem) {
-        const p = it.mem; ctx.fillStyle = it.f; ctx.beginPath(); ctx.moveTo(p[0][0], p[0][1]);
-        if (it.sag) { ctx.lineTo(p[1][0], p[1][1]); const mx = (p[1][0] + p[2][0]) / 2, my = (p[1][1] + p[2][1]) / 2; ctx.quadraticCurveTo(A.lerp(mx, it.wr[0], 0.32), A.lerp(my, it.wr[1], 0.32), p[2][0], p[2][1]); }
-        else for (let i = 1; i < p.length; i++) ctx.lineTo(p[i][0], p[i][1]);
+      ctx.restore();
+      // scorched ground where the fire lands
+      if (st.scorch > 0.01) {
+        ctx.save(); K.ground(ctx, h.x + st.sx, h.y + st.sy, h.z);
+        const sg = ctx.createRadialGradient(0, 0, 0, 0, 0, 2.6);
+        sg.addColorStop(0, 'rgba(14,6,4,' + 0.55 * st.scorch + ')'); sg.addColorStop(1, 'rgba(14,6,4,0)');
+        ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(0, 0, 2.6, 0, TAU); ctx.fill();
+        K.add(ctx);
+        K.glow(ctx, '#ff5a1a', 0, 0, 2.4, st.scorch * 0.8);
+        K.glow(ctx, '#ffd04a', 0, 0, 1.0, st.fire * 0.9);
+        ctx.restore();
+      }
+    },
+    back(ctx, I, h) {
+      const st = I.st;
+      const ci = Math.round(CHEST * (N - 1)), c = st.sp[ci];
+      drawWing(ctx, I, c.sx + 0.32, c.sy + 0.1, 1);
+      drawWing(ctx, I, c.sx - 0.32, c.sy + 0.1, -1);
+      drawBody(ctx, I, h, false);
+      drawLegs(ctx, I, h, c);
+    },
+    front(ctx, I, h) {
+      drawBody(ctx, I, h, true);
+      drawHead(ctx, I);
+    },
+    post(ctx, I) {
+      const st = I.st, hd = st.head;
+      if (!hd) return;
+      K.add(ctx);
+      // the eye and the throat burn through the night
+      const [x, y] = headPt(hd, 0.74, -0.33);
+      K.glow(ctx, '#ffb020', x, y, 0.5, st.blink > 0 ? 0.1 : 0.75);
+      if (st.mouth) K.glow(ctx, '#ff7a1a', st.mouth[0], st.mouth[1], 0.9 + st.fire * 1.2, st.jaw * 1.2 + st.wind * 0.4);
+      K.norm(ctx);
+      if (st.fire > 0.05 && st.mouth) {
+        // the cone of the breath, under the flame tongues
+        const [mx, my] = st.mouth, h = I.host || { x: 0, y: 0, z: 0 };
+        const tx = st.lastHost ? st.lastHost[0] + st.sx : mx - 4, ty = st.lastHost ? BY(st.lastHost[1] + st.sy, st.lastHost[2]) : my + 5;
+        const dx = tx - mx, dy = ty - my, l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l;
+        const g = ctx.createLinearGradient(mx, my, tx, ty);
+        g.addColorStop(0, A.rgb('#ffe08a', 0.55 * st.fire)); g.addColorStop(0.5, A.rgb('#ff7a1a', 0.32 * st.fire)); g.addColorStop(1, A.rgb('#ff3a0a', 0));
+        ctx.fillStyle = g;
+        const w0 = 0.12, w1 = 1.5;
+        ctx.beginPath(); ctx.moveTo(mx + nx * w0, my + ny * w0);
+        ctx.quadraticCurveTo(mx + dx * 0.5 + nx * w1 * 0.7, my + dy * 0.5 + ny * w1 * 0.7, tx + nx * w1, ty + ny * w1);
+        ctx.lineTo(tx - nx * w1, ty - ny * w1);
+        ctx.quadraticCurveTo(mx + dx * 0.5 - nx * w1 * 0.7, my + dy * 0.5 - ny * w1 * 0.7, mx - nx * w0, my - ny * w0);
         ctx.closePath(); ctx.fill();
-      } else if (it.ln) {
-        const [a, b] = it.ln;
-        ctx.strokeStyle = '#3a0806'; ctx.lineWidth = it.wd; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
-        ctx.strokeStyle = 'rgba(200,80,40,0.55)'; ctx.lineWidth = it.wd * 0.3; ctx.beginPath(); ctx.moveTo(a[0], a[1] - it.wd * 0.2); ctx.lineTo(b[0], b[1] - it.wd * 0.2); ctx.stroke();
-      } else if (it.claw) {
-        const [a, b] = [it.claw, it.cl2]; ctx.fillStyle = '#f0dcb4'; ctx.beginPath(); ctx.moveTo(a[0] - 0.07, a[1]); ctx.quadraticCurveTo(b[0] + 0.12, (a[1] + b[1]) / 2, b[0] - 0.1, b[1]); ctx.lineTo(a[0] + 0.07, a[1]); ctx.closePath(); ctx.fill();
-      } else {
-        const q = it.q; ctx.beginPath(); ctx.moveTo(q[0], q[1]); for (let i = 2; i < q.length; i += 2) ctx.lineTo(q[i], q[i + 1]); ctx.closePath(); ctx.fillStyle = it.f; ctx.fill();
       }
-    }
-    ctx.lineCap = 'butt';
+    },
+  };
+
+  // a point in head space → world-space screen coords (matches drawHead's transform)
+  function headPt(hd, lx, ly) {
+    const x = (hd.flip ? -lx : lx) * HS, y = ly * HS, cr = Math.cos(hd.rel), sr = Math.sin(hd.rel);
+    return [hd.x + x * cr - y * sr, hd.y + x * sr + y * cr];
   }
 
-  // ---------------- fire, embers, smoke ----------------
-  function fireUpd(p, dt) { const k = Math.max(0, 1 - dt * 1.5); p.vx *= k; p.vy *= k; p.vz = p.vz * k + 2.4 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; }
-  const FIRE = ['#fff2c0', '#ffd060', '#ff9a2a', '#ff5a14', '#b01c06'];
+  // ---------------- particles ----------------
+  function fireUpd(p, dt, I, h) {
+    if (p.z > h.z + 0.12) { p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; }
+    else {
+      if (!p.hit) { p.hit = 1; const sp = Math.hypot(p.vx, p.vy) * 0.55; const a = Math.random() * TAU; p.vx = p.vx * 0.35 + Math.cos(a) * sp * 0.4; p.vy = p.vy * 0.35 + Math.sin(a) * sp * 0.4; p.vz = 0; }
+      p.z = h.z + 0.12; const k = Math.max(0, 1 - dt * 2.6); p.vx *= k; p.vy *= k;
+      p.x += p.vx * dt; p.y += p.vy * dt;
+    }
+    p.z += 0.4 * dt * (p.age / p.life);
+  }
+  const FIRE = ['#ffe9a8', '#ffc04a', '#ff8a24', '#ff4a10', '#a81804'];
   function fireDraw(ctx, p, bx, by, a, k) {
-    const i = Math.min(FIRE.length - 1, Math.floor(k * 5.2)), r = 0.2 + k * 0.9;
+    const i = Math.min(FIRE.length - 1, Math.floor(k * 5.2));
+    const r = 0.22 + k * 0.95 + (p.hit ? 0.3 : 0);
+    // a flame tongue stretched along its flight, solid enough to read on pale stone
     const vx = p.vx, vy = p.vy * S - p.vz * C, ang = Math.atan2(vy, vx);
     K.norm(ctx);
     ctx.fillStyle = A.rgb(FIRE[i], a * (0.5 - k * 0.3));
-    ctx.beginPath(); ctx.ellipse(bx, by, r * 1.5, r * 0.62, ang, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(bx, by, r * (p.hit ? 1 : 1.5), r * 0.62, p.hit ? 0 : ang, 0, TAU); ctx.fill();
     K.add(ctx);
-    K.glow(ctx, FIRE[Math.max(0, i - 1)], bx, by, r * 1.6, a * (0.2 - k * 0.12));
-    if (k < 0.25) K.glow(ctx, '#fff0c8', bx, by, r * 0.45, a * (0.22 - k * 0.6));
+    K.glow(ctx, FIRE[Math.max(0, i - 1)], bx, by, r * 1.5, a * (0.32 - k * 0.2));
+    if (k < 0.3) K.glow(ctx, '#fff2c8', bx, by, r * 0.45, a * (0.45 - k));
   }
-  function emberUpd(p, dt) { p.x += (p.vx + Math.sin(p.age * 5 + p.sw) * 0.5) * dt; p.y += p.vy * dt; p.z += p.vz * dt; }
+  function emberUpd(p, dt) {
+    p.x += (p.vx + Math.sin(p.age * 5 + p.sw) * 0.5) * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+  }
   function emberDraw(ctx, p, bx, by, a) {
     const fl = 0.6 + 0.4 * Math.sin(p.age * 20 + p.sw);
     ctx.fillStyle = A.rgb('#ffb43a', a * fl);
     ctx.beginPath(); ctx.ellipse(bx, by, p.sz * 0.6, p.sz * 1.4, Math.sin(p.age * 5 + p.sw) * 0.4, 0, TAU); ctx.fill();
     K.glow(ctx, '#ff6a1a', bx, by, p.sz * 5, a * 0.35 * fl);
   }
-  function smokeDraw(ctx, p, bx, by, a, k) { ctx.fillStyle = A.rgb('#3a3230', a * 0.3 * (1 - k)); ctx.beginPath(); ctx.arc(bx, by, p.sz * (1 + k * 3), 0, TAU); ctx.fill(); }
-  const hp = (H, x, y, z) => add(add(add(H.Hp, H.hf, x * HS), H.hl, y * HS), H.hu, z * HS);
-
-  // warmth along its belly and a flame at the tip of its tail
-  function glowPass(ctx, I, h, front) {
-    const st = I.st, sp = st.sp, t = I.t;
-    if (!sp) return;
-    K.add(ctx);
-    for (let i = 4; i < sp.length; i += 6) {
-      const s = sp[i];
-      if ((s.p[1] > h.y) !== front) continue;
-      const b = scr(add(s.p, s.D, -s.r * 0.7)), k = 0.5 + 0.5 * Math.sin(t * 2.4 - i * 0.3);
-      K.glow(ctx, '#ff6a1a', b[0], b[1], 0.9, 0.14 + 0.1 * k + st.fire * 0.12);
-    }
-    const a = sp[0], b = sp[3];
-    if ((a.p[1] > h.y) === front) {
-      const pa = scr(a.p), pb = scr(b.p), dx = pa[0] - pb[0], dy = pa[1] - pb[1], l = Math.hypot(dx, dy) || 1;
-      for (let k = 0; k < 4; k++) {
-        const fl = 0.5 + 0.5 * Math.sin(t * 9 + k * 2), len = 0.55 + k * 0.1 + fl * 0.25, tx = pa[0] + (dx / l) * len * 0.6 + Math.sin(t * 6 + k) * 0.1, ty = pa[1] + (dy / l) * len * 0.6 - len;
-        const g = ctx.createLinearGradient(pa[0], pa[1], tx, ty);
-        g.addColorStop(0, A.rgb('#ffd04a', 0.85)); g.addColorStop(1, A.rgb('#ff3a0a', 0));
-        ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(pa[0] - 0.12, pa[1]); ctx.quadraticCurveTo(pa[0] + 0.1, (pa[1] + ty) / 2, tx, ty); ctx.quadraticCurveTo(pa[0] + 0.25, (pa[1] + ty) / 2, pa[0] + 0.12, pa[1]); ctx.fill();
-      }
-    }
-    K.norm(ctx);
+  function smokeDraw(ctx, p, bx, by, a, k) {
+    ctx.fillStyle = A.rgb('#3a3230', a * 0.32 * (1 - k));
+    ctx.beginPath(); ctx.arc(bx, by, p.sz * (1 + k * 3), 0, TAU); ctx.fill();
   }
 
-  const sig = {
-    plateZ: 10.6,
-    view: { k: 0.52, y: -4.6 },
-    init(I, st) { st.ph = 'idle'; st.pt = 0; st.next = 3.2; st.jaw = 0.05; st.fire = 0; st.rear = 0; st.emb = 0; st.smoke = 0; st.yw = null; st.sp = null; },
-    tint() { return { c: [64, 26, 20], k: 0.45, e: 0.06 }; },
-    light(I) { return { r: 11 + I.st.fire * 7, c: '#ff6a2a', f: 0.85 + I.st.fire * 0.15 }; },
-    // as it rears you thrust the fist up with it and look up at the fire
-    pose(I) {
-      const b = I.st.rear || 0;
-      if (b < 0.01) return {};
-      const cur = (I.mant && I.mant.cur) || {}, m = (k, v) => (cur[k] || 0) * (1 - b) + v * b;
-      return { armL: m('armL', 3.08), armLside: m('armLside', -0.05), look: m('look', 0.6), lean: m('lean', -0.14) };
-    },
-    update(I, dt, h) {
-      const st = I.st, t = I.t;
-      const yw = h.yaw === undefined ? Math.PI / 2 : h.yaw;
-      if (st.yw === null) st.yw = yw;
-      let dy = yw - st.yw; while (dy > Math.PI) dy -= TAU; while (dy < -Math.PI) dy += TAU;
-      st.yw += dy * Math.min(1, dt * 5);
-      // rest → rear up → breathe → settle
-      st.pt += dt;
-      if (st.ph === 'idle' && st.pt > st.next) { st.ph = 'rise'; st.pt = 0; }
-      else if (st.ph === 'rise' && st.pt > 0.9) { st.ph = 'breathe'; st.pt = 0; }
-      else if (st.ph === 'breathe' && st.pt > 1.7) { st.ph = 'settle'; st.pt = 0; }
-      else if (st.ph === 'settle' && st.pt > 0.9) { st.ph = 'idle'; st.pt = 0; st.next = 7 + Math.random() * 3; }
-      const rT = st.ph === 'rise' ? K.ease(st.pt / 0.9) : st.ph === 'breathe' ? 1 : st.ph === 'settle' ? 1 - K.ease(st.pt / 0.9) : 0;
-      st.rear = rT;
-      const jT = st.ph === 'rise' ? 0.15 * rT : st.ph === 'breathe' ? 0.62 : st.ph === 'settle' ? 0.6 * (1 - K.ease(st.pt / 0.5)) : 0.04 + 0.04 * Math.sin(t * 0.9);
-      st.jaw += (jT - st.jaw) * Math.min(1, dt * 12);
-      st.fire += ((st.ph === 'breathe' ? 1 : 0) - st.fire) * Math.min(1, dt * 6);
-      build(I, h);
-      const H = st.H, mouth = hp(H, 1.2, 0, -0.14);
-      st.mouth = mouth;
-      if (st.ph === 'breathe' && st.pt > 0.1) {
-        const n = Math.round(dt * 85 * Math.max(0.45, I.q));
-        for (let k = 0; k < n; k++) {
-          const v = 12 + Math.random() * 3.5;
-          I.add({ x: mouth[0], y: mouth[1], z: mouth[2], vx: H.hf[0] * v + A.rnd(-1.4, 1.4), vy: H.hf[1] * v + A.rnd(-1.4, 1.4), vz: H.hf[2] * v + A.rnd(-1.2, 1.2), life: 0.85 + Math.random() * 0.35, post: 1, add: 1, upd: fireUpd, draw: fireDraw });
-        }
-      }
-      // embers off the body
-      st.emb += dt * 12 * I.q;
-      while (st.emb > 1) {
-        st.emb -= 1;
-        const s = st.sp[Math.floor(Math.random() * st.sp.length)];
-        I.add({ x: s.p[0], y: s.p[1], z: s.p[2] + s.r * 0.6, vx: A.rnd(-0.3, 0.3), vy: A.rnd(-0.3, 0.3), vz: A.rnd(0.9, 1.8), life: A.rnd(0.9, 1.6), add: 1, sz: A.rnd(0.05, 0.1), draw: emberDraw, sw: Math.random() * TAU, upd: emberUpd });
-      }
-      // smoke from its nose
-      st.smoke += dt * (st.ph === 'rise' ? 12 : 2);
-      while (st.smoke > 1) {
-        st.smoke -= 1;
-        const s = Math.random() < 0.5 ? -1 : 1, p = hp(H, 1.16, s * 0.08, 0.08);
-        I.add({ x: p[0], y: p[1], z: p[2], vx: H.hf[0] * 0.4 + A.rnd(-0.15, 0.15), vy: H.hf[1] * 0.4 + A.rnd(-0.1, 0.1), vz: A.rnd(0.5, 0.9), life: A.rnd(1.3, 2), sz: A.rnd(0.1, 0.17), draw: smokeDraw, drag: 0.6, fin: 0.3 });
-      }
-    },
-    ground(ctx, I, h) {
-      const st = I.st, t = I.t;
-      ctx.save(); K.ground(ctx, h.x, h.y, h.z);
-      const g = ctx.createRadialGradient(0, 0, 0.4, 0, 0, 3.2);
-      g.addColorStop(0, 'rgba(24,6,3,0.5)'); g.addColorStop(0.7, 'rgba(24,6,3,0.32)'); g.addColorStop(1, 'rgba(24,6,3,0)');
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 3.2, 0, TAU); ctx.fill();
+  // ---------------- body ----------------
+  function drawBody(ctx, I, h, front) {
+    const st = I.st, sp = st.sp, t = I.t;
+    const segs = [];
+    for (let i = 0; i < N - 1; i++) {
+      const wy = (sp[i].y + sp[i + 1].y) / 2;
+      if ((wy >= 0) === front) segs.push(i);
+    }
+    segs.sort((a, b) => sp[a].y + sp[a + 1].y - (sp[b].y + sp[b + 1].y));
+    ctx.lineJoin = 'round';
+    for (const i of segs) drawSeg(ctx, sp[i], sp[i + 1], i, t, st);
+    // tail flame tuft
+    if (front === (sp[0].y >= 0)) {
+      const a = sp[0], b = sp[2];
+      const dx = a.sx - b.sx, dy = a.sy - b.sy, l = Math.hypot(dx, dy) || 1;
       K.add(ctx);
-      const hb = Math.pow(Math.max(0, Math.sin(t * 2.1)), 10);
-      K.glow(ctx, '#ff4a12', 0, 0, 3.4, 0.14 + hb * 0.08 + st.fire * 0.16);
-      ctx.strokeStyle = A.rgb('#e8561c', 0.24 + hb * 0.22 + st.fire * 0.25); ctx.lineWidth = 0.055;
-      const rr = K.rng(7);
-      for (let i = 0; i < 8; i++) {
-        let a = (i / 8) * TAU + rr() * 0.4, r = 0.8;
-        ctx.beginPath(); ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-        while (r < 2.6) { r += 0.3 + rr() * 0.4; a += (rr() - 0.5) * 0.5; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
-        ctx.stroke();
-      }
-      K.norm(ctx);
-      ctx.restore();
-    },
-    solidBack(ctx, I, h) { solid(ctx, I, h, false); },
-    solidFront(ctx, I, h) { solid(ctx, I, h, true); },
-    back(ctx, I, h) { glowPass(ctx, I, h, false); },
-    front(ctx, I, h) { glowPass(ctx, I, h, true); },
-    post(ctx, I, h) {
-      const st = I.st, H = st.H;
-      if (!H) return;
-      K.add(ctx);
-      for (const s of [-1, 1]) {
-        const side = dot(s > 0 ? H.hl : [-H.hl[0], -H.hl[1], -H.hl[2]], VW);
-        if (side < 0.05) continue;
-        const e = scr(hp(H, 0.3, s * 0.3, 0.15));
-        K.glow(ctx, '#ffb020', e[0], e[1], 0.42, 0.7 * Math.min(1, side * 2));
-      }
-      const m = scr(st.mouth);
-      K.glow(ctx, '#ff7a1a', m[0], m[1], 0.7 + st.fire * 0.9, st.jaw * 0.7 + st.rear * 0.15);
-      if (st.fire > 0.05) {
-        // the column of the breath, under the flame tongues
-        const tip = scr(add(st.mouth, H.hf, 6.5)), dx = tip[0] - m[0], dy = tip[1] - m[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l;
-        const g = ctx.createLinearGradient(m[0], m[1], tip[0], tip[1]);
-        g.addColorStop(0, A.rgb('#ffe08a', 0.38 * st.fire)); g.addColorStop(0.5, A.rgb('#ff7a1a', 0.22 * st.fire)); g.addColorStop(1, A.rgb('#ff3a0a', 0));
+      for (let k = 0; k < 4; k++) {
+        const fl = 0.5 + 0.5 * Math.sin(t * 9 + k * 2);
+        const len = 0.6 + k * 0.12 + fl * 0.25;
+        const tx = a.sx + (dx / l) * len + Math.sin(t * 6 + k) * 0.12, ty = a.sy + (dy / l) * len - 0.25 - k * 0.08;
+        const g = ctx.createLinearGradient(a.sx, a.sy, tx, ty);
+        g.addColorStop(0, A.rgb('#ffd04a', 0.85)); g.addColorStop(1, A.rgb('#ff3a0a', 0));
         ctx.fillStyle = g;
-        ctx.beginPath(); ctx.moveTo(m[0] + nx * 0.12, m[1] + ny * 0.12);
-        ctx.quadraticCurveTo(m[0] + dx * 0.5 + nx * 0.9, m[1] + dy * 0.5 + ny * 0.9, tip[0] + nx * 1.4, tip[1] + ny * 1.4);
-        ctx.lineTo(tip[0] - nx * 1.4, tip[1] - ny * 1.4);
-        ctx.quadraticCurveTo(m[0] + dx * 0.5 - nx * 0.9, m[1] + dy * 0.5 - ny * 0.9, m[0] - nx * 0.12, m[1] - ny * 0.12);
-        ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(a.sx - a.ny * 0.12, a.sy + a.nx * 0.12); ctx.quadraticCurveTo(a.sx + dx / l * len * 0.5 + 0.15, a.sy + dy / l * len * 0.5 - 0.2, tx, ty); ctx.quadraticCurveTo(a.sx + dx / l * len * 0.4, a.sy + dy / l * len * 0.4 + 0.1, a.sx + a.ny * 0.12, a.sy - a.nx * 0.12); ctx.fill();
       }
       K.norm(ctx);
-    },
-  };
+    }
+  }
+  function drawSeg(ctx, a, b, i, t, st) {
+    const ext = 0.05;
+    const ax = a.sx - a.tx * ext, ay = a.sy - a.ty * ext, bx = b.sx + b.tx * ext, by = b.sy + b.ty * ext;
+    const ra = a.r, rb = b.r;
+    // flank with a dorsal-to-belly gradient
+    const mx = (ax + bx) / 2, my = (ay + by) / 2, mr = (ra + rb) / 2, nx = (a.nx + b.nx) / 2, ny = (a.ny + b.ny) / 2;
+    const depth = A.clamp(0.75 + (a.y + 3) * 0.06, 0.6, 1.05);
+    const g = ctx.createLinearGradient(mx + nx * mr, my + ny * mr, mx - nx * mr, my - ny * mr);
+    g.addColorStop(0, A.rgb(A.mul(A.hex(COL.top), depth)));
+    g.addColorStop(0.45, A.rgb(A.mul(A.hex(COL.flank), depth)));
+    g.addColorStop(1, A.rgb(A.mul(A.hex(COL.hi), depth)));
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(ax + a.nx * ra, ay + a.ny * ra); ctx.lineTo(bx + b.nx * rb, by + b.ny * rb);
+    ctx.lineTo(bx - b.nx * rb, by - b.ny * rb); ctx.lineTo(ax - a.nx * ra, ay - a.ny * ra);
+    ctx.closePath(); ctx.fill();
+    // belly plates: a thin band when hidden, a wide band when they face the camera
+    const bfa = a.bf, bfb = b.bf;
+    const oa = -ra * (1 - bfa) * 0.72, wa = ra * (0.2 + 0.42 * bfa), ob = -rb * (1 - bfb) * 0.72, wb = rb * (0.2 + 0.42 * bfb);
+    const lo = (o, w, r) => Math.max(-r, o - w), hi = (o, w, r) => Math.min(r, o + w);
+    ctx.fillStyle = A.rgb(A.mul(A.hex(i % 2 ? COL.belly : COL.belly2), depth));
+    ctx.beginPath();
+    ctx.moveTo(ax + a.nx * hi(oa, wa, ra), ay + a.ny * hi(oa, wa, ra)); ctx.lineTo(bx + b.nx * hi(ob, wb, rb), by + b.ny * hi(ob, wb, rb));
+    ctx.lineTo(bx + b.nx * lo(ob, wb, rb), by + b.ny * lo(ob, wb, rb)); ctx.lineTo(ax + a.nx * lo(oa, wa, ra), ay + a.ny * lo(oa, wa, ra));
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(90,30,6,0.55)'; ctx.lineWidth = 0.025;
+    ctx.beginPath(); ctx.moveTo(bx + b.nx * hi(ob, wb, rb), by + b.ny * hi(ob, wb, rb)); ctx.lineTo(bx + b.nx * lo(ob, wb, rb), by + b.ny * lo(ob, wb, rb)); ctx.stroke();
+    // scales on the dorsal half
+    ctx.strokeStyle = A.rgb('#1a0302', 0.5); ctx.lineWidth = 0.028;
+    for (let s = 0; s < 2; s++) {
+      const u = 0.3 + s * 0.45, px = A.lerp(ax, bx, u), py = A.lerp(ay, by, u), r = A.lerp(ra, rb, u);
+      const off = (s + i) % 2 ? 0.55 : 0.2;
+      const cx = px + nx * r * off, cy = py + ny * r * off, sw = r * 0.28;
+      ctx.beginPath();
+      ctx.moveTo(cx + a.tx * sw - nx * sw * 0.2, cy + a.ty * sw - ny * sw * 0.2);
+      ctx.quadraticCurveTo(cx - a.tx * sw * 0.2 - nx * sw * 0.9, cy - a.ty * sw * 0.2 - ny * sw * 0.9, cx - a.tx * sw - nx * sw * 0.2, cy - a.ty * sw - ny * sw * 0.2);
+      ctx.stroke();
+    }
+    // the soul-fire showing between scales, beating from tail to head
+    const beat = Math.pow(Math.max(0, Math.sin(t * 2.1 - a.u * 9)), 6);
+    if (i % 3 === 0 && beat > 0.05) {
+      K.add(ctx);
+      ctx.strokeStyle = A.rgb('#ff8a2a', beat * 0.8); ctx.lineWidth = 0.035;
+      ctx.beginPath(); ctx.moveTo(ax + a.nx * ra * 0.85, ay + a.ny * ra * 0.85); ctx.lineTo(ax - a.nx * ra * 0.3, ay - a.ny * ra * 0.3); ctx.stroke();
+      K.norm(ctx);
+    }
+    // outline along the two edges
+    ctx.strokeStyle = COL.dark; ctx.lineWidth = 0.045;
+    ctx.beginPath(); ctx.moveTo(ax + a.nx * ra, ay + a.ny * ra); ctx.lineTo(bx + b.nx * rb, by + b.ny * rb); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ax - a.nx * ra, ay - a.ny * ra); ctx.lineTo(bx - b.nx * rb, by - b.ny * rb); ctx.stroke();
+    // dorsal spikes on the body, a flame mane on the neck
+    if (a.u > 0.06 && a.u < 0.6 && i % 3 === 0) {
+      const len = 0.22 + ra * 0.6;
+      const tipx = a.sx + a.nx * (ra + len) - a.tx * len * 0.7, tipy = a.sy + a.ny * (ra + len) - a.ty * len * 0.7;
+      ctx.fillStyle = '#3a0805';
+      ctx.beginPath(); ctx.moveTo(a.sx + a.nx * ra * 0.8 + a.tx * 0.16, a.sy + a.ny * ra * 0.8 + a.ty * 0.16); ctx.lineTo(tipx, tipy); ctx.lineTo(a.sx + a.nx * ra * 0.8 - a.tx * 0.2, a.sy + a.ny * ra * 0.8 - a.ty * 0.2); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,190,90,0.6)'; ctx.lineWidth = 0.025; ctx.beginPath(); ctx.moveTo(a.sx + a.nx * ra * 0.8 + a.tx * 0.16, a.sy + a.ny * ra * 0.8 + a.ty * 0.16); ctx.lineTo(tipx, tipy); ctx.stroke();
+    } else if (a.u >= 0.6 && i % 2 === 0) {
+      const fl = 0.6 + 0.4 * Math.sin(t * 8 + i * 1.7);
+      const len = (0.35 + 0.45 * fl) * (a.u > 0.92 ? 0.6 : 1);
+      const bxs = a.sx + a.nx * ra * 0.7, bys = a.sy + a.ny * ra * 0.7;
+      const tipx = bxs + a.nx * len - a.tx * len * 0.9 + Math.sin(t * 5 + i) * 0.08, tipy = bys + a.ny * len - a.ty * len * 0.9;
+      K.add(ctx);
+      const fg = ctx.createLinearGradient(bxs, bys, tipx, tipy);
+      fg.addColorStop(0, A.rgb('#ffd04a', 0.9)); fg.addColorStop(0.5, A.rgb('#ff6a1a', 0.7)); fg.addColorStop(1, A.rgb('#ff2a0a', 0));
+      ctx.fillStyle = fg;
+      ctx.beginPath(); ctx.moveTo(bxs + a.tx * 0.18, bys + a.ty * 0.18); ctx.quadraticCurveTo(bxs + a.nx * len * 0.6, bys + a.ny * len * 0.6, tipx, tipy); ctx.quadraticCurveTo(bxs - a.tx * 0.1 + a.nx * len * 0.3, bys - a.ty * 0.1 + a.ny * len * 0.3, bxs - a.tx * 0.2, bys - a.ty * 0.2); ctx.fill();
+      K.norm(ctx);
+    }
+  }
+
+  // ---------------- forelegs ----------------
+  function limb(ctx, pts, rads, col) {
+    for (let k = 0; k < pts.length - 1; k++) {
+      const [x0, y0] = pts[k], [x1, y1] = pts[k + 1];
+      const dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l;
+      const g = ctx.createLinearGradient(x0 + nx * rads[k], y0 + ny * rads[k], x0 - nx * rads[k], y0 - ny * rads[k]);
+      g.addColorStop(0, A.rgb(A.mul(A.hex(col), 0.7))); g.addColorStop(1, A.rgb(A.mul(A.hex(col), 1.25)));
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.moveTo(x0 + nx * rads[k], y0 + ny * rads[k]); ctx.lineTo(x1 + nx * rads[k + 1], y1 + ny * rads[k + 1]); ctx.lineTo(x1 - nx * rads[k + 1], y1 - ny * rads[k + 1]); ctx.lineTo(x0 - nx * rads[k], y0 - ny * rads[k]); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = COL.dark; ctx.lineWidth = 0.04; ctx.stroke();
+      ctx.fillStyle = A.rgb(A.mul(A.hex(col), 0.95)); ctx.beginPath(); ctx.arc(x1, y1, rads[k + 1], 0, TAU); ctx.fill(); ctx.stroke();
+    }
+  }
+  function drawLegs(ctx, I, h, c) {
+    const t = I.t;
+    for (const side of [-1, 1]) {
+      const sw = Math.sin(t * 0.9 + side) * 0.08;
+      const P = (x, y, z) => [h.x + x, BY(h.y + y, h.z + z)];
+      const sh = [c.sx + side * 0.36, c.sy + 0.35];
+      const el = P(side * 1.45 + sw, -1.8, 2.45 + sw);
+      const wr = P(side * 1.55, -0.95, 0.55);
+      const ft = P(side * 1.62, -0.72, 0.08);
+      limb(ctx, [sh, el, wr, ft], [0.3, 0.2, 0.14, 0.13], COL.flank);
+      // elbow spur
+      ctx.fillStyle = COL.bone;
+      ctx.beginPath(); ctx.moveTo(el[0] + side * 0.05, el[1] - 0.12); ctx.lineTo(el[0] + side * 0.42, el[1] - 0.28); ctx.lineTo(el[0] + side * 0.12, el[1] + 0.06); ctx.closePath(); ctx.fill();
+      // foot and claws
+      ctx.fillStyle = '#6a1208';
+      ctx.beginPath(); ctx.ellipse(ft[0], ft[1] + 0.02, 0.3, 0.13, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = COL.dark; ctx.lineWidth = 0.035; ctx.stroke();
+      ctx.strokeStyle = COL.bone; ctx.lineWidth = 0.06; ctx.lineCap = 'round';
+      for (let k = -1; k <= 1; k++) {
+        const x0 = ft[0] + k * 0.15 + side * 0.04, y0 = ft[1] + 0.06;
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(x0 + k * 0.08, y0 + 0.2, x0 + k * 0.05 - side * 0.02, y0 + 0.3); ctx.stroke();
+      }
+      ctx.lineCap = 'butt';
+    }
+  }
+
+  // ---------------- wings ----------------
+  const WING = { E: [1.5, -1.55], W: [3.2, -2.35], F: [[6.1, -3.7], [6.7, -1.5], [5.7, 0.65], [4.1, 1.85]], R0: [0.85, 1.0] };
+  function drawWing(ctx, I, x, y, side) {
+    const t = I.t, st = I.st;
+    const flap = Math.sin(t * 1.05) * 0.1 - 0.06 + (st.wind || 0) * 0.18;
+    const spread = 1 + Math.sin(t * 1.05 + 0.6) * 0.05;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(side * 1.02, 1.02);
+    ctx.rotate(-flap);
+    const E = WING.E, W = WING.W;
+    const F = WING.F.map(([fx, fy], k) => {
+      const dx = fx - W[0], dy = fy - W[1], a = (k - 1.5) * 0.06 * (spread - 1) * 10;
+      const ca = Math.cos(a), sa = Math.sin(a);
+      return [W[0] + (dx * ca - dy * sa) * spread, W[1] + (dx * sa + dy * ca) * spread];
+    });
+    const R0 = WING.R0;
+    // membrane
+    const path = () => {
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(E[0], E[1]); ctx.lineTo(W[0], W[1]); ctx.lineTo(F[0][0], F[0][1]);
+      for (let k = 1; k < F.length; k++) { const q = K.pull(F[k - 1], F[k], W, 0.34); ctx.quadraticCurveTo(q[0], q[1], F[k][0], F[k][1]); }
+      const q = K.pull(F[F.length - 1], R0, E, 0.28); ctx.quadraticCurveTo(q[0], q[1], R0[0], R0[1]);
+      ctx.closePath();
+    };
+    const g = ctx.createRadialGradient(W[0], W[1], 0.3, W[0], W[1], 4.6);
+    g.addColorStop(0, 'rgba(70,8,4,0.96)'); g.addColorStop(0.55, 'rgba(150,26,10,0.9)'); g.addColorStop(1, 'rgba(255,96,30,0.72)');
+    ctx.fillStyle = g; path(); ctx.fill();
+    // veins
+    K.add(ctx);
+    ctx.lineWidth = 0.03;
+    for (let k = 0; k < F.length; k++) {
+      const a = F[k], b = F[Math.min(F.length - 1, k + 1)];
+      const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      ctx.strokeStyle = 'rgba(255,120,50,0.28)';
+      ctx.beginPath(); ctx.moveTo(W[0] + (m[0] - W[0]) * 0.15, W[1] + (m[1] - W[1]) * 0.15); ctx.quadraticCurveTo(W[0] + (m[0] - W[0]) * 0.5 + 0.2, W[1] + (m[1] - W[1]) * 0.5, W[0] + (m[0] - W[0]) * 0.8, W[1] + (m[1] - W[1]) * 0.8); ctx.stroke();
+    }
+    // burning trailing edge
+    ctx.lineWidth = 0.07;
+    const fl = 0.6 + 0.4 * Math.sin(t * 7);
+    ctx.strokeStyle = A.rgb('#ff8a2a', 0.45 + 0.25 * fl);
+    ctx.beginPath(); ctx.moveTo(F[0][0], F[0][1]);
+    for (let k = 1; k < F.length; k++) { const q = K.pull(F[k - 1], F[k], W, 0.34); ctx.quadraticCurveTo(q[0], q[1], F[k][0], F[k][1]); }
+    const q = K.pull(F[F.length - 1], R0, E, 0.28); ctx.quadraticCurveTo(q[0], q[1], R0[0], R0[1]);
+    ctx.stroke();
+    K.norm(ctx);
+    ctx.strokeStyle = 'rgba(30,4,2,0.8)'; ctx.lineWidth = 0.035; path(); ctx.stroke();
+    // bones
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#3a0806'; ctx.lineWidth = 0.2;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(E[0], E[1]); ctx.lineTo(W[0], W[1]); ctx.stroke();
+    ctx.strokeStyle = '#a8301a'; ctx.lineWidth = 0.07;
+    ctx.beginPath(); ctx.moveTo(0, -0.04); ctx.lineTo(E[0], E[1] - 0.04); ctx.lineTo(W[0], W[1] - 0.04); ctx.stroke();
+    for (let k = 0; k < F.length; k++) {
+      ctx.strokeStyle = '#3a0806'; ctx.lineWidth = 0.11 - k * 0.012;
+      ctx.beginPath(); ctx.moveTo(W[0], W[1]); ctx.lineTo(F[k][0], F[k][1]); ctx.stroke();
+    }
+    ctx.fillStyle = '#3a0806';
+    ctx.beginPath(); ctx.arc(W[0], W[1], 0.14, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(E[0], E[1], 0.13, 0, TAU); ctx.fill();
+    // thumb claw
+    ctx.fillStyle = COL.bone;
+    ctx.beginPath(); ctx.moveTo(W[0] - 0.08, W[1] - 0.1); ctx.quadraticCurveTo(W[0] + 0.05, W[1] - 0.55, W[0] + 0.32, W[1] - 0.58); ctx.quadraticCurveTo(W[0] + 0.1, W[1] - 0.35, W[0] + 0.1, W[1] - 0.04); ctx.closePath(); ctx.fill();
+    // tip claws
+    for (const f of [F[0], F[1]]) { ctx.beginPath(); ctx.arc(f[0], f[1], 0.06, 0, TAU); ctx.fill(); }
+    ctx.restore();
+  }
+
+  // ---------------- head ----------------
+  function drawHead(ctx, I) {
+    const st = I.st, hd = st.head, t = I.t;
+    if (!hd) return;
+    ctx.save();
+    ctx.translate(hd.x, hd.y);
+    if (hd.flip) { ctx.rotate(hd.rel); ctx.scale(-1, 1); } else ctx.rotate(hd.rel);
+    ctx.scale(HS, HS);
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    const jaw = st.jaw;
+    // far horn
+    horn(ctx, 0.12, 0.06, 0.78, '#8a6a4a');
+    // whiskers (behind)
+    K.add(ctx);
+    for (let k = 0; k < 2; k++) {
+      const sw = Math.sin(t * 1.6 + k * 1.3);
+      ctx.strokeStyle = A.rgb('#ffc04a', 0.55); ctx.lineWidth = 0.045 - k * 0.012;
+      ctx.beginPath(); ctx.moveTo(1.5, 0.0); ctx.bezierCurveTo(1.1, 0.5 + sw * 0.15, 0.2, 0.55 - sw * 0.2, -0.9 - k * 0.3, 0.95 + sw * 0.25 + k * 0.2); ctx.stroke();
+    }
+    K.norm(ctx);
+    // frill spikes behind the jaw
+    ctx.fillStyle = '#4a0a06';
+    for (let k = 0; k < 3; k++) {
+      const by0 = -0.05 + k * 0.16, tipx = -0.75 + k * 0.12 + Math.sin(t * 2 + k) * 0.04, tipy = by0 + 0.12 + k * 0.14;
+      ctx.beginPath(); ctx.moveTo(0.12, by0 - 0.07); ctx.lineTo(tipx, tipy); ctx.lineTo(0.18, by0 + 0.08); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,150,60,0.55)'; ctx.lineWidth = 0.02; ctx.stroke();
+    }
+    // lower jaw (hinged)
+    ctx.save();
+    ctx.translate(0.28, 0.08); ctx.rotate(jaw); ctx.translate(-0.28, -0.08);
+    ctx.fillStyle = '#5a0c06';
+    ctx.beginPath(); ctx.moveTo(0.2, 0.06); ctx.lineTo(1.52, 0.05); ctx.quadraticCurveTo(1.62, 0.1, 1.52, 0.18); ctx.quadraticCurveTo(1.0, 0.28, 0.52, 0.33); ctx.quadraticCurveTo(0.18, 0.31, 0.08, 0.18); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = COL.dark; ctx.lineWidth = 0.035; ctx.stroke();
+    // chin plates
+    ctx.fillStyle = COL.belly2;
+    ctx.beginPath(); ctx.moveTo(0.4, 0.3); ctx.quadraticCurveTo(1.0, 0.26, 1.45, 0.17); ctx.lineTo(1.4, 0.13); ctx.quadraticCurveTo(0.95, 0.2, 0.42, 0.24); ctx.closePath(); ctx.fill();
+    // lower teeth
+    ctx.fillStyle = COL.bone;
+    for (let x = 0.62; x < 1.5; x += 0.16) { const big = x > 1.35; ctx.beginPath(); ctx.moveTo(x, 0.06); ctx.lineTo(x + 0.04, big ? -0.13 : -0.04); ctx.lineTo(x + 0.08, 0.06); ctx.fill(); }
+    ctx.restore();
+    // mouth interior glow
+    if (jaw > 0.08) {
+      ctx.fillStyle = '#2a0402';
+      ctx.beginPath(); ctx.moveTo(0.3, 0.06); ctx.lineTo(1.55, 0.02);
+      const ca = Math.cos(jaw), sa = Math.sin(jaw);
+      const jx = (x, y) => [0.28 + (x - 0.28) * ca - (y - 0.08) * sa, 0.08 + (x - 0.28) * sa + (y - 0.08) * ca];
+      const j1 = jx(1.52, 0.05), j2 = jx(0.4, 0.06);
+      ctx.lineTo(j1[0], j1[1]); ctx.lineTo(j2[0], j2[1]); ctx.closePath(); ctx.fill();
+      K.add(ctx);
+      K.glow(ctx, '#ff7a1a', 0.9, 0.12 + jaw * 0.3, 0.7, Math.min(1, jaw * 1.8));
+      K.norm(ctx);
+    }
+    // skull and upper jaw
+    const g = ctx.createLinearGradient(0, -0.6, 0, 0.25);
+    g.addColorStop(0, '#b82a14'); g.addColorStop(0.55, '#8a1a0c'); g.addColorStop(1, '#5a0c06');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(-0.14, -0.3);
+    ctx.quadraticCurveTo(0.22, -0.62, 0.6, -0.56);
+    ctx.lineTo(0.8, -0.5);
+    ctx.quadraticCurveTo(1.02, -0.42, 1.26, -0.38);
+    ctx.quadraticCurveTo(1.62, -0.34, 1.78, -0.2);
+    ctx.quadraticCurveTo(1.85, -0.1, 1.74, -0.01);
+    ctx.lineTo(1.0, 0.03);
+    ctx.quadraticCurveTo(0.55, 0.05, 0.34, 0.12);
+    ctx.quadraticCurveTo(0.1, 0.26, -0.12, 0.2);
+    ctx.quadraticCurveTo(-0.24, 0.0, -0.14, -0.3);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = COL.dark; ctx.lineWidth = 0.04; ctx.stroke();
+    // snout scales and ridge
+    ctx.strokeStyle = 'rgba(40,6,4,0.55)'; ctx.lineWidth = 0.025;
+    for (let k = 0; k < 4; k++) { const x = 0.95 + k * 0.18; ctx.beginPath(); ctx.moveTo(x, -0.38 + k * 0.03); ctx.quadraticCurveTo(x + 0.05, -0.28, x + 0.1, -0.36 + k * 0.03); ctx.stroke(); }
+    ctx.strokeStyle = 'rgba(255,160,80,0.35)'; ctx.lineWidth = 0.03;
+    ctx.beginPath(); ctx.moveTo(0.3, -0.55); ctx.quadraticCurveTo(1.0, -0.43, 1.7, -0.25); ctx.stroke();
+    // upper teeth
+    ctx.fillStyle = COL.bone;
+    for (let x = 0.55; x < 1.68; x += 0.15) { const big = x > 1.45 && x < 1.62; ctx.beginPath(); ctx.moveTo(x, 0.02); ctx.lineTo(x + 0.035, big ? 0.2 : 0.1); ctx.lineTo(x + 0.07, 0.02); ctx.fill(); }
+    // nostril
+    ctx.fillStyle = '#1a0202';
+    ctx.beginPath(); ctx.ellipse(1.64, -0.2, 0.06, 0.025, -0.4, 0, TAU); ctx.fill();
+    // brow ridge
+    ctx.fillStyle = '#3a0604';
+    ctx.beginPath(); ctx.moveTo(0.42, -0.5); ctx.lineTo(1.02, -0.47); ctx.lineTo(0.88, -0.39); ctx.lineTo(0.55, -0.37); ctx.closePath(); ctx.fill();
+    // eye
+    const open = st.blink > 0 ? 0.15 : 1;
+    ctx.save(); ctx.translate(0.74, -0.33); ctx.rotate(-0.12); ctx.scale(1, open);
+    ctx.fillStyle = '#ffd24a';
+    ctx.beginPath(); ctx.moveTo(-0.14, 0); ctx.quadraticCurveTo(0, -0.08, 0.14, -0.01); ctx.quadraticCurveTo(0, 0.07, -0.14, 0); ctx.fill();
+    ctx.fillStyle = '#1a0200';
+    ctx.beginPath(); ctx.ellipse(0.02, -0.005, 0.018, 0.055, 0, 0, TAU); ctx.fill();
+    ctx.restore();
+    // near horn and cheek spike
+    horn(ctx, 0, 0, 1, COL.bone);
+    ctx.fillStyle = COL.bone;
+    ctx.beginPath(); ctx.moveTo(0.2, -0.12); ctx.quadraticCurveTo(-0.2, -0.2, -0.55, -0.05); ctx.quadraticCurveTo(-0.15, -0.06, 0.18, 0.02); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  function horn(ctx, ox, oy, s, col) {
+    ctx.save(); ctx.translate(0.3 + ox, -0.48 + oy); ctx.scale(s, s);
+    const g = ctx.createLinearGradient(0, 0, -1.4, -0.7);
+    g.addColorStop(0, A.rgb(A.mul(A.hex(col), 0.7))); g.addColorStop(1, col);
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.moveTo(0.1, 0.0); ctx.quadraticCurveTo(-0.5, -0.5, -1.45, -0.68); ctx.quadraticCurveTo(-0.7, -0.24, -0.18, 0.14); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(60,30,10,0.5)'; ctx.lineWidth = 0.025;
+    for (let k = 1; k < 4; k++) { const u = k / 4; ctx.beginPath(); ctx.moveTo(-0.05 - u * 1.0, -0.02 - u * 0.5); ctx.lineTo(-0.15 - u * 0.95, 0.12 - u * 0.36); ctx.stroke(); }
+    ctx.restore();
+  }
+
   A.FX.SIG.dragonsoul = sig;
 })();
