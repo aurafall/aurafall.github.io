@@ -49,7 +49,7 @@
     // ---- the wings: drawn in each wing's own plane (u runs out from the shoulder, v runs up), so
     // they stay wings from every side. A leading edge rises to a high wrist and runs out to the tip;
     // long flight feathers hang from it, and a row of short ones lies over their roots.
-    const WS = 0.95;
+    const WS = 1.3;
     const ARM = [[0.1, 0.2], [1.0, 2.3], [3.0, 3.3], [5.2, 2.0]];
     const armAt = (s) => {
       const a = 1 - s, b0 = a * a * a, b1 = 3 * a * a * s, b2 = 3 * a * s * s, b3 = s * s * s;
@@ -199,9 +199,85 @@
       });
       K.norm(ctx);
     }
+    // ---- the light round you, built from particle layers: an aureole of rays standing out behind
+    // you, a mandorla of soft light, the shaft from far above, feathers drifting down through it,
+    // gold wound up off the floor into your halo, the last of the other stars going out far off,
+    // two great rings on their own tilts, two comets of light, and ripples running over the floor
+    const LV = A.FX.V;
+    LV.def('feather', (g, c, v, N) => {
+      const m = N / 2, k = v ? 1 : -1;
+      g.save(); g.translate(m, m); g.rotate(-0.5);
+      const lg = g.createLinearGradient(-m, 0, m, 0);
+      lg.addColorStop(0, LV.rgba(LV.hot(c, 0.6), 0.2)); lg.addColorStop(0.3, LV.rgba(LV.hot(c, 0.4), 0.95)); lg.addColorStop(1, LV.rgba(c, 0.85));
+      g.fillStyle = lg;
+      g.beginPath(); g.moveTo(-m * 0.85, 0); g.bezierCurveTo(-m * 0.3, -m * 0.3 * k, m * 0.5, -m * 0.32 * k, m * 0.9, -m * 0.04 * k);
+      g.bezierCurveTo(m * 0.5, m * 0.2 * k, -m * 0.2, m * 0.22 * k, -m * 0.85, 0); g.closePath(); g.fill();
+      g.strokeStyle = LV.rgba([255, 255, 255], 0.9); g.lineWidth = N * 0.025; g.beginPath(); g.moveTo(-m * 0.9, 0); g.quadraticCurveTo(0, -m * 0.06 * k, m * 0.88, -m * 0.04 * k); g.stroke();
+      g.restore();
+    }, { vars: 2 });
+    // a ray of the aureole: soft across, strongest a little way out from you, fading to a fine tip
+    LV.def('aray', (g, c, v, N) => {
+      const lg = g.createLinearGradient(0, 0, N, 0); lg.addColorStop(0, LV.rgba(c, 0)); lg.addColorStop(0.5, LV.rgba(LV.hot(c, 0.35), 1)); lg.addColorStop(1, LV.rgba(c, 0));
+      g.fillStyle = lg; g.fillRect(0, 0, N, N);
+      g.globalCompositeOperation = 'destination-in'; const vg = g.createLinearGradient(0, 0, 0, N);
+      vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(0.45, 'rgba(0,0,0,0.7)'); vg.addColorStop(0.8, 'rgba(0,0,0,1)'); vg.addColorStop(1, 'rgba(0,0,0,0.25)');
+      g.fillStyle = vg; g.fillRect(0, 0, N, N);
+    });
+    const RAYS = [];
+    { const r = K.rng(808); for (let i = 0; i < 32; i++) RAYS.push({ a: (i / 32) * TAU + (r() - 0.5) * 0.1, L: i % 2 ? 4.5 + r() * 2.5 : 7.5 + r() * 3.5, w: i % 2 ? 0.8 : 0.42 + r() * 0.25, ph: r() * TAU, c: r() < 0.4 ? '#ffc870' : '#fff2d0' }); }
+    // the aureole: long soft rays standing out behind you, turning very slowly, breathing with your wings
+    function aureole(ctx, I, h, pass) {
+      if (pass !== 'back') return;
+      const st = I.st, t = I.t, c = K.chest(h, -0.5, 0.4), cx = c[0], cy = BY(c[1], c[2]), br = (0.88 + 0.12 * Math.sin(t * 1.3) + 0.25 * (st.beat || 0)) * (0.75 + 0.25 * (st.calm || 1));
+      ctx.globalCompositeOperation = 'lighter';
+      for (const r of RAYS) {
+        const L = r.L * (0.88 + 0.12 * Math.sin(t * 0.8 + r.ph)) * br;
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate(r.a + t * 0.035);
+        ctx.globalAlpha = 0.75 + 0.25 * Math.sin(t * 1.7 + r.ph);
+        ctx.drawImage(LV.tex('aray', r.c), -r.w / 2, -L - 1.6, r.w, L);
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+    }
+    const LB1 = LV.plane([0.3, -0.45, 1]), LB2 = LV.plane([-0.35, 0.25, 1]);
+    const CHL = (I, h) => K.chest(h, 0, 0), HALO = (I, h) => K.head(h, 0.9);
+    const llVfx = () => [
+      { kind: 'draw', draw: aureole },
+      { kind: 'glow', side: -1, at: (I, h) => K.chest(h, -0.6, 0.8), r: 6.5, sy: 1.45, color: '#ffcf7a', alpha: 0.12 },
+      // the shaft from far above, wider and softer, light running down it
+      { kind: 'beam', side: -1, from: (I, h) => [h.x, h.y - 0.6, h.z + 36], to: (I, h) => K.head(h, 0.6), width: [2.8, 1.3], color: ['#fff4dc', '#ffd890'], alpha: [0, 0.3], glow: 2.2, core: 0, flow: { n: 5, speed: 0.45, size: 0.5 }, seg: 6 },
+      // feathers of light drifting down through it
+      { local: 1, at: (I, h) => [h.x, h.y, h.z + 11], shape: { k: 'cyl', r: 6.5, h: 3 }, rate: 2.6, prewarm: 9, life: [7.5, 9.5], speed: [0.8, 1.2], dir: 'down', spread: 0.3, tex: 'feather', size: [0.55, 0.66, 0.58], sj: [0.7, 1.3], alpha: [0, 0.9, 0.85, 0], pick: ['#fff6e0', '#ffe2a8', '#ffd08a'], rot: [0, TAU], spin: [-0.8, 0.8] },
+      // gold drawn up off the floor round you and wound into your halo
+      { at: (I, h) => [h.x, h.y, h.z + 0.1], shape: { k: 'ring', r: 5.5, r0: 2.2 }, rate: 26, life: [2.6, 3.6], speed: [1.2, 2.2], dir: 'up', orbit: 0.9, attract: { to: HALO, k: 3.5, swirl: 3, kill: 0.7 }, tex: 'ember', stretch: 0.1, maxLen: 1.2, size: [0.05, 0.08, 0.04], alpha: [0, 1, 0.9, 0], color: ['#fff0c8', '#ffc060'] },
+      // far off, the last of the other stars going out: white, then grey, then gone
+      { local: 1, at: CHL, shape: { k: 'shell', r: 12, r0: 8, fz: 0.8 }, rate: 10, prewarm: 3, life: [2.2, 3.6], tex: 'star', size: [0.36, 0.26, 0.08], sj: [0.6, 1.3], alpha: [0, 1, 0.5, 0], color: ['#ffffff', '#dfe4f0', '#8a90a8', '#4a4e60'] },
+      // close to you, the ones you have relit, glinting
+      { local: 1, at: CHL, shape: { k: 'sphere', r: 5 }, rate: 14, life: [0.6, 1.2], tex: 'glint', size: [0, 0.32, 0], alpha: [0, 1, 0], color: ['#fff4dc'] },
+      // two great rings of light round you, each on its own tilt, motes riding the outer one
+      { kind: 'band', at: CHL, axis: () => LB1, r: 5.2, width: 0.045, glow: 5, color: '#ffe2a0', alpha: 0.42 },
+      { kind: 'band', at: CHL, axis: () => LB2, r: 7.4, width: 0.035, glow: 6, color: '#fff0d0', alpha: 0.3 },
+      { local: 1, at: CHL, shape: { k: 'ring', r: 7.8, r0: 7, axis: () => LB2 }, rate: 26, prewarm: 4, life: [2.5, 4], spinAxis: LB2[2], orbit: 0.4, tex: 'dust', size: [0.05, 0.08, 0.05], sj: [0.6, 1.5], alpha: [0, 1, 0], color: ['#ffe8b8'] },
+      // two comets of light sweeping round you on long tails
+      { kind: 'orbit', at: CHL, n: 2, r: [6.2, 8.2], tilts: [0.55, -0.4], yaws: [0.6, 3.6], speed: 0.8, speeds: [1, 0.75], body: { tex: 'glow', size: 0.7, color: '#fff4dc' }, trail: { time: 1.6, width: [0.22, 0], color: ['#ffffff', '#ffd890', '#c07a2a'], alpha: [0.9, 0] } },
+      // ripples of light running out over the floor
+      { kind: 'ring', ground: 1, every: [2, 2.6], life: 3, r: [1.5, 10], alpha: [0.5, 0.2, 0], width: [0.18, 0.08, 0.03], color: ['#fff4dc', '#ffd890', '#c07a2a'] },
+    ];
     SIG.lastlight = {
-      plateZ: 12.2,
+      plateZ: 16,
       view: { k: 0.5, y: -4.2 },
+      vfx: llVfx,
+      reach: { rx: 14, up: 22, dn: 10 },
+      // your wings hide the light behind them
+      occlude(ctx, I, h) {
+        ctx.fillStyle = '#000';
+        for (const side of [-1, 1]) {
+          const F = wingFrame(I, h, side);
+          ctx.save(); ctx.transform(...F.W.m); ctx.scale(F.sc, F.sc); ctx.rotate(F.lift);
+          ctx.beginPath(); HULL.forEach((q, i) => (i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]))); ctx.closePath(); ctx.fill();
+          ctx.restore();
+        }
+      },
       init(I, st) {
         st.age = 0; st.still = 0; st.calm = 1; st.R = 6.5;
         st.trail = []; st.stepT = 0; st.stars = []; st.puffs = []; st.spawn = 0; st.lamps = new Map();
@@ -677,9 +753,76 @@
       ctx.restore();
       K.add(ctx); K.glow(ctx, '#ffffff', hp[0], BY(hp[1], hp[2]), 1.8, 0.2 + 0.5 * st.flash); K.norm(ctx);
     }
+    // ---- what fills the space round it, as particle layers: a hypercube turning through a direction
+    // that isn't there (it rewinds when time does), two rings turning on axes that won't hold still,
+    // everything flying back into you as if time ran the wrong way, tiles of the floor drifting up,
+    // impossible cubes in orbit, a pale mist so it all hangs at depth, and ripples that close in
+    const XV = A.FX.V, PRED = '#ff3a6a';
+    XV.def('checker', (g, c, v, N) => {
+      const n = 4, q = N / n, inv = v ? 1 : 0;
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { g.fillStyle = (i + j + inv) % 2 ? '#0a0a0e' : '#f4f4f6'; g.fillRect(i * q, j * q, q, q); }
+      g.strokeStyle = XV.rgba(c, 1); g.lineWidth = N * 0.06; g.strokeRect(N * 0.03, N * 0.03, N * 0.94, N * 0.94);
+    }, { vars: 2 });
+    XV.def('pixel', (g, c, v, N) => { g.fillStyle = XV.rgba(c, 0.35); g.fillRect(N * 0.1, N * 0.1, N * 0.8, N * 0.8); g.fillStyle = XV.rgba(XV.hot(c, 0.5), 1); g.fillRect(N * 0.3, N * 0.3, N * 0.4, N * 0.4); });
+    const TV = [], TE = [];
+    for (let i = 0; i < 16; i++) TV.push([i & 1 ? 1 : -1, i & 2 ? 1 : -1, i & 4 ? 1 : -1, i & 8 ? 1 : -1]);
+    for (let i = 0; i < 16; i++) for (let b = 0; b < 4; b++) { const j = i ^ (1 << b); if (j > i) TE.push([i, j, b === 3]); }
+    function tesseract(ctx, I, h, pass) {
+      if (pass !== 'back' && pass !== 'front') return;
+      const front = pass === 'front', t = I.st.tt === undefined ? I.t : I.st.tt, c = K.chest(h, 0, 2), sz = 3.5;
+      const a1 = t * 0.42, a2 = t * 0.27, yw = t * 0.11, c1 = Math.cos(a1), s1 = Math.sin(a1), c2 = Math.cos(a2), s2 = Math.sin(a2), cy = Math.cos(yw), sy = Math.sin(yw);
+      const P = TV.map(([x, y, z, w]) => {
+        const X0 = x * c1 - w * s1, W0 = x * s1 + w * c1, Z0 = z * c2 - W0 * s2, W = z * s2 + W0 * c2, k = 1.9 / (2.9 - W);
+        const X = X0 * k, Y = y * k, Z = Z0 * k, wx = c[0] + (X * cy - Y * sy) * sz, wy = c[1] + (X * sy + Y * cy) * sz, wz = c[2] + Z * sz;
+        return [wx, BY(wy, wz), wy];
+      });
+      ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+      for (const red of [false, true]) {
+        for (const [lw, al] of [[0.42, 0.2], [0.09, 1]]) {
+          ctx.strokeStyle = A.rgb(red ? PRED : '#ffffff', al); ctx.lineWidth = lw; ctx.beginPath();
+          for (const [i, j, r] of TE) { if (r !== red) continue; const p = P[i], q = P[j]; if ((p[2] + q[2]) / 2 >= h.y !== front) continue; ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); }
+          ctx.stroke();
+        }
+      }
+      for (const p of P) if (p[2] >= h.y === front) K.glow(ctx, '#ffffff', p[0], p[1], 0.35, 0.8);
+    }
+    // a small cube, turning on its own, drawn as edges
+    const CV = [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]], CE = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]];
+    function smallCube(ctx, p, i, I) {
+      const t = I.t * (0.7 + i * 0.13) + i * 2, ca = Math.cos(t), sa = Math.sin(t), cb = Math.cos(t * 0.7), sb = Math.sin(t * 0.7), s = 0.55;
+      const Q = CV.map(([x, y, z]) => { const X = x * ca - y * sa, Y = x * sa + y * ca, Z = z * cb - Y * sb, Y2 = z * sb + Y * cb; return [p[0] + X * s, BY(p[1] + Y2 * s, p[2] + Z * s)]; });
+      ctx.globalCompositeOperation = 'lighter';
+      for (const [lw, col, al] of [[0.22, i % 2 ? PRED : '#ffffff', 0.18], [0.05, '#ffffff', 0.95]]) {
+        ctx.strokeStyle = A.rgb(col, al); ctx.lineWidth = lw; ctx.beginPath();
+        for (const [a, b] of CE) { ctx.moveTo(Q[a][0], Q[a][1]); ctx.lineTo(Q[b][0], Q[b][1]); }
+        ctx.stroke();
+      }
+    }
+    const PXC = (I, h) => K.chest(h, 0, 0.6);
+    const gyro = (k) => (I) => { const t = I.t * 0.35 * k; return XV.plane([Math.sin(t) * 0.8, Math.cos(t) * 0.55, 1]); };
+    const pxVfx = () => [
+      { kind: 'draw', draw: tesseract },
+      // two rings turning on axes that won't hold still
+      { kind: 'band', at: PXC, axis: gyro(1), r: 6.2, width: 0.05, glow: 4, color: '#ffffff', alpha: 0.4 },
+      { kind: 'band', at: PXC, axis: gyro(-1.3), r: 6.9, width: 0.04, glow: 5, color: PRED, alpha: 0.38 },
+      // everything flying back into you, brightening as it comes, as if time ran the wrong way
+      { local: 1, at: PXC, shape: { k: 'shell', r: 10, r0: 7, fz: 0.8 }, rate: 30, life: [1.2, 1.8], speed: [4, 7], dir: 'in', attract: { to: PXC, k: 5, kill: 0.9 }, tex: 'streak', stretch: 0.12, maxLen: 2.4, size: [0.04, 0.07, 0.09], alpha: [0, 0.35, 1], color: ['#ffffff', '#ffd0dc', PRED] },
+      // tiles of the floor coming loose and drifting up, turning over
+      { local: 1, add: 0, at: (I, h) => [h.x, h.y, h.z], shape: { k: 'cyl', r: 7.5, r0: 3, h: 1 }, rate: 2.6, prewarm: 6, life: [5, 8], speed: [0.4, 0.9], dir: 'up', orbit: 0.12, tex: 'checker', size: [0.45, 0.6, 0.5], sj: [0.7, 1.3], alpha: [0, 1, 1, 0], pick: [PRED, '#ffffff'], rot: [0, TAU], spin: [-0.7, 0.7] },
+      // impossible cubes in orbit
+      { kind: 'orbit', at: PXC, n: 4, r: [4.6, 5.4, 5, 5.8], tilts: [0.5, -0.35, 0.2, -0.6], yaws: [0, 1.6, 3.2, 4.8], speed: 0.5, speeds: [1, -0.8, 0.9, -1.1], bob: 0.4, draw: smallCube, trail: { time: 0.7, width: [0.1, 0], color: ['#ffffff', PRED], alpha: [0.6, 0] } },
+      // stray pixels of the world that won't stay put
+      { local: 1, at: PXC, shape: { k: 'sphere', r: 7 }, rate: 18, life: [0.12, 0.3], tex: 'pixel', size: 0.1, alpha: [1, 1], pick: ['#ffffff', PRED, '#ffffff'] },
+      // a pale mist, so all of it hangs at a depth
+      { local: 1, lo: 1, at: (I, h) => [h.x, h.y, h.z], shape: { k: 'cyl', even: 1, r: 8, r0: 4, h: 9, fy: 0.6 }, rate: 1.6, prewarm: 8, life: [6, 8], orbit: 0.08, tex: 'nebula', size: [2.4, 3.4, 3.8], alpha: [0, 0.16, 0.1, 0], pick: ['#ffffff', '#ffc8d8'] },
+      // on the floor: ripples that close in instead of spreading
+      { kind: 'ring', ground: 1, every: [1.6, 2.2], life: 2.2, r: [9, 1.6], alpha: [0, 0.45, 0.7], width: [0.06, 0.1, 0.16], color: [PRED, '#ffffff'] },
+    ];
     SIG.paradox = {
       plateZ: 23,
       view: { k: 0.4, y: -8.4 },
+      vfx: pxVfx,
+      reach: { rx: 12, up: 16, dn: 9 },
       init(I, st) {
         st.tt = 0; st.rew = 0; st.next = 5; st.rain = 0; st.cub = 0; st.rot = 0; st.grot = 0;
         st.wt = 0; st.waves = []; st.base = 0; st.wnext = 0.6; st.uw = []; st.ubase = 0;
