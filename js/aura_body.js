@@ -207,6 +207,29 @@
       { lean: -0.06, look: 0.3 + 0.03 * sn(t * 0.8), headYaw: -0.12, legLside: 0.2, legRside: -0.2, armL: 2.92 + 0.08 * Math.max(0, sn(t * 1.6)), armLside: -0.12, armR: 0.18, armRside: -0.34 },
       { lean: 0.12, look: 0.15, headYaw: 0, legLside: 0, legRside: 0, armL: 2.7, armLside: -0.1, armR: -0.3, armRside: -0.25 },
     ],
+    // Winter's Crown: the heir of the long winter, chin up, arms held a little out, palms down,
+    // standing just off the frost
+    frostheir: (t) => [
+      { dz: 0.22 + 0.05 * sn(t * 0.9), bob: 0, lean: -0.06, look: 0.2 + 0.03 * sn(t * 0.45), headYaw: 0.18 * sn(t * 0.3), legL: 0.04, legR: -0.04, legLside: 0.05, legRside: -0.05, armL: 0.12, armR: 0.12, armLside: 0.42 + 0.03 * sn(t * 0.9), armRside: -0.42 - 0.03 * sn(t * 0.9) },
+      { dz: 0.3, bob: 0, lean: 0.14, look: 0.12, headYaw: 0, legL: -0.25, legR: -0.15, legLside: 0.03, legRside: -0.03, armL: -0.3, armR: -0.3, armLside: 0.38, armRside: -0.38 },
+    ],
+    // Borealis: floating in the lights, head tipped back, arms spread low and a little behind,
+    // swaying as if under water
+    aurora: (t) => [
+      { dz: 0.95 + 0.12 * sn(t * 0.8), bob: 0, lean: -0.1, look: 0.48 + 0.04 * sn(t * 0.55), roll: 0.06 * sn(t * 0.5), headYaw: 0.1 * sn(t * 0.35), legL: 0.18 + 0.06 * sn(t * 0.8), legR: -0.1 + 0.06 * sn(t * 0.8 + 1.1), legLside: 0.05, legRside: -0.05, armL: -0.25 + 0.06 * sn(t * 0.8), armR: -0.25 + 0.06 * sn(t * 0.8 + 0.7), armLside: 0.72 + 0.06 * sn(t * 0.8), armRside: -0.72 - 0.06 * sn(t * 0.8 + 0.7) },
+      { dz: 1.0, bob: 0, lean: 0.3, look: 0.25, roll: 0, headYaw: 0, legL: -0.45, legR: -0.3, legLside: 0.04, legRside: -0.04, armL: -0.7, armR: -0.7, armLside: 0.55, armRside: -0.55 },
+    ],
+    // Thunderhead: the right arm held up into the cloud like a lightning rod, the left braced
+    // across your chest, feet apart; the raised arm trembles with the charge
+    rod: (t) => [
+      { lean: 0.05, look: 0.32 + 0.03 * sn(t * 0.7), headYaw: -0.15, legLside: 0.18, legRside: -0.18, armR: 2.95 + 0.03 * sn(t * 1.3), armRside: -0.3 - 0.015 * sn(t * 31), armL: 0.9, armLside: -0.85 + 0.03 * sn(t * 1.3) },
+      { lean: 0.15, look: 0.2, headYaw: 0, legLside: 0, legRside: 0, armR: 2.8, armRside: -0.3, armL: 0.5, armLside: -0.4 },
+    ],
+    // Celestine: hanging in the air with your chest lifted and your arms swept back like wings
+    dawn: (t) => [
+      { dz: 1.0 + 0.12 * sn(t * 1.15), bob: 0, lean: -0.12, look: 0.3 + 0.03 * sn(t * 0.6), legL: -0.12, legR: 0.1 + 0.04 * sn(t * 1.15), legLside: 0.02, legRside: -0.02, armL: -0.55 + 0.05 * sn(t * 1.15), armR: -0.55 + 0.05 * sn(t * 1.15), armLside: 0.42, armRside: -0.42 },
+      { dz: 1.05, bob: 0, lean: 0.32, look: 0.25, legL: -0.5, legR: -0.35, legLside: 0.03, legRside: -0.03, armL: -0.8, armR: -0.8, armLside: 0.35, armRside: -0.35 },
+    ],
     inverted: (t) => [
       { dz: 3.4 + 0.12 * sn(t * 1.1), bob: 0, lean: Math.PI, look: 0.25, roll: 0.06 * sn(t * 0.7), legL: 0.08, legR: -0.08, legLside: 0.05, legRside: -0.05, armL: 0.1, armR: 0.1, armLside: 0.35, armRside: -0.35 },
       { dz: 3.4, bob: 0, lean: Math.PI - 0.4, look: 0.1, roll: 0, legL: 0.3, legR: 0.2, legLside: 0.05, legRside: -0.05, armL: 0.5, armR: 0.5, armLside: 0.3, armRside: -0.3 },
@@ -242,8 +265,8 @@
     polaris: ['reach', 'shine', { lift: 0 }], stardust: ['hover', 'shine', { k: 0.75 }], starweaver: ['conduct', 'cosmic', { lift: 0, k: 0.6 }], infernoregent: ['charge', 'flame', { lift: 0 }],
     leviathan: ['hover', 'water', { lift: 0 }], starfallen: ['angel', 'shine'], tempest: ['ascend', 'spark'], sanguine: ['menace', 'smoke'],
     eclipsewarden: ['sovereign', 'holy'], chronos: ['lotus', 'wisp', { lift: 0 }], errorborn: ['tilt', 'glitch'], verdantmonarch: ['sovereign', 'leaf', { lift: 0 }],
-    hollowking: ['menace', 'smoke'], celestine: ['angel', 'holy', { k: 0.5 }], thunderhead: ['power', 'spark'],
-    borealis: ['ascend', 'wisp'], midnightsovereign: ['moonward', 'cosmic', { lift: 0, k: 0.5 }], dragonsoul: ['dragonfist', 'flame', { lift: 0, k: 0.45 }], wintercrown: ['sovereign', 'frost'],
+    hollowking: ['menace', 'smoke'], celestine: ['dawn', 'holy', { lift: 0, k: 0.4 }], thunderhead: ['rod', 'spark', { lift: 0, k: 0.4 }],
+    borealis: ['aurora', 'wisp', { lift: 0, k: 0.4 }], midnightsovereign: ['moonward', 'cosmic', { lift: 0, k: 0.5 }], dragonsoul: ['dragonfist', 'flame', { lift: 0, k: 0.45 }], wintercrown: ['frostheir', 'frost', { lift: 0, k: 0.45 }],
     mirage: ['heatgaze', 'sand', { lift: 0, k: 0.45 }], singularity: ['crush', 'cosmic', { lift: 0, k: 0.55 }], daydream: ['dream', 'wisp', { lift: 0, k: 0.4, w: 1.2 }], requiem: ['vigil', 'wisp', { lift: 0, k: 0.5 }],
     prismsovereign: ['prism', 'shine', { rainbow: 1, lift: 0, k: 0.5 }], crimsoneclipse: ['visor', 'smoke', { lift: 0, k: 0.45 }], maelstrom: ['vortex', 'water', { lift: 0 }],
     umbralchoir: ['maestro', 'smoke', { lift: 0, k: 0.5 }], helios: ['sunward', 'flame', { lift: 0, k: 0.45 }], thousandeyes: ['seer', 'smoke', { lift: 0, k: 0.5 }],
@@ -257,8 +280,8 @@
   // auras whose floor piece took over the picture: how much smaller to draw it
   const GS = {
     primordial: 0.6, astralthrone: 0.74, infernoregent: 0.75,
-    errorborn: 0.8, sanguine: 0.8, thunderhead: 0.8, eclipsewarden: 0.8, leviathan: 0.8, empyrean: 0.82,
-    tempest: 0.85, starfallen: 0.85, chronos: 0.85, wintercrown: 0.85, starweaver: 0.85,
+    errorborn: 0.8, sanguine: 0.8, eclipsewarden: 0.8, leviathan: 0.8, empyrean: 0.82,
+    tempest: 0.85, starfallen: 0.85, chronos: 0.85, starweaver: 0.85,
     stardust: 0.85, eternity: 0.85, verdantmonarch: 0.85, eventhorizon: 0.85, polaris: 0.88,
   };
   FX.GS = GS;
