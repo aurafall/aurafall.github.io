@@ -133,8 +133,28 @@
     }
     function crumbUpd(p, dt, I) { const c = I.st.cc, dx = c[0] - p.x, dy = c[1] - p.y, dz = c[2] - p.z, r = Math.hypot(dx, dy, dz) || 0.01, sp = 2 + 6 / (r + 0.3); p.x += (dx / r) * sp * dt; p.y += (dy / r) * sp * dt; p.z += (dz / r) * sp * dt; if (r < 0.4) p.age = p.life; }
     function crumbDraw(ctx, p, bx, by, a) { ctx.fillStyle = A.rgb(p.c, a); ctx.fillRect(bx - p.sz, by - p.sz, p.sz * 2, p.sz * 2); }
+    // ---- what fills the space round you, as particle layers: violet gas and bent light drawn in on
+    // a spiral from all round, far stars torn loose and falling in, a ring of lensed light that
+    // always faces you, rings of spacetime closing on you, photons on long trails, grit sucked in,
+    // and at each rebound a burst of sparks and a shell of light thrown out
+    const SV = A.FX.V, SCC = (I) => I.st.cc, SCR = SV.plane([0.12, C, S]), SCR2 = SV.plane([-0.2, C, S]), SHZ = SV.plane([0, 0, 1]);
+    const sgVfx = () => [
+      { kind: 'glow', side: -1, at: SCC, r: 7.5, sy: 0.9, color: '#4a1e9a', alpha: 0.16 },
+      { lo: 1, at: SCC, shape: { k: 'shell', r: 9.5, r0: 6, fz: 0.55 }, rate: 6, prewarm: 3, life: [2.4, 3.2], speed: 0.5, dir: 'tan', attract: { to: SCC, k: 2.2, swirl: 2.8, kill: 1.2 }, tex: 'nebula', size: [2.2, 1.6, 0.4], alpha: [0, 0.32, 0.2], pick: ['#6a2ad0', '#3a1890', '#a060ff'] },
+      { at: SCC, shape: { k: 'shell', r: 11, r0: 7, fz: 0.7 }, rate: 26, life: [1.2, 1.8], attract: { to: SCC, k: 4, swirl: 3.2, kill: 0.7 }, tex: 'streak', stretch: 0.14, maxLen: 1.8, size: [0.03, 0.06, 0.08], alpha: [0, 0.6, 1], color: ['#c8b0ff', '#ffffff'] },
+      { at: SCC, shape: { k: 'shell', r: 15, r0: 11, fz: 0.6 }, rate: 10, prewarm: 3, life: [3, 4], attract: { to: SCC, k: 1.6, swirl: 1.2, kill: 1 }, tex: 'star', size: [0.14, 0.22, 0.05], alpha: [0, 1, 0.6], color: ['#ffffff', '#c8b0ff'] },
+      { kind: 'band', at: SCC, axis: () => SCR, r: 2.9, width: 0.05, glow: 5, color: '#d8c8ff', alpha: 0.5 },
+      { kind: 'band', at: SCC, axis: () => SCR2, r: 3.7, width: 0.03, glow: 4, color: '#8a5aff', alpha: 0.32 },
+      { kind: 'ring', at: SCC, every: [0.9, 1.3], life: 1.6, axis: () => SHZ, r: [9, 1.2], alpha: [0, 0.35, 0.6], width: [0.04, 0.09], color: ['#6a3ad0', '#e8dcff'] },
+      { kind: 'orbit', at: SCC, n: 3, r: [4.4, 5.2, 6], tilts: [0.4, -0.6, 1.1], yaws: [0, 2, 4], speed: 1.3, speeds: [1, -0.8, 1.15], body: { tex: 'glow', size: 0.45, color: '#ffffff' }, trail: { time: 0.9, width: [0.12, 0], color: ['#ffffff', '#b48cff', '#4a1e9a'], alpha: [0.9, 0] } },
+      { at: SCC, shape: { k: 'shell', r: 8, r0: 3 }, rate: 22, life: [1, 1.6], attract: { to: SCC, k: 5, swirl: 2, kill: 0.5 }, tex: 'dust', size: [0.05, 0.04], alpha: [0, 1, 0.8], color: ['#e8dcff', '#8a6ab0'] },
+      { at: SCC, shape: { k: 'sphere', r: 0.8 }, when: (I) => (I.st.reb > 0.9 ? 1 : 0), rate: 300, life: [0.6, 1.1], speed: [7, 12], drag: 2.5, tex: 'spark', stretch: 0.1, maxLen: 1.6, size: [0.12, 0.08, 0], alpha: [1, 1, 0], color: ['#ffffff', '#b48cff'] },
+      { kind: 'ring', at: SCC, fire: (I) => { const s = I.st, f = s.reb > 0.9 && !s.rf1; s.rf1 = s.reb > 0.9; return f; }, life: 1.1, axis: () => SCR, r: [1, 11], alpha: [0.9, 0], width: [0.3, 0.05], color: ['#ffffff', '#8a5aff'] },
+    ];
     SIG.singularity = {
       plateZ: 9.6,
+      vfx: sgVfx,
+      reach: { rx: 16, up: 18, dn: 10 },
       view: { k: 0.6, y: -3.2 },
       init(I, st) { st.ct = 0; st.k = 0.22; st.reb = 0; st.eat = 0; st.ch = []; st.holes = []; st.sp = 0; st.cc = [0, 0, 0]; },
       tint() { return { c: [44, 24, 76], k: 0.56, e: 0.04, ol: 2.0 }; },

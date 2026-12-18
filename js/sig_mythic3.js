@@ -461,8 +461,26 @@
       }
       ctx.lineCap = 'butt';
     }
+    // ---- what fills the space round you, as particle layers: a white sun off to one side, heat
+    // rising off the sand, sand on the wind wrapped all round you, two dust devils wandering about,
+    // glints of the water that isn't there with its edge spreading, and glare hanging in the air
+    const MV = A.FX.V, MSUN = (I, h) => [h.x + 6.5, h.y + 3, h.z + 8.5], MCH = (I, h) => K.chest(h, 0, 0), MHZ = MV.plane([0, 0, 1]);
+    const mgVfx = () => [
+      { kind: 'glow', side: -1, at: MCH, r: 7, sy: 0.8, color: '#ffc870', alpha: 0.08 },
+      { kind: 'glow', side: -1, at: MSUN, r: 1.6, color: '#fffaf0', alpha: 0.55 },
+      { kind: 'glow', side: -1, at: MSUN, r: 5.5, color: '#ffd080', alpha: 0.18 },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z], shape: { k: 'cyl', r: 7, r0: 1.6, h: 1 }, rate: 9, life: [2.5, 3.5], speed: [1, 1.6], dir: 'up', tex: 'wisp', size: [0.8, 1.4, 1.8], alpha: [0, 0.16, 0], pick: ['#fff0d0', '#ffd8a0'], rot: [-0.3, 0.3], spin: [-0.3, 0.3] },
+      { local: 1, add: 0, at: (I, h) => [h.x, h.y, h.z], shape: { k: 'cyl', r: 8.5, r0: 3, h: 3.2 }, rate: 60, prewarm: 2, life: [1.5, 2.5], orbit: 0.9, speed: [0.2, 0.5], dir: 'up', tex: 'dust', size: [0.05, 0.08, 0.04], alpha: [0, 0.95, 0], pick: ['#f0d4a0', '#d8b078', '#f8e6c4'] },
+      ...[0, 1].map((k) => ({ local: 1, add: 0, at: (I, h) => { const a = I.t * 0.3 + k * Math.PI + 0.8; return [h.x + Math.cos(a) * 7, h.y + Math.sin(a) * 2.2, h.z]; }, shape: { k: 'cyl', r: 0.35, h: 0.4 }, rate: 60, prewarm: 2, life: [1.5, 2], speed: [2, 2.6], dir: (I, h, off) => [off[0] * 0.6, off[1] * 0.6, 1], orbit: 5, tex: 'dust', size: [0.07, 0.12, 0.17], alpha: [0, 0.9, 0], pick: ['#e8cc98', '#c8a070', '#f4e0b8'] })),
+      { local: 1, at: (I, h) => [h.x, h.y, h.z + 0.1], shape: { k: 'ring', r: 7.5, r0: 4 }, rate: 16, life: [0.6, 1.2], tex: 'glint', size: [0, 0.28, 0], alpha: [0, 1, 0], color: ['#bff8ff'] },
+      { kind: 'ring', ground: 1, every: [2.4, 3], life: 3, r: [3, 9], alpha: [0, 0.35, 0], width: [0.12, 0.05], color: ['#8af0ff', '#ffd88a'] },
+      { local: 1, at: MCH, shape: { k: 'sphere', r: 6 }, rate: 10, life: [0.5, 1], tex: 'glint', size: [0, 0.22, 0], alpha: [0, 1, 0], color: ['#fff4d0'] },
+      { kind: 'band', at: (I, h) => [h.x, h.y, h.z + 2.8], axis: () => MHZ, r: 6.6, width: 0.2, glow: 3, color: '#8af0ff', alpha: 0.1 },
+    ];
     SIG.mirage = {
-      plateZ: 8,
+      plateZ: 9,
+      vfx: mgVfx,
+      reach: { rx: 16, up: 18, dn: 10 },
       view: { k: 0.6, y: -2 },
       init(I, st) { st.ct = PER - 2.5; st.gh0 = []; st.spawn = 0; st.broke = 0; st.px = null; st.py = 0; st.oa = 1; st.home = 0; st.quiet = 0; },
       tint() { return { c: [255, 226, 172], k: 0.32, e: 0.16, ol: 1.2 }; },
@@ -736,8 +754,50 @@
       ctx.fillStyle = A.rgb('#ffffff', a); ctx.strokeStyle = A.rgb('#b070d0', 0.7 * a); ctx.lineWidth = 0.05; ctx.strokeText('z', bx, by); ctx.fillText('z', bx, by);
     }
     const roAt = (c) => (c < 0.9 ? K.ease(c / 0.9) : c < 3.2 ? 1 : c < 4.1 ? 1 - K.ease((c - 3.2) / 0.9) : 0);
+    // ---- what fills the space round you, as particle layers: a crescent moon dozing over you with
+    // sparkle sifting off it, more clouds drifting round you at every height, bubbles rising,
+    // pastel stars blinking, three ribbons of dream winding round you, and glitter in the air
+    const DV = A.FX.V;
+    DV.def('puff', (g, c, v, N) => {
+      const r = K.rng(31 + v * 7), m = N / 2, B = [];
+      for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + r() * 0.5, d = N * 0.16 * (0.6 + r() * 0.5); B.push([m + Math.cos(a) * d * 1.35, m + Math.sin(a) * d * 0.6 + N * 0.05, N * (0.13 + r() * 0.07)]); }
+      B.push([m - N * 0.05, m - N * 0.05, N * 0.2]);
+      g.fillStyle = DV.rgba(c, 1); for (const [x, y, rr] of B) { g.beginPath(); g.arc(x, y, rr, 0, TAU); g.fill(); }
+      g.globalCompositeOperation = 'source-atop';
+      const lg = g.createLinearGradient(0, m - N * 0.3, 0, m + N * 0.3); lg.addColorStop(0, 'rgba(255,255,255,0.6)'); lg.addColorStop(0.55, 'rgba(255,255,255,0)'); lg.addColorStop(1, 'rgba(150,120,190,0.2)');
+      g.fillStyle = lg; g.fillRect(0, 0, N, N);
+    }, { vars: 3 });
+    DV.def('bubble', (g, c, v, N) => {
+      const m = N / 2, R = N * 0.42, rg = g.createRadialGradient(m, m, R * 0.55, m, m, R);
+      rg.addColorStop(0, 'rgba(255,255,255,0)'); rg.addColorStop(0.8, DV.rgba(c, 0.3)); rg.addColorStop(1, DV.rgba(DV.hot(c, 0.5), 0.95));
+      g.fillStyle = rg; g.beginPath(); g.arc(m, m, R, 0, TAU); g.fill();
+      g.fillStyle = 'rgba(255,255,255,0.95)'; g.beginPath(); g.ellipse(m - R * 0.42, m - R * 0.42, R * 0.2, R * 0.1, -0.75, 0, TAU); g.fill();
+    });
+    const DMOON = (I, h) => [h.x - 2.8, h.y + 1.5, h.z + 9 + 0.25 * Math.sin(I.t * 0.8)], DCH = (I, h) => K.chest(h, 0, 0);
+    function dozeMoon(ctx, I, h, pass) {
+      if (pass !== 'back') return;
+      const p = DMOON(I, h), x = p[0], y = BY(p[1], p[2]), R = 1.05, dx = R * 0.55, Ri = Math.hypot(dx, R), a = Math.atan2(R, -dx);
+      ctx.globalCompositeOperation = 'lighter'; K.glow(ctx, '#fff2b8', x, y, R * 3, 0.35);
+      ctx.globalCompositeOperation = 'source-over'; ctx.save(); ctx.translate(x, y); ctx.rotate(-0.35 + 0.08 * Math.sin(I.t * 0.6));
+      const gr = ctx.createLinearGradient(-R, 0, R, 0); gr.addColorStop(0, '#fffae0'); gr.addColorStop(1, '#ffd890');
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, R, -Math.PI / 2, Math.PI / 2, true); ctx.arc(dx, 0, Ri, a, -a, false); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+    const ddVfx = () => [
+      { kind: 'glow', side: -1, at: DCH, r: 7, sy: 0.8, color: '#ffc8f0', alpha: 0.1 },
+      { kind: 'draw', draw: dozeMoon },
+      { at: DMOON, shape: { k: 'sphere', r: 0.9 }, rate: 7, life: [2, 3], speed: [0.4, 0.7], dir: 'down', spread: 0.4, tex: 'star', size: [0.12, 0.16, 0], alpha: [0, 1, 0], color: ['#fff2b8', '#ffd8f4'] },
+      { local: 1, lo: 1, side: -1, at: (I, h) => [h.x, h.y, h.z + 1], shape: { k: 'cyl', even: 1, r: 8.5, r0: 4.5, h: 5, fy: 0.7 }, rate: 0.75, prewarm: 12, life: [10, 13], orbit: 0.05, tex: 'puff', size: [1.3, 2.1, 2.3], sj: [0.7, 1.3], alpha: [0, 0.28, 0.28, 0], pick: ['#ffffff', '#ffe8f6', '#e8f2ff', '#fff6e0'] },
+      { local: 1, lo: 1, at: (I, h) => [h.x, h.y, h.z], shape: { k: 'cyl', even: 1, r: 8.5, r0: 6.2, h: 1.2, fy: 0.7 }, rate: 0.4, prewarm: 12, life: [10, 13], orbit: 0.05, tex: 'puff', size: [1.1, 1.7, 1.9], sj: [0.7, 1.3], alpha: [0, 0.22, 0.22, 0], pick: ['#ffffff', '#ffe8f6', '#e8f2ff'] },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z + 0.5], shape: { k: 'cyl', r: 6.5, r0: 2, h: 2 }, rate: 5, life: [4, 6], speed: [0.5, 0.9], dir: 'up', orbit: 0.15, tex: 'bubble', size: [0.3, 0.45, 0.5], sj: [0.6, 1.4], alpha: [0, 0.9, 0.8, 0], pick: ['#ffb8f0', '#b8f0ff', '#fff8b8'] },
+      { local: 1, at: DCH, shape: { k: 'shell', r: 9, r0: 4 }, rate: 12, life: [0.8, 1.6], tex: 'star', size: [0, 0.3, 0], alpha: [0, 1, 0], pick: ['#ffb8f0', '#b8f0ff', '#fff8b8', '#ffffff'] },
+      { kind: 'orbit', at: DCH, n: 3, r: [4.6, 5.6, 6.6], tilts: [0.35, -0.5, 0.15], yaws: [0, 2.1, 4.2], speed: 0.55, speeds: [1, -0.85, 0.7], bob: 0.6, body: { tex: 'star', size: 0.5, color: '#ffffff' }, trail: { time: 1.8, width: [0.2, 0], color: ['#ffb8f0', '#b8f0ff', '#fff8b8'], alpha: [0.75, 0] } },
+      { local: 1, at: DCH, shape: { k: 'sphere', r: 6 }, rate: 14, life: [2, 3], speed: [0.1, 0.3], tex: 'dust', size: [0.05, 0.07, 0.03], alpha: [0, 1, 0], pick: ['#ffd8f4', '#d8f0ff'] },
+    ];
     SIG.daydream = {
-      plateZ: 7.2,
+      plateZ: 10.5,
+      vfx: ddVfx,
+      reach: { rx: 15, up: 20, dn: 10 },
       view: { k: 0.6, y: -2.2 },
       init(I, st) { st.ct = PER - 1.5; st.ro = 0; st.rw = 0; st.sh = []; st.n = 0; st.sp = 0; st.bs = 0; st.zs = 0; },
       tint() { return { c: [255, 238, 250], k: 0.3, e: 0.22, ol: 1.2 }; },

@@ -153,8 +153,63 @@
     }
     function smokeUpd(p, dt) { p.z += dt * 0.8; p.x += Math.sin(p.age * 3 + p.ph) * dt * 0.25; }
     function smokeDraw(ctx, p, bx, by, a) { ctx.fillStyle = A.rgb('#b8b0c0', 0.42 * a * (1 - p.age / p.life)); ctx.beginPath(); ctx.arc(bx, by, 0.07 + p.age * 0.2, 0, TAU); ctx.fill(); }
+    // ---- what fills the space round you, as particle layers: a rose window of stained glass high
+    // over you, its coloured light slanting down onto you with dust turning in it (it goes dark
+    // with the candles), incense smoke climbing off the candles, embers, black feathers rising far
+    // out, a great staff of the hymn wound round you with its notes riding it, and the bell tolling
+    const RV = A.FX.V;
+    RV.def('note', (g, c, v, N) => {
+      const col = RV.rgba(RV.hot(c, 0.3), 1), hx = N * 0.4, hy = N * 0.74;
+      g.fillStyle = col; g.strokeStyle = col;
+      g.save(); g.translate(hx, hy); g.rotate(-0.4); g.beginPath(); g.ellipse(0, 0, N * 0.15, N * 0.105, 0, 0, TAU); g.fill(); g.restore();
+      g.lineWidth = N * 0.055; g.beginPath(); g.moveTo(hx + N * 0.125, hy - N * 0.03); g.lineTo(hx + N * 0.125, N * 0.12); g.stroke();
+      if (v) { g.beginPath(); g.moveTo(hx + N * 0.1, N * 0.12); g.quadraticCurveTo(hx + N * 0.4, N * 0.28, hx + N * 0.32, N * 0.52); g.quadraticCurveTo(hx + N * 0.3, N * 0.36, hx + N * 0.1, N * 0.3); g.closePath(); g.fill(); }
+    }, { vars: 2 });
+    const RWIN = (I, h) => [h.x, h.y + 2, h.z + 12.6], RWR = 2.6, RGL = ['#5a32b8', '#b8205a', '#d09018', '#2058b8'];
+    function roseWindow(ctx, I, h, pass) {
+      if (pass !== 'back') return;
+      const lit = 1 - 0.85 * (I.st.dark || 0), p = RWIN(I, h), x = p[0], y = BY(p[1], p[2]), R = RWR, t = I.t;
+      ctx.globalCompositeOperation = 'lighter';
+      K.glow(ctx, '#8060d0', x, y, R * 2.4, 0.1 * lit);
+      ctx.globalCompositeOperation = 'source-over'; ctx.save(); ctx.translate(x, y);
+      const ring = (r0, r1, n, off, sh) => {
+        for (let i = 0; i < n; i++) {
+          const a0 = off + (i / n) * TAU, a1 = a0 + TAU / n, sv = 0.75 + 0.25 * Math.sin(t * 1.3 + i * 1.7 + sh);
+          ctx.fillStyle = A.rgb(RGL[(i * 5 + sh) % 4], (0.6 + 0.25 * sv) * lit + 0.12);
+          ctx.beginPath(); ctx.arc(0, 0, r1, a0, a1); ctx.arc(0, 0, r0, a1, a0, true); ctx.closePath(); ctx.fill();
+        }
+      };
+      ring(R * 0.62, R * 0.94, 12, -Math.PI / 2, 0); ring(R * 0.3, R * 0.62, 6, -Math.PI / 2 + TAU / 12, 1);
+      ctx.fillStyle = A.rgb('#c08a30', 0.5 * lit + 0.15); ctx.beginPath(); ctx.arc(0, 0, R * 0.3, 0, TAU); ctx.fill();
+      ctx.strokeStyle = 'rgba(26,20,32,0.9)'; ctx.lineWidth = 0.07; ctx.beginPath();
+      for (const r of [0.3, 0.46, 0.62]) { ctx.moveTo(R * r, 0); ctx.arc(0, 0, R * r, 0, TAU); }
+      for (let i = 0; i < 24; i++) { const a = -Math.PI / 2 + (i / 24) * TAU; ctx.moveTo(Math.cos(a) * R * 0.88, Math.sin(a) * R * 0.88); ctx.lineTo(Math.cos(a) * R * 0.94, Math.sin(a) * R * 0.94); }
+      for (let i = 0; i < 12; i++) { const a = -Math.PI / 2 + (i / 12) * TAU; ctx.moveTo(Math.cos(a) * R * 0.62, Math.sin(a) * R * 0.62); ctx.lineTo(Math.cos(a) * R * 0.94, Math.sin(a) * R * 0.94); }
+      for (let i = 0; i < 6; i++) { const a = -Math.PI / 2 + TAU / 12 + (i / 6) * TAU; ctx.moveTo(Math.cos(a) * R * 0.3, Math.sin(a) * R * 0.3); ctx.lineTo(Math.cos(a) * R * 0.62, Math.sin(a) * R * 0.62); }
+      for (let i = 0; i < 12; i++) { const a = -Math.PI / 2 + ((i + 0.5) / 12) * TAU, cx = Math.cos(a) * R * 0.78, cy = Math.sin(a) * R * 0.78; ctx.moveTo(cx + R * 0.1, cy); ctx.arc(cx, cy, R * 0.1, 0, TAU); }
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(214,206,226,0.95)'; ctx.lineWidth = 0.2; ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.stroke();
+      ctx.strokeStyle = 'rgba(120,110,140,0.9)'; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.arc(0, 0, R * 1.06, 0, TAU); ctx.stroke();
+      ctx.restore();
+    }
+    const RCH = (I, h) => K.chest(h, 0, 0), RHZ = RV.plane([0, 0, 1]), RST = RV.plane([0.15, -0.2, 1]);
+    const rqVfx = () => [
+      { kind: 'glow', side: -1, at: RCH, r: 6.5, sy: 1.1, color: '#9a80d0', alpha: 0.08 },
+      { kind: 'draw', draw: roseWindow },
+      ...[[-1.1, '#a070ff'], [0, '#ffd890'], [1.1, '#ff80b0']].map(([dx, c]) => ({ kind: 'beam', side: -1, from: (I, h) => { const p = RWIN(I, h); return [p[0] + dx * 0.7, p[1], p[2] - 3.4]; }, to: (I, h) => { const p = K.chest(h, 0, 0); return [p[0] + dx * 0.8, p[1], p[2] - 0.6]; }, width: [0.9, 1.9], color: [c, c], alpha: [0.16, 0.05], glow: 1.6, core: 0, seg: 4 })),
+      { local: 1, at: (I, h) => [h.x, h.y + 1, h.z + 2], shape: { k: 'cyl', r: 2.2, h: 8, fy: 0.6 }, rate: 10, life: [1.5, 2.5], speed: [0.05, 0.15], tex: 'glint', size: [0, 0.2, 0], alpha: [0, 0.9, 0], color: ['#ffe8c0'], vis: (I) => 1 - (I.st.dark || 0) },
+      { local: 1, add: 0, at: (I, h) => [h.x, h.y, h.z + 1.5], shape: { k: 'ring', r: 2.6, r0: 1.8 }, rate: 6, prewarm: 6, life: [4.5, 6], speed: [0.9, 1.3], dir: 'up', spread: 0.25, orbit: 0.2, tex: 'smoke', size: [0.5, 1.4, 2.4], alpha: [0, 0.22, 0], pick: ['#bdb4c8', '#a89cb8', '#d0c8d8'], rot: [0, TAU], spin: [-0.4, 0.4] },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z + 0.8], shape: { k: 'cyl', r: 2.6, r0: 1.8, h: 3.8 }, rate: 9, life: [1.4, 2.2], speed: [0.8, 1.4], dir: 'up', tex: 'ember', size: [0.05, 0.07, 0.02], alpha: [0, 1, 0], color: ['#fff0c0', '#ffb050'], vis: (I) => 1 - (I.st.dark || 0) },
+      { local: 1, add: 0, at: (I, h) => [h.x, h.y, h.z], shape: { k: 'cyl', r: 7.5, r0: 3.6, h: 2 }, rate: 2.2, prewarm: 6, life: [6, 8], speed: [0.6, 1], dir: 'up', orbit: 0.08, tex: 'feather', size: [0.4, 0.5, 0.45], sj: [0.7, 1.3], alpha: [0, 0.95, 0.9, 0], pick: ['#1a1420', '#2a2034'], rot: [0, TAU], spin: [-0.8, 0.8] },
+      ...[0, 1, 2, 3, 4].map((k) => ({ kind: 'band', at: (I, h) => [h.x, h.y, h.z + 3.4], axis: () => RST, r: 6.1 + k * 0.17, width: 0.018, glow: 2, color: '#e8e0f0', alpha: 0.2 })),
+      { local: 1, at: (I, h) => [h.x, h.y, h.z + 3.4], shape: { k: 'ring', r: 6.8, r0: 6, axis: () => RST }, rate: 3.5, prewarm: 6, life: [5, 7], spinAxis: RST[2], orbit: 0.3, tex: 'note', size: [0.45, 0.55, 0.45], sj: [0.8, 1.2], alpha: [0, 1, 1, 0], pick: ['#ffe8b0', '#f0e8ff'], vis: (I) => I.st.hymn === undefined ? 1 : I.st.hymn },
+      { kind: 'ring', ground: 1, every: [3.6, 4.4], life: 3.4, r: [2.6, 9.5], alpha: [0.45, 0.2, 0], width: [0.16, 0.06, 0.03], color: ['#ffe0a0', '#b8a0e0', '#6a5890'] },
+      { at: RCH, shape: { k: 'sphere', r: 3 }, rate: 14, when: (I) => ((I.st.dark || 0) > 0.5 ? 1 : 0), life: [1.6, 2.4], speed: 0.4, dir: 'tan', attract: { to: RCH, k: 0.4, swirl: 2.2 }, tex: 'wisp', size: [0.3, 0.6, 0.2], alpha: [0, 0.5, 0], color: ['#b8a0ff', '#6a50b0'] },
+    ];
     SIG.requiem = {
-      plateZ: 7.4,
+      plateZ: 16.5,
+      vfx: rqVfx,
+      reach: { rx: 15, up: 24, dn: 10 },
       view: { k: 0.62, y: -2.4 },
       init(I, st) { st.ct = PER - 1.5; st.lit = new Float32Array(NC).fill(1); st.fe = 0; st.hymn = 1; st.dark = 0; st.up = 0; st.P = null; },
       tint() { return { c: [96, 80, 110], k: 0.38, e: 0.03, ol: 1.4 }; },
