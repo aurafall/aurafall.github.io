@@ -22,11 +22,73 @@
   const QUAL = { low: { dpr: 1, q: 0.45 }, medium: { dpr: 1.35, q: 0.7 }, high: { dpr: 2, q: 1 } };
   const qual = () => QUAL[state.settings.quality] || QUAL.high;
 
+  // ---------------- performance governor ----------------
+  // Devices with no GPU (most school Chromebooks) draw every pixel on the CPU. When frames run slow
+  // for a few seconds, step down one notch: first the bloom (it copies the screen six times a frame),
+  // then the drawing resolution, then aura particles. Fast devices never leave notch 0, so they look
+  // exactly the same. A notch that ran slow is never tried again this session.
+  const PERF = [
+    { bloom: 1, rs: 1, q: 1 },
+    { bloom: 0, rs: 1, q: 1 },
+    { bloom: 0, rs: 0.8, q: 1 },
+    { bloom: 0, rs: 0.8, q: 0.45 },
+    { bloom: 0, rs: 0.67, q: 0.45 },
+    { bloom: 0, rs: 0.55, q: 0.45 },
+  ];
+  const pf = (G.perf = { lvl: 0, min: 0, prev: 0, t: 0, n: 0, slow: 0, fast: 0, hold: 3, cond: '' });
+  const pcfg = () => (state && state.settings.autoPerf === false ? PERF[0] : PERF[pf.lvl]);
+  const auraQ = () => Math.min(qual().q, pcfg().q);
+  function perfSet(lvl) {
+    pf.lvl = A.clamp(lvl, 0, PERF.length - 1);
+    pf.t = 0; pf.n = 0; pf.slow = 0; pf.fast = 0; pf.hold = 2.5;
+    A.BLOOM = !!pcfg().bloom;
+    B.palQ = pcfg() === PERF[0] ? 0 : 12;
+    B.partK = pf.lvl >= 4 && pcfg() !== PERF[0] ? 0.6 : 1;
+    if (G.inst) G.inst.q = auraQ();
+    if (state) state.settings.perfLvl = pf.lvl;
+  }
+  G.perfSet = perfSet;
+  // no hardware WebGL, or a software renderer: there is no GPU doing the drawing
+  function noGPU() {
+    try {
+      const c = document.createElement('canvas');
+      const gl = c.getContext('webgl', { failIfMajorPerformanceCaveat: true });
+      if (!gl) return true;
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      const r = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '';
+      const lose = gl.getExtension('WEBGL_lose_context');
+      if (lose) lose.loseContext();
+      return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(r);
+    } catch (e) { return false; }
+  }
+  function perfTick(now) {
+    const raw = (now - pf.prev) / 1000;
+    pf.prev = now;
+    if (state.settings.autoPerf === false || !G.started || CS.active() || G.replaying || raw > 1) { pf.t = 0; pf.n = 0; return; }
+    // a new biome or nightfall changes the cost of a frame: notches that ran slow may be fine again
+    const cond = B.active();
+    if (cond !== pf.cond) { pf.cond = cond; pf.min = 0; }
+    if (pf.hold > 0) { pf.hold -= raw; return; }
+    pf.t += raw; pf.n++;
+    if (pf.t < 2.5) return;
+    const fps = pf.n / pf.t;
+    pf.t = 0; pf.n = 0;
+    if (fps < 40) {
+      pf.fast = 0;
+      // two slow windows in a row (5 s), so one hiccup doesn't cost anything
+      if (++pf.slow >= 2 && pf.lvl < PERF.length - 1) { pf.min = Math.max(pf.min, pf.lvl + 1); perfSet(pf.lvl + 1); }
+    } else {
+      pf.slow = 0;
+      // plenty of headroom for 10 s: try one notch up, unless that notch already ran slow
+      if (fps >= 56 && pf.lvl > pf.min) { if (++pf.fast >= 4) perfSet(pf.lvl - 1); } else pf.fast = 0;
+    }
+  }
+
   G.equipAura = (id, silent) => {
     if (!A.AURA[id]) return;
     state.equipped = id;
     G.aura = A.AURA[id];
-    G.inst = new A.FX.Inst(G.aura, { q: qual().q });
+    G.inst = new A.FX.Inst(G.aura, { q: auraQ() });
     UI.setAuraColor();
     UI.updateEquipped();
     if (!silent) sfx('equip');
@@ -43,7 +105,10 @@
   G.applySettings = () => {
     const s = state.settings;
     if (A.Audio) { A.Audio.vol.master = s.master; A.Audio.vol.sfx = s.sfx; A.Audio.vol.music = s.music; A.Audio.applyVol && A.Audio.applyVol(); }
-    if (G.inst) G.inst.q = qual().q;
+    A.BLOOM = !!pcfg().bloom;
+    B.palQ = pcfg() === PERF[0] ? 0 : 12;
+    B.partK = pf.lvl >= 4 && pcfg() !== PERF[0] ? 0.6 : 1;
+    if (G.inst) G.inst.q = auraQ();
     UI.updateToggles();
   };
 
@@ -396,7 +461,7 @@
     replay.i++; replay.last = id;
     UI.replayBar(replay.i, replay.n, a);
     CS.play(a, {
-      onApply: () => { G.aura = a; G.inst = new A.FX.Inst(a, { q: qual().q }); UI.setAuraColor(); spireHum = Math.min(3, spireHum + 0.4 + a.tier * 0.5); },
+      onApply: () => { G.aura = a; G.inst = new A.FX.Inst(a, { q: auraQ() }); UI.setAuraColor(); spireHum = Math.min(3, spireHum + 0.4 + a.tier * 0.5); },
       onDone: () => { replay.hold = replay.q.length ? 1.4 : 1.6; },
     });
   }
@@ -622,7 +687,7 @@
   let W0 = 0, H0 = 0, D0 = 0, spireLight = null, fxDirty = true, fxShown = true;
   function resize() {
     const w = window.innerWidth, h = window.innerHeight;
-    const dpr = Math.min(window.devicePixelRatio || 1, qual().dpr);
+    const dpr = Math.min(window.devicePixelRatio || 1, qual().dpr) * pcfg().rs;
     if (w === W0 && h === H0 && dpr === D0) return;
     W0 = w; H0 = h; D0 = dpr;
     for (const c of [cv, fcv]) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.width = w + 'px'; c.style.height = h + 'px'; }
@@ -907,6 +972,7 @@
   G.fps = 60;
   function frame(now) {
     if (document.hidden) { requestAnimationFrame(frame); return; } // the worker clock runs things while hidden
+    perfTick(now);
     const rdt = Math.min(0.05, Math.max(0, (now - last) / 1000));
     last = now;
     const dt = rdt * CS.timeScale();
@@ -979,7 +1045,11 @@
     player.x = state.x || 0; player.y = state.y || 8;
     G.glove = A.GLOVE[state.glove] || A.GLOVE.worn;
     G.aura = A.AURA[state.equipped];
-    G.inst = new A.FX.Inst(G.aura, { q: 1 });
+    // start where this device ended up last time; with no GPU, at least two notches down
+    pf.lvl = A.clamp(state.settings.perfLvl | 0, 0, PERF.length - 1);
+    if (noGPU()) pf.lvl = Math.max(pf.lvl, 2);
+    perfSet(pf.lvl);
+    G.inst = new A.FX.Inst(G.aura, { q: auraQ() });
     NPC.init();
     UI.init(G);
     adopt(state);

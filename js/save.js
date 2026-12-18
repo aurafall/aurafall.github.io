@@ -11,7 +11,7 @@
     gloves: { worn: 1 }, glove: 'worn', charms: {}, mats: { clover: 2 }, pots: { lucky: 1 },
     buffs: [], nextMult: 1, blessLeft: 0, blessCd: 0, quests: {},
     stats: { mats: 0, gloves: 0, brews: 0, weathers: {}, best: 'faint', bestR: 2, biomesSeen: {} },
-    settings: { quick: false, auto: false, skipBelow: 2, master: 0.7, sfx: 0.8, music: 0.45, quality: 'high', autoEquip: true, shake: true, titles: true, magnet: true },
+    settings: { quick: false, auto: false, skipBelow: 2, master: 0.7, sfx: 0.8, music: 0.45, quality: 'high', autoEquip: true, shake: true, titles: true, magnet: true, autoPerf: true, perfLvl: 0 },
     time: 0, x: 0, y: 8, created: Date.now(), shop: null,
   });
 

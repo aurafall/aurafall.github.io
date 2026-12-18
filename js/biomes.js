@@ -113,20 +113,25 @@
   const NIGHT_TINT = A.hex('#1d2a55');
   let lastPalSig = '';
   B.palKey = 0;
+  // B.palQ > 0 (slow devices): weather and night blend into the ground colours in that many steps
+  // instead of a new palette every frame, so the ground and building caches stay usable while
+  // weather fades or the sun sets (a changing palette means drawing the whole world from scratch)
+  B.palQ = 0;
+  const pq = (v) => (B.palQ > 0 && v > 0 && v < 1 ? Math.max(1, Math.round(v * B.palQ)) / B.palQ : v);
   B.computePalette = () => {
     const st = B.st;
     let p = Object.assign({}, DAYPAL);
     let snow = 0;
     for (const k of B.WEATHER) {
-      const w = st.w[k];
+      const w = pq(st.w[k]);
       if (w <= 0) continue;
       const wp = B.defs[k].pal;
       for (const s in p) p[s] = A.mix(p[s], wp[s], w);
       if (B.defs[k].snow) snow = Math.max(snow, w);
     }
-    const n = st.night * 0.32;
+    const n = pq(st.night) * 0.32;
     if (n > 0) for (const s in p) p[s] = A.mix(p[s], NIGHT_TINT, n);
-    const sig = B.WEATHER.map((k) => st.w[k].toFixed(3)).join(',') + n.toFixed(3);
+    const sig = B.WEATHER.map((k) => pq(st.w[k]).toFixed(3)).join(',') + n.toFixed(3);
     if (sig !== lastPalSig) {
       lastPalSig = sig;
       B.palKey++;
@@ -297,7 +302,9 @@
     const cx = R.cam.x * 2, cy = R.cam.y * 2;
     ctx.globalCompositeOperation = 'lighter';
     if (!(c === 1 && drawNebulaCached(ctx, W, H, cx, cy))) drawNebula(ctx, W, H, c, cx * 0.3, cy * 0.3);
-    for (const s of stars) {
+    const sStep = B.partK && B.partK < 1 ? 2 : 1;
+    for (let si = 0; si < stars.length; si += sStep) {
+      const s = stars[si];
       const x = ((s.x * W - cx * 0.5 * s.s) % W + W) % W, y = ((s.y * H - cy * 0.5 * s.s) % H + H) % H;
       ctx.globalAlpha = c * (0.5 + 0.5 * Math.sin(t * 2 + s.tw));
       ctx.fillStyle = s.c;
@@ -561,7 +568,7 @@
   B.drawWeather = (ctx, W, H, t, dt) => {
     W0 = W; H0 = H;
     const w = B.st.w;
-    const area = (W * H) / (1280 * 720);
+    const area = (W * H) / (1280 * 720) * (B.partK || 1);
     // rain
     if (w.rain > 0.01) {
       ensure('rain', Math.floor(240 * area), (p) => { p.x = Math.random() * W * 1.2; p.y = Math.random() * H; p.v = 900 + Math.random() * 500; p.l = 14 + Math.random() * 18; });
@@ -584,24 +591,29 @@
     if (w.fracture > 0.01) ensure('code', Math.floor(40 * area), (p) => { p.x = Math.floor(Math.random() * W / 14) * 14; p.y = Math.random() * H; p.v = 120 + Math.random() * 260; p.ch = String.fromCharCode(0x30a0 + Math.random() * 96); });
 
     ctx.save();
+    // particles of one kind share a colour, so each kind is gathered into one path and drawn once
+    // (hundreds of separate strokes are slow on devices that draw without a GPU)
+    const KW = { rain: w.rain, snow: w.snow, leaf: w.windy, wind: w.windy, sand: w.sand, ash: w.crimson, mote: w.hollow, bub: w.dream, twinkle: Math.max(w.starfall, w.cosmic), code: w.fracture };
+    const PA = {};
+    const pa = (k) => PA[k] || (PA[k] = new Path2D());
+    let codeFont = false;
     for (let i = parts.length - 1; i >= 0; i--) {
       const p = parts[i];
-      const kw = { rain: w.rain, snow: w.snow, leaf: w.windy, wind: w.windy, sand: w.sand, ash: w.crimson, mote: w.hollow, bub: w.dream, twinkle: Math.max(w.starfall, w.cosmic), code: w.fracture }[p.k];
+      const kw = KW[p.k];
       if (kw <= 0.01) { parts.splice(i, 1); continue; }
       switch (p.k) {
-        case 'rain':
+        case 'rain': {
           p.y += p.v * dt; p.x -= p.v * 0.22 * dt;
           if (p.y > H) { p.y = -20; p.x = Math.random() * W * 1.2; }
-          ctx.strokeStyle = 'rgba(190,215,255,' + 0.45 * kw + ')';
-          ctx.lineWidth = 1.1;
-          ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + p.l * 0.22, p.y - p.l); ctx.stroke();
+          const q = pa('rain'); q.moveTo(p.x, p.y); q.lineTo(p.x + p.l * 0.22, p.y - p.l);
           break;
-        case 'snow':
+        }
+        case 'snow': {
           p.y += p.v * dt; p.x += Math.sin(t + p.ph) * 20 * dt - 12 * dt;
           if (p.y > H) { p.y = -5; p.x = Math.random() * W; }
-          ctx.fillStyle = 'rgba(255,255,255,' + 0.85 * kw + ')';
-          ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, A.TAU); ctx.fill();
+          const q = pa('snow'); q.moveTo(p.x + p.s, p.y); q.arc(p.x, p.y, p.s, 0, A.TAU);
           break;
+        }
         case 'leaf':
           p.x += p.v * dt; p.y += Math.sin(t * 2 + p.r) * 60 * dt + 30 * dt; p.r += dt * 4;
           if (p.x > W + 10) { p.x = -10; p.y = Math.random() * H; }
@@ -611,48 +623,37 @@
         case 'wind': {
           p.x += p.v * dt;
           if (p.x - p.l > W) { p.x = -Math.random() * 200; p.y = Math.random() * H; }
-          ctx.strokeStyle = 'rgba(255,255,255,' + 0.28 * kw + ')';
-          ctx.lineWidth = 1.4;
-          ctx.beginPath();
+          const q = pa('wind');
           for (let j = 0; j <= 10; j++) {
             const xx = p.x - p.l + (p.l * j) / 10, yy = p.y + Math.sin(j * 0.6 + p.ph + t * 3) * 6;
-            if (j === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+            if (j === 0) q.moveTo(xx, yy); else q.lineTo(xx, yy);
           }
-          ctx.stroke();
           break;
         }
-        case 'sand':
+        case 'sand': {
           p.x += p.v * dt; p.y += p.v * 0.08 * dt;
           if (p.x > W + 20) { p.x = -20; p.y = Math.random() * H; }
-          ctx.strokeStyle = 'rgba(255,214,150,' + 0.5 * kw + ')';
-          ctx.lineWidth = 1.5;
-          ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.l, p.y - p.l * 0.08); ctx.stroke();
+          const q = pa('sand'); q.moveTo(p.x, p.y); q.lineTo(p.x - p.l, p.y - p.l * 0.08);
           break;
+        }
         case 'ash':
           p.y += p.v * dt; p.x += Math.sin(t + p.ph) * 14 * dt;
           if (p.y > H) { p.y = -5; p.x = Math.random() * W; }
-          ctx.fillStyle = 'rgba(255,70,80,' + 0.7 * kw + ')';
-          ctx.fillRect(p.x, p.y, p.s, p.s);
+          pa('ash').rect(p.x, p.y, p.s, p.s);
           break;
         case 'mote':
           p.y -= p.v * dt; p.x += Math.sin(t * 0.7 + p.ph) * 10 * dt;
           if (p.y < -10) { p.y = H + 5; p.x = Math.random() * W; }
-          ctx.fillStyle = 'rgba(8,4,16,' + 0.75 * kw + ')';
-          ctx.fillRect(p.x, p.y, p.s, p.s);
-          ctx.strokeStyle = 'rgba(170,120,255,' + 0.5 * kw + ')';
-          ctx.lineWidth = 1;
-          ctx.strokeRect(p.x - 0.5, p.y - 0.5, p.s + 1, p.s + 1);
+          pa('mote').rect(p.x, p.y, p.s, p.s);
+          pa('moteR').rect(p.x - 0.5, p.y - 0.5, p.s + 1, p.s + 1);
           break;
         case 'bub':
           p.y -= p.v * dt; p.x += Math.sin(t + p.ph) * 18 * dt;
           if (p.y < -20) { p.y = H + 20; p.x = Math.random() * W; }
-          ctx.strokeStyle = 'rgba(255,255,255,' + 0.6 * kw + ')';
-          ctx.lineWidth = 1.2;
-          ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, A.TAU); ctx.stroke();
           ctx.fillStyle = A.hsl(t * 40 + p.ph * 60, 90, 85, 0.18 * kw);
-          ctx.fill();
-          ctx.fillStyle = 'rgba(255,255,255,' + 0.8 * kw + ')';
-          ctx.beginPath(); ctx.arc(p.x - p.s * 0.35, p.y - p.s * 0.35, p.s * 0.18, 0, A.TAU); ctx.fill();
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, A.TAU); ctx.fill();
+          pa('bub').moveTo(p.x + p.s, p.y); pa('bub').arc(p.x, p.y, p.s, 0, A.TAU);
+          pa('bubH').moveTo(p.x - p.s * 0.35 + p.s * 0.18, p.y - p.s * 0.35); pa('bubH').arc(p.x - p.s * 0.35, p.y - p.s * 0.35, p.s * 0.18, 0, A.TAU);
           break;
         case 'twinkle': {
           const a = (0.5 + 0.5 * Math.sin(t * 3 + p.ph)) * kw;
@@ -665,12 +666,20 @@
           p.y += p.v * dt;
           if (p.y > H) { p.y = -10; p.ch = String.fromCharCode(0x30a0 + Math.random() * 96); }
           if (Math.random() < 0.05) p.ch = String.fromCharCode(0x30a0 + Math.random() * 96);
-          ctx.font = '14px monospace';
-          ctx.fillStyle = 'rgba(25,227,160,' + 0.55 * kw + ')';
+          if (!codeFont) { codeFont = true; ctx.font = '14px monospace'; ctx.fillStyle = 'rgba(25,227,160,' + 0.55 * kw + ')'; }
           ctx.fillText(p.ch, p.x, p.y);
           break;
       }
     }
+    // the gathered paths, each in its kind's colour (the same colours as before)
+    ctx.globalAlpha = 1;
+    if (PA.rain) { ctx.strokeStyle = 'rgba(190,215,255,' + 0.45 * KW.rain + ')'; ctx.lineWidth = 1.1; ctx.stroke(PA.rain); }
+    if (PA.snow) { ctx.fillStyle = 'rgba(255,255,255,' + 0.85 * KW.snow + ')'; ctx.fill(PA.snow); }
+    if (PA.wind) { ctx.strokeStyle = 'rgba(255,255,255,' + 0.28 * KW.wind + ')'; ctx.lineWidth = 1.4; ctx.stroke(PA.wind); }
+    if (PA.sand) { ctx.strokeStyle = 'rgba(255,214,150,' + 0.5 * KW.sand + ')'; ctx.lineWidth = 1.5; ctx.stroke(PA.sand); }
+    if (PA.ash) { ctx.fillStyle = 'rgba(255,70,80,' + 0.7 * KW.ash + ')'; ctx.fill(PA.ash); }
+    if (PA.mote) { ctx.fillStyle = 'rgba(8,4,16,' + 0.75 * KW.mote + ')'; ctx.fill(PA.mote); ctx.strokeStyle = 'rgba(170,120,255,' + 0.5 * KW.mote + ')'; ctx.lineWidth = 1; ctx.stroke(PA.moteR); }
+    if (PA.bub) { ctx.strokeStyle = 'rgba(255,255,255,' + 0.6 * KW.bub + ')'; ctx.lineWidth = 1.2; ctx.stroke(PA.bub); ctx.fillStyle = 'rgba(255,255,255,' + 0.8 * KW.bub + ')'; ctx.fill(PA.bubH); }
     // shooting stars
     ctx.globalCompositeOperation = 'lighter';
     for (let i = shoot.length - 1; i >= 0; i--) {
