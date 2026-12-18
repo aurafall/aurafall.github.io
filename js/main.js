@@ -30,7 +30,7 @@
   const PERF = [
     { bloom: 1, rs: 1, q: 1 },
     { bloom: 0, rs: 1, q: 1 },
-    { bloom: 0, rs: 0.8, q: 1 },
+    { bloom: 0, rs: 0.8, q: 0.8 },
     { bloom: 0, rs: 0.8, q: 0.45 },
     { bloom: 0, rs: 0.67, q: 0.45 },
     { bloom: 0, rs: 0.55, q: 0.45 },

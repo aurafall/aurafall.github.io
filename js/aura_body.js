@@ -846,6 +846,7 @@
     host.bz = host.z + (this.lift || 0);
     // solid pieces behind you (a tree, ink) that should not glow: drawn before the back pass is
     // measured for bloom, and before the mantle, so they sit furthest back
+    if (pass === 'back' && this.vfx) { try { this.vfx.draw(ctx, host, 'solidBack'); } catch (e) { console.error('vfx', e); } }
     if (pass === 'back' && this.sig && this.sig.solidBack) { ctx.save(); try { this.sig.solidBack(ctx, this, host); } catch (e) { console.error('sig', this.aura.id, 'solidBack', e); } ctx.restore(); }
     if (pass === 'ground' || pass === 'back') { ctx.save(); try { mantle(ctx, this, host, pass); } catch (e) { console.error('mantle', e); } ctx.restore(); }
     // bloom: measured round the back, front and post passes, laid on after the post pass
@@ -864,5 +865,6 @@
     // solid pieces in front of you (feathers, stone, glass) that should not glow: drawn after the
     // front pass was measured for bloom, so they cast none
     if (pass === 'front' && this.sig && this.sig.solidFront) { ctx.save(); try { this.sig.solidFront(ctx, this, host); } catch (e) { console.error('sig', this.aura.id, 'solidFront', e); } ctx.restore(); }
+    if (pass === 'front' && this.vfx) { try { this.vfx.draw(ctx, host, 'solidFront'); } catch (e) { console.error('vfx', e); } }
   };
 })();

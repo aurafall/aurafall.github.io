@@ -172,6 +172,8 @@
       this.st = {};
       this.sig = aura.sig ? SIG[aura.sig] || null : null;
       if (this.sig && this.sig.init) this.sig.init(this, this.st);
+      // layered effects (js/vfx.js): emitters, beams, trails, orbiters, rings, sigils
+      this.vfx = this.sig && this.sig.vfx && A.FX.V ? A.FX.V.sys(this, this.sig.vfx(this, this.st)) : null;
       // precompute cracks
       for (const l of this.layers) {
         if (l.type === 'crack') {
@@ -416,6 +418,7 @@
       const gl = this.has.glitch;
       this.glitchAmt = gl ? (Math.random() < (gl.o.f || 0.5) * dt * 6 ? gl.o.s || 0.5 : this.glitchAmt * Math.max(0, 1 - dt * 8)) : this.sig ? this.glitchAmt * Math.max(0, 1 - dt * 8) : 0;
       if (this.sig && this.sig.update) this.sig.update(this, dt, host);
+      if (this.vfx) { try { this.vfx.update(dt, host); } catch (e) { console.error('vfx', this.aura.id, e); this.vfx = null; } }
     }
 
     drawParticles(ctx, host, pass) {
@@ -586,11 +589,13 @@
         try { f.draw(ctx, l, this, host, pass); } catch (e) { console.error('fx', l.type, e); }
         ctx.restore();
       }
+      if (this.vfx) { try { this.vfx.draw(ctx, host, pass, 1); } catch (e) { console.error('vfx', this.aura.id, pass, e); } }
       if (this.sig && this.sig[pass]) {
         ctx.save();
         try { this.sig[pass](ctx, this, host); } catch (e) { console.error('sig', this.aura.id, pass, e); }
         ctx.restore();
       }
+      if (this.vfx) { try { this.vfx.draw(ctx, host, pass, 0); } catch (e) { console.error('vfx', this.aura.id, pass, e); } }
       this.drawParticles(ctx, host, pass);
     }
   }

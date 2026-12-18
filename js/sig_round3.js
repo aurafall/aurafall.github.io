@@ -288,9 +288,9 @@
   {
     const GR = [40, 255, 160], VI = [158, 96, 255], CY = [70, 210, 255], MG = [235, 90, 220];
     const CUR = [
-      { r: 1.35, span: 3.7, z0: 0.7, rise: 1.3, H: 3.6, spd: 0.34, ph: 0.4, c0: GR, c1: VI, lag: 0.08 },
-      { r: 2.2, span: 4.3, z0: 0.25, rise: 1.7, H: 4.8, spd: -0.24, ph: 2.6, c0: GR, c1: VI, lag: 0.17 },
-      { r: 3.0, span: 4.7, z0: 0.0, rise: 1.9, H: 5.4, spd: 0.17, ph: 4.6, c0: GR, c1: MG, lag: 0.28 },
+      { r: 1.6, span: 3.7, z0: 0.7, rise: 1.5, H: 4.6, spd: 0.34, ph: 0.4, c0: GR, c1: VI, lag: 0.08 },
+      { r: 2.8, span: 4.3, z0: 0.25, rise: 2, H: 6.2, spd: -0.24, ph: 2.6, c0: GR, c1: VI, lag: 0.17 },
+      { r: 4.0, span: 4.7, z0: 0.0, rise: 2.2, H: 7.4, spd: 0.17, ph: 4.6, c0: GR, c1: MG, lag: 0.28 },
     ];
     function curtain(ctx, I, h, i, front) {
       const st = I.st, t = I.t, cu = CUR[i], cc = st.cc[i], n = I.q < 0.7 ? 14 : 26;
@@ -341,9 +341,39 @@
     }
     function moteUpd(p, dt) { p.z += p.vz * dt; p.x += sn(p.age * 1.3 + p.ph) * dt * 0.2; }
     function moteDraw(ctx, p, bx, by, a) { K.glow(ctx, p.c, bx, by, 0.32, 0.6 * a); ctx.fillStyle = A.rgb(WHITE, 0.85 * a); ctx.fillRect(bx - 0.03, by - 0.03, 0.06, 0.06); }
+    // round it all: a crown of aurora high overhead, its rays hanging down toward you; light running
+    // up the curtains; frost glittering in the air and snow drifting down through the colour; a few
+    // wisps of it circling you with tails, your hands trailing it; and ripples crossing the ice
+    const V = A.FX.V, HGR = A.toHex(GR), HVI = A.toHex(VI), HCY = A.toHex(CY), HMG = A.toHex(MG);
+    const SKY = V.plane([0, -0.22, 1]);
+    const borVfx = () => [
+      { kind: 'glow', under: 1, side: -1, at: (I, h) => [h.x, h.y - 1, h.z + 7.5], r: 8, color: '#40c8b0', alpha: 0.13 },
+      // the crown overhead: rays along a great ring, green at the foot, violet up top
+      { local: 1, at: (I, h) => [h.x, h.y - 0.5, h.z + 8.2], shape: { k: 'ring', r: 4.6, r0: 3.9, axis: () => SKY }, rate: 48, prewarm: 3, life: [1.6, 2.8], spinAxis: SKY[2], orbit: 0.18, tex: 'ray', aspect: 7, size: [0.1, 0.15, 0.12], sj: [0.7, 1.4], alpha: [0, 0.5, 0.4, 0], color: [HGR, '#2affd0', HVI] },
+      { local: 1, at: (I, h) => [h.x, h.y - 0.5, h.z + 8.6], shape: { k: 'ring', r: 3.8, r0: 3.1, axis: () => SKY }, rate: 22, prewarm: 3, life: [1.6, 2.6], spinAxis: SKY[2], orbit: -0.12, tex: 'ray', aspect: 6, size: [0.09, 0.13, 0.1], alpha: [0, 0.4, 0], color: [HCY, HVI, HMG] },
+      // light running up the curtains
+      { local: 1, shape: { k: 'ring', r: 4.2, r0: 1.4 }, rate: 34, life: [1.4, 2.2], speed: [2.4, 3.6], dir: 'up', orbit: 0.25, tex: 'streak', stretch: 0.12, maxLen: 1.6, size: [0.06, 0.1, 0.04], alpha: [0, 0.9, 0], color: ['#c8fff0', HGR, HVI] },
+      // frost glittering in the air, snow drifting down through the colour
+      { shape: { k: 'cyl', r: 5, h: 8 }, rate: 22, life: [0.5, 1.1], tex: 'glint', size: [0, 0.26, 0], alpha: [0, 1, 0], pick: ['#ffffff', '#c8fff0', '#e0d0ff'] },
+      { local: 1, shape: { k: 'cyl', r: 5.5, h: 3 }, at: (I, h) => [h.x, h.y, h.z + 8], rate: 7, prewarm: 6, life: [5, 7], speed: [0.5, 0.8], dir: 'down', spread: 0.25, tex: 'flake', size: [0.12, 0.16, 0.12], sj: [0.7, 1.3], alpha: [0, 0.8, 0.8, 0], pick: ['#e8fffa', '#d8e8ff'], rot: [0, TAU], spin: [-1, 1] },
+      // stars coming out over the crown
+      { at: (I, h) => [h.x, h.y - 1, h.z + 12], shape: { k: 'shell', r: 7, r0: 3, fz: 0.5 }, rate: 10, life: [1.2, 2.4], tex: 'star', size: [0, 0.26, 0], alpha: [0, 0.9, 0], color: ['#f0fff8'] },
+      // wisps of it circling you, and your hands trailing it
+      { kind: 'orbit', at: (I, h) => [h.x, h.y, bz(h) + 2.4], n: 3, r: [2.3, 2.8, 3.3], tilts: [0.45, -0.35, 0.7], yaws: [0, 2.1, 4.2], speed: 0.9, speeds: [1.2, 1, 0.8], bob: 0.35, body: { tex: 'glow', size: 0.36, color: '#c8fff0' }, trail: { time: 1.1, width: [0.14, 0], color: [HGR, HCY, HVI], alpha: [0.8, 0] } },
+      { kind: 'trail', at: (I, h) => K.hand(h, -1), time: 0.6, width: [0.12, 0], color: [HGR, HVI], alpha: [0.7, 0] },
+      { kind: 'trail', at: (I, h) => K.hand(h, 1), time: 0.6, width: [0.12, 0], color: [HCY, HMG], alpha: [0.7, 0] },
+      { at: (I, h) => K.hand(h, -1), shape: { k: 'sphere', r: 0.2 }, rate: 8, life: [0.6, 1], speed: [0.2, 0.5], tex: 'glint', size: [0, 0.18, 0], alpha: [0, 1, 0], color: ['#e0fff4'] },
+      { at: (I, h) => K.hand(h, 1), shape: { k: 'sphere', r: 0.2 }, rate: 8, life: [0.6, 1], speed: [0.2, 0.5], tex: 'glint', size: [0, 0.18, 0], alpha: [0, 1, 0], color: ['#f0e0ff'] },
+      // on the ice: ripples of the light crossing it, frost glinting, a low mist of colour
+      { kind: 'ring', ground: 1, every: [1.4, 1.9], life: 2.6, r: [1.2, 6], alpha: [0.5, 0.2, 0], width: [0.12, 0.05, 0.02], color: ['#e0fff4', HCY, HVI] },
+      { ground: 1, shape: { k: 'disk', r: 3.2 }, rate: 10, life: [0.5, 1.1], tex: 'glint', size: [0, 0.2, 0], alpha: [0, 1, 0], color: ['#e8fffa'] },
+      { local: 1, ground: 1, shape: { k: 'ring', r: 5.5, r0: 1.5 }, rate: 2.5, prewarm: 4, life: [4, 6], orbit: 0.12, tex: 'nebula', size: [1, 1.6, 1.9], alpha: [0, 0.22, 0], pick: [HCY, HVI, '#2affb0'], rot: [0, TAU], spin: [-0.2, 0.2] },
+    ];
     SIG.borealis = {
-      plateZ: 9.3,
-      view: { k: 0.55, y: -3.2 },
+      plateZ: 14.6,
+      view: { k: 0.42, y: -4.4 },
+      vfx: borVfx,
+      reach: { rx: 7.5, up: 17, dn: 3.5 },
       init(I, st) { st.cc = null; st.ms = 0; },
       tint(I) { return { c: A.mix(GR, VI, 0.5 + 0.5 * sn(I.t * 0.35)), k: 0.36, e: 0.16 }; },
       light(I) { return { r: 11, c: A.toHex(A.mix(GR, VI, 0.4 + 0.4 * sn(I.t * 0.35))), f: 0.6 }; },
@@ -358,6 +388,7 @@
       ground(ctx, I, h) {
         const t = I.t;
         ctx.save(); K.ground(ctx, h.x, h.y, h.z);
+        ctx.scale(1.35, 1.35);
         const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 2.3);
         g.addColorStop(0, 'rgba(30,60,90,0.4)'); g.addColorStop(0.75, 'rgba(40,80,110,0.25)'); g.addColorStop(1, 'rgba(40,80,110,0)');
         ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 2.3, 0, TAU); ctx.fill();

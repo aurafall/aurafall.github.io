@@ -1217,9 +1217,62 @@
       ctx.strokeStyle = 'rgba(255,236,200,0.28)'; ctx.lineWidth = 0.3; ctx.beginPath(); ctx.arc(cx, cy, RS * 1.5, 0, TAU); ctx.stroke();
       K.norm(ctx);
     }
+    // the layers that fill the space round it: a corona of plasma licking off the rim, a jet of
+    // light thrown out of its pole, a thread of you drawn up into it, matter spiralling in from all
+    // round you, starlight dragged into arcs, ripples falling inward, and a swirl on the floor
+    const SU = [0, -S, C], DEPTH = [0, C, S], SCR = () => [[1, 0, 0], SU];
+    const JD = [Math.sin(-0.1), -S * Math.cos(-0.1), C * Math.cos(-0.1)];
+    const HW = (I, h) => [h.x, h.y + HY, h.z + HZ];
+    const along = (P, d, k) => [P[0] + d[0] * k, P[1] + d[1] * k, P[2] + d[2] * k];
+    const ehVfx = () => [
+      // a warm field behind the whole thing, so it reads as one body of light
+      { kind: 'glow', under: 1, side: -1, at: HW, r: 13, color: '#ff7a2a', alpha: 0.17 },
+      // corona: hot tongues licking off the rim, deep red ones further out, smoke of plasma
+      { at: HW, side: -1, shape: { k: 'ring', r: RS * 1.12, r0: RS * 1.02, axis: SCR }, rate: 50, life: [0.35, 0.7], speed: [1.3, 2.8], drag: 1.4, tex: 'tongue', stretch: 0.6, maxLen: 2.6, size: [0.2, 0.36, 0.14], sj: [0.7, 1.3], alpha: [0, 0.55, 0.3, 0], color: ['#ffd890', '#ff9a3a', '#d8501a'] },
+      { at: HW, side: -1, shape: { k: 'ring', r: RS * 1.3, r0: RS * 1.05, axis: SCR }, rate: 36, life: [0.6, 1.2], speed: [1.6, 3.2], drag: 0.5, tex: 'tongue', stretch: 1.4, maxLen: 5, size: [0.34, 0.6, 0.24], sj: [0.7, 1.3], alpha: [0, 0.6, 0.35, 0], color: ['#ff9a3a', '#e0481a', '#801808'] },
+      { local: 1, at: HW, side: -1, shape: { k: 'ring', r: RS * 1.7, r0: RS * 1.1, axis: SCR }, rate: 16, life: [1.4, 2.4], speed: [0.3, 0.8], spinAxis: DEPTH, orbit: 0.35, tex: 'wisp', size: [0.8, 1.5, 2.1], alpha: [0, 0.42, 0.24, 0], color: ['#ff9a40', '#c0401a', '#5a1008'], rot: [0, TAU], spin: [-0.4, 0.4] },
+      // flashes on the photon ring
+      { at: HW, side: -1, shape: { k: 'ring', r: RS * 1.05, r0: RS, axis: SCR }, burst: { n: 2, every: [0.15, 0.45] }, life: [0.18, 0.32], tex: 'star', size: [0.2, 0.85, 0], alpha: [1, 1, 0], color: ['#ffffff'] },
+      // the jet: a narrow beam out of the pole, sparks racing up it, a soft sheath, a bloom at its tip
+      { kind: 'beam', side: -1, from: (I, h) => along(HW(I, h), JD, RS * 1.02), to: (I, h) => along(HW(I, h), JD, RS + 10), width: [0.2, 0.16, 0.04], color: ['#dff2ff', '#9ad0ff', '#6a9aff'], alpha: [0.8, 0.55, 0], glow: 3, flow: { n: 5, speed: 1.4, size: 0.75 }, seg: 10 },
+      { at: (I, h) => along(HW(I, h), JD, RS), side: -1, shape: { k: 'sphere', r: 0.25 }, rate: 45, life: [0.5, 0.8], speed: [11, 15], dir: JD, spread: 0.035, tex: 'streak', stretch: 0.06, maxLen: 2.4, size: [0.12, 0.16, 0.06], alpha: [0, 1, 0.7, 0], color: ['#ffffff', '#a8d8ff', '#5a8cff'] },
+      { at: (I, h) => along(HW(I, h), JD, RS), side: -1, shape: { k: 'sphere', r: 0.3 }, rate: 10, life: [0.9, 1.4], speed: [5, 8], dir: JD, spread: 0.06, tex: 'soft', size: [0.5, 1.0, 1.5], alpha: [0, 0.24, 0], color: ['#9ac8ff', '#4a6aff'] },
+      // a thread of you, drawn up into it: a beam from your back to the shadow, motes riding it
+      { kind: 'beam', side: -1, from: (I, h) => K.chest(h, 0, 0.7), to: (I, h) => along(HW(I, h), JD, -RS * 1.02), mid: (I, h, a, b) => [(a[0] + b[0]) / 2 + 0.5 * Math.sin(I.t * 1.3), (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], width: [0.1, 0.16, 0.2], color: ['#ffd28a', '#ffb050', '#ffd8a0'], alpha: [0.45, 0.7, 0.6], glow: 3, flow: { n: 4, speed: 0.9, size: 0.4 }, seg: 12 },
+      { at: (I, h) => K.chest(h, 0, 0.2), shape: { k: 'sphere', r: 0.75 }, rate: 26, life: [1.6, 2.8], speed: [0.3, 0.8], dir: 'up', attract: { to: HW, k: 9, swirl: 5, axis: JD, kill: RS * 0.97, skill: RS * 1.02 }, tex: 'ember', stretch: 0.09, maxLen: 1.2, size: [0.08, 0.13, 0.06], alpha: [0, 1, 1, 0], color: ['#fff0c8', '#ffb050'] },
+      // matter from all round you, spiralling up and in: long streaks through the space you stand in
+      { shape: { k: 'cyl', r: 7.5, r0: 2.2, h: 4.5 }, rate: 64, life: [2.6, 4], speed: [0.2, 0.6], dir: 'up', attract: { to: HW, k: 6, swirl: 7, axis: JD, kill: RS * 1.05, skill: RS * 1.04 }, tex: 'streak', stretch: 0.16, maxLen: 3, size: [0.06, 0.11, 0.07], sj: [0.7, 1.4], alpha: [0, 0.9, 0.9, 0], color: ['#ffe2a8', '#ff9a40', '#ff6a20'] },
+      // four long streams of it, swept up out of the floor round you and into the far tips of the
+      // disk, swaying: a funnel of matter feeding it
+      ...[0, 1, 2, 3].map((i) => {
+        const sd = i < 2 ? -1 : 1, ph = i * 1.7;
+        const ang = (I) => (sd < 0 ? Math.PI : 0) + (i % 2 ? 0.9 : -0.9) * sd + 0.5 * Math.sin(I.t * 0.4 + ph);
+        return { kind: 'beam', from: (I, h) => { const a = ang(I); return [h.x + Math.cos(a) * 3.6, h.y + Math.sin(a) * 3, h.z + 0.1]; },
+          mid: (I, h) => { const a = ang(I); return [h.x + Math.cos(a) * 1.5 + sd * 5.5, h.y + Math.sin(a) * 1.5 - 2.6, h.z + 3.4]; },
+          to: (I, h) => { const H = HW(I, h), th = (i % 2 ? 0.25 : -0.3) + 0.15 * Math.sin(I.t * 0.5 + ph), r = RS * 3.6; return [H[0] + sd * r * Math.cos(th), H[1] - r * Math.sin(th) * FL * S, H[2] + r * Math.sin(th) * FL * C]; },
+          width: [0.04, 0.1, 0.14], color: ['#c0501a', '#ff9a40', '#ffd8a0'], alpha: [0, 0.16, 0.26], glow: 3, core: 0, flow: { n: 9, speed: 0.4 + i * 0.06, size: 0.3 }, seg: 18 };
+      }),
+      // a warm haze of dust over the floor, dragged round you
+      { local: 1, ground: 1, at: (I, h) => [h.x, h.y + HY * 0.3, h.z + 0.05], shape: { k: 'ring', r: 7, r0: 2.5 }, rate: 6, life: [3, 5], orbit: -0.7, pull: 0.6, tex: 'nebula', size: [1, 1.8, 2.2], alpha: [0, 0.3, 0], color: ['#ff9a40', '#c04a1a'], rot: [0, TAU], spin: [-0.3, 0.3] },
+      // rocks torn off the ground, tumbling in (solid, not light)
+      { shape: { k: 'disk', r: 6 }, rate: 3, life: [3, 4.5], speed: [0.6, 1.2], dir: 'up', attract: { to: HW, k: 4, swirl: 4, axis: JD, kill: RS * 1.05, skill: RS * 1.04 }, tex: 'shard', add: 0, size: [0.14, 0.2, 0.1], sj: [0.7, 1.4], alpha: [0, 1, 1, 0], color: ['#6a4a3a'], rot: [0, TAU], spin: [-5, 5] },
+      // starlight dragged round into arcs, and ripples falling inward
+      { local: 1, at: HW, side: -1, shape: { k: 'ring', r: 13, r0: RS * 1.7, axis: SCR }, rate: 22, life: [1.6, 2.6], spinAxis: DEPTH, orbit: 0.5, tex: 'streak', stretch: 0.55, maxLen: 2.6, size: [0.04, 0.07, 0.04], alpha: [0, 0.85, 0], color: ['#e8f0ff'] },
+      { local: 1, at: HW, side: -1, shape: { k: 'sphere', r: 12 }, rate: 14, life: [0.6, 1.3], tex: 'glint', size: [0, 0.36, 0], alpha: [0, 1, 0], color: ['#fff4e0'] },
+      { kind: 'ring', side: -1, at: HW, axis: SCR, every: [1, 1.4], life: 2.4, r: [12, RS * 1.08], alpha: [0, 0.1, 0.3], width: [0.35, 0.25, 0.14], color: ['#ff9a40', '#ffd8a0'] },
+      // three burning fragments caught in orbit round you, with long trails
+      { kind: 'orbit', at: (I, h) => [h.x, h.y, h.z + 2.6], n: 3, r: [3.2, 3.9, 4.6], tilts: [0.5, -0.45, 0.95], yaws: [0, 2.1, 4.2], speed: 1.1, speeds: [1.25, 1, 0.8], bob: 0.3, body: { tex: 'glow', size: 0.42, color: '#ffe8c0' }, trail: { time: 0.9, width: [0.16, 0], color: ['#fff0d0', '#ff9a40', '#a8300a'], alpha: [0.9, 0] } },
+      // on the floor: the well's swirl, dust drawn round and in
+      { kind: 'sigil', ground: 1, at: (I, h) => [h.x, h.y + HY * 0.6, h.z], style: 'swirl', r: 6.5, spin: -0.6, color: '#ff9a40', alpha: 0.32 },
+      { local: 1, ground: 1, at: (I, h) => [h.x, h.y + HY * 0.6, h.z + 0.05], shape: { k: 'ring', r: 7, r0: 2.5 }, rate: 30, life: [2.5, 3.5], orbit: -0.9, pull: 1.3, tex: 'dust', size: [0.06, 0.1, 0.04], alpha: [0, 0.8, 0], color: ['#ffd28a', '#ff8a2a'] },
+    ];
     SIG.eventhorizon = {
       plateZ: 21.5,
       view: { k: 0.44, y: -6 },
+      vfx: ehVfx,
+      reach: { rx: 14, up: 30, dn: 6 },
+      // nothing shines through the shadow
+      occlude(ctx, I) { const c = I.st.c; if (!c) return; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(c[0], c[1], RS * 0.99, 0, TAU); ctx.fill(); },
       init(I, st) { st.deb = 0; st.hist = []; st.ht = 0; st.spots = [0, 1, 2, 3, 4].map((i) => ({ a: i * 1.3, r: 1.5 + i * 0.32, w: 1.6 / (1 + i * 0.4) })); },
       tint() { return { c: [28, 20, 14], k: 0.78, e: 0 }; },
       light() { return { r: 11, c: '#ffb84a', f: 0.85 }; },
@@ -1552,9 +1605,92 @@
       }
       K.norm(ctx);
     }
+    // the egg hangs in the first night: clouds of every colour drifting round it, stars lighting
+    // and being born, four young worlds circling on their own tilts, two belts of dust, a pillar of
+    // light out of its crown, a ring of creation thrown off at every heartbeat, comets falling in,
+    // the oldest runes turning round it, and a great sigil on the floor
+    const PV = A.FX.V, HX = HUES.map(A.hex);
+    const PE = (I) => I.st.E, PF = (I, h) => [I.st.E[0], I.st.E[1], h.z];
+    const RB1 = PV.plane([0.22, -0.5, 1]), RB2 = PV.plane([-0.4, 0.28, 1]), RBH = PV.plane([0, -0.32, 1]);
+    const CON = [[-3.2, 0.4, 14.2], [-1.6, -0.6, 15.6], [0.2, 0.2, 16.4], [1.9, -0.4, 15.1], [3.4, 0.6, 13.8], [0.9, 1.0, 13.2], [-0.8, 0.9, 12.8]];
+    const CONL = [[0, 1], [1, 2], [2, 3], [3, 4], [2, 5], [5, 6], [6, 1]];
+    function planet(c) {
+      return (ctx, p, i, I, h) => {
+        const x = p[0], y = BY(p[1], p[2]), r = 0.34;
+        const g = ctx.createRadialGradient(x - r * 0.4, y - r * 0.4, r * 0.1, x, y, r);
+        g.addColorStop(0, '#ffffff'); g.addColorStop(0.35, c); g.addColorStop(1, '#1a1030');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+      };
+    }
+    const primVfx = () => [
+      // a patch of the first night cut out of the world behind it (so the colour reads by day too),
+      // and a field of colour in it, so the whole thing reads as one sky
+      { kind: 'glow', under: 1, side: -1, add: 0, at: (I) => { const E = PE(I); return [E[0], E[1], E[2] + 2.5]; }, r: 12.5, color: '#0a0620', alpha: 0.55 },
+      { kind: 'glow', under: 1, side: -1, at: (I) => { const E = PE(I); return [E[0], E[1], E[2] + 2]; }, r: 13, color: '#7a4aff', alpha: 0.18 },
+      // nebula: big soft clouds of every colour, drifting round, and dark lanes of dust between them
+      { local: 1, at: PF, shape: { k: 'cyl', even: 1, r: 11, r0: 6, h: 11, fy: 0.45 }, rate: 3.5, lo: 1, prewarm: 9, life: [7, 10], orbit: 0.1, tex: 'nebula', size: [2.8, 3.8, 4.2], alpha: [0, 0.55, 0.4, 0], pick: ['#b0189a', '#1a62d0', '#6a28d0', '#b8701a', '#10a088'] },
+      // long threads of gas drawn up through it
+      { local: 1, at: PF, shape: { k: 'cyl', even: 1, r: 10, r0: 5.5, h: 8, fy: 0.5 }, rate: 2.5, lo: 1, prewarm: 6, life: [4, 6], speed: [0.6, 1.1], dir: 'up', orbit: 0.16, tex: 'wisp', size: [1.6, 2.6, 3], alpha: [0, 0.4, 0], pick: ['#e050d0', '#40b8e0', '#9060e0'], rot: [-0.3, 0.3] },
+      { local: 1, at: PF, shape: { k: 'cyl', even: 1, r: 10, r0: 5, h: 11, fy: 0.7 }, rate: 0.45, prewarm: 8, life: [7, 10], orbit: 0.1, tex: 'nebula', add: 0, size: [2, 3, 3.4], alpha: [0, 0.22, 0.16, 0], color: ['#1a0c2a'], rot: [0, TAU], spin: [-0.1, 0.1] },
+      // stars lighting all through it, and now and then one being born
+      { local: 1, at: (I) => { const E = PE(I); return [E[0], E[1], E[2] + 3]; }, shape: { k: 'shell', r: 13, r0: 5.5 }, rate: 60, prewarm: 2, life: [1, 2.6], tex: 'glint', size: [0, 0.42, 0], sj: [0.6, 1.4], alpha: [0, 1, 0], pick: ['#ffffff', '#ffd8f8', '#d8f8ff', '#fff4c8', '#e0d0ff'] },
+      { at: (I) => { const E = PE(I); return [E[0], E[1], E[2] + 3]; }, shape: { k: 'shell', r: 11, r0: 6 }, burst: { n: 1, every: [0.35, 0.9] }, life: [0.7, 1.1], tex: 'star', size: [0, 1.5, 0.4, 0], alpha: [0, 1, 0.6, 0], pick: HUES },
+      // far-off galaxies, newly made, turning slowly as they drift
+      { local: 1, at: (I) => { const E = PE(I); return [E[0], E[1], E[2] + 3]; }, shape: { k: 'shell', r: 13, r0: 7 }, rate: 1.3, prewarm: 6, life: [4, 6], tex: 'galaxy', size: [0, 0.75, 0.75, 0], sj: [0.6, 1.3], alpha: [0, 0.9, 0.9, 0], pick: HUES, rot: [0, TAU], spin: [-0.3, 0.3] },
+      // four young worlds on their own tilted orbits, each with a long tail
+      // (the same orbit twice: once as light, the glow and the tail, once as matter, the world itself)
+      ...[0, 1, 2, 3].map((i) => ({ kind: 'orbit', at: PE, n: 1, phase: i * 0.27, r: [6.2, 7.4, 8.6, 9.8][i], tilt: [0.38, -0.3, 0.62, -0.55][i], yaw: [0.3, 1.9, 3.4, 5][i], speed: [0.78, 0.62, 0.5, 0.42][i], body: { tex: 'glow', size: 1.1, color: HUES[i] }, trail: { time: 1.5, width: [0.26, 0], color: [HUES[i], '#4a2a8a'], alpha: [0.85, 0] } })),
+      ...[0, 1, 2, 3].map((i) => ({ kind: 'orbit', add: 0, at: PE, n: 1, phase: i * 0.27, r: [6.2, 7.4, 8.6, 9.8][i], tilt: [0.38, -0.3, 0.62, -0.55][i], yaw: [0.3, 1.9, 3.4, 5][i], speed: [0.78, 0.62, 0.5, 0.42][i], draw: planet(HUES[i]) })),
+      // two belts of dust round it on their own tilts: a fine line of light, and motes riding it
+      { kind: 'band', at: PE, axis: () => RB1, r: 7.2, width: 0.05, glow: 5, color: '#ffe8a8', alpha: 0.5 },
+      { local: 1, at: PE, shape: { k: 'ring', r: 7.6, r0: 6.8, axis: () => RB1 }, rate: 34, prewarm: 4, life: [2.5, 4], spinAxis: RB1[2], orbit: 0.45, tex: 'dust', size: [0.05, 0.09, 0.05], sj: [0.6, 1.5], alpha: [0, 1, 0], pick: ['#fff0b0', '#ffd0f0', '#ffffff'] },
+      { kind: 'band', at: PE, axis: () => RB2, r: 9, width: 0.04, glow: 6, color: '#a8f0ff', alpha: 0.4 },
+      { local: 1, at: PE, shape: { k: 'ring', r: 9.4, r0: 8.6, axis: () => RB2 }, rate: 30, prewarm: 4, life: [2.5, 4], spinAxis: RB2[2], orbit: -0.35, tex: 'dust', size: [0.05, 0.09, 0.05], sj: [0.6, 1.5], alpha: [0, 1, 0], pick: ['#a8f8ff', '#d8c8ff', '#ffffff'] },
+      // a pillar of light out of its crown, beating with the heart
+      { kind: 'beam', side: -1, when: (I) => 0.55 + 0.45 * (I.st.beat || 0), from: (I) => { const E = PE(I); return [E[0], E[1] - 0.3, E[2] + RV * 0.92]; }, to: (I) => { const E = PE(I); return [E[0], E[1] - 0.3, E[2] + RV + 17]; }, width: [1, 0.6, 0.15], color: ['#ffffff', '#f0d8ff', '#a87aff'], alpha: [0.85, 0.5, 0], glow: 4, flow: { n: 4, speed: 0.8, size: 0.9 }, seg: 8 },
+      { at: (I) => { const E = PE(I); return [E[0], E[1] - 0.3, E[2] + RV]; }, side: -1, shape: { k: 'disk', r: 0.5 }, rate: 22, life: [1.2, 1.8], speed: [6, 9], dir: 'up', spread: 0.03, tex: 'streak', stretch: 0.07, maxLen: 2.4, size: [0.1, 0.14, 0.05], alpha: [0, 1, 0], pick: HUES },
+      // at every heartbeat a ring of creation thrown out round it
+      { kind: 'ring', at: PE, axis: () => RBH, fire: (I) => I.st.bnow, life: 2, r: [3.6, 14], alpha: [0.75, 0.3, 0], width: [0.34, 0.12, 0.04], color: ['#ffffff', '#ffb8f4', '#8a6aff'] },
+      { kind: 'ring', at: (I) => { const E = PE(I); return [E[0], E[1], 0.1]; }, ground: 1, fire: (I) => I.st.bnow, life: 2.4, r: [2, 12], alpha: [0.6, 0.25, 0], width: [0.3, 0.1, 0.04], color: ['#ffffff', '#a8f8ff', '#8a6aff'] },
+      // matter of every colour rising off the floor and wound in toward it
+      { at: PF, shape: { k: 'ring', r: 9, r0: 4 }, rate: 30, life: [2.5, 3.8], speed: [1, 2], dir: 'up', attract: { to: PE, k: 7, swirl: 8, kill: RH * 0.95 }, tex: 'streak', stretch: 0.12, maxLen: 2.2, size: [0.06, 0.1, 0.06], alpha: [0, 1, 0.8, 0], pick: HUES },
+      // comets falling in from far off
+      { at: PE, shape: { k: 'shell', r: 16, r0: 15, fz: 0.6 }, rate: 0.9, life: [2.2, 3], speed: [2, 3], dir: 'tan', attract: { to: PE, k: 16, kill: RH * 1.05 }, tex: 'streak', stretch: 0.3, maxLen: 6, size: [0.16, 0.2, 0.1], alpha: [0, 1, 1, 0], color: ['#ffffff', '#b8f4ff'] },
+      // the oldest runes, turning round the shell
+      { kind: 'orbit', at: (I) => { const E = PE(I); return [E[0], E[1], E[2] - 0.6]; }, n: 7, r: 4.7, tilt: 0.12, speed: 0.22, bob: 0.25, body: { tex: 'rune', size: 0.36, color: '#ffe8b0' } },
+      // pieces of shell, older than anything, drifting round it (solid, not light)
+      { local: 1, at: PF, shape: { k: 'cyl', r: 6.2, r0: 4.2, h: 10 }, rate: 1.6, prewarm: 5, life: [5, 7], orbit: 0.2, speed: [0.05, 0.2], tex: 'shard', add: 0, size: [0.2, 0.32, 0.26], sj: [0.6, 1.4], alpha: [0, 1, 1, 0], color: ['#4a3a8a'], rot: [0, TAU], spin: [-1.2, 1.2] },
+      // a constellation drawn over its crown
+      { kind: 'draw', draw: (ctx, I, h, pass) => {
+        if (pass !== 'back') return;
+        const E = PE(I), t = I.t, a = t * 0.05, ca = Math.cos(a), sa = Math.sin(a);
+        const P = CON.map(([x, y, z]) => { const X = x * ca - y * sa, Y = x * sa + y * ca; return [E[0] + X, BY(E[1] + Y - 0.8, h.z + z)]; });
+        K.add(ctx);
+        ctx.lineWidth = 0.035; ctx.strokeStyle = 'rgba(220,210,255,0.3)';
+        ctx.beginPath(); for (const [i, j] of CONL) { ctx.moveTo(P[i][0], P[i][1]); ctx.lineTo(P[j][0], P[j][1]); } ctx.stroke();
+        P.forEach((q, i) => K.glow(ctx, HUES[i % 4], q[0], q[1], 0.5 + 0.15 * Math.sin(t * 2 + i), 0.7));
+        K.norm(ctx);
+      } },
+      // a sparkle of first light round the crack
+      { at: PE, shape: { k: 'sphere', r: 2.6, fz: 1.5 }, rate: 18, life: [0.5, 1], tex: 'glint', size: [0, 0.2, 0], alpha: [0, 1, 0], pick: HUES, when: (I) => 0.3 + 0.7 * I.st.calm },
+      // on the floor: a great sigil, a second turning the other way, and low clouds of colour
+      { kind: 'sigil', ground: 1, at: PF, r: 8.2, spin: 0.06, color: '#e8d8ff', alpha: 0.34, seed: 1 },
+      { kind: 'sigil', ground: 1, at: PF, r: 5.2, spin: -0.14, color: '#a8f8ff', alpha: 0.26, seed: 4 },
+      { local: 1, ground: 1, at: PF, shape: { k: 'ring', r: 8, r0: 3 }, rate: 3, prewarm: 4, life: [4, 6], orbit: 0.15, tex: 'nebula', size: [1.2, 2, 2.4], alpha: [0, 0.26, 0], pick: ['#a02aa0', '#1a6ab0', '#5a2ac0'] },
+    ];
     SIG.primordial = {
-      plateZ: 12.5,
-      view: { k: 0.34, y: -7.4 },
+      plateZ: 15.5,
+      view: { k: 0.3, y: -8 },
+      vfx: primVfx,
+      reach: { rx: 16, up: 25, dn: 10.5 },
+      // the front of the shell hides the light behind it
+      occlude(ctx, I) {
+        const sh = I.st.sh;
+        if (!sh) return;
+        ctx.fillStyle = '#000'; ctx.beginPath();
+        for (const F of sh) { if (!F.f || F.kind) continue; const q = F.p; for (let k = 0; k < 4; k++) { const x = q[k][0], y = BY(q[k][1], q[k][2]); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.closePath(); }
+        ctx.fill();
+      },
       init(I, st) { st.mote = 0; st.still = 0; st.calm = 1; st.open = 1; st.bt = 0; st.beat = 0; st.rip = []; st.ch = 0; st.E = [0, 0, 3]; },
       tint() { return { c: [255, 236, 250], k: 0.3, e: 0.22 }; },
       light(I) { return { r: 12, c: HUES[Math.floor(I.t / 2) % 4], f: 0.9 }; },
@@ -1568,7 +1704,8 @@
         st.bt += dt;
         if (st.bt > 2.6) { st.bt -= 2.6; }
         st.beat = K.pulse(st.bt, 2.6, 0.22) + 0.7 * K.pulse(st.bt - 0.32, 2.6, 0.22);
-        if (st.lastB !== undefined && st.bt < st.lastB) st.rip.push({ age: 0 });
+        st.bnow = st.lastB !== undefined && st.bt < st.lastB;
+        if (st.bnow) st.rip.push({ age: 0 });
         st.lastB = st.bt;
         for (const r of st.rip) r.age += dt;
         st.rip = st.rip.filter((r) => r.age < 2.4);
