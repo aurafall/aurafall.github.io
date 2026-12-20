@@ -830,8 +830,34 @@
       const c = PKC[(Math.random() * PKC.length) | 0], tz = A.rnd(0.4, 4.0);
       I.add({ x: h.x, y: h.y, z: h.z + tz, out, a: Math.random() * TAU, spin: Math.random() < 0.5 ? -1 : 1, r: out ? A.rnd(2.5, 6) : A.rnd(6, 10.5), tx: A.rnd(-0.8, 0.8), ty: A.rnd(-0.3, 0.3), tz, oz: out ? tz + A.rnd(-1, 3) : A.rnd(0.5, 6.5), sz: A.rnd(0.09, 0.2), c: c[0], c2: c[1], life: out ? A.rnd(1.0, 1.5) : A.rnd(0.9, 1.7), fin: 0.15, upd: pkUpd, draw: pkDraw });
     }
+    // ---- what fills the space round you, as particle layers: a wireframe dome of the world's
+    // bounds turning over you, the world's code pouring down round you, glyphs climbing round you
+    // in a helix, glitch blocks blinking in and out, tears flashing across, and pixels coming loose
+    const FGV = A.FX.V, FGC = (I, h) => K.chest(h, 0, 0);
+    FGV.def('glyph', (g, c, v, N) => { g.fillStyle = FGV.rgba(FGV.hot(c, 0.3), 1); g.font = 'bold ' + Math.round(N * 0.8) + 'px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('01#/<>{}$%&*'[v % 12], N / 2, N / 2 + N * 0.04); }, { vars: 12 });
+    function wireDome(ctx, I, h, pass) {
+      if (pass !== 'back' && pass !== 'front') return;
+      const front = pass === 'front', t = I.t, R = 7, yw = t * 0.22, fl = Math.sin(t * 23) > 0.9 ? 0.35 : 1;
+      const P = (la, lo) => { const a = lo + yw, cl = Math.cos(la); return [h.x + Math.cos(a) * cl * R, h.y + Math.sin(a) * cl * R, h.z + Math.sin(la) * R * 0.85]; };
+      const seg = (p, q) => { if (((p[1] + q[1]) / 2 < h.y) !== front) return; ctx.moveTo(p[0], BY(p[1], p[2])); ctx.lineTo(q[0], BY(q[1], q[2])); };
+      ctx.globalCompositeOperation = 'lighter'; ctx.lineWidth = 0.03; ctx.strokeStyle = 'rgba(58,255,192,' + (0.24 * fl).toFixed(3) + ')'; ctx.beginPath();
+      for (let m = 0; m < 12; m++) { const lo = (m / 12) * TAU; let pr = P(0, lo); for (let k = 1; k <= 6; k++) { const p = P((k / 6) * (Math.PI / 2) * 0.96, lo); seg(pr, p); pr = p; } }
+      for (let k = 0; k < 5; k++) { const la = (k / 5) * (Math.PI / 2); let pr = P(la, 0); for (let m = 1; m <= 28; m++) { const p = P(la, (m / 28) * TAU); seg(pr, p); pr = p; } }
+      ctx.stroke();
+    }
+    const fgVfx = () => [
+      { kind: 'glow', side: -1, at: FGC, r: 7.5, sy: 0.9, color: '#1aa880', alpha: 0.1 },
+      { kind: 'draw', draw: wireDome },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z + 10], shape: { k: 'cyl', r: 9, r0: 3, h: 1 }, rate: 26, life: [1.2, 1.6], speed: [6, 8], dir: 'down', tex: 'glyph', size: [0.3, 0.3], alpha: [0, 0.7, 0.7, 0], pick: ['#3affc0', '#3affc0', '#3affc0', '#ff2ad0'] },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z + 0.2], shape: { k: 'ring', r: 4.8, r0: 4.6 }, rate: 9, life: [2.2, 2.8], speed: [1.6, 2], dir: 'up', orbit: 1.1, tex: 'glyph', size: [0.24, 0.24], alpha: [0, 0.85, 0], pick: ['#3affc0', '#b8ffe8'] },
+      { local: 1, at: FGC, shape: { k: 'shell', r: 9, r0: 4, fz: 0.8 }, rate: 16, life: [0.08, 0.3], tex: 'pixel', size: [0.18, 0.36], sj: [0.6, 1.6], alpha: [0.8, 0.8], pick: ['#3affc0', '#ff2ad0', '#3affc0'] },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z + 0.5], shape: { k: 'cyl', r: 6, h: 6 }, rate: 6, life: [0.06, 0.14], speed: 30, dir: [1, 0, 0], tex: 'streak', stretch: 0.05, maxLen: 3, size: [0.06, 0.06], alpha: [1, 1], pick: ['#3affc0', '#ff2ad0'] },
+      { local: 1, at: FGC, shape: { k: 'sphere', r: 1.6 }, rate: 16, life: [1.5, 2.5], speed: [0.6, 1.2], dir: 'up', spread: 0.5, tex: 'pixel', size: [0.12, 0.1, 0.04], alpha: [1, 1, 0], pick: ['#3affc0', '#ff2ad0', '#ffffff'] },
+    ];
     SIG.fragmented = {
       plateZ: 11.6,
+      vfx: fgVfx,
+      reach: { rx: 16, up: 22, dn: 10 },
       view: { k: 0.6, y: -4.0 },
       init(I, st) {
         st.off = new Array(10).fill(0); st.tick = 0; st.pct = 99; st.pctT = 0; st.ghost = null; st.ghostT = 0; st.rain = 0; st.gl = 2;

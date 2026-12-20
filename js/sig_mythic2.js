@@ -437,8 +437,41 @@
       }
       K.norm(ctx);
     }
+    // ---- what fills the space round you, as particle layers: the spectrum thrown out of the prism
+    // in six bands sweeping round over the ground like a lighthouse, a splash of colour where it
+    // lands, motes of every colour swirling round you, prism shards on a ring, caustics on the floor
+    const PSV = A.FX.V, PSO = (I, h) => (I.st.G ? I.st.G.O : K.head(h, 1.5)), PSC = (I, h) => K.chest(h, 0, 0), PSB = PSV.plane([0.15, -0.25, 1]);
+    const SPEC = ['#ff4a6a', '#ff9a3a', '#ffe24a', '#4aff8a', '#4ac8ff', '#8a5aff'], PSLAND = (I, h, k) => { const a = I.t * 0.25 + k * 0.16; return [h.x + Math.cos(a) * 8, h.y + Math.sin(a) * 6.5, h.z]; };
+    // a shard of prism glass turning on the ring, faceted, its edges catching one colour of the spectrum
+    function prismShard(ctx, p, i, I) {
+      const t = I.t * (0.7 + i * 0.08) + i * 1.3, tl = 0.5 * Math.sin(i * 1.9), L = 0.55, w = 0.2, ct = Math.cos(tl), sn = Math.sin(tl), col = SPEC[i % 6];
+      const V = [[0, 0, L], [0, 0, -L]];
+      for (let k = 0; k < 3; k++) { const a = (k * TAU) / 3 + t; V.push([Math.cos(a) * w, Math.sin(a) * w, 0]); }
+      const Q = V.map(([x, y, z]) => { const y2 = y * ct - z * sn, z2 = y * sn + z * ct; return [p[0] + x, BY(p[1] + y2, p[2] + z2), p[1] + y2]; });
+      const F = [];
+      for (let k = 0; k < 3; k++) { const a = 2 + k, b = 2 + ((k + 1) % 3); F.push([0, a, b, k], [1, a, b, k + 3]); }
+      F.sort((f, g) => (Q[g[0]][2] + Q[g[1]][2] + Q[g[2]][2]) - (Q[f[0]][2] + Q[f[1]][2] + Q[f[2]][2]));
+      ctx.globalCompositeOperation = 'source-over'; ctx.lineJoin = 'round';
+      for (const [a, b, c, k] of F) { ctx.fillStyle = k % 2 ? 'rgba(235,242,255,0.55)' : 'rgba(200,214,240,0.45)'; ctx.beginPath(); ctx.moveTo(Q[a][0], Q[a][1]); ctx.lineTo(Q[b][0], Q[b][1]); ctx.lineTo(Q[c][0], Q[c][1]); ctx.closePath(); ctx.fill(); }
+      ctx.strokeStyle = A.rgb(col, 0.85); ctx.lineWidth = 0.03; ctx.beginPath();
+      for (let k = 0; k < 3; k++) { const q = Q[2 + k]; ctx.moveTo(Q[0][0], Q[0][1]); ctx.lineTo(q[0], q[1]); ctx.lineTo(Q[1][0], Q[1][1]); }
+      ctx.stroke();
+      ctx.globalCompositeOperation = 'lighter'; K.glow(ctx, col, Q[0][0], Q[0][1], 0.35, 0.6);
+    }
+    const psVfx = () => [
+      { kind: 'glow', side: -1, at: PSC, r: 7, sy: 1, color: '#ffffff', alpha: 0.07 },
+      ...SPEC.map((c, k) => ({ kind: 'beam', from: PSO, to: (I, h) => PSLAND(I, h, k), width: [0.12, 0.75], color: [c, c], alpha: [0.32, 0.08], glow: 1.5, core: 0.4, seg: 4 })),
+      { ground: 1, at: (I, h) => PSLAND(I, h, 2.5), shape: { k: 'disk', r: 1.6 }, rate: 24, life: [0.4, 0.8], tex: 'glint', size: [0, 0.4, 0], alpha: [0, 1, 0], pick: SPEC },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z + 0.5], shape: { k: 'cyl', r: 6.5, r0: 2.5, h: 6 }, rate: 30, prewarm: 3, life: [2, 3], orbit: 0.8, speed: [0.2, 0.5], dir: 'up', tex: 'dust', size: [0.05, 0.08, 0.04], alpha: [0, 1, 0], pick: SPEC },
+      { kind: 'orbit', at: PSC, n: 6, r: [5.2, 5.2, 5.2, 5.2, 5.2, 5.2], tilts: [0.35, 0.35, 0.35, 0.35, 0.35, 0.35], yaws: [0.4, 0.4, 0.4, 0.4, 0.4, 0.4], speed: 0.4, bob: 0.3, draw: prismShard, trail: { time: 0.7, width: [0.06, 0], color: ['#ffffff', '#ff8ab0', '#8ad8ff'], alpha: [0.45, 0] } },
+      { kind: 'band', at: PSC, axis: () => PSB, r: 5.2, width: 0.03, glow: 4, color: '#ffffff', alpha: 0.28 },
+      { ground: 1, local: 1, at: (I, h) => [h.x, h.y, h.z], shape: { k: 'ring', r: 6, r0: 2.2 }, rate: 14, life: [0.6, 1.2], tex: 'glint', size: [0, 0.35, 0], alpha: [0, 0.9, 0], pick: SPEC },
+      { local: 1, at: PSC, shape: { k: 'shell', r: 8, r0: 3.5 }, rate: 10, life: [0.6, 1.2], tex: 'star', size: [0, 0.28, 0], alpha: [0, 1, 0], pick: ['#ffffff'].concat(SPEC) },
+    ];
     SIG.prismsovereign = {
       plateZ: 12.2,
+      vfx: psVfx,
+      reach: { rx: 16, up: 22, dn: 10 },
       view: { k: 0.52, y: -3.9 },
       init(I, st) { st.ct = PER - 2; st.ev = 0; st.spin = 0; st.yaw = 0.3; st.dir = -1.2; st.cr = 0; st.G = null; st.SH = null; st.hd = [0, 0, 0]; },
       tint() { return { c: [232, 238, 255], k: 0.3, e: 0.2, ol: 1.3 }; },

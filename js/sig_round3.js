@@ -735,7 +735,26 @@
       if (tw > 0.1) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = A.rgb(WHITE, tw * a); K.flare(ctx, 0, 0, p.r * 1.6, 0.1, 0); ctx.fill(); }
       ctx.restore();
     }
+    // ---- what fills the space round you, as particle layers: a veil of pastel sky behind your
+    // wings with stars in it, glitter shed off your wingtips, two halos of light on their own tilts
+    // with motes riding the outer one, light rising off the floor, and a soft ring spreading under you
+    const CLV = A.FX.V, CLC = (I, h) => K.chest(h, 0, 0), CLH1 = CLV.plane([0.2, -0.35, 1]), CLH2 = CLV.plane([-0.3, 0.15, 1]), PAST = ['#ffb8e0', '#b8e8ff', '#d8c0ff', '#fff0c0'];
+    const CLTIP = (I, h) => { const T = I.st.tips; return T && T.length ? T[Math.floor(Math.random() * T.length)] : K.chest(h, 0, 0); };
+    const clVfx = () => [
+      { kind: 'glow', side: -1, at: CLC, r: 7.5, sy: 0.9, color: '#e0b8ff', alpha: 0.1 },
+      { local: 1, lo: 1, side: -1, at: (I, h) => [h.x, h.y, h.z + 1], shape: { k: 'cyl', even: 1, r: 8, r0: 3, h: 7, fy: 0.45 }, rate: 2.2, prewarm: 8, life: [5, 7], orbit: 0.06, tex: 'nebula', size: [2.4, 3.2, 3.6], alpha: [0, 0.22, 0.16, 0], pick: ['#d070b0', '#5aa0e0', '#9a70e0'] },
+      { local: 1, side: -1, at: CLC, shape: { k: 'shell', r: 9, r0: 5, fz: 0.8 }, rate: 14, life: [0.8, 1.6], tex: 'star', size: [0, 0.3, 0], alpha: [0, 1, 0], pick: PAST },
+      { at: CLTIP, shape: { k: 'sphere', r: 0.3 }, rate: 30, life: [1.6, 2.6], speed: [0.2, 0.5], dir: 'down', spread: 0.6, drag: 0.4, tex: 'glint', size: [0.22, 0.16, 0], alpha: [1, 0.9, 0], pick: PAST },
+      { kind: 'band', at: CLC, axis: () => CLH1, r: 4.8, width: 0.035, glow: 5, color: '#ffd8f0', alpha: 0.35 },
+      { kind: 'band', at: CLC, axis: () => CLH2, r: 6.2, width: 0.03, glow: 5, color: '#c8ecff', alpha: 0.28 },
+      { local: 1, at: CLC, shape: { k: 'ring', r: 6.5, r0: 5.9, axis: () => CLH2 }, rate: 18, prewarm: 4, life: [2.5, 4], spinAxis: CLH2[2], orbit: 0.4, tex: 'dust', size: [0.05, 0.08, 0.05], alpha: [0, 1, 0], pick: PAST },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z + 0.2], shape: { k: 'ring', r: 4.5, r0: 1.5 }, rate: 14, life: [1.8, 2.8], speed: [1, 1.8], dir: 'up', tex: 'glint', size: [0, 0.2, 0], alpha: [0, 1, 0], pick: PAST },
+      { local: 1, at: CLC, shape: { k: 'sphere', r: 5 }, rate: 12, life: [0.5, 1], tex: 'glint', size: [0, 0.3, 0], alpha: [0, 1, 0], pick: PAST },
+      { kind: 'ring', ground: 1, every: [2.4, 3], life: 2.8, r: [1.5, 8], alpha: [0.4, 0.18, 0], width: [0.14, 0.06, 0.03], color: ['#ffffff', '#ffc8ec', '#9ad0ff'] },
+    ];
     SIG.celestine = {
+      vfx: clVfx,
+      reach: { rx: 16, up: 20, dn: 10 },
       // the title rides just over the wings: they stand taller on screen seen from the side
       plateZ: (I) => I.st.pz || 9.6,
       view: { k: 0.48, y: -3.1 },
