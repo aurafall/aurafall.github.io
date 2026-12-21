@@ -298,9 +298,10 @@
   }
 
   // =====================================================================
-  // ERRORBORN — error windows keep popping up in the air round you. Every one says something
-  // has gone wrong with you, and a cursor goes round clicking OK on them, which does nothing.
-  // The ground under you is the missing-texture checkerboard. Walk and the window that follows
+  // ERRORBORN — error windows keep popping up in the air either side of you. Every one says
+  // something has gone wrong with you, and a cursor goes round clicking OK on them, which does
+  // nothing. Missing-texture cubes skip round you, your mesh tears into spikes and snaps back,
+  // and the picture slips into red and cyan. The ground under you is a hole of missing texture. Walk and the window that follows
   // you smears a trail of copies of itself, the way a frozen screen does. Every so often there
   // is a fatal cascade: a whole stack of them at once, and then they all close.
   // =====================================================================
@@ -345,13 +346,79 @@
         const s = w.age < 0.15 ? K.ease(w.age / 0.15) : w.close > 0 ? 1 - w.close : 1;
         if (s <= 0.02) continue;
         const [x, y] = wpos(h, w);
-        w.ok = win(ctx, x, y, s * 1.3, MSG[w.m], w.sel);
+        w.ok = win(ctx, x, y, s, MSG[w.m], w.sel);
       }
     }
+    // ---- what fills the space round you: missing-texture cubes in orbit that skip about the way a
+    // broken model does, your mesh tearing open now and then into long spikes that snap back,
+    // the picture splitting into red and cyan, tiles of the missing floor coming loose and floating
+    // up, dead pixels flickering in the air, and a pink-and-teal light behind it all
+    const EV = A.FX.V;
+    EV.def('missing', (g, c, v, N) => { const q = N / 2; g.fillStyle = '#ff00dc'; g.fillRect(0, 0, N, N); g.fillStyle = '#000000'; g.fillRect(v ? 0 : q, 0, q, q); g.fillRect(v ? q : 0, q, q, q); }, { vars: 2 });
+    const CV8 = []; for (let i = 0; i < 8; i++) CV8.push([i & 1 ? 1 : -1, i & 2 ? 1 : -1, i & 4 ? 1 : -1]);
+    const CF6 = [[0, 1, 3, 2, [0, 0, -1]], [4, 6, 7, 5, [0, 0, 1]], [0, 4, 5, 1, [0, -1, 0]], [2, 3, 7, 6, [0, 1, 0]], [0, 2, 6, 4, [-1, 0, 0]], [1, 5, 7, 3, [1, 0, 0]]];
+    function mcube(ctx, p, i, I) {
+      const t = I.t, j = Math.floor(t * 7 + i * 3.1), sk = A.hash(j * 1.7 + i) > 0.86;
+      const ox = sk ? (A.hash(j + i * 5) - 0.5) * 1.4 : 0, oz = sk ? (A.hash(j * 2.3 + i) - 0.5) * 1 : 0, s = 0.45 * (sk && A.hash(j * 3 + i) > 0.5 ? 1.35 : 1);
+      const a = t * (0.7 + i * 0.13) + i, b = t * (0.5 + i * 0.07) + i * 2, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
+      const R = (v) => { const x1 = v[0] * ca - v[1] * sa, y1 = v[0] * sa + v[1] * ca, y2 = y1 * cb - v[2] * sb, z2 = y1 * sb + v[2] * cb; return [x1, y2, z2]; };
+      const Q = CV8.map((v) => { const r = R(v); return [p[0] + ox + r[0] * s, BY(p[1] + r[1] * s, p[2] + oz + r[2] * s)]; });
+      ctx.globalCompositeOperation = 'source-over';
+      const pink = new Path2D(), blk = new Path2D(), edge = new Path2D();
+      for (const [a0, a1, a2, a3, n] of CF6) {
+        const nn = R(n); if (nn[1] * C + nn[2] * S <= 0) continue;
+        const P0 = Q[a0], P1 = Q[a1], P2 = Q[a2], P3 = Q[a3], L = (u, v) => [P0[0] + (P1[0] - P0[0]) * u + (P3[0] - P0[0]) * v + (P2[0] - P1[0] - P3[0] + P0[0]) * u * v, P0[1] + (P1[1] - P0[1]) * u + (P3[1] - P0[1]) * v + (P2[1] - P1[1] - P3[1] + P0[1]) * u * v];
+        for (let qu = 0; qu < 2; qu++) for (let qv = 0; qv < 2; qv++) {
+          const T = (qu + qv) % 2 ? blk : pink, c0 = L(qu / 2, qv / 2), c1 = L((qu + 1) / 2, qv / 2), c2 = L((qu + 1) / 2, (qv + 1) / 2), c3 = L(qu / 2, (qv + 1) / 2);
+          T.moveTo(c0[0], c0[1]); T.lineTo(c1[0], c1[1]); T.lineTo(c2[0], c2[1]); T.lineTo(c3[0], c3[1]); T.closePath();
+        }
+        edge.moveTo(P0[0], P0[1]); edge.lineTo(P1[0], P1[1]); edge.lineTo(P2[0], P2[1]); edge.lineTo(P3[0], P3[1]); edge.closePath();
+      }
+      ctx.fillStyle = '#ff00dc'; ctx.fill(pink); ctx.fillStyle = '#0a0a0e'; ctx.fill(blk);
+      ctx.strokeStyle = 'rgba(25,227,160,0.9)'; ctx.lineWidth = 0.03; ctx.stroke(edge);
+    }
+    // the mesh tearing: a few of your faces fling one corner far out, then snap back
+    function spikes(ctx, I, h, pass) {
+      const st = I.st;
+      if (pass !== 'solidFront' || st.spt <= 0 || !h.faces || !h.faces.length) return;
+      const [cx, cy] = [h.x, BY(h.y, h.z + 2.4)];
+      for (const k of st.spk) {
+        const f = h.faces[k.f % h.faces.length], q = f.pts, n = q.length / 2;
+        if (n < 3) continue;
+        const v0 = (k.v % n) * 2, v1 = ((k.v + 1) % n) * 2, ax = q[v0], ay = q[v0 + 1], dx = ax - cx, dy = ay - cy, l = Math.hypot(dx, dy) || 1;
+        const tx = ax + (dx / l) * k.L + k.dx, ty = ay + (dy / l) * k.L * 0.7 + k.dy;
+        ctx.fillStyle = k.c; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(q[v1], q[v1 + 1]); ctx.lineTo(tx, ty); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 0.025; ctx.stroke();
+      }
+    }
+    // the picture slipping: red and cyan copies of you a little apart, behind you, so only their
+    // edges show either side of you the way a misaligned screen fringes
+    function split(ctx, I, h, pass) {
+      const st = I.st;
+      if (pass !== 'back' || st.rgb <= 0 || !h.faces) return;
+      const P = new Path2D();
+      for (const f of h.faces) { const p = f.pts; P.moveTo(p[0], p[1]); for (let q = 2; q < p.length; q += 2) P.lineTo(p[q], p[q + 1]); P.closePath(); }
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.translate(st.rgo, 0); ctx.fillStyle = 'rgba(255,40,90,0.7)'; ctx.fill(P);
+      ctx.translate(-2 * st.rgo, 0.04); ctx.fillStyle = 'rgba(25,227,220,0.7)'; ctx.fill(P);
+    }
+    const EBC = (I, h) => [h.x, h.y, h.z + 2.6];
+    const ebVfx = () => [
+      { kind: 'glow', side: -1, at: EBC, r: 6, sy: 0.9, color: '#ff3d8b', alpha: 0.07 },
+      { kind: 'glow', side: -1, at: (I, h) => [h.x, h.y, h.z + 4], r: 4.5, sy: 0.8, color: '#19e3a0', alpha: 0.07 },
+      { kind: 'orbit', at: EBC, n: 5, r: [4.2, 5, 4.6, 5.4, 4.8], tilts: [0.3, -0.25, 0.45, -0.4, 0.15], yaws: [0, 1.25, 2.5, 3.75, 5], speed: 0.5, speeds: [1, 0.85, 1.15, 0.95, 1.05], bob: 0.6, add: 0, solid: 1, draw: mcube, trail: { time: 0.4, width: [0.1, 0], color: ['#ff00dc', '#19e3a0'], alpha: [0.5, 0] } },
+      { kind: 'draw', add: 0, solid: 1, draw: spikes },
+      { kind: 'draw', draw: split },
+      { add: 0, local: 1, at: (I, h) => [h.x, h.y, h.z + 0.05], shape: { k: 'ring', r: 2.5, r0: 1.4 }, rate: 7, life: [1.4, 2.2], speed: [0.6, 1.2], dir: 'up', spread: 0.2, tex: 'missing', size: [0.2, 0.2, 0.14], sj: [0.7, 1.3], alpha: [1, 1, 0], color: ['#ffffff'], rot: [0, TAU], spin: [-3, 3] },
+      { local: 1, at: EBC, shape: { k: 'shell', r: 7, r0: 3, fz: 0.8 }, rate: 14, life: [0.25, 0.6], tex: 'pixel', size: [0.16, 0.16, 0], sj: [0.6, 1.4], alpha: [1, 1, 0], pick: ['#19e3a0', '#ff3d8b', '#ffffff'] },
+      { kind: 'ring', ground: 1, every: [2.2, 3], life: 1.8, r: [1.5, 7], alpha: [0.45, 0.2, 0], width: [0.12, 0.05, 0.03], color: ['#19e3a0', '#ff3d8b', '#19e3a0'] },
+    ];
     SIG.errorborn = {
+      vfx: ebVfx,
+      reach: { rx: 16, up: 20, dn: 10 },
       plateZ: 9.4,
       view: { k: 0.46, y: -3.4 },
-      init(I, st) { st.ct = PER - 2; st.wins = []; st.n = 0; st.sp = 0; st.trail = []; st.ts = 0; st.cur = { x: 0, y: 0, tg: null, click: 0 }; st.casc = 0; },
+      init(I, st) { st.ct = PER - 2; st.wins = []; st.n = 0; st.sp = 0; st.trail = []; st.ts = 0; st.cur = { x: 0, y: 0, tg: null, click: 0 }; st.casc = 0; st.spt = 0; st.spn = 1.2; st.spk = []; st.rgb = 0; st.rgn = 0.8; st.rgo = 0.2; },
       tint() { return { c: [20, 20, 24], k: 0.7, e: 0.05, ol: 1.6 }; },
       light(I) { return { r: 9, c: '#19e3a0', f: 0.45 }; },
       update(I, dt, h) {
@@ -360,14 +427,14 @@
         const spawn = (x, y, z) => st.wins.push({ x, y, z, age: 0, close: 0, life: A.rnd(2.5, 4.5), m: (Math.random() * MSG.length) | 0, n: st.n++, sel: Math.random() < 0.3 });
         if (!st.casc && st.ct < 0.1) {
           st.casc = 1;
-          for (let i = 0; i < 7; i++) { const w = { x: -3.4 + i * 0.6, y: -2.2 + i * 0.12, z: 5.4 - i * 0.45, age: -i * 0.09, close: 0, life: 2.6 - i * 0.05, m: (i + st.n) % MSG.length, n: st.n++, sel: i === 6 }; st.wins.push(w); }
+          for (let i = 0; i < 5; i++) { const w = { x: -6.4 + i * 0.5, y: -1.6 + i * 0.12, z: 4.4 - i * 0.45, age: -i * 0.09, close: 0, life: 2.6 - i * 0.05, m: (i + st.n) % MSG.length, n: st.n++, sel: i === 4 }; st.wins.push(w); }
         }
         st.sp -= dt;
         const open = st.wins.filter((w) => !w.close).length;
-        if ((st.sp <= 0 && open < 5) || open < 3) {
-          st.sp = A.rnd(0.5, 1.1);
-          const a = Math.PI + A.rnd(-0.2, Math.PI + 0.2), r = A.rnd(3, 4.6);
-          spawn(Math.cos(a) * r * 1.15, Math.sin(a) * r * 0.7, A.rnd(1.8, 5.4));
+        if ((st.sp <= 0 && open < 3) || open < 2) {
+          st.sp = A.rnd(0.8, 1.6);
+          const sd = Math.random() < 0.5 ? -1 : 1;
+          spawn(sd * A.rnd(4.4, 5.8), A.rnd(-2, 1.2), A.rnd(1.6, 4));
           if (h.preview || st.wins.length < 3) st.wins[st.wins.length - 1].age = 0.2;
         }
         for (const w of st.wins) { w.age += dt; if (!w.close && w.age > w.life) w.close = 0.01; if (w.close > 0) w.close += dt * 6; }
@@ -381,14 +448,19 @@
           if (Math.hypot(dx, dy) < 0.15 && c.tg.age > 0.8) { c.click = 1; c.tg.close = 0.01; }
         }
         c.click = Math.max(0, c.click - dt * 3);
+        // the mesh tears every so often, and the picture slips
+        st.spn -= dt; st.spt -= dt;
+        if (st.spn <= 0) { st.spn = A.rnd(0.9, 2); st.spt = A.rnd(0.14, 0.26); st.spk = []; const n = 3 + ((Math.random() * 3) | 0); for (let i = 0; i < n; i++) st.spk.push({ f: (Math.random() * 400) | 0, v: (Math.random() * 4) | 0, L: A.rnd(2.5, 6.5), dx: A.rnd(-0.6, 0.6), dy: A.rnd(-0.6, 0.6), c: ['#ff00dc', '#19e3a0', '#8a8a92', '#0a0a0e'][(Math.random() * 4) | 0] }); }
+        st.rgn -= dt; st.rgb -= dt;
+        if (st.rgn <= 0) { st.rgn = A.rnd(0.9, 2.4); st.rgb = A.rnd(0.08, 0.3); st.rgo = A.rnd(0.14, 0.32) * (Math.random() < 0.5 ? -1 : 1); }
         // the window that follows you, smearing when you move
         st.ts -= dt;
-        if (h.moving > 0.12 && st.ts <= 0) { st.ts = 0.07; st.trail.push({ x: h.x + 2.3, y: h.y, z: 4.6, age: 0 }); }
+        if (h.moving > 0.12 && st.ts <= 0) { st.ts = 0.1; st.trail.push({ x: h.x + 4.6, y: h.y, z: 3.2, age: 0 }); }
         for (const tr of st.trail) tr.age += dt;
-        st.trail = st.trail.filter((tr) => tr.age < 1.1);
+        st.trail = st.trail.filter((tr) => tr.age < 0.45);
       },
       ground(ctx, I, h) {
-        const st = I.st, t = I.t, R = 3.6, Q = 0.6;
+        const st = I.st, t = I.t, R = 2.5, Q = 0.45;
         ctx.save(); K.ground(ctx, h.x, h.y, h.z);
         ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.clip();
         // missing texture, glitching in rows
@@ -411,8 +483,8 @@
         const st = I.st;
         drawWins(ctx, I, h, true);
         // the smear, then the window itself
-        for (const tr of st.trail) win(ctx, tr.x, BY(tr.y, h.z + tr.z), 1.05, MSG[0], false);
-        win(ctx, h.x + 2.3, BY(h.y, h.z + 4.6), 1.05, MSG[0], true);
+        for (const tr of st.trail) win(ctx, tr.x, BY(tr.y, h.z + tr.z), 0.85, MSG[0], false);
+        win(ctx, h.x + 4.6, BY(h.y, h.z + 3.2), 0.85, MSG[0], true);
         const c = st.cur;
         cursor(ctx, h.x + c.x, BY(h.y, h.z) + c.y, c.click);
       },
