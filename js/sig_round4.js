@@ -11,6 +11,7 @@
   // what every one of them keeps count of
   const tick = (I, dt, h, up) => { const st = I.st, d = K.dirs(h); st.t += dt; st.up = K.ease(Math.min(1, st.t / up)); st.mv += (((h.moving || 0) > 0.12 ? 1 : 0) - st.mv) * Math.min(1, dt * 5); st.yw += (d.fx - st.yw) * Math.min(1, dt * 3.5); return d; };
   const poly = (ctx, P) => { ctx.beginPath(); P.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath(); };
+  Object.assign(A.FX.SOLID, { B, mul, tick, poly });
 
   // =====================================================================
   // HOLLOW KING — a crown with nobody underneath. The old king went out of his armour a long time ago

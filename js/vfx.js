@@ -308,7 +308,8 @@
       if (al <= 0.004 || (P[i][1] + P[i + 1][1]) / 2 >= h.y !== front) continue;
       const img = V.tex(name, colf(Math.round(u * 5) / 5), o.v || 0), N = img.width, f0 = (((at0 / tile) % 1) + 1) % 1, k = l / tile;
       ctx.save(); ctx.transform(dx / l, dy / l, -dy / l, dx / l, a[0], a[1]); ctx.globalAlpha = Math.min(1, al);
-      for (let f = f0, x = 0; x < l - 1e-4; ) { const q = Math.min(1 - f, k - x / tile), dw = q * tile; ctx.drawImage(img, f * N, 0, Math.max(0.5, q * N), N, x, -w / 2, dw * 1.02 + 0.01, w); x += dw; f = 0; }
+      // (light adds up, so its pieces must meet exactly; matter laps over a little)
+      for (let f = f0, x = 0; x < l - 1e-4; ) { const q = Math.min(1 - f, k - x / tile), dw = q * tile; ctx.drawImage(img, f * N, 0, Math.max(0.5, q * N), N, x, -w / 2, o.add === 0 ? dw * 1.02 + 0.01 : dw, w); x += dw; f = 0; }
       ctx.restore();
     }
     ctx.globalAlpha = 1;
