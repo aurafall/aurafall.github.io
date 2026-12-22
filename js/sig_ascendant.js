@@ -12,1181 +12,265 @@
   };
 
   // =====================================================================
-  // GENESIS — the first tree rises behind you: a golden trunk and limbs that really reach out
-  // in depth, crowns of leaves you can see round, small worlds ripening under them. Flowers have
-  // opened on your shoulders, butterflies of light drift at every depth, and a small garden
-  // springs up round your feet and wherever you step.
+  // GENESIS — the first tree. It stands over you, older than the ground, its trunk running with
+  // gold, its crown in leaf and flower at once; and the fruit that hangs in it is worlds, each with
+  // its own weather. Its petals never stop falling. The earth round your feet has come up in
+  // flowers. Every so often you lift your arms, the light answers, and one more world ripens.
   // =====================================================================
   {
-    const TX = -2.3, TY = -2.1;
-    const SEG = [], CLUMP = [], ROOTS = [], WILD = [], LEAVES = [];
-    const nrm = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
-    const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-    {
-      const rr = K.rng(1203);
-      const grow = (p, dir, len, w, d, t0) => {
-        const q = [p[0] + dir[0] * len, p[1] + dir[1] * len, p[2] + dir[2] * len];
-        if (q[1] > -0.9) q[1] = -0.9 - rr() * 0.4; // the crown stays behind you
-        SEG.push({ a: p, b: q, w0: w, w1: w * 0.7, t0, t1: t0 + len });
-        if (d >= 2) {
-          CLUMP.push({ c: [q[0] + dir[0] * 0.35, Math.min(-1.1, q[1] + dir[1] * 0.35), q[2] + 0.45], r: 1.05 + rr() * 0.5, t: t0 + len, ph: rr() * TAU });
-          return;
-        }
-        const n = rr() < 0.4 ? 3 : 2;
-        for (let k = 0; k < n; k++) {
-          const az = (k / n) * TAU + rr() * 1.2 + d * 0.8, sp = 0.5 + rr() * 0.3;
-          grow(q, nrm([dir[0] + Math.cos(az) * sp, dir[1] + Math.sin(az) * sp * 0.8, dir[2] + 0.25]), len * (0.7 + rr() * 0.12), w * 0.66, d + 1, t0 + len);
-        }
-        if (d === 1) CLUMP.push({ c: [q[0], Math.min(-1.1, q[1]), q[2] + 0.3], r: 0.95 + rr() * 0.3, t: t0 + len, ph: rr() * TAU });
-      };
-      const top = [TX + 0.1, TY, 3.9];
-      SEG.push({ a: [TX, TY, -0.2], b: [TX + 0.25, TY - 0.1, 2.0], w0: 1.15, w1: 0.9, t0: 0, t1: 2.0 });
-      SEG.push({ a: [TX + 0.25, TY - 0.1, 2.0], b: top, w0: 0.9, w1: 0.72, t0: 2.0, t1: 3.9 });
-      grow(top, nrm([0.85, 0.22, 0.62]), 2.5, 0.5, 0, 3.9); // the great limb, reaching over you
-      grow(top, nrm([-0.62, -0.3, 0.75]), 2.1, 0.46, 0, 3.9);
-      grow(top, nrm([0.12, -0.75, 0.68]), 2.0, 0.42, 0, 3.9);
-      grow(top, nrm([0.2, 0.05, 1]), 2.2, 0.44, 0, 3.9);
-      const T = Math.max(...CLUMP.map((c) => c.t)) + 0.6;
-      for (const s of SEG) { s.t0 /= T; s.t1 /= T; }
-      for (const c of CLUMP) c.t /= T;
-      // leaves round each crown: fixed points on a sphere, a few of them blossoms
-      for (const c of CLUMP) {
-        c.L = [];
-        for (let i = 0; i < 14; i++) {
-          const yv = 1 - (2 * (i + 0.5)) / 14, r0 = Math.sqrt(1 - yv * yv), th = i * 2.39996 + c.ph;
-          c.L.push({ v: [Math.cos(th) * r0, yv, Math.sin(th) * r0 * 0.9 + 0.1], bl: i % 5 === 2, s: 0.27 + rr() * 0.12 });
-        }
-        LEAVES.push(c);
-      }
-      for (let i = 0; i < 8; i++) {
-        const a0 = (i / 8) * TAU + rr() * 0.4, L = 1.6 + rr() * 1.4, pts = [];
-        let a = a0, x = TX, y = TY;
-        for (let j = 0; j <= 7; j++) { pts.push([x, y]); a += (rr() - 0.5) * 0.55; x += (Math.cos(a) * L) / 7; y += (Math.sin(a) * L) / 7; }
-        ROOTS.push(pts);
-      }
-      for (let i = 0; i < 12; i++) { const a = rr() * TAU, r = 1.4 + rr() * 1.8; WILD.push({ x: Math.cos(a) * r, y: Math.sin(a) * r, s: 0.1 + rr() * 0.07, c: rr() < 0.5 ? '#ffffff' : '#ffe08a', t: 0.35 + rr() * 0.6 }); }
+    const F = K.surf, V = A.FX.V, TY = -2.6;
+    V.def('gpetal', (g, c, v, N) => { const m = N / 2; g.save(); g.translate(m, m); g.rotate(v * 0.7); const q = g.createLinearGradient(-m, 0, m, 0); q.addColorStop(0, V.rgba(c, 1)); q.addColorStop(1, V.rgba(V.hot(c, 0.75), 1)); g.fillStyle = q; g.beginPath(); g.moveTo(-m * 0.8, 0); g.bezierCurveTo(-m * 0.2, -m * 0.8, m * 0.8, -m * 0.6, m * 0.7, 0); g.bezierCurveTo(m * 0.8, m * 0.5, -m * 0.2, m * 0.6, -m * 0.8, 0); g.fill(); g.restore(); }, { vars: 3 });
+    // ---- a bough's worth of leaves, painted from the shadow up into the sun. k: 0 deep, 1 lit, 2 in full flower
+    const flower = (g, x, y, r, c, rot) => { g.save(); g.translate(x, y); g.rotate(rot); for (let k = 0; k < 5; k++) { g.rotate(TAU / 5); g.fillStyle = 'rgba(120,40,70,0.35)'; g.beginPath(); g.ellipse(r * 0.62, 0.6, r * 0.56, r * 0.42, 0, 0, TAU); g.fill(); const q = g.createRadialGradient(0, 0, 0, 0, 0, r * 1.2); q.addColorStop(0, c[1]); q.addColorStop(1, c[0]); g.fillStyle = q; g.beginPath(); g.ellipse(r * 0.6, 0, r * 0.54, r * 0.4, 0, 0, TAU); g.fill(); } g.fillStyle = '#ffd040'; g.beginPath(); g.arc(0, 0, r * 0.26, 0, TAU); g.fill(); g.restore(); };
+    const FLC = [['#fff4fa', '#ff9cc8'], ['#ffffff', '#ffd8a0'], ['#ffd0e6', '#ff6aa8']];
+    const BOUGH = (k, n) => F.canvas('gnb' + k + n, 170, 170, (g) => {
+      const r = K.rng(100 + k * 17 + n * 5), PAL = [['#123c26', '#1f5c2c', '#3a7e30', '#6aa436'], ['#1f5c2c', '#4a9434', '#98c840', '#e8ec6a'], ['#2a6a30', '#6aac38', '#c0dc4e', '#fff08a']][k]; g.lineCap = 'round';
+      for (let i = 0; i < 330; i++) { const u = i / 330, a = r() * TAU, d = Math.sqrt(r()) * (74 - u * 26), x = 85 + Math.cos(a) * d - u * 9, y = 88 + Math.sin(a) * d * 0.86 - u * 13, L = 9 + r() * 8, an = Math.atan2(y - 60, x - 85) + (r() - 0.5) * 1.8, ci = Math.min(3, Math.floor(u * 3.2 + r() * 1.1)); g.save(); g.translate(x, y); g.rotate(an); g.fillStyle = 'rgba(8,34,20,0.4)'; g.beginPath(); g.ellipse(1, 2.2, L * 0.62, L * 0.32, 0, 0, TAU); g.fill(); g.fillStyle = PAL[ci]; g.beginPath(); g.moveTo(-L * 0.6, 0); g.quadraticCurveTo(0, -L * 0.42, L * 0.7, 0); g.quadraticCurveTo(0, L * 0.42, -L * 0.6, 0); g.fill(); g.strokeStyle = 'rgba(255,255,210,0.3)'; g.lineWidth = 0.7; g.beginPath(); g.moveTo(-L * 0.5, 0); g.lineTo(L * 0.6, 0); g.stroke(); g.restore(); }
+      for (let i = 0; i < [2, 7, 26][k]; i++) { const a = r() * TAU, d = Math.sqrt(r()) * 56; flower(g, 80 + Math.cos(a) * d, 78 + Math.sin(a) * d * 0.85, 6.5 + r() * 5, FLC[Math.floor(r() * 3)], r() * TAU); }
+      g.globalCompositeOperation = 'source-atop'; const q = g.createRadialGradient(60, 46, 8, 84, 84, 88); q.addColorStop(0, 'rgba(255,252,196,0.3)'); q.addColorStop(0.45, 'rgba(255,252,196,0)'); q.addColorStop(0.72, 'rgba(6,46,40,0.22)'); q.addColorStop(1, 'rgba(4,34,36,0.72)'); g.fillStyle = q; g.fillRect(0, 0, 170, 170); g.globalCompositeOperation = 'source-over';
+    });
+    // ---- the tree: limbs that go back and come forward, and the leaf at the ends of them
+    const LIMB = [], LEAF = [], FRUIT = []; { const r = K.rng(42);
+      const grow = (p, a, el, len, w, lv) => { const q = [p[0] + Math.cos(a) * Math.cos(el) * len, p[1] + Math.sin(a) * Math.cos(el) * len * 0.75, p[2] + Math.sin(el) * len * 1.25], m = [0, 1, 2].map((k) => (p[k] + q[k]) / 2 + (r() - 0.5) * len * 0.2); LIMB.push({ p, m, q, w0: w, w1: w * 0.6, y: (p[1] + q[1]) / 2 }); if (lv < 3) { const n = lv ? 2 + (r() < 0.45) : 5; for (let i = 0; i < n; i++) grow(q, lv ? a + (i - (n - 1) / 2) * 1.05 + (r() - 0.5) * 0.4 : (i / n) * TAU + 0.35 + (r() - 0.5) * 0.4, lv ? el * 0.72 + (r() - 0.3) * 0.35 : 0.42 + r() * 0.34, len * (lv ? 0.76 : 1.3), w * 0.58, lv + 1); } if (lv >= 2) for (let i = 0; i < (lv === 3 ? 1 : 1); i++) LEAF.push([q[0] + (r() - 0.5), q[1] + (r() - 0.5), q[2] + 0.3 + r() * 0.6]); };
+      grow([0.3, 0, 5.6], 1.6, 1.45, 3.1, 0.9, 0);
+      { const m = LEAF.reduce((q, p) => q + p[2], 0) / LEAF.length; for (let i = 0; i < 20; i++) { const a = i * 2.4, d = Math.sqrt((i + 0.5) / 20), e = 1 - d * d; LEAF.push([0.3 + Math.cos(a) * d * 4.6, 0.4 + Math.sin(a) * d * 3.2, m + 0.6 + 3.4 * e + (r() - 0.5)]); } }
+      const cx = LEAF.reduce((q, p) => q + p[0], 0) / LEAF.length, mz = LEAF.reduce((q, p) => q + p[2], 0) / LEAF.length; LEAF.forEach((p, i) => { p[3] = 2.05 + r() * 0.8; p[4] = i % 3; p[5] = r() * TAU; const lit = (p[2] - mz) * 0.32 - (p[0] - cx) * 0.07 + p[1] * 0.1 + (r() - 0.5) * 0.9; p[6] = lit < -0.45 ? 0 : lit < 0.55 ? 1 : 2; });
+      LEAF.sort((a, b) => a[1] * C + a[2] * S * 0.55 - b[1] * C - b[2] * S * 0.55); const X0 = Math.min(...LEAF.map((p) => p[0])), X1 = Math.max(...LEAF.map((p) => p[0])), left = LEAF.filter((p) => p[1] > -1); for (let i = 0; i < 7; i++) { const tx = X0 + 0.6 + ((X1 - X0 - 1.2) * i) / 6, tz = mz + [-1.4, 1.4, -1.8, 2.6, -1.2, 1.8, -1.6][i]; left.sort((a, b) => Math.abs(a[0] - tx) + 0.6 * Math.abs(a[2] - tz) - Math.abs(b[0] - tx) - 0.6 * Math.abs(b[2] - tz)); const p = left.shift(); FRUIT.push([p[0], p[1] + 0.9, p[2] - 1.5 - 0.8 * A.hash(i * 3.1), 0.86 + 0.42 * A.hash(i * 7.3)]); } }
+    const TOPZ = Math.max(...LEAF.map((p) => p[2]));
+    const WR = [['#123a8a', '#2a86d8', '#4aa860', '#f4f8ff'], ['#5a1a4a', '#c84a7a', '#ffb070', '#fff2d0'], ['#0c4a4a', '#20a898', '#a8f0c0', '#ffffff'], ['#4a2a0c', '#c8862a', '#ffe08a', '#fffbe8'], ['#24185a', '#6a4ad8', '#d08aff', '#ffeaff'], ['#5a1408', '#d8481a', '#ffb040', '#fff0c0'], ['#1a3a1a', '#4a9a3a', '#e0d878', '#ffffff']].map((c) => F.ramp(c.map((q, i) => [i / 3, q])));
+    const W3 = (I, p) => { const s = I.st.sw * p[2] * 0.02; return [I.st.O[0] + p[0] + s, I.st.O[1] + TY + p[1], I.st.O[2] + p[2]]; };
+    const TRUNK = [[-2.7, 0.9, 0], [-0.75, 0.3, 1.2], [-0.5, 0, 3.2], [-0.42, 0, 6]], TRUNK2 = [[2.9, 0.7, 0], [1.2, 0.3, 1.2], [1.0, 0, 3.2], [0.95, 0, 6]];
+    function bark(ctx, I) {
+      // roots, trunk, limbs: dark edge, warm wood, gold where the light runs
+      const X = (p) => { const w = W3(I, p); return [w[0], BY(w[1], w[2])]; }, limb = (l, k, c) => { const a = X(l.p), m = X(l.m), b = X(l.q), n = (p, q, w) => { const dx = q[0] - p[0], dy = q[1] - p[1], d = Math.hypot(dx, dy) || 1; return [(-dy / d) * w, (dx / d) * w]; }, na = n(a, m, l.w0 * k), nm = n(a, b, ((l.w0 + l.w1) / 2) * k), nb = n(m, b, l.w1 * k); ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(a[0] + na[0], a[1] + na[1]); ctx.quadraticCurveTo(m[0] + nm[0], m[1] + nm[1], b[0] + nb[0], b[1] + nb[1]); ctx.lineTo(b[0] - nb[0], b[1] - nb[1]); ctx.quadraticCurveTo(m[0] - nm[0], m[1] - nm[1], a[0] - na[0], a[1] - na[1]); ctx.closePath(); ctx.fill(); };
+      for (const r of ROOT) for (const [k, c] of [[1.25, '#2a1608'], [1, '#7a4a20'], [0.45, '#c08a3a']]) limb(r, k, c);
+      const t = TRUNK.map(X), u = TRUNK2.map(X), body = (g) => { g.beginPath(); g.moveTo(t[0][0], t[0][1]); g.bezierCurveTo(t[1][0], t[1][1], t[2][0], t[2][1], t[3][0], t[3][1]); g.lineTo(u[3][0], u[3][1]); g.bezierCurveTo(u[2][0], u[2][1], u[1][0], u[1][1], u[0][0], u[0][1]); g.quadraticCurveTo((t[0][0] + u[0][0]) / 2, u[0][1] + 0.7, t[0][0], t[0][1]); g.closePath(); };
+      for (const l of LIMB) limb(l, 1.22, '#2a1608'); body(ctx); ctx.strokeStyle = '#2a1608'; ctx.lineWidth = 0.28; ctx.stroke(); const g = ctx.createLinearGradient(t[2][0] - 0.3, 0, u[2][0] + 0.3, 0); g.addColorStop(0, '#e0a850'); g.addColorStop(0.35, '#a8702e'); g.addColorStop(1, '#4e2a10'); for (const l of LIMB) { limb(l, 1, '#7a4a20'); limb(l, 0.5, '#c08a3a'); } ctx.fillStyle = g; body(ctx); ctx.fill();
+      ctx.save(); body(ctx); ctx.clip(); const w = u[2][0] - t[2][0]; for (let i = 0; i < 9; i++) { const f = (i + 0.5) / 9, x0 = t[0][0] + (u[0][0] - t[0][0]) * f, x1 = t[2][0] + w * f, x2 = t[3][0] + (u[3][0] - t[3][0]) * f, gold = i % 3 === 1; for (const [lw, c] of gold ? [[0.16, 'rgba(255,190,60,0.5)'], [0.06, '#fff2b0']] : [[0.06, 'rgba(40,18,4,0.6)']]) { ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(x0, t[0][1] + 0.4); ctx.bezierCurveTo(x1 + 0.12 * Math.sin(i * 2), t[1][1], x1 - 0.1 * Math.cos(i * 3), t[2][1], x2, t[3][1]); ctx.stroke(); } } ctx.restore();
     }
-    // the old flat tree, still drawn by the cutscene when Genesis is rolled
-    const TY2 = -1.5;
-    const SEG2 = [], LEAF = [], TIPS = [], ROOTS2 = [], WILD2 = [];
-    {
-      const rr = K.rng(1203);
-      const grow = (x, z, ang, len, w, d, t0) => {
-        const x1 = x + Math.sin(ang) * len, z1 = z + Math.cos(ang) * len, t1 = t0 + len;
-        SEG2.push({ x0: x, z0: z, x1, z1, w0: w, w1: w * 0.7, d, t0, t1 });
-        if (d >= 4) {
-          TIPS.push({ x: x1, z: z1, t: t1 });
-          for (let k = 0; k < 5; k++) LEAF.push({ x: x1 + (rr() - 0.5) * 1.3, z: z1 + (rr() - 0.35) * 1.0, rot: rr() * TAU, s: 0.26 + rr() * 0.2, col: ['#ffd36a', '#f2b23a', '#a8d870', '#7cc85a', '#fff0b0', '#c8e888', '#ffe08a'][Math.floor(rr() * 7)], ph: rr() * TAU, t: t1 + rr() * 0.8, glow: rr() < 0.35 });
-          return;
-        }
-        const n = rr() < 0.25 ? 3 : 2;
-        for (let k = 0; k < n; k++) {
-          const sp = n === 3 ? (k - 1) * 0.5 : (k ? 1 : -1) * (0.3 + rr() * 0.25);
-          grow(x1, z1, ang * 0.6 + sp + (rr() - 0.5) * 0.15, len * (0.72 + rr() * 0.1), w * 0.7, d + 1, t1);
-        }
-      };
-      SEG2.push({ x0: 0, z0: 0, x1: 0.2, z1: 1.9, w0: 0.9, w1: 0.66, d: -1, t0: 0, t1: 1.9 });
-      SEG2.push({ x0: 0.2, z0: 1.9, x1: -0.05, z1: 3.7, w0: 0.66, w1: 0.5, d: -1, t0: 1.9, t1: 3.7 });
-      grow(-0.05, 3.7, -0.62, 2.1, 0.44, 0, 3.7);
-      grow(-0.05, 3.7, 0.58, 2.2, 0.44, 0, 3.7);
-      grow(-0.05, 3.7, 0.04, 2.0, 0.36, 1, 3.7);
-      const T = Math.max(...LEAF.map((l) => l.t));
-      for (const s of SEG2) { s.t0 /= T; s.t1 /= T; }
-      for (const l of LEAF) l.t /= T;
-      for (const p of TIPS) p.t /= T;
-      TIPS.sort((a, b) => a.x - b.x);
-      for (let i = 0; i < 10; i++) {
-        const a0 = (i / 10) * TAU + rr() * 0.4, L = 3 + rr() * 2.6, pts = [];
-        let a = a0, x = 0, y = TY2;
-        for (let j = 0; j <= 9; j++) { pts.push([x, y]); a += (rr() - 0.5) * 0.55; x += (Math.cos(a) * L) / 9; y += (Math.sin(a) * L) / 9; }
-        ROOTS2.push(pts);
-      }
-      for (let i = 0; i < 16; i++) { const a = rr() * TAU, r = 2 + rr() * 3; WILD2.push({ x: Math.cos(a) * r, y: Math.sin(a) * r, s: 0.1 + rr() * 0.07, c: rr() < 0.5 ? '#ffffff' : '#ffe08a', t: 0.35 + rr() * 0.6 }); }
+    const ROOT = Array.from({ length: 9 }, (_, i) => { const a = (i / 9) * TAU + 0.2, l = 3 + 1.8 * A.hash(i * 3.7), c = Math.cos(a), s = Math.sin(a); return { p: [0.25 + c * 1.2, 0.5 + s * 0.7, 0.75], m: [0.25 + c * l * 0.55, 0.5 + s * l * 0.5, 0.42], q: [0.25 + c * l + 0.4 * Math.sin(i * 5), 0.5 + s * l * 0.9, 0], w0: 0.42, w1: 0.05 }; });
+    function tree(ctx, I) {
+      const st = I.st, t = I.t; bark(ctx, I); let fi = 0;
+      for (const p of LEAF) { const w = W3(I, p), s = p[3] * st.g * (1 + 0.012 * Math.sin(t * 1.3 + p[5])), x = w[0] + 0.07 * Math.sin(t * 0.9 + p[5]), y = BY(w[1], w[2]) + 0.05 * Math.sin(t * 1.1 + p[5] * 2); ctx.save(); ctx.translate(x, y); ctx.rotate(0.05 * Math.sin(t * 0.8 + p[5])); ctx.drawImage(BOUGH(p[6], p[4]), -s, -s, s * 2, s * 2); ctx.restore(); }
+      // the fruit: worlds, on their stems
+      const O = st.orbs || (st.orbs = FRUIT.map(() => F.orb(I.q < 0.6 ? 34 : 52)));
+      FRUIT.forEach((p, i) => { const w = W3(I, p), sw = Math.sin(t * 0.9 + i * 1.7) * 0.09, r = p[3] * st.g * (i === st.ri ? K.ease(cl(st.rt / 1.6)) : 1), y0 = BY(w[1], w[2] + 1.7), x = w[0] + sw * 2, y = BY(w[1], w[2]); ctx.strokeStyle = '#4e2a10'; ctx.lineWidth = 0.09; ctx.beginPath(); ctx.moveTo(w[0], y0); ctx.quadraticCurveTo(w[0] + sw, (y0 + y) / 2, x, y - r); ctx.stroke(); if (r < 0.03) return; F.paint(O[i], { t, a: F.map(i % 2 ? 'bands' : 'cloud'), b: F.map('gran'), ra: t * 0.35 + i, rb: t * 0.35 + i * 2, ramp: WR[i] }); F.put(ctx, O[i], x, y, r); F.shade(ctx, x, y, r, -2.2, 0.6); ctx.fillStyle = '#6aac38'; ctx.beginPath(); ctx.ellipse(x + 0.2, y - r - 0.02, 0.26, 0.1, -0.5, 0, TAU); ctx.fill(); st.fp[i] = [x, y, r]; }); void fi;
     }
-    const WORLDS = [
-      ['#c8f0ff', '#3a8ad8', '#0e2a5a', 'rgba(90,200,110,0.85)'],
-      ['#fff0c8', '#e0a050', '#6a3a14', 'rgba(150,80,30,0.6)'],
-      ['#ffe0f0', '#e070a8', '#5a1a3a', 'rgba(255,210,235,0.55)'],
-      ['#ffffff', '#a8d8f0', '#3a5a8a', 'rgba(255,255,255,0.75)'],
-      ['#e8ffd0', '#58b048', '#1a4a1a', 'rgba(30,90,60,0.6)'],
-      ['#ffffff', '#ffd36a', '#c86a10', 'rgba(255,240,180,0.6)'],
-    ];
-    const world = (ctx, x, y, r, W, t) => {
-      const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.1, x, y, r);
-      g.addColorStop(0, W[0]); g.addColorStop(0.6, W[1]); g.addColorStop(1, W[2]);
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
-      ctx.save(); ctx.clip();
-      ctx.fillStyle = W[3];
-      for (let i = 0; i < 3; i++) { const a = t * 0.5 + i * 2.1; ctx.beginPath(); ctx.ellipse(x + Math.cos(a) * r * 0.55, y + (i - 1) * r * 0.5, r * 0.42, r * 0.16, 0, 0, TAU); ctx.fill(); }
-      ctx.restore();
-      ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = r * 0.14;
-      ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke();
-    };
-    const flower = (ctx, x, y, s, c, a) => {
-      if (s <= 0.005 || a <= 0) return;
-      ctx.globalAlpha = a; ctx.fillStyle = c;
-      for (let k = 0; k < 5; k++) { const an = (k / 5) * TAU; ctx.beginPath(); ctx.ellipse(x + Math.cos(an) * s, y + Math.sin(an) * s, s * 0.75, s * 0.42, an, 0, TAU); ctx.fill(); }
-      ctx.fillStyle = '#ffb030'; ctx.beginPath(); ctx.arc(x, y, s * 0.45, 0, TAU); ctx.fill();
-      ctx.globalAlpha = 1;
-    };
-    const BLOOM_C = ['#ffffff', '#fff0b0', '#ffd36a', '#ffe0f0', '#ffffff', '#e8ffd0'];
-    function drawBloom(ctx, b, z0, t) {
-      const life = b.life, k = b.age < 0.5 ? K.ease(b.age / 0.5) : b.age > life - 1.2 ? K.ease((life - b.age) / 1.2) : 1;
-      if (k <= 0.01) return;
-      const x = b.x, y = BY(b.y, z0), sw = Math.sin(t * 1.8 + b.ph) * 0.06;
-      if (b.type === 0) {
-        ctx.strokeStyle = A.rgb(b.c2, 0.95 * k); ctx.lineWidth = 0.05; ctx.lineCap = 'round';
-        for (let i = -1; i <= 1; i++) { const hh = (0.32 + Math.abs(i) * -0.08) * k * b.s; ctx.beginPath(); ctx.moveTo(x + i * 0.07, y); ctx.quadraticCurveTo(x + i * 0.1, y - hh * 0.6, x + i * 0.16 + sw, y - hh); ctx.stroke(); }
-      } else if (b.type === 1) {
-        const hh = 0.32 * b.s * k, fx = x + sw, fy = y - hh, s = 0.13 * b.s * k;
-        ctx.strokeStyle = A.rgb('#6aa848', 0.9 * k); ctx.lineWidth = 0.035;
-        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(fx, fy); ctx.stroke();
-        ctx.fillStyle = A.rgb(b.c, k);
-        for (let i = 0; i < 5; i++) { const an = (i / 5) * TAU + b.ph; ctx.beginPath(); ctx.ellipse(fx + Math.cos(an) * s, fy + Math.sin(an) * s * 0.6, s * 0.7, s * 0.42, an, 0, TAU); ctx.fill(); }
-        ctx.fillStyle = A.rgb('#ffb030', k); ctx.beginPath(); ctx.arc(fx, fy, s * 0.42, 0, TAU); ctx.fill();
-      } else {
-        const hh = 0.42 * b.s * k, fx = x + sw;
-        ctx.strokeStyle = A.rgb('#8ad060', k); ctx.lineWidth = 0.05; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 0.12, y - hh * 0.5, fx, y - hh); ctx.stroke();
-        ctx.fillStyle = A.rgb('#b8f080', k);
-        for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(fx + sd * 0.11 * k, y - hh - 0.03, 0.12 * k * b.s, 0.055 * k * b.s, sd * 0.5, 0, TAU); ctx.fill(); }
-      }
-    }
-    // a flower in 3D: centre c, facing n, petal length s
-    function flower3(ctx, c, n, s, col, k) {
-      if (k <= 0.02) return;
-      s *= k;
-      const e1 = nrm(cross(n, [0.3, 1, 0.1])), e2 = cross(n, e1), P = (v) => [v[0], BY(v[1], v[2])];
-      ctx.fillStyle = col; ctx.beginPath();
-      for (let i = 0; i < 5; i++) {
-        const a = (i / 5) * TAU, dv = [e1[0] * Math.cos(a) + e2[0] * Math.sin(a), e1[1] * Math.cos(a) + e2[1] * Math.sin(a), e1[2] * Math.cos(a) + e2[2] * Math.sin(a)], pv = cross(n, dv);
-        const tip = P([c[0] + dv[0] * s, c[1] + dv[1] * s, c[2] + dv[2] * s]);
-        const l = P([c[0] + dv[0] * s * 0.5 + pv[0] * s * 0.4, c[1] + dv[1] * s * 0.5 + pv[1] * s * 0.4, c[2] + dv[2] * s * 0.5 + pv[2] * s * 0.4]);
-        const r = P([c[0] + dv[0] * s * 0.5 - pv[0] * s * 0.4, c[1] + dv[1] * s * 0.5 - pv[1] * s * 0.4, c[2] + dv[2] * s * 0.5 - pv[2] * s * 0.4]);
-        const o = P(c);
-        ctx.moveTo(o[0], o[1]); ctx.quadraticCurveTo(l[0], l[1], tip[0], tip[1]); ctx.quadraticCurveTo(r[0], r[1], o[0], o[1]);
-      }
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(200,140,60,0.55)'; ctx.lineWidth = 0.02; ctx.stroke();
-      const o = P(c); ctx.fillStyle = '#ffb030'; ctx.beginPath(); ctx.arc(o[0], o[1], s * 0.28, 0, TAU); ctx.fill();
-    }
-    // butterflies of light, each on its own loop at its own depth
-    const BF = [];
-    for (let i = 0; i < 7; i++) BF.push({ ph: A.hash(i * 3.7) * TAU, rad: 2.4 + A.hash(i * 5.1) * 2.6, zb: 1.6 + A.hash(i * 6.3) * 5.2, w: (0.32 + A.hash(i * 7.9) * 0.25) * (i % 2 ? 1 : -1), col: ['#fff4c8', '#ffe08a', '#e8fff0', '#ffd0e8'][i % 4], s: 0.78 + A.hash(i * 9.3) * 0.3, tree: i >= 5 });
-    const UPW = [[0, 0.05], [0.55, 0.38], [0.66, 0.06], [0.36, -0.06]], LOW = [[0, -0.02], [0.4, -0.12], [0.33, -0.44], [0.08, -0.3]];
-    function bfPos(b, t, h) {
-      const a = b.ph + t * b.w, cx = b.tree ? h.x + TX + 0.6 : h.x, cy = b.tree ? h.y + TY + 0.2 : h.y, r = b.tree ? 2.4 : b.rad;
-      return [cx + Math.cos(a) * r + Math.sin(t * 0.9 + b.ph) * 0.6, cy + Math.sin(a) * r * 0.8, h.z + (b.tree ? 7.5 : b.zb) + Math.sin(t * 1.3 + b.ph) * 0.7];
-    }
-    function butterfly(ctx, b, p, hd, t) {
-      const up = [0, 0, 1], sv = nrm(cross(hd, up)), fl = 0.2 + 1.05 * Math.abs(Math.sin(t * 9 + b.ph * 3)), s = b.s;
-      for (const sd of [-1, 1]) {
-        const R = [sv[0] * sd * Math.cos(fl), sv[1] * sd * Math.cos(fl), Math.sin(fl)];
-        for (const [W, col] of [[LOW, A.toHex(A.mix(b.col, '#ffb030', 0.35))], [UPW, b.col]]) {
-          ctx.beginPath();
-          for (let i = 0; i < W.length; i++) {
-            const q = [p[0] + (R[0] * W[i][0] + hd[0] * W[i][1]) * s, p[1] + (R[1] * W[i][0] + hd[1] * W[i][1]) * s, p[2] + (R[2] * W[i][0] + hd[2] * W[i][1]) * s];
-            const x = q[0], y = BY(q[1], q[2]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
-          }
-          ctx.closePath(); ctx.fillStyle = col; ctx.fill();
-          ctx.strokeStyle = 'rgba(190,120,40,0.75)'; ctx.lineWidth = 0.025; ctx.stroke();
-        }
-      }
-      ctx.strokeStyle = '#7a5a2a'; ctx.lineWidth = 0.05; ctx.beginPath();
-      ctx.moveTo(p[0] - hd[0] * s * 0.3, BY(p[1] - hd[1] * s * 0.3, p[2])); ctx.lineTo(p[0] + hd[0] * s * 0.25, BY(p[1] + hd[1] * s * 0.25, p[2])); ctx.stroke();
-    }
-    function fruitUpd(p, dt, I, h) {
-      p.vz -= 16 * dt; p.z += p.vz * dt; p.x += p.vx * dt; p.y += p.vy * dt;
-      if (p.z <= h.z + 0.26) { I.st.blooms.push({ x: p.x, y: p.y, age: 0 }); p.age = p.life; }
-    }
-    function fruitDraw(ctx, p, bx, by, a, k, I) { world(ctx, bx, by, p.sz, p.W, I.t); }
-    function seedUpd(p, dt) { p.z -= 0.55 * dt; p.x += Math.sin(p.age * 2 + p.sw) * 0.35 * dt; }
-    function seedDraw(ctx, p, bx, by, a) { K.glow(ctx, '#fff0b0', bx, by, p.sz * 4, a * 0.9); ctx.fillStyle = A.rgb('#ffffff', a); ctx.fillRect(bx - p.sz * 0.4, by - p.sz * 0.4, p.sz * 0.8, p.sz * 0.8); }
-    function glintUpd(p, dt) { p.z += 0.3 * dt; }
-    function glintDraw(ctx, p, bx, by, a) { K.glow(ctx, p.c, bx, by, 0.35, a * 0.8); }
-    const LD = nrm([-0.55, 0.35, 0.75]);
-    // the tree: every limb and crown sorted far to near, so it stays a tree from every side
-    function tree(ctx, I, h, frozen) {
-      const st = I.st, t = frozen ? 0 : I.t, g = st.g, sw = frozen ? 0 : st.sw || 0;
-      const W = frozen ? (p) => [h.x + p[0], h.y + p[1], h.z + p[2]] : (p) => { const z = p[2], k = z * z * 0.0032; return [h.x + p[0] + Math.sin(t * 0.8 + z * 0.35) * k + sw * k * 6, h.y + p[1] + Math.cos(t * 0.6 + z * 0.3) * k * 0.6, h.z + p[2]]; };
-      const items = [];
-      for (const s of SEG) {
-        const f = cl((g - s.t0) / (s.t1 - s.t0 + 1e-6));
-        if (f <= 0) continue;
-        const a = W(s.a), b = W([lerp(s.a[0], s.b[0], f), lerp(s.a[1], s.b[1], f), lerp(s.a[2], s.b[2], f)]);
-        items.push({ d: (a[1] + b[1]) * 0.5 * C + (a[2] + b[2]) * 0.5 * S - 0.4, s, a, b, f });
-      }
-      for (const c of CLUMP) {
-        const k = K.ease(cl((g - c.t) * 6));
-        if (k <= 0.02) continue;
-        const p = W(c.c);
-        items.push({ d: p[1] * C + p[2] * S, c, p, k });
-      }
-      for (const f of frozen ? [] : st.fruits) {
-        if (f.gone) continue;
-        const k = K.ease(cl((g - f.c.t) * 5)) * K.ease(f.grow);
-        if (k <= 0.02) continue;
-        const p = W([f.c.c[0] + f.o[0], f.c.c[1] + f.o[1], f.c.c[2] - f.c.r * 0.85]);
-        items.push({ d: p[1] * C + p[2] * S + 0.6, fr: f, p, k });
-      }
-      items.sort((u, v) => u.d - v.d);
-      const nl = I.q < 0.7 ? 8 : 14;
-      for (const it of items) {
-        if (it.s) {
-          // a limb: a tapered cylinder, lit from the upper left
-          const A0 = [it.a[0], BY(it.a[1], it.a[2])], B0 = [it.b[0], BY(it.b[1], it.b[2])];
-          let dx = B0[0] - A0[0], dy = B0[1] - A0[1]; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
-          let nx = -dy, ny = dx; if (nx + ny > 0) { nx = -nx; ny = -ny; }
-          const w0 = it.s.w0 * 0.5, w1 = lerp(it.s.w0, it.s.w1, it.f) * 0.5;
-          const gr = ctx.createLinearGradient(A0[0] + nx * w0, A0[1] + ny * w0, A0[0] - nx * w0, A0[1] - ny * w0);
-          gr.addColorStop(0, '#f2d79a'); gr.addColorStop(0.3, '#c8984e'); gr.addColorStop(0.72, '#7a4e22'); gr.addColorStop(1, '#3e2610');
-          ctx.fillStyle = gr;
-          ctx.beginPath(); ctx.moveTo(A0[0] + nx * w0, A0[1] + ny * w0); ctx.lineTo(B0[0] + nx * w1, B0[1] + ny * w1); ctx.lineTo(B0[0] - nx * w1, B0[1] - ny * w1); ctx.lineTo(A0[0] - nx * w0, A0[1] - ny * w0); ctx.closePath(); ctx.fill();
-          ctx.beginPath(); ctx.arc(B0[0], B0[1], w1, 0, TAU); ctx.fill();
-          ctx.strokeStyle = 'rgba(60,36,12,0.55)'; ctx.lineWidth = 0.03;
-          ctx.beginPath(); ctx.moveTo(A0[0] - nx * w0, A0[1] - ny * w0); ctx.lineTo(B0[0] - nx * w1, B0[1] - ny * w1); ctx.stroke();
-        } else if (it.c) {
-          // a crown: a shaded ball of leaf, then the leaves on its near side, then blossoms
-          const c = it.c, r = c.r * it.k, x = it.p[0], y = BY(it.p[1], it.p[2]);
-          const gr = ctx.createRadialGradient(x - r * 0.4, y - r * 0.45, r * 0.1, x, y, r * 1.08);
-          gr.addColorStop(0, '#e8f6a0'); gr.addColorStop(0.45, '#8cc456'); gr.addColorStop(1, '#2e6428');
-          ctx.fillStyle = gr; ctx.beginPath();
-          ctx.arc(x, y, r * 0.86, 0, TAU);
-          for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU + c.ph, bx = x + Math.cos(a) * r * 0.62, by = y + Math.sin(a) * r * 0.58; ctx.moveTo(bx + r * 0.4, by); ctx.arc(bx, by, r * 0.4, 0, TAU); }
-          ctx.fill();
-          const lv = [[], [], [], []], bl = [];
-          for (let i = 0; i < nl; i++) {
-            const L = c.L[i], wob = Math.sin(t * 2 + c.ph + i) * 0.08, v = nrm([L.v[0] + wob, L.v[1], L.v[2]]);
-            const dv = v[1] * C + v[2] * S;
-            if (dv < 0.1) continue;
-            const px = x + v[0] * r * 0.92, py = y + (v[1] * S - v[2] * C) * r * 0.92;
-            if (L.bl) { bl.push([px, py, L.s * 0.75 * it.k]); continue; }
-            const li = v[0] * LD[0] + v[1] * LD[1] + v[2] * LD[2], q = Math.max(0, Math.min(3, Math.floor((li + 0.4) * 2.6)));
-            lv[q].push([px, py, Math.atan2(py - y, px - x) + wob * 3, L.s * it.k * (0.6 + 0.4 * dv)]);
-          }
-          const LC = ['#3e7a30', '#6aa840', '#a8d460', '#e6f49a'];
-          for (let q = 0; q < 4; q++) {
-            if (!lv[q].length) continue;
-            ctx.fillStyle = LC[q]; ctx.beginPath();
-            for (const [px, py, an, s] of lv[q]) { ctx.moveTo(px + Math.cos(an) * s, py + Math.sin(an) * s); ctx.ellipse(px, py, s, s * 0.42, an, 0, TAU); }
-            ctx.fill();
-          }
-          if (bl.length) {
-            ctx.fillStyle = '#fffaf0'; ctx.beginPath();
-            for (const [px, py, s] of bl) for (let k = 0; k < 5; k++) { const an = (k / 5) * TAU + c.ph, ex = px + Math.cos(an) * s * 0.55, ey = py + Math.sin(an) * s * 0.5; ctx.moveTo(ex + s * 0.42, ey); ctx.ellipse(ex, ey, s * 0.42, s * 0.3, an, 0, TAU); }
-            ctx.fill();
-            ctx.fillStyle = '#ffb830'; ctx.beginPath(); for (const [px, py, s] of bl) { ctx.moveTo(px + s * 0.22, py); ctx.arc(px, py, s * 0.22, 0, TAU); } ctx.fill();
-          }
-        } else if (it.fr) {
-          const f = it.fr, top = [it.p[0], BY(it.p[1], it.p[2] + 0.55)], x = it.p[0], y = BY(it.p[1], it.p[2]);
-          ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 0.04; ctx.beginPath(); ctx.moveTo(top[0], top[1]); ctx.lineTo(x, y); ctx.stroke();
-          world(ctx, x, y, 0.32 * it.k, f.W, t);
-        }
-      }
-      if (!frozen) st.FP = items.filter((it) => it.fr).map((it) => [it.p[0], BY(it.p[1], it.p[2]), it.fr.W[1], it.k]);
-    }
-    // The tree barely changes once grown, so it is drawn once into its own canvas at the screen's
-    // scale and laid down each frame, swaying as a whole about its foot. The worlds hanging from
-    // it turn, so they are drawn live on top.
-    const X0 = -10, X1 = 7, Y0 = -13, Y1 = 1.5;
-    function treeDraw(ctx, I, h) {
-      const st = I.st, m = ctx.getTransform(), sc = Math.min(110, Math.hypot(m.a, m.b) || 1);
-      const key = Math.round(st.g * 120) + '|' + Math.round(sc * 4) + '|' + (I.q < 0.7 ? 0 : 1);
-      if (!st.tc) st.tc = { cv: document.createElement('canvas'), key: '' };
-      const tc = st.tc;
-      if (tc.key !== key) {
-        const w = Math.ceil((X1 - X0) * sc), hh = Math.ceil((Y1 - Y0) * sc);
-        if (tc.cv.width !== w || tc.cv.height !== hh) { tc.cv.width = w; tc.cv.height = hh; }
-        const c2 = tc.cv.getContext('2d');
-        c2.setTransform(1, 0, 0, 1, 0, 0); c2.clearRect(0, 0, w, hh);
-        c2.setTransform(sc, 0, 0, sc, -X0 * sc, -Y0 * sc);
-        tree(c2, I, { x: 0, y: 0, z: 0 }, true);
-        tc.key = key;
-      }
-      const by = BY(TY, 0), sh = 0.028 * Math.sin(I.t * 0.8) - (st.sw || 0) * 0.07;
-      st.shear = sh;
-      ctx.save(); ctx.translate(h.x, BY(h.y, h.z)); ctx.transform(1, 0, sh, 1, -sh * by, 0);
-      ctx.drawImage(tc.cv, X0, Y0, X1 - X0, Y1 - Y0);
-      ctx.restore();
-      // the worlds, live
-      const g = st.g, t = I.t, F = [];
-      for (const f of st.fruits) {
-        if (f.gone) continue;
-        const k = K.ease(cl((g - f.c.t) * 5)) * K.ease(f.grow);
-        if (k <= 0.02) continue;
-        const wx = f.c.c[0] + f.o[0], wy = f.c.c[1] + f.o[1], wz = f.c.c[2] - f.c.r * 0.85;
-        const ly = BY(wy, wz), x = h.x + wx + sh * (ly - by), y = BY(h.y + wy, h.z + wz), ty = y - 0.55 * C;
-        ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 0.04; ctx.beginPath(); ctx.moveTo(x, ty); ctx.lineTo(x, y); ctx.stroke();
-        world(ctx, x, y, 0.32 * k, f.W, t);
-        F.push([x, y, f.W[1], k]);
-      }
-      st.FP = F;
-    }
-    function shoulders(ctx, I, h, front) {
-      const k = I.st.fk;
-      if (k <= 0.02 || !h.rig) return;
-      const ch = K.chest(h, 0, 0);
-      for (const sd of [-1, 1]) {
-        const arm = sd < 0 ? 'armL' : 'armR';
-        const F = [[0, 0, 0.42, '#fffaf0', 0.36], [sd * 0.3, 0.32, 0.22, '#ffe6f2', 0.28], [-sd * 0.15, -0.34, 0.3, '#fff0b8', 0.3]];
-        for (const [x, y, z, col, s] of F) {
-          const c = K.joint(h, arm, [x, y, z]);
-          if (!c || (c[1] >= h.y - 0.25) !== front) continue;
-          const n = nrm([c[0] - ch[0], c[1] - ch[1], (c[2] - ch[2]) + 1.6]);
-          flower3(ctx, c, n, s, col, k);
-        }
-        // a leaf or two tucked under them
-        const lp = K.joint(h, arm, [0, 0, 0.1]);
-        if (lp && (lp[1] >= h.y - 0.25) === front) {
-          const x = lp[0], y = BY(lp[1], lp[2]);
-          ctx.fillStyle = '#7cc04a'; ctx.beginPath(); ctx.ellipse(x + sd * 0.3 * k, y + 0.05, 0.3 * k, 0.12 * k, sd * 0.5, 0, TAU); ctx.fill();
-        }
-      }
-    }
-    function flies(ctx, I, h, front) {
-      const st = I.st;
-      if (!st.BP) return;
-      for (const [b, p, hd] of st.BP) if ((p[1] >= h.y) === front) butterfly(ctx, b, p, hd, I.t);
-    }
-    // ---- particle layers: the tree's warm light behind it, shafts of sun falling through the
-    // crown, golden leaves letting go and drifting down, pollen hanging in the light, glints along
-    // the roots, petals bursting up round your feet when you lift your arms, and a ring of growth
-    const CAN = (I, h) => [h.x + TX + 1.2, h.y + TY, h.z + 7];
+    // ---- the garden: grass and flowers in a round, thick at your feet, thin at the edge
+    const GARDEN = () => F.canvas('gngarden', 420, 420, (g) => {
+      const r = K.rng(77), q = g.createRadialGradient(210, 210, 0, 210, 210, 205); q.addColorStop(0, 'rgba(120,180,60,0.95)'); q.addColorStop(0.6, 'rgba(74,144,52,0.85)'); q.addColorStop(1, 'rgba(60,130,50,0)'); g.fillStyle = q; g.fillRect(0, 0, 420, 420); const L = []; for (let i = 0; i < 1300; i++) { const a = r() * TAU, d = Math.pow(r(), 0.62) * 200; L.push([210 + Math.cos(a) * d, 210 + Math.sin(a) * d, d, r(), r()]); } L.sort((a, b) => a[1] - b[1]); g.lineCap = 'round';
+      for (const [x, y, d, u, v] of L) { if (u < 0.8 || d > 188) { g.strokeStyle = ['#2f7a34', '#5aa63a', '#9cd04a', '#d8ec70'][Math.floor(v * 4)]; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + (u - 0.4) * 5, y - 6, x + (u - 0.4) * 14, y - 9 - v * 5); g.stroke(); } else flower(g, x, y - 3, 3.6 + v * 4.6, u > 0.94 ? ['#9ad8ff', '#4a7aff'] : u > 0.9 ? ['#fff07a', '#ffb020'] : FLC[Math.floor(v * 3)], v * 6); }
+    });
+    // ---- butterflies: two wings, really beating
+    const BFLY = (n) => F.canvas('gnfly' + n, 60, 90, (g) => { const c = [['#ffb030', '#ff5a1a'], ['#6ad8ff', '#2a5aff'], ['#ff9ad0', '#d83aa0'], ['#fff6b0', '#f0b020']][n]; for (const [cx, cy, rx, ry, a] of [[27, 28, 28, 21, -0.5], [22, 62, 21, 16, 0.55]]) { g.save(); g.translate(cx, cy); g.rotate(a); const q = g.createRadialGradient(-rx, 0, 0, 0, 0, rx * 1.2); q.addColorStop(0, '#ffffff'); q.addColorStop(0.4, c[0]); q.addColorStop(1, c[1]); g.fillStyle = q; g.beginPath(); g.ellipse(0, 0, rx, ry, 0, 0, TAU); g.fill(); g.strokeStyle = '#1c0c14'; g.lineWidth = 3; g.stroke(); g.fillStyle = '#fff'; for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(rx * 0.72, (k - 1) * ry * 0.45, 1.8, 0, TAU); g.fill(); } g.restore(); } });
+    function flies(ctx, I, h, front) { const t = I.t; for (let i = 0; i < 8; i++) { const a = t * (0.35 + 0.1 * A.hash(i)) * (i & 1 ? 1 : -1) + i * 0.8, r = 3.4 + 2.6 * A.hash(i * 3.3) + 0.6 * Math.sin(t * 0.7 + i), x = h.x + Math.cos(a) * r, y = h.y + Math.sin(a) * r * 0.8, z = h.z + 2 + 5 * A.hash(i * 5.1) + 0.6 * Math.sin(t * 1.3 + i * 2); if ((y > h.y) !== front) continue; const f = Math.abs(Math.sin(t * (9 + i) + i)) * 0.9 + 0.12, s = 0.62; ctx.save(); ctx.translate(x, BY(y, z)); ctx.rotate(0.4 * Math.sin(t * 0.9 + i) * (i & 1 ? 1 : -1)); for (const q of [-1, 1]) { ctx.save(); ctx.scale(q * f, 1); ctx.drawImage(BFLY(i % 4), 0, -s, s * 1.3, s * 2); ctx.restore(); } ctx.fillStyle = '#1c0c14'; ctx.beginPath(); ctx.ellipse(0, 0, 0.055, s * 0.62, 0, 0, TAU); ctx.fill(); ctx.restore(); } }
+    const RAYS = () => F.tex('gnrays', 170, 230, (u, v) => { const w = 0.3 + 0.7 * v, x = (u * 2 - 1) / w; if (Math.abs(x) > 1) return null; const n = F.noise(x * 4.5 + 7, 1.5, 4.5) * 0.65 + F.noise(x * 11 + 3, 4.5, 4.5) * 0.35; return [255, 240, 170, cl(Math.pow(1 - x * x, 1.3) * Math.pow(n, 1.7) * 2 * (1 - v) * cl(v * 6))]; });
+    const CROWN = (I) => W3(I, [0.3, 0.6, TOPZ - 5]);
     const gnVfx = () => [
-      { kind: 'glow', side: -1, at: CAN, r: 6.5, sy: 0.9, color: '#ffd870', alpha: 0.07 },
-      ...[[-0.6, 0.07], [1.6, 0.06], [3.2, 0.05]].map(([dx, al]) => ({ kind: 'beam', side: -1, from: (I, h) => [h.x + TX + dx, h.y + TY + 0.2, h.z + 10.5], to: (I, h) => [h.x + TX * 0.3 + dx * 0.8, h.y + 0.3, h.z], width: [0.6, 1.2], color: ['#fff4c8', '#ffe090'], alpha: [0, al], glow: 1.3, core: 0, flow: { n: 2, speed: 0.3, size: 0.4 }, seg: 4 })),
-      { add: 0, solid: 1, at: CAN, shape: { k: 'cyl', r: 3, h: 2.5 }, rate: 5, prewarm: 3, life: [3, 4.5], speed: [0.4, 0.8], dir: 'down', spread: 0.6, acc: [0.3, 0.2, 0], tex: 'leaf', size: 0.22, sj: [0.7, 1.3], alpha: [0, 1, 1, 0], pick: ['#ffd23a', '#f0b020', '#e8c050', '#a8c84a'], rot: [0, TAU], spin: [-4, 4] },
-      { local: 1, at: (I, h) => [h.x, h.y - 0.5, h.z], shape: { k: 'cyl', r: 4.5, h: 7 }, rate: 14, life: [2.5, 4], speed: [0.05, 0.2], dir: 'up', spread: 1, tex: 'dust', size: 0.06, alpha: [0, 0.9, 0], pick: ['#fff0a0', '#ffe070', '#ffffff'] },
-      { local: 1, at: (I, h) => [h.x + TX * 0.6, h.y + TY * 0.6, h.z], shape: { k: 'disk', r: 3.2 }, rate: 7, life: [0.5, 1], tex: 'glint', size: [0, 0.22, 0], alpha: [0, 1, 0], color: ['#fff0b0'] },
-      { add: 0, solid: 1, local: 1, at: (I, h) => [h.x, h.y, h.z + 0.1], shape: { k: 'ring', r: 2.6, r0: 0.8 }, rate: 40, life: [1.2, 2], speed: [1.5, 2.5], dir: 'up', spread: 0.5, acc: [0, 0, -1.5], tex: 'petal', size: 0.15, sj: [0.7, 1.3], alpha: [0, 1, 1, 0], pick: ['#ffffff', '#ffc8e0', '#ffe070', '#c8a0ff'], rot: [0, TAU], spin: [-6, 6], when: (I) => { const bt = I.st.bc % 10; return bt > 1.8 && bt < 2.4 ? 1 : 0; } },
-      { kind: 'ring', ground: 1, fire: (I) => { const b = I.st.bc % 10 > 1.8, f = b && !I.st._gb; I.st._gb = b; return f; }, life: 1.8, r: [0.8, 6.5], alpha: [0.5, 0.2, 0], width: [0.12, 0.05, 0.02], color: ['#fff8d0', '#ffd870', '#6aa83a'] },
+      { kind: 'draw', solid: 1, draw: (ctx, I, h, pass) => { const f = pass === 'solidFront'; if (!f) tree(ctx, I); flies(ctx, I, h, f); } },
+      { kind: 'draw', draw: (ctx, I, h, pass) => {
+        if (pass !== 'back') return; const st = I.st, t = I.t, c = CROWN(I), y = BY(c[1], c[2]); ctx.save(); ctx.globalCompositeOperation = K.ADD; ctx.translate(c[0] + 1, y - 7); ctx.rotate(0.12 + 0.02 * Math.sin(t * 0.4)); ctx.globalAlpha = 0.24 + 0.4 * st.bk; ctx.drawImage(RAYS(), -10, 0, 20, 21); ctx.restore(); K.add(ctx); K.glow(ctx, '#ffe07a', c[0], y, 10, 0.05 + 0.16 * st.bk); for (const p of st.fp) if (p) K.glow(ctx, '#ffe8b0', p[0], p[1], p[2] * 2.2, 0.22); K.norm(ctx);
+      } },
+      { solid: 1, add: 0, local: 1, at: CROWN, shape: { k: 'disk', r: 9 }, rate: 19, prewarm: 8, life: [5, 7.5], speed: [1.3, 2.2], dir: 'down', spread: 0.35, tex: 'gpetal', size: [0.2, 0.26, 0.22], sj: [0.7, 1.5], alpha: [0, 1, 1, 0], pick: ['#ffc0dc', '#ffe6f2', '#fff0b8', '#ff8ab8'], rot: [0, TAU], spin: [-2, 2] },
+      { local: 1, at: CROWN, shape: { k: 'shell', r: 10, r0: 5 }, rate: 26, life: [0.9, 1.8], tex: 'glint', size: [0, 0.42, 0], sj: [0.5, 1.4], alpha: [0, 1, 0], pick: ['#ffffff', '#ffe890', '#ffd0e6'] },
+      { at: (I, h) => [h.x, h.y, h.z + 0.1], shape: { k: 'disk', r: 6.5 }, rate: 22, life: [2.4, 4], speed: [0.6, 1.5], dir: 'up', orbit: 0.2, tex: 'dust', size: [0.06, 0.12, 0.04], alpha: [0, 1, 0], pick: ['#fff2a0', '#ffffff', '#d8ff9a'] },
+      { solid: 1, add: 0, at: (I, h) => [h.x, h.y, h.z + 0.1], shape: { k: 'disk', r: 1.4 }, rate: 20, life: [1.4, 2.2], speed: [0.5, 1.4], dir: 'up', acc: [0, 0, -0.5], tex: 'gpetal', size: [0.12, 0.26, 0.18], alpha: [0, 1, 1, 0], pick: ['#ffc0dc', '#ffe6f2', '#fff0b8', '#8ac84a'], rot: [0, TAU], spin: [-2, 2], when: (I) => I.st.mv },
+      { kind: 'ring', ground: 1, fire: (I) => I.st.now, life: 2.4, r: [1.5, 11], alpha: [0.8, 0.35, 0], width: [0.3, 0.12, 0.03], color: ['#ffffff', '#fff0a0', '#8ad04a'] },
     ];
     SIG.genesis = {
       vfx: gnVfx,
-      reach: { rx: 15, up: 22, dn: 10 },
-      plateZ: 16.2,
-      view: { k: 0.5, y: -5.2 },
-      init(I, st) {
-        st.age = 0; st.g = 0; st.drop = 3.5; st.blooms = []; st.seed = 0; st.still = 0; st.calm = 0; st.bl = []; st.bs = 0; st.ray = []; st.fk = 0; st.sw = 0; st.gl = 0; st.bc = 0;
-        const pick = CLUMP.filter((c) => c.c[2] > 6).sort((a, b) => a.c[0] - b.c[0]);
-        const ix = [0, 0.2, 0.42, 0.62, 0.82, 1].map((u) => pick[Math.round(u * (pick.length - 1))]);
-        st.fruits = ix.filter((c, i) => ix.indexOf(c) === i).map((c, i) => ({ c, o: [(A.hash(i * 4.1) - 0.5) * 0.8, 0.2, 0], W: WORLDS[i % WORLDS.length], gone: false, grow: 1, back: 0 }));
-      },
-      tint() { return { c: [255, 236, 196], k: 0.4, e: 0.06 }; },
-      light() { return { r: 11, c: '#ffe2a0', f: 0.9 }; },
-      pose(I) {
-        const b = I.st.bk || 0;
-        if (b < 0.01) return {};
-        const cur = (I.mant && I.mant.cur) || {}, m = (k, v) => (cur[k] || 0) * (1 - b) + v * b;
-        return { armL: m('armL', 2.3), armR: m('armR', 2.3), armLside: m('armLside', 0.55), armRside: m('armRside', -0.55), look: m('look', 0.6), lean: m('lean', -0.12) };
-      },
+      soft: 1,
+      reach: { rx: 14, up: Math.ceil(TOPZ + 10), dn: 8 },
+      plateZ: Math.round((TOPZ + 7.4 - (TY * S) / C) * 10) / 10,
+      view: { k: 0.42, y: -4.9 },
+      init(I, st) { st.g = 0.2; st.bc = 0; st.bk = 0; st.sw = 0; st.mv = 0; st.O = [0, 0, 0]; st.fp = []; st.ri = 3; st.rt = 9; st.now = false; },
+      tint() { return { c: [255, 244, 214], k: 0.32, e: 0.02 }; },
+      light() { return { r: 24, c: '#fff2d4', f: 1, g: 0.24 }; },
+      pose(I) { const b = I.st.bk || 0; if (b < 0.01) return null; const cur = (I.mant && I.mant.cur) || {}, m = (k, v) => (cur[k] || 0) * (1 - b) + v * b; return { armL: m('armL', 2.3), armR: m('armR', 2.3), armLside: m('armLside', 0.55), armRside: m('armRside', -0.55), look: m('look', 0.6), lean: m('lean', -0.12) }; },
       update(I, dt, h) {
-        const st = I.st, t = I.t, mv = (h.moving || 0) > 0.12;
-        st.age += dt;
-        st.still = mv ? 0 : st.still + dt;
-        st.calm += ((st.still > 0.12 ? 1 : 0.7) - st.calm) * Math.min(1, dt * 4);
-        // the tree springs up as soon as you wear it and stays full size; walking only sways it
-        st.g = Math.min(1, st.g + dt / 1.6);
-        st.fk = Math.min(1, st.fk + dt / 1.2);
-        const d = K.dirs(h);
-        st.sw += ((mv ? -d.fx * 0.6 : 0) - st.sw) * Math.min(1, dt * 2);
-        // every so often you lift your arms, and the garden answers
-        st.bc += dt;
-        const bt = st.bc % 10;
-        st.bk = mv ? Math.max(0, (st.bk || 0) - dt * 3) : bt < 1.6 ? 0 : bt < 3 ? K.ease((bt - 1.6) / 1.4) : bt < 4 ? 1 : bt < 5.6 ? 1 - K.ease((bt - 4) / 1.6) : 0;
-        if (!mv && st.bc - dt < Math.floor(st.bc / 10) * 10 + 3.2 && bt >= 3.2) {
-          st.blooms.push({ x: h.x, y: h.y, age: 0, big: 1 });
-          for (let i = 0; i < 14; i++) { const l = A.pick(CLUMP); I.add({ x: h.x + l.c[0] + A.rnd(-1, 1), y: h.y + l.c[1], z: h.z + l.c[2] + A.rnd(-0.5, 0.5), life: A.rnd(2.5, 4), sz: A.rnd(0.07, 0.12), add: 1, post: 1, sw: Math.random() * 6, upd: seedUpd, draw: seedDraw }); }
-        }
-        // the garden at your feet, and in your steps
-        st.bs += dt * (mv ? 13 : 9) * I.q;
-        const yaw = h.yaw === undefined ? Math.PI / 2 : h.yaw;
-        while (st.bs > 1) {
-          st.bs -= 1;
-          let x, y;
-          if (mv) { const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * 1.5; x = h.x + Math.cos(a) * r - Math.cos(yaw) * 0.6; y = h.y + Math.sin(a) * r - Math.sin(yaw) * 0.6; }
-          else { const ring = Math.min(3.6, 2.2 + st.still * 2.5), a = Math.random() * TAU, r = ring - Math.random() * 1.6; x = h.x + Math.cos(a) * r; y = h.y + Math.sin(a) * r; }
-          const u = Math.random(), type = u < 0.42 ? 0 : u < 0.85 ? 1 : 2;
-          st.bl.push({ x, y, age: 0, life: A.rnd(7, 10), type, s: A.rnd(1.3, 2.0), c: BLOOM_C[Math.floor(Math.random() * BLOOM_C.length)], c2: Math.random() < 0.5 ? '#a8e070' : '#d8f0a0', ph: Math.random() * TAU });
-        }
-        for (const b of st.bl) b.age += dt;
-        st.bl = st.bl.filter((b) => b.age < b.life);
-        if (st.bl.length > 120) st.bl.splice(0, st.bl.length - 120);
-        st.bl.sort((a, b) => a.y - b.y);
-        st.rs = (st.rs || 0) + dt * 5 * I.q;
-        while (st.rs > 1) { st.rs -= 1; st.ray.push({ x: A.rnd(-1.1, 1.1), z: A.rnd(7, 12), v: A.rnd(1.5, 3), age: 0 }); }
-        for (const r of st.ray) { r.age += dt; r.z -= r.v * dt; }
-        st.ray = st.ray.filter((r) => r.z > 0.3);
-        if (st.g >= 1) st.drop -= dt;
-        for (const f of st.fruits) {
-          if (f.gone) { f.back -= dt; if (f.back <= 0) { f.gone = false; f.grow = 0; } }
-          else f.grow = Math.min(1, f.grow + dt * 0.45);
-        }
-        if (st.drop <= 0) {
-          st.drop = 5 + Math.random() * 3;
-          const c = st.fruits.filter((f) => !f.gone && f.grow >= 1);
-          if (c.length) {
-            const f = A.pick(c); f.gone = true; f.back = 3.5;
-            I.add({ x: h.x + f.c.c[0] + f.o[0], y: h.y + f.c.c[1] + f.o[1], z: h.z + f.c.c[2] - f.c.r * 0.85, vx: A.rnd(0.4, 1.6), vy: A.rnd(0.8, 1.6), life: 6, sz: 0.32, W: f.W, upd: fruitUpd, draw: fruitDraw });
-          }
-        }
-        st.seed += dt * 3 * I.q * st.g;
-        while (st.seed > 1) {
-          st.seed -= 1;
-          const l = A.pick(CLUMP);
-          I.add({ x: h.x + l.c[0] + A.rnd(-0.8, 0.8), y: h.y + l.c[1] + A.rnd(-0.3, 0.3), z: h.z + l.c[2] - 0.4, life: A.rnd(2.5, 4), sz: A.rnd(0.06, 0.11), add: 1, post: 1, sw: Math.random() * 6, upd: seedUpd, draw: seedDraw });
-        }
-        for (const b of st.blooms) b.age += dt;
-        if (st.blooms.length && st.blooms[0].age > 5) st.blooms.shift();
-        // butterflies: where each is, which way it flies; a little light shed behind
-        st.BP = BF.map((b) => { const p = bfPos(b, t, h), q = bfPos(b, t + 0.06, h), hd = nrm([q[0] - p[0], q[1] - p[1], 0]); return [b, p, hd]; });
-        st.gl += dt * 10 * I.q;
-        while (st.gl > 1) { st.gl -= 1; const [b, p] = A.pick(st.BP); I.add({ x: p[0], y: p[1], z: p[2], life: A.rnd(0.6, 1.1), sz: 0.1, add: 1, post: 1, c: b.col, upd: glintUpd, draw: glintDraw }); }
+        const st = I.st, mv = (h.moving || 0) > 0.12, d = K.dirs(h), was = st.bc; st.O = [h.x, h.y, h.z]; st.mv += ((mv ? 1 : 0) - st.mv) * Math.min(1, dt * 5); st.g = Math.min(1, st.g + dt / 1.2); st.sw += ((mv ? -d.fx * 1.6 : 0) - st.sw) * Math.min(1, dt * 2.4); st.rt += dt; st.now = false;
+        // the lifting of the arms, and the world that ripens for it
+        if (!mv) st.bc = (st.bc + dt) % 10; const u = st.bc; st.bk = mv ? Math.max(0, st.bk - dt * 3) : u < 5 ? 0 : u < 6.4 ? K.ease((u - 5) / 1.4) : u < 7.6 ? 1 : 1 - K.ease(cl((u - 7.6) / 1.5)); if (was < 6.4 && u >= 6.4) { st.now = true; st.ri = (st.ri + 2) % FRUIT.length; st.rt = 0; }
       },
-      ground(ctx, I, h) {
-        const st = I.st, t = I.t, g = st.g;
-        {
-          const ring = st.calm > 0.05 ? Math.min(3.6, 2.2 + st.still * 2.5) : 0;
-          ctx.save(); K.ground(ctx, h.x, h.y, h.z); K.add(ctx);
-          K.glow(ctx, '#ffe6a0', 0, 0, 2.6 + ring * 0.6, 0.26 + 0.1 * st.calm);
-          if (ring > 0 && ring < 3.55) { ctx.strokeStyle = A.rgb('#fff0b0', 0.3 * st.calm); ctx.lineWidth = 0.1; ctx.beginPath(); ctx.arc(0, 0, ring, 0, TAU); ctx.stroke(); }
-          K.norm(ctx); ctx.restore();
-          K.add(ctx);
-          for (const b of st.bl) if (b.type === 1 && (b.ph * 10) % 3 < 1) { const k = Math.min(1, b.age * 2) * Math.min(1, (b.life - b.age) / 1.2); K.glow(ctx, '#fff0b0', b.x, BY(b.y, h.z) - 0.3 * b.s, 0.45, 0.4 * k); }
-          K.norm(ctx);
-          for (const b of st.bl) drawBloom(ctx, b, h.z, t);
-          ctx.lineCap = 'butt';
-        }
-        ctx.save(); K.ground(ctx, h.x, h.y, h.z);
-        K.add(ctx);
-        const pg = ctx.createRadialGradient(TX, TY, 0, TX, TY, 3.2);
-        pg.addColorStop(0, A.rgb('#ffe6a0', 0.3 * g)); pg.addColorStop(1, 'rgba(255,230,160,0)');
-        ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(TX, TY, 3.2, 0, TAU); ctx.fill();
-        K.norm(ctx);
-        // roots spreading over the ground, with light running out along them
-        const rg = cl(g * 1.6);
-        ctx.lineCap = 'round';
-        for (let i = 0; i < ROOTS.length; i++) {
-          const pts = ROOTS[i], n = Math.max(1, Math.floor(rg * (pts.length - 1)));
-          for (let j = 0; j < n; j++) {
-            ctx.strokeStyle = 'rgba(110,78,36,0.8)'; ctx.lineWidth = 0.28 * (1 - j / 8) + 0.03;
-            ctx.beginPath(); ctx.moveTo(pts[j][0], pts[j][1]); ctx.lineTo(pts[j + 1][0], pts[j + 1][1]); ctx.stroke();
-          }
-          K.add(ctx);
-          const f = ((t * 0.35 + i * 0.137) % 1) * n, j = Math.floor(f), u = f - j;
-          if (j < n) K.glow(ctx, '#fff0b0', lerp(pts[j][0], pts[j + 1][0], u), lerp(pts[j][1], pts[j + 1][1], u), 0.45, 0.75);
-          K.norm(ctx);
-        }
-        for (const w of WILD) flower(ctx, w.x, w.y, w.s * K.ease(cl((g - w.t) * 4)), w.c, 0.95);
-        ctx.restore();
-        for (const b of st.blooms) {
-          const k = b.age, big = b.big ? 1.6 : 1;
-          ctx.save(); ctx.translate(b.x, BY(b.y, h.z)); ctx.scale(1, S);
-          if (k < 1.6) {
-            const r = (0.3 + K.ease(k / 1.6) * 2.6) * big;
-            K.add(ctx); ctx.strokeStyle = A.rgb('#ffe6a0', (1 - k / 1.6) * 0.9); ctx.lineWidth = 0.09; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke(); K.norm(ctx);
-          }
-          const fa = cl((5 - k) / 1.2);
-          for (let i = 0; i < 9; i++) {
-            const an = i * 2.4 + b.x, rr = (0.45 + (i % 3) * 0.5) * big;
-            flower(ctx, Math.cos(an) * rr, Math.sin(an) * rr, 0.15 * K.ease(cl(k * 2.5 - i * 0.12)), i % 2 ? '#ffffff' : '#ffe08a', fa);
-          }
-          ctx.restore();
-        }
-      },
-      solidBack(ctx, I, h) { treeDraw(ctx, I, h); flies(ctx, I, h, false); shoulders(ctx, I, h, false); },
-      back(ctx, I, h) {
-        const st = I.st, t = I.t, g = st.g;
-        K.add(ctx);
-        // sap: light climbing the limbs
-        for (let i = 0; i < SEG.length; i += 2) {
-          const s = SEG[i];
-          if (g < s.t1) continue;
-          const u = (((t * 0.5 - s.t0 * 3) % 1) + 1) % 1, z = lerp(s.a[2], s.b[2], u);
-          const ly = lerp(s.a[1], s.b[1], u), sy = BY(ly, z) - BY(TY, 0);
-          K.glow(ctx, '#fff4c8', h.x + lerp(s.a[0], s.b[0], u) + (st.shear || 0) * sy, BY(h.y + ly, h.z + z), 0.25 + s.w0 * 0.45, 0.32);
-        }
-        // the worlds glow where they hang
-        if (st.FP) for (const [x, y, c, k] of st.FP) K.glow(ctx, c, x, y, 1.0 * k, 0.45);
-        K.norm(ctx);
-      },
-      solidFront(ctx, I, h) { flies(ctx, I, h, true); shoulders(ctx, I, h, true); },
-      post(ctx, I, h) {
-        const st = I.st, t = I.t, g = st.g;
-        if (g <= 0) return;
-        K.add(ctx);
-        {
-          const fy = BY(h.y, h.z), top = fy - 30, a = 0.016 + 0.012 * st.calm + 0.035 * (st.bk || 0);
-          const gg = ctx.createLinearGradient(0, top, 0, fy);
-          gg.addColorStop(0, 'rgba(255,240,190,0)'); gg.addColorStop(0.6, A.rgb('#fff0c0', a * 0.7)); gg.addColorStop(1, A.rgb('#fff4d0', a));
-          ctx.fillStyle = gg;
-          for (let i = 1; i <= 5; i++) {
-            const wt = 0.55 * i, wb = 0.3 * i;
-            ctx.beginPath(); ctx.moveTo(h.x - wt, top); ctx.lineTo(h.x + wt, top); ctx.lineTo(h.x + wb, fy); ctx.lineTo(h.x - wb, fy); ctx.closePath(); ctx.fill();
-          }
-          for (const r of st.ray) { const y = BY(h.y, h.z + r.z), k = Math.min(1, r.age * 2) * Math.min(1, r.z); K.glow(ctx, '#fff0b0', h.x + r.x, y, 0.25, 0.7 * k); }
-        }
-        // the butterflies are made of light
-        if (st.BP) for (const [b, p] of st.BP) K.glow(ctx, b.col, p[0], BY(p[1], p[2]), 1.1, 0.4);
-        K.norm(ctx);
-      },
+      ground(ctx, I, h) { const r = 7.8 * I.st.g; ctx.save(); K.ground(ctx, h.x, h.y - 0.6, h.z); ctx.drawImage(GARDEN(), -r, -r, r * 2, r * 2); K.add(ctx); K.glow(ctx, '#ffe890', 0, 0, 7, 0.2 + 0.2 * I.st.bk); K.norm(ctx); ctx.restore(); },
+      back() {}, front() {},
     };
-    K.GENESIS = { SEG: SEG2, LEAF, TIPS, WORLDS, world };
   }
 
   // =====================================================================
-  // NULLBORN — colour is not allowed near you. You stand risen out of a pool of ink, head bowed,
-  // hands open. Ink climbs out of the pool in thick living strands that coil round you in depth
-  // and open over your head; it beads on your fingertips and drips back down; and now and then
-  // the whole world flashes to its negative and the strands lash out.
+  // NULLBORN — colour is not allowed near you. You are a figure in an ink painting: behind you, inside
+  // one great stroke of the brush, pale hills go back into mist under a black sun. You stand in a
+  // pool of the ink you are made of, and out of it rise two hands, each taller than you, black and
+  // wet, and close slowly round you, and open. You will never be sure whether they hold you or serve you.
   // =====================================================================
   {
-    const blot = (t, a, R) => R * (1 + 0.045 * Math.sin(a * 5 + t * 1.3) + 0.03 * Math.sin(a * 9 - t * 2.1) + 0.02 * Math.sin(a * 14 + t * 0.7));
-    const NT = 7, NP = 18, POOL = 2.2;
-    const TEN = [];
-    for (let i = 0; i < NT; i++) {
-      const hh = (k) => A.hash(i * 7.31 + k * 1.73);
-      // round the sides and back: the gap at the front (+y, toward the camera) keeps you in view
-      TEN.push({ a: Math.PI / 2 + 0.75 + ((i + 0.5) / NT) * (TAU - 1.5) + (hh(1) - 0.5) * 0.3, rb: 1.6 + hh(2) * 0.4, rm: 2.3 + hh(3) * 0.4, rt: 2.8 + hh(4) * 1.0, H: 6 + hh(5) * 3.5, tw: (i % 2 ? 1 : -1) * (0.3 + hh(6) * 0.35), w: 0.62 + hh(7) * 0.2, ph: hh(8) * TAU, curl: 0.8 + hh(9) * 0.6, sp: 1 });
+    const F = K.surf, V = A.FX.V;
+    V.def('inkdrop', (g, c, v, N) => { const m = N / 2; g.fillStyle = V.rgba(c, 1); g.beginPath(); g.moveTo(m, N * 0.08); g.bezierCurveTo(m + N * 0.08, N * 0.4, m + N * 0.27, N * 0.5, m + N * 0.27, N * 0.67); g.arc(m, N * 0.67, N * 0.27, 0, Math.PI); g.bezierCurveTo(m - N * 0.27, N * 0.5, m - N * 0.08, N * 0.4, m, N * 0.08); g.fill(); g.fillStyle = 'rgba(255,255,255,0.75)'; g.beginPath(); g.ellipse(m - N * 0.1, N * 0.62, N * 0.045, N * 0.1, 0.3, 0, TAU); g.fill(); });
+    const SCENE = () => F.canvas('nbscene', 400, 400, (g) => {
+      const hill = (x, k) => { const q = x * (1.1 + k * 0.35) + k * 7.3; return F.fbm(q * 1.5 + 3, k * 3.1 + 2, 1.5, 4) * 0.9 + 0.45 * Math.pow(F.ridge(q * 0.9 + 8, k + 4, 2.5, 3), 1.3); };
+      g.drawImage(F.tex('nbscene0', 400, 400, (u, v) => {
+        const x = u * 2 - 1, y = v * 2 - 1, r = Math.hypot(x, y); if (r > 1) return null; const a = Math.atan2(y, x), fb = F.fbm(x * 5 + 6, y * 5 + 6, 3, 4); let L = 236 + 16 * fb - 16 * cl(y + 0.4), al = cl((0.9 - r) * 26);
+        const sr = Math.hypot(x + 0.02, y + 0.46) / 0.23, sun = cl((1 - sr - (fb - 0.5) * 0.14) * 16); L += (14 - L) * sun;
+        // washes of hill behind hill, each dark along its top and gone to mist at its foot
+        for (let k = 0; k < 4; k++) { const top = 0.04 + k * 0.2 - hill(x, k) * (0.62 - k * 0.07) + 0.12, d = y - top; if (d > 0) { const ink = [96, 136, 168, 190][k] * Math.exp(-d * (4.2 - k * 0.2)) * (0.72 + 0.5 * fb) + 8; L = 244 - cl(ink / 214) * 206; } }
+        // and mist round where you stand, so that you are black on white
+        L += (248 - L) * 0.9 * Math.exp(-(Math.pow(x / 0.5, 2) + Math.pow((y - 0.72) / 0.36, 2)));
+        // the stroke: one turn of a loaded brush, wet where it lands and dry where it leaves
+        const q = ((a + 2.2 + TAU) % TAU) / TAU, w = 0.15 * (1 - q * 0.55) * (0.85 + 0.3 * F.noise(q * 9, 3, 2)), c = 0.885 + 0.012 * Math.sin(a * 3 + 1), dr = (r - c) / w, dry = F.noise(dr * 9 + 20, q * 5 + (1 - q) * 0.4, 6), st = cl((0.5 - Math.abs(dr) + (F.noise(a * 9 + 20, r * 14, 4) - 0.5) * 0.16) * 14) * cl((dry - (q * 1.35 - 0.72)) * 7) * cl((0.985 - q) * 30);
+        if (st > 0.02) { const l2 = 10 + 26 * dry; L = L * (1 - st) + l2 * st; al = Math.max(al, st); } return [L, L, L * 1.005, al];
+      }), 0, 0);
+      // birds, far off, and flecks thrown off the brush
+      g.strokeStyle = '#1a1a1c'; g.lineWidth = 1.5; for (const [x, y, q] of [[262, 104, 7], [280, 92, 5], [248, 88, 4.5], [296, 112, 4]]) { g.beginPath(); g.moveTo(x - q, y - q * 0.3); g.quadraticCurveTo(x - q * 0.4, y - q * 0.6, x, y); g.quadraticCurveTo(x + q * 0.4, y - q * 0.6, x + q, y - q * 0.3); g.stroke(); }
+      const r = K.rng(8); g.fillStyle = '#0c0c0e'; for (let i = 0; i < 46; i++) { const a = r() * TAU, d = 172 + r() * 26, q = 0.6 + Math.pow(r(), 3) * 4.6; g.beginPath(); g.ellipse(200 + Math.cos(a) * d, 200 + Math.sin(a) * d, q, q * (0.6 + 0.4 * r()), a, 0, TAU); g.fill(); }
+    });
+    // the pool: gloss on black
+    const POOL = () => F.tex('nbpool', 240, 240, (u, v) => { const x = u * 2 - 1, y = v * 2 - 1, r = Math.hypot(x, y), a = Math.atan2(y, x), e = 0.74 + 0.3 * (F.fbm(Math.cos(a) * 2.2 + 4, Math.sin(a) * 2.2 + 4, 5.5, 3) - 0.4), al = cl((e - r) * 40); if (al <= 0) return null; const w = F.fbm(x * 2.4 + 5, y * 2.4, 3.3, 3), g = Math.pow(F.ridge(x * 1.8 + w * 1.6 + 6, y * 2.8 + w, 2.4, 3), 5), l = 9 + 130 * g * cl((e - r) * 5) + 150 * cl(1 - Math.abs(e - r - 0.035) * 60) * cl(0.35 - y * 0.8); return [l, l, l * 1.03, al]; });
+    // ---- the hands. Each is an arm, a palm, four fingers spread and a thumb; c closes it
+    const FB = [[-1.3, 0.75, 2.2, 0.95], [-0.5, 1.3, 1.84, 1.12], [0.42, 1.3, 1.48, 1.06], [1.22, 0.75, 1.1, 0.84]];
+    function hand(I, h, side) {
+      const st = I.st, t = I.t, o = st.O, c = cl(st.c + 0.05 * Math.sin(t * 0.8 + side)), up = st.up, sw = 0.14 * Math.sin(t * 0.7 + side * 1.3), gx = o[0], gy = BY(o[1] - 0.4, o[2]), pt = (x, u) => [gx + side * x, gy - u * up];
+      const px = 5.5 - 0.7 * c + sw, pu = 4.9 + 0.12 * Math.sin(t * 0.9 + side), P = [{ p: [[3.7, -2.7], [3.8, -1.7], [4.5, 0.4], [5.2 + sw * 0.5, 2.5], [px, pu - 0.7]].map((q) => pt(...q)), w: [0.5, 1.75, 1.1, 0.9, 1.25] }, { p: [[px + 0.1, pu - 1.2], [px, pu], [px - 0.05, pu + 1.0]].map((q) => pt(...q)), w: [1.15, 1.72, 1.45] }];
+      FB.forEach(([dx, du, a0, k], i) => { let a = a0 - 0.12 + c * 0.16, x = px + dx, u = pu + du; const L = [[px + dx * 0.55, pu + du * 0.25], [x, u]], b = 0.05 + c * 0.86 + 0.06 * Math.sin(t * 1.1 + i * 0.9 + side); [1.9, 1.45, 1.25].forEach((l, j) => { a += b * (j ? 1 : 0.5); x += Math.cos(a) * l * k; u += Math.sin(a) * l * k; L.push([x, u]); }); P.push({ p: L.map((q) => pt(...q)), w: [0.6, 0.58, 0.5, 0.4, 0.03], i }); });
+      { let a = 2.75 - c * 0.1, x = px - 1.25, u = pu - 0.75; const L = [[px - 0.4, pu - 1.2], [x, u]]; for (const l of [1.5, 1.35]) { x += Math.cos(a) * l; u += Math.sin(a) * l; L.push([x, u]); a -= 0.5 + c * 0.35; } P.push({ p: L.map((q) => pt(...q)), w: [0.75, 0.66, 0.48, 0.03], i: 4 }); }
+      return P;
     }
-    // one strand as a tube on screen, cut into runs behind and in front of you
-    function tubeRun(ctx, Q, i0, i1) {
-      if (i1 - i0 < 1) return;
-      const L = [], R = [], G = [];
-      for (let k = i0; k <= i1; k++) {
-        const a = Q[Math.max(0, k - 1)], b = Q[Math.min(Q.length - 1, k + 1)];
-        let tx = b[0] - a[0], ty = b[1] - a[1]; const l = Math.hypot(tx, ty) || 1; tx /= l; ty /= l;
-        let nx = -ty, ny = tx; if (nx + ny > 0) { nx = -nx; ny = -ny; } // n points up-left, toward the light
-        const p = Q[k], w = p[2] * 0.5;
-        L.push([p[0] + nx * w, p[1] + ny * w]); R.push([p[0] - nx * w, p[1] - ny * w]); G.push([p[0] + nx * w * 0.45, p[1] + ny * w * 0.45, p[3]]);
-      }
-      ctx.beginPath(); ctx.moveTo(L[0][0], L[0][1]);
-      for (let k = 1; k < L.length; k++) ctx.lineTo(L[k][0], L[k][1]);
-      for (let k = R.length - 1; k >= 0; k--) ctx.lineTo(R[k][0], R[k][1]);
-      ctx.closePath(); ctx.fillStyle = '#040404'; ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.92)'; ctx.lineWidth = 0.045; ctx.lineJoin = 'round';
-      for (const E of [L, R]) { ctx.beginPath(); ctx.moveTo(E[0][0], E[0][1]); for (let k = 1; k < E.length; k++) ctx.lineTo(E[k][0], E[k][1]); ctx.stroke(); }
-      // the wet shine down the lit side
-      ctx.lineCap = 'round';
-      for (const [lw, al] of [[0.13, 0.1], [0.04, 0.42]]) {
-        ctx.strokeStyle = A.rgb('#ffffff', al); ctx.lineWidth = lw; ctx.beginPath(); let on = false;
-        for (const g of G) { if (g[2] > 0.06 && g[2] < 0.8) { on ? ctx.lineTo(g[0], g[1]) : ctx.moveTo(g[0], g[1]); on = true; } }
-        ctx.stroke();
-      }
-    }
-    function strands(ctx, I, h, front) {
-      const st = I.st;
-      if (!st.TP) return;
-      for (const Q of st.TP) {
-        let i0 = -1;
-        for (let k = 0; k < Q.length; k++) {
-          const f = Q[k][4] >= h.y;
-          if (f === front && i0 < 0) i0 = Math.max(0, k - 1);
-          if ((f !== front || k === Q.length - 1) && i0 >= 0) { tubeRun(ctx, Q, i0, f !== front ? k : k); i0 = -1; }
+    // a limb of ink: a smooth skin over its joints. grow: how much bigger all round
+    function skin(ctx, q, grow) { const n = q.p.length, N = (n - 1) * 5, A1 = [], B1 = []; const at = (u) => { const i = Math.min(n - 2, Math.floor(u)), f = u - i, p = [q.p[Math.max(0, i - 1)], q.p[i], q.p[i + 1], q.p[Math.min(n - 1, i + 2)]]; return [0, 1].map((k) => 0.5 * (2 * p[1][k] + (p[2][k] - p[0][k]) * f + (2 * p[0][k] - 5 * p[1][k] + 4 * p[2][k] - p[3][k]) * f * f + (3 * p[1][k] - p[0][k] - 3 * p[2][k] + p[3][k]) * f * f * f)); }; let pr = at(0); for (let k = 0; k <= N; k++) { const u = (k / N) * (n - 1), i = Math.min(n - 2, Math.floor(u)), f = K.ease(u - i), w = q.w[i] + (q.w[i + 1] - q.w[i]) * f + grow, p = at(u), nx = at(Math.min(n - 1, u + 0.05)), dx = nx[0] - (k === N ? pr[0] : p[0]), dy = nx[1] - (k === N ? pr[1] : p[1]), l = Math.hypot(dx, dy) || 1; A1.push([p[0] - (dy / l) * w, p[1] + (dx / l) * w]); B1.unshift([p[0] + (dy / l) * w, p[1] - (dx / l) * w]); pr = p; } ctx.beginPath(); [...A1, ...B1].forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath(); return A1; }
+    function hands(ctx, I, h, front) {
+      for (const side of [-1, 1]) {
+        const P = I.st.H && I.st.H[side > 0 ? 1 : 0]; if (!P) continue; const L = P.filter((q) => (q.i === 0 || q.i === 1 || q.i === 4) === front); ctx.lineJoin = 'round'; if (!front) L.sort((a, b) => (b.i === undefined ? -1 : b.i) - (a.i === undefined ? -1 : a.i));
+        for (const [g, c] of [[0.24, '#101013'], [0.15, '#ffffff'], [0.02, '#0a0a0c']]) for (const q of L) { ctx.fillStyle = c; skin(ctx, q, g); ctx.fill(); }
+        // wet: a light along each bone of it, and a crease at each knuckle
+        for (const q of L) {
+          if (q.i !== undefined) { ctx.strokeStyle = 'rgba(236,236,242,0.5)'; ctx.lineWidth = 0.09; skin(ctx, q, 0); ctx.save(); ctx.clip(); ctx.stroke(); ctx.restore(); }
+          for (let k = q.i === undefined ? 0 : 1; k < q.p.length - 1; k++) { const p = q.p[k], n = q.p[k + 1], dx = n[0] - p[0], dy = n[1] - p[1], l = Math.hypot(dx, dy) || 1, w = (q.w[k] + q.w[k + 1]) / 2, nx = -dy / l, ny = dx / l, sg = -nx * 0.7 - ny > 0 ? 1 : -1, x = (p[0] + n[0]) / 2 + nx * w * 0.48 * sg, y = (p[1] + n[1]) / 2 + ny * w * 0.48 * sg; for (const [wd, a] of [[0.34, 0.16], [0.13, 0.85]]) { ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.beginPath(); ctx.ellipse(x, y, l * 0.34, w * wd, Math.atan2(dy, dx), 0, TAU); ctx.fill(); } if (q.i !== undefined && k > 1) { ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 0.06; ctx.beginPath(); ctx.arc(p[0], p[1], q.w[k] * 0.55, Math.atan2(dy, dx) - 0.9, Math.atan2(dy, dx) + 0.9); ctx.stroke(); } }
         }
       }
-      // beads of ink climbing out of the pool, and drops falling from your fingers
-      for (const b of st.beads) {
-        if ((b.y >= h.y) !== front) continue;
-        const x = b.x, y = BY(b.y, b.z), r = b.r * (1 - b.age / b.life);
-        if (r < 0.02) continue;
-        ctx.fillStyle = '#040404'; ctx.beginPath(); ctx.ellipse(x, y, r, r * (1 + b.st), 0, 0, TAU); ctx.fill();
-        ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 0.03; ctx.stroke();
-        ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.beginPath(); ctx.arc(x - r * 0.35, y - r * 0.35, r * 0.22, 0, TAU); ctx.fill();
-      }
-      for (const sd of [-1, 1]) {
-        const hp = st.hand && st.hand[sd < 0 ? 0 : 1];
-        if (!hp || (hp[1] >= h.y) !== front) continue;
-        const r = 0.05 + 0.09 * st.bead[sd < 0 ? 0 : 1], x = hp[0], y = BY(hp[1], hp[2]) + r * 0.6;
-        ctx.fillStyle = '#040404'; ctx.beginPath(); ctx.ellipse(x, y, r, r * 1.25, 0, 0, TAU); ctx.fill();
-        ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 0.03; ctx.stroke();
-      }
     }
-    function zone(ctx, I, h, R) {
-      const t = I.t, cx = h.x, cy = BY(h.y, h.z + 1.4);
-      ctx.beginPath();
-      for (let k = 0; k <= 80; k++) { const a = (k / 80) * TAU, r = blot(t, a, R); const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * 0.78; k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
-      ctx.closePath();
-    }
-    function ashUpd(p, dt, I, h) { p.z += p.vz * dt; p.x += Math.sin(p.age * 1.5 + p.sw) * 0.25 * dt; if (p.z < h.z) p.age = p.life; }
-    function ashDraw(ctx, p, bx, by, a) {
-      ctx.save(); ctx.translate(bx, by); ctx.rotate(p.rot);
-      ctx.fillStyle = p.sw > Math.PI ? A.rgb('#000000', a * 0.9) : A.rgb('#ffffff', a * 0.9);
-      ctx.fillRect(-p.sz, -p.sz * 0.6, p.sz * 2, p.sz * 1.2);
-      ctx.restore();
-    }
-    // ---- particle layers, all without colour: glossy ink beading off the strands over your head
-    // and dripping down, blobs of ink floating up round you, white static where colour should be,
-    // white streaks thrown out when the strands lash, and a white ring over the pool as they do
-    const NV = A.FX.V;
-    NV.def('inkdrop', (g, c, v, N) => {
-      const m = N / 2;
-      g.fillStyle = '#060608'; g.beginPath();
-      if (v === 0) { g.moveTo(m, N * 0.1); g.bezierCurveTo(m + N * 0.05, N * 0.4, m + N * 0.3, N * 0.55, m + N * 0.3, N * 0.68); g.arc(m, N * 0.68, N * 0.3, 0, Math.PI); g.bezierCurveTo(m - N * 0.3, N * 0.55, m - N * 0.05, N * 0.4, m, N * 0.1); }
-      else { g.ellipse(m, m, N * 0.38, N * (0.3 + 0.06 * v), 0, 0, TAU); }
-      g.fill();
-      g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = N * 0.05; g.lineCap = 'round';
-      g.beginPath(); g.arc(m - N * 0.06, v === 0 ? N * 0.66 : m, N * 0.2, Math.PI * 1.05, Math.PI * 1.45); g.stroke();
-      g.fillStyle = 'rgba(255,255,255,0.9)'; g.beginPath(); g.arc(m - N * 0.12, (v === 0 ? N * 0.6 : m) - N * 0.1, N * 0.04, 0, TAU); g.fill();
-    }, { vars: 3, size: 48 });
-    const lashing = (I) => (I.st.lash > 0.5 && I.st.lashV ? 1 : I.st.pulse > 0 ? 1 : 0);
+    // the picture stands behind you; ART places it
+    const AR = 9.7, ART = (ctx, I, a) => { const o = I.st.O; ctx.save(); ctx.translate(o[0], BY(o[1] - 1.2, o[2] + 10.7)); ctx.globalAlpha *= a; ctx.drawImage(SCENE(), -AR, -AR, AR * 2, AR * 2); ctx.restore(); };
+    // and near you, nothing has a colour
+    const BLOT = (ctx, t, R) => { ctx.beginPath(); for (let i = 0; i <= 140; i++) { const a = (i / 140) * TAU, r = R * (1 + 0.045 * Math.sin(a * 5 + t * 1.3) + 0.03 * Math.sin(a * 9 - t * 2.1) + 0.02 * Math.sin(a * 14 + t * 0.7)); ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); };
+    const DRAIN = (ctx) => { ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = '#808080'; ctx.fill(); ctx.globalCompositeOperation = 'source-over'; };
+    const TIPQ = (s, i) => (I) => { const H = I.st.H; if (!H) return [0, 0, 0]; const q = H[s][i + 2].p, p = q[q.length - 1]; return [p[0], I.st.O[1], (I.st.O[1] * S - p[1]) / C]; };
     const nbVfx = () => [
-      { add: 0, solid: 1, local: 1, at: (I, h) => [h.x, h.y, h.z + 5.4], shape: { k: 'ring', r: 3, r0: 1.4 }, rate: 6, life: [0.8, 1.1], speed: [0, 0.3], dir: 'down', acc: [0, 0, -7], tex: 'inkdrop', size: 0.22, alpha: [1, 1, 1, 0], color: ['#ffffff'] },
-      { add: 0, solid: 1, local: 1, at: (I, h) => [h.x, h.y, h.z], shape: { k: 'cyl', r: 4, r0: 1.8, h: 4 }, rate: 3.5, prewarm: 4, life: [3, 4.5], orbit: 0.3, speed: [0.2, 0.45], dir: 'up', tex: 'inkdrop', size: [0, 0.28, 0.3, 0], sj: [0.6, 1.4], alpha: [0, 1, 1, 0], color: ['#ffffff'], rot: [0, TAU], spin: [-0.6, 0.6] },
-      { local: 1, at: (I, h) => [h.x, h.y, h.z], shape: { k: 'cyl', r: 4.5, r0: 1.2, h: 6.5 }, rate: 16, life: [0.15, 0.4], tex: 'pixel', size: [0.12, 0.12], sj: [0.5, 1.5], alpha: [0, 0.9, 0], pick: ['#ffffff', '#bfbfbf', '#8a8a8a'] },
-      { at: (I, h) => [h.x, h.y, h.z + 2.5], shape: { k: 'cyl', r: 1.2, h: 3 }, rate: 220, life: [0.3, 0.55], speed: [7, 11], dir: 'out', tex: 'streak', stretch: 0.12, maxLen: 1.8, size: [0.06, 0.04, 0], alpha: [0, 1, 0], color: ['#ffffff'], when: lashing },
-      { kind: 'ring', ground: 1, fire: (I) => { const l = lashing(I), f = l && !I.st._nl; I.st._nl = l; return f; }, life: 1.4, r: [POOL * 0.6, POOL + 4], alpha: [0.7, 0.25, 0], width: [0.12, 0.05, 0.02], color: ['#ffffff', '#c0c0c0', '#404040'] },
+      { kind: 'draw', solid: 1, draw: (ctx, I, h, pass) => { const f = pass === 'solidFront'; if (!f) ART(ctx, I, I.st.up); hands(ctx, I, h, f); if (f) { ctx.beginPath(); ctx.ellipse(h.x, BY(h.y, h.z + 2.4), 2.9, 2.7, 0, 0, TAU); DRAIN(ctx); } } },
+      // it keeps its own light, white, so it never sinks into the night
+      { kind: 'draw', draw: (ctx, I, h, pass) => { if (pass !== 'back') return; const B = A.Biomes, dk = h.preview ? 0.6 : B && B.darkness ? B.darkness() : 0; if (dk < 0.02) return; ctx.save(); ctx.globalCompositeOperation = K.ADD; ART(ctx, I, 0.28 * dk * I.st.up); ctx.restore(); } },
+      ...[0, 1].flatMap((s) => [0, 1, 2, 3].map((i) => ({ solid: 1, add: 0, at: TIPQ(s, i), shape: { k: 'point' }, rate: 0.8, life: [1.1, 1.5], speed: [0.2, 0.5], dir: 'down', acc: [0, 0, -9], tex: 'inkdrop', size: [0.1, 0.24, 0.2], alpha: [1, 1, 1, 0], pick: ['#0a0a0c'] }))),
+      { solid: 1, add: 0, at: (I) => I.st.O, shape: { k: 'ring', r: 5.6, r0: 1.5 }, rate: 13, life: [1.6, 2.8], speed: [1.2, 3], dir: 'up', tex: 'inkdrop', size: [0.08, 0.2, 0.05], sj: [0.6, 1.7], alpha: [0, 1, 1, 0], pick: ['#0a0a0c', '#0a0a0c', '#3a3a40'] },
+      { local: 1, at: (I) => [I.st.O[0], I.st.O[1], I.st.O[2] + 7], shape: { k: 'shell', r: 10.5, r0: 5 }, rate: 14, prewarm: 3, life: [2.4, 4], speed: [0.1, 0.4], dir: 'up', tex: 'dust', size: [0.06, 0.12, 0.04], alpha: [0, 0.9, 0], pick: ['#ffffff', '#d8d8de'] },
+      { kind: 'ring', ground: 1, every: [1.5, 2.2], life: 2.6, r: [1.2, 6.4], alpha: [0.75, 0.3, 0], width: [0.12, 0.06, 0.02], color: ['#ffffff', '#c8c8d0', '#8a8a92'] },
     ];
     SIG.nullborn = {
       vfx: nbVfx,
-      reach: { rx: 14, up: 20, dn: 10 },
-      plateZ: 12,
-      view: { k: 0.5, y: -3.2 },
-      init(I, st) { st.age = 0; st.pulse = 0; st.next = 4.5; st.ash = 0; st.R = 0; st.trail = []; st.tt = 0; st.still = 0; st.grow = 1; st.mv = 0; st.lash = 0; st.beads = []; st.bt = 0; st.drops = []; st.spl = []; st.bead = [0, 0.5]; st.TP = null; },
-      tint() { return { c: [30, 30, 34], k: 1, e: 0, ol: 2.2 }; },
-      light() { return { r: 7, c: '#ffffff', f: 0.35 }; },
-      pose(I) {
-        const L = I.st.lash;
-        if (L < 0.01) return {};
-        const cur = (I.mant && I.mant.cur) || {};
-        return { look: (cur.look || 0) + 0.95 * L, armLside: (cur.armLside || 0) + 0.4 * L, armRside: (cur.armRside || 0) - 0.4 * L, lean: (cur.lean || 0) - 0.15 * L };
-      },
+      soft: 1,
+      reach: { rx: 11, up: 30, dn: 7 },
+      plateZ: 29.4,
+      view: { k: 0.4, y: -5.6 },
+      init(I, st) { st.c = 0.3; st.up = 0; st.T = 2; st.O = [0, 0, 0]; st.H = null; st.mv = 0; st.age = 0; },
+      tint() { return { c: [22, 22, 26], k: 1, e: 0, ol: 2.4 }; },
+      light() { return { r: 19, c: '#ffffff', f: 1, g: 0.22 }; },
+      // as they open, you do
+      pose(I) { const L = K.ease(cl((0.3 - I.st.c) / 0.3)); if (L < 0.02) return null; const cur = (I.mant && I.mant.cur) || {}; return { look: (cur.look || 0) + 0.8 * L, armLside: (cur.armLside || 0) + 0.5 * L, armRside: (cur.armRside || 0) - 0.5 * L, lean: (cur.lean || 0) - 0.12 * L }; },
       update(I, dt, h) {
-        const st = I.st, t = I.t, mvb = (h.moving || 0) > 0.12;
-        st.still = mvb ? 0 : st.still + dt;
-        st.mv += ((mvb ? 1 : 0) - st.mv) * Math.min(1, dt * 4);
-        st.grow += ((mvb ? 0.7 : 1) - st.grow) * Math.min(1, dt * (mvb ? 1.2 : 3));
-        st.age += dt; st.R = (6.4 + 3.4 * st.grow) * K.ease(st.age / 1.4);
-        if (mvb) { st.tt -= dt; if (st.tt <= 0) { st.tt = 0.22; st.trail.push({ x: h.x, y: h.y, age: 0, ph: Math.random() * 10 }); } }
-        for (const p of st.trail) p.age += dt;
-        st.trail = st.trail.filter((p) => p.age < 7);
-        st.next -= dt;
-        if (st.next <= 0) { st.next = 6 + Math.random() * 4; st.pulse = 0.2; st.lashV = 1; }
-        st.pulse = Math.max(0, st.pulse - dt);
-        // the lash: out fast, back slowly
-        if (st.lashV) { st.lash = Math.min(1, st.lash + dt * 7); if (st.lash >= 1) st.lashV = 0; } else st.lash = Math.max(0, st.lash - dt * 0.9);
-        // the strands, in the world: up out of the pool, round you, open over your head
-        const gr = K.ease(st.age / 1.6), d = K.dirs(h), mv = st.mv, L = K.ease(st.lash);
-        st.TP = [];
-        for (const T of TEN) {
-          const Q = [], H = T.H * (1 - 0.3 * mv) * (1 + 0.15 * L);
-          for (let k = 0; k < NP; k++) {
-            const s = (k / (NP - 1)) * gr;
-            const ang = T.a + 0.12 * Math.sin(t * 0.25 + T.ph) + T.tw * s + 0.2 * Math.sin(t * 0.9 + T.ph + s * 3.5) * s;
-            let r = s < 0.4 ? lerp(T.rb, T.rm, K.ease(s / 0.4)) : lerp(T.rm, T.rt, K.ease((s - 0.4) / 0.6));
-            let z;
-            if (s <= 0.75) z = H * (s / 0.75) * 0.85;
-            else { const q = (s - 0.75) / 0.25; z = H * (0.85 + 0.15 * Math.sin(q * Math.PI * 0.5) - T.curl * 0.22 * q * q); r += T.curl * 0.9 * q; }
-            r += L * s * 2.2;
-            const tr = mv * 1.9 * s * s;
-            const wx = h.x + Math.cos(ang) * r - d.fx * tr, wy = h.y + Math.sin(ang) * r * 0.9 - d.fy * tr, wz = h.z + z;
-            const w = T.w * Math.pow(Math.max(0, 1 - s / Math.max(0.05, gr)), 0.55) * (1 + 0.22 * Math.sin(s * 9 + t * 2 + T.ph)) * (1 + 0.6 * Math.max(0, 1 - s * 8));
-            Q.push([wx, BY(wy, wz), w, s, wy]);
-          }
-          st.TP.push(Q);
-        }
-        // beads rising out of the pool
-        st.bt += dt * 4 * I.q;
-        while (st.bt > 1 && st.beads.length < 16) {
-          st.bt -= 1;
-          const a = Math.random() * TAU, r = Math.random() * POOL * 0.85;
-          st.beads.push({ x: h.x + Math.cos(a) * r, y: h.y + Math.sin(a) * r, z: h.z, vz: A.rnd(1.2, 2.2), r: A.rnd(0.07, 0.15), age: 0, life: A.rnd(1.6, 2.6), ph: Math.random() * TAU, st: 0 });
-        }
-        if (st.bt > 1) st.bt = 1;
-        for (const b of st.beads) { b.age += dt; b.z += b.vz * dt; b.x += Math.sin(b.age * 3 + b.ph) * 0.3 * dt; b.st = Math.min(0.5, b.vz * 0.12); }
-        st.beads = st.beads.filter((b) => b.age < b.life);
-        // ink beads on your fingertips, swell, and fall
-        st.hand = [K.hand(h, -1), K.hand(h, 1)];
-        for (let i = 0; i < 2; i++) {
-          st.bead[i] += dt * (0.6 + 0.25 * i) * (1 - mv * 0.5);
-          if (st.bead[i] >= 1) { st.bead[i] = 0; const p = st.hand[i]; st.drops.push({ x: p[0], y: p[1], z: p[2] - 0.12, vz: 0, age: 0 }); }
-        }
-        for (const p of st.drops) { p.vz -= 16 * dt; p.z += p.vz * dt; p.age += dt; if (p.z <= h.z) { p.dead = 1; st.spl.push({ x: p.x, y: p.y, age: 0 }); } }
-        st.drops = st.drops.filter((p) => !p.dead && p.age < 3);
-        for (const s of st.spl) s.age += dt;
-        st.spl = st.spl.filter((s) => s.age < 0.8);
-        st.ash += dt * 6 * I.q;
-        while (st.ash > 1) {
-          st.ash -= 1;
-          const a = Math.random() * TAU, r = Math.random() * 5.5;
-          I.add({ x: h.x + Math.cos(a) * r, y: h.y + Math.sin(a) * r * 0.8, z: h.z + A.rnd(3, 9), vz: -A.rnd(0.4, 0.8), life: A.rnd(3, 5), sz: A.rnd(0.05, 0.1), post: 1, rot: Math.random() * TAU, sw: Math.random() * TAU, upd: ashUpd, draw: ashDraw });
-        }
+        const st = I.st, mv = (h.moving || 0) > 0.12; st.age += dt; st.up = K.ease(cl(st.age / 1.2)); st.mv += ((mv ? 1 : 0) - st.mv) * Math.min(1, dt * 4); st.T = (st.T + dt) % 10;
+        // closing, slowly; and then all at once, open
+        const c = mv ? 0.34 + 0.12 * Math.sin(I.t * 3) : st.T < 6 ? 0.22 + 0.72 * K.ease(st.T / 6) : st.T < 6.35 ? 0.94 - 0.94 * K.ease((st.T - 6) / 0.35) : 0.22 * K.ease(cl((st.T - 7.6) / 2.4)); st.c += (c - st.c) * Math.min(1, dt * 12);
+        // they come after you a little late
+        if (st.age <= dt * 1.5) st.O = [h.x, h.y, h.z]; const k = Math.min(1, dt * 9); st.O = [st.O[0] + (h.x - st.O[0]) * k, st.O[1] + (h.y - st.O[1]) * k, h.z]; if (Math.hypot(st.O[0] - h.x, st.O[1] - h.y) > 5) st.O = [h.x, h.y, h.z]; st.H = [hand(I, h, -1), hand(I, h, 1)];
       },
-      ground(ctx, I, h) {
-        const st = I.st, t = I.t;
-        ctx.save(); K.ground(ctx, h.x, h.y, h.z);
-        // ripples of absence
-        for (let k = 0; k < 2; k++) {
-          const ph = (t * 0.3 + k / 2) % 1, r = POOL + 0.3 + ph * 3.6;
-          ctx.strokeStyle = A.rgb('#ffffff', (1 - ph) * 0.5); ctx.lineWidth = 0.04;
-          ctx.setLineDash([0.5, 0.25]); ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
-        }
-        ctx.setLineDash([]);
-        ctx.restore();
-        // ink left where you walked, drying out
-        for (const p of st.trail) {
-          const k = p.age / 7, R0 = 0.9 + 0.5 * Math.sin(p.ph);
-          ctx.save(); K.ground(ctx, p.x, p.y, h.z);
-          ctx.beginPath();
-          for (let q = 0; q <= 24; q++) { const a = (q / 24) * TAU, r = blot(p.ph, a, R0 * (1 - k * 0.4)); q ? ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r) : ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
-          ctx.closePath(); ctx.fillStyle = A.rgb('#000000', 0.75 * (1 - k)); ctx.fill();
-          ctx.restore();
-        }
-        ctx.save(); K.ground(ctx, h.x, h.y, h.z);
-        // the pool the ink climbs out of: deep black, a white lip, a wet shine
-        const R = POOL * K.ease(st.age / 0.8);
-        ctx.beginPath();
-        for (let k = 0; k <= 56; k++) { const a = (k / 56) * TAU, r = blot(t * 1.4, a, R) + (k % 7 === 0 ? 0.32 * Math.max(0, Math.sin(t + k)) : 0); const x = Math.cos(a) * r, y = Math.sin(a) * r; k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
-        ctx.closePath();
-        const pg = ctx.createRadialGradient(-R * 0.25, -R * 0.3, 0, 0, 0, R);
-        pg.addColorStop(0, 'rgba(14,14,16,0.95)'); pg.addColorStop(1, 'rgba(1,1,1,0.96)');
-        ctx.fillStyle = pg; ctx.fill();
-        ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 0.05; ctx.stroke();
-        ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 0.14; ctx.beginPath(); ctx.arc(0, 0, R * 0.78, Math.PI * 1.05, Math.PI * 1.55); ctx.stroke();
-        // rings where the strands go in, and where drops land
-        for (let i = 0; i < NT; i++) {
-          const T = TEN[i], a = T.a + 0.12 * Math.sin(t * 0.25 + T.ph), ph = (t * 0.7 + i * 0.37) % 1;
-          ctx.strokeStyle = A.rgb('#ffffff', (1 - ph) * 0.45); ctx.lineWidth = 0.03;
-          ctx.beginPath(); ctx.arc(Math.cos(a) * T.rb, Math.sin(a) * T.rb * 0.9, 0.25 + ph * 0.6, 0, TAU); ctx.stroke();
-        }
-        ctx.restore();
-        for (const s of st.spl) {
-          ctx.save(); K.ground(ctx, s.x, s.y, h.z);
-          ctx.strokeStyle = A.rgb('#ffffff', (1 - s.age / 0.8) * 0.8); ctx.lineWidth = 0.03;
-          ctx.beginPath(); ctx.arc(0, 0, 0.1 + s.age * 0.9, 0, TAU); ctx.stroke();
-          ctx.restore();
-        }
-      },
-      solidBack(ctx, I, h) {
-        // a white rim round a black body: the only outline left in the world
-        if (h.faces && h.faces.length) {
-          ctx.beginPath();
-          for (const f of h.faces) { const p = f.pts; ctx.moveTo(p[0], p[1]); for (let q = 2; q < p.length; q += 2) ctx.lineTo(p[q], p[q + 1]); ctx.closePath(); }
-          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 0.22; ctx.lineJoin = 'round'; ctx.stroke();
-        }
-        strands(ctx, I, h, false);
-        for (const p of I.st.drops) if (p.y < h.y) { const v = Math.min(0.25, -p.vz * 0.02); ctx.fillStyle = '#040404'; ctx.beginPath(); ctx.ellipse(p.x, BY(p.y, p.z), 0.07, 0.07 + v, 0, 0, TAU); ctx.fill(); }
-      },
-      solidFront(ctx, I, h) {
-        strands(ctx, I, h, true);
-        for (const p of I.st.drops) if (p.y >= h.y) {
-          const v = Math.min(0.25, -p.vz * 0.02), x = p.x, y = BY(p.y, p.z);
-          ctx.fillStyle = '#040404'; ctx.beginPath(); ctx.ellipse(x, y, 0.07, 0.07 + v, 0, 0, TAU); ctx.fill();
-          ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 0.025; ctx.stroke();
-        }
-      },
-      post(ctx, I, h) {
-        const st = I.st, R = st.R;
-        if (R < 0.1) return;
-        ctx.save();
-        if (!h.preview) {
-          // the colour stays gone along your path for a while
-          ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = '#808080';
-          for (const p of st.trail) {
-            const k = p.age / 7;
-            ctx.globalAlpha = Math.min(1, (1 - k) * 1.4);
-            ctx.beginPath(); ctx.ellipse(p.x, BY(p.y, h.z + 1.2), 4.2 * (1 - k * 0.5), 4.2 * (1 - k * 0.5) * 0.8, 0, 0, TAU); ctx.fill();
-          }
-          ctx.globalAlpha = 1;
-          zone(ctx, I, h, R);
-          ctx.fill();
-          ctx.globalCompositeOperation = 'source-over';
-        }
-        const cx = h.x, cy = BY(h.y, h.z + 1.4);
-        ctx.save(); ctx.translate(cx, cy); ctx.scale(1, 0.78);
-        const g = ctx.createRadialGradient(0, 0, R * 0.5, 0, 0, R);
-        g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, h.preview ? 'rgba(0,0,0,0.35)' : 'rgba(0,0,0,0.28)');
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.fill();
-        ctx.restore();
-        if (st.pulse > 0) { zone(ctx, I, h, R); ctx.globalCompositeOperation = 'difference'; ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.globalCompositeOperation = 'source-over'; }
-        zone(ctx, I, h, R);
-        ctx.strokeStyle = '#000000'; ctx.lineWidth = 0.16; ctx.stroke();
-        zone(ctx, I, h, R + 0.13);
-        ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 0.03; ctx.stroke();
-        ctx.restore();
-      },
+      ground(ctx, I, h) { const st = I.st, r = 10.2 * st.up; ctx.save(); K.ground(ctx, st.O[0], st.O[1], h.z); BLOT(ctx, I.t, 11.5 * st.up); DRAIN(ctx); ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 0.34; ctx.stroke(); ctx.strokeStyle = '#0a0a0c'; ctx.lineWidth = 0.2; ctx.stroke(); ctx.rotate(I.t * 0.04); ctx.drawImage(POOL(), -r, -r, r * 2, r * 2); ctx.restore(); },
+      back() {}, front() {},
     };
   }
 
   // =====================================================================
-  // ASTRAL THRONE — the stars follow you while you walk;
-  // stand still, and they assemble a throne, and you sit
+  // ASTRAL THRONE — a throne cut out of the night sky. Every face of it is a window: you look into
+  // the same deep blue space through all of them, whichever way it turns. Five spires rise behind
+  // the seat with a new moon caught on the tallest, and the stars nobody has named stand round it,
+  // joined up. Stand still and you sit, and hold court. Walk, and it comes along behind you.
   // =====================================================================
   {
-    // throne space: x right, y forward, z up
-    const N = [
-      [-1.9, -0.8, 0], [1.9, -0.8, 0], [-1.7, 1.0, 0], [1.7, 1.0, 0],
-      [-1.8, -0.8, 1.55], [1.8, -0.8, 1.55], [1.8, 1.0, 1.55], [-1.8, 1.0, 1.55],
-      [-1.9, 1.0, 3.0], [1.9, 1.0, 3.0], [-1.9, -0.7, 3.0], [1.9, -0.7, 3.0],
-      [-2.15, -0.85, 4.6], [2.15, -0.85, 4.6],
-      [-1.75, -0.85, 7.0], [1.75, -0.85, 7.0],
-      [-0.95, -0.85, 8.7], [0.95, -0.85, 8.7], [0, -0.85, 10.0],
-      [0, -0.85, 6.3], [-1.05, -0.85, 5.1], [1.05, -0.85, 5.1], [0, -0.85, 3.4],
-    ];
-    const E = [[0, 4], [1, 5], [2, 7], [3, 6], [4, 5], [5, 6], [6, 7], [7, 4], [7, 8], [6, 9], [8, 10], [9, 11], [4, 12], [5, 13], [12, 14], [13, 15], [14, 16], [15, 17], [16, 18], [17, 18], [19, 20], [19, 21], [20, 22], [21, 22], [19, 18], [22, 4], [22, 5], [10, 12], [11, 13]];
-    const BACK = [4, 12, 14, 16, 18, 17, 15, 13, 5], SEAT = [4, 5, 6, 7];
-    const BIG = { 18: 2.3, 19: 1.9 };
-    K.THRONE = { N, E, BIG };
-    const BE = new Set(BACK.map((a, k) => { const b = BACK[(k + 1) % BACK.length]; return Math.min(a, b) + '-' + Math.max(a, b); }));
-    // the court: constellations hanging in the air behind and beside the throne (throne space)
-    const AIRC = [];
-    {
-      const rr = K.rng(7474), C0 = [[-4.4, -2.4, 4.4], [4.5, -2.1, 5.4], [-3.4, -3.6, 7.6], [3.2, -3.5, 8.4], [0.2, -4.6, 6.2]];
-      for (const c of C0) {
-        const n = 4 + ((rr() * 3) | 0), pts = [];
-        let x = c[0], y = c[1], z = c[2];
-        for (let j = 0; j < n; j++) { pts.push([x, y, z, rr()]); const b = rr() * TAU; x += Math.cos(b) * (0.55 + rr() * 0.4); z += Math.sin(b) * (0.5 + rr() * 0.4); y += (rr() - 0.5) * 0.7; }
-        const ed = []; for (let j = 1; j < n; j++) ed.push([rr() < 0.3 && j > 1 ? j - 2 : j - 1, j]);
-        AIRC.push({ pts, ed });
-      }
-    }
-    const NEB = [[-0.6, -1.05, 6.4, '#8a5aff', 1.7], [0.7, -1.05, 8.6, '#5a8aff', 1.5], [0, -1.05, 4.2, '#ff7ad8', 1.3]];
-    // the orrery turning above the throne: two gold rings, each carrying planets
-    const ORB = { c: [0, -1.0, 8.2], R: [2.9, 2.4], tilt: [1.15, -0.95], sp: [0.3, -0.22], pl: [[0, '#ffd86a', 0.32], [Math.PI, '#9ab4ff', 0.26], [1.7, '#ff9ab4', 0.28]] };
-    // stars inside the back, at depths through its thickness
-    const INSIDE = [];
-    {
-      const inPoly = (x, z) => { let c = false; for (let a = 0, b = BACK.length - 1; a < BACK.length; b = a++) { const p = N[BACK[a]], q = N[BACK[b]]; if ((p[2] > z) !== (q[2] > z) && x < ((q[0] - p[0]) * (z - p[2])) / (q[2] - p[2]) + p[0]) c = !c; } return c; };
-      const rr = K.rng(7373);
-      while (INSIDE.length < 54) { const x = (rr() - 0.5) * 4.2, z = 1.6 + rr() * 8.4; if (inPoly(x, z)) INSIDE.push([x, -0.88 - rr() * 0.4, z, 0.025 + rr() * 0.035, rr() < 0.2 ? 1 : 0, rr() * TAU]); }
-    }
-    const GROUND = [[[1.1, 0.4], [1.6, 1.1], [2.2, 0.9], [2.4, 1.6]], [[-1.3, -0.2], [-2.0, 0.5], [-1.6, 1.3], [-2.3, 1.9], [-1.9, 2.3]], [[0.2, -1.4], [0.9, -2.0], [0.4, -2.5], [-0.5, -2.2]]];
-    // the court's star chart, unrolled on the ground once you sit: constellations round the throne
-    const CR = 7.4, CONS = [];
-    {
-      const rr = K.rng(7171);
-      for (let i = 0; i < 10; i++) {
-        const a = (i / 10) * TAU + rr() * 0.3, r = 5.0 + rr() * 1.4, n = 4 + ((rr() * 3) | 0), pts = [];
-        let x = Math.cos(a) * r, y = Math.sin(a) * r;
-        for (let j = 0; j < n; j++) { pts.push([x, y, 0.05 + rr() * 0.07]); const b = rr() * TAU; x += Math.cos(b) * (0.45 + rr() * 0.45); y += Math.sin(b) * (0.45 + rr() * 0.45); }
-        const ed = []; for (let j = 1; j < n; j++) ed.push([rr() < 0.25 && j > 1 ? j - 2 : j - 1, j]);
-        CONS.push({ pts, ed, ph: rr() * TAU });
-      }
-    }
-    const FIELD = [];
-    { const rr = K.rng(7272); for (let i = 0; i < 120; i++) { const a = rr() * TAU, r = 4.9 + Math.sqrt(rr()) * (CR - 5.4); FIELD.push([Math.cos(a) * r, Math.sin(a) * r, 0.02 + rr() * 0.04, rr() * TAU]); } }
-    function fallDraw(ctx, p, bx, by, a, k) {
-      const e = k * k, x = lerp(p.sx, p.tx, e), y = BY(lerp(p.sy, p.ty, e), lerp(p.sz0, p.tz, e));
-      const pe = Math.max(0, e - 0.08), x0 = lerp(p.sx, p.tx, pe), y0 = BY(lerp(p.sy, p.ty, pe), lerp(p.sz0, p.tz, pe));
-      ctx.lineCap = 'round';
-      ctx.strokeStyle = A.rgb('#9ab4ff', 0.35); ctx.lineWidth = 0.22; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x, y); ctx.stroke();
-      ctx.strokeStyle = A.rgb('#ffffff', 0.9); ctx.lineWidth = 0.06; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x, y); ctx.stroke();
-      ctx.lineCap = 'butt';
-      K.glow(ctx, '#e6edff', x, y, 0.7, 0.8);
-    }
-    function glyph(ctx, k, x, y, s, rot) {
-      ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.beginPath();
-      switch (k % 6) {
-        case 0: ctx.arc(0, 0, s, 0, TAU); ctx.moveTo(s * 0.18, 0); ctx.arc(0, 0, s * 0.18, 0, TAU); break;
-        case 1: ctx.moveTo(0, -s); ctx.lineTo(s * 0.87, s * 0.5); ctx.lineTo(-s * 0.87, s * 0.5); ctx.closePath(); break;
-        case 2: ctx.arc(-s * 0.4, 0, s * 0.6, -1.2, 1.2); ctx.moveTo(s * 0.9, -s * 0.55); ctx.arc(s * 0.4, 0, s * 0.6, -1.2 + Math.PI, 1.2 + Math.PI); break;
-        case 3: ctx.arc(0, 0, s * 0.8, 0, TAU); ctx.moveTo(-s, 0); ctx.lineTo(s, 0); ctx.moveTo(0, -s); ctx.lineTo(0, s); break;
-        case 4: ctx.moveTo(-s, s * 0.6); ctx.lineTo(0, -s * 0.6); ctx.lineTo(s, s * 0.6); ctx.moveTo(-s * 0.5, s * 0.6); ctx.lineTo(s * 0.5, s * 0.6); break;
-        default: ctx.moveTo(-s, 0); ctx.quadraticCurveTo(0, -s * 1.3, s, 0); ctx.quadraticCurveTo(0, s * 1.3, -s, 0); ctx.moveTo(0, -s * 0.3); ctx.lineTo(0, s * 0.3);
-      }
-      ctx.stroke(); ctx.restore();
-    }
-    function orrery(ctx, I, h, front, near) {
-      const st = I.st;
-      if (!st.OR || st.oe < 0.05) return;
-      const db = h.y * C + (h.z + 3) * S, dc = st.oc[1] * C + st.oc[2] * S, side = (p) => (p[1] * C + p[2] * S > db) === front && (p[1] * C + p[2] * S > dc) === near;
-      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      for (const R of st.OR) {
-        let run = [];
-        const flush = () => {
-          if (run.length > 1) {
-            ctx.beginPath(); run.forEach((p, i) => (i ? ctx.lineTo(p[0], BY(p[1], p[2])) : ctx.moveTo(p[0], BY(p[1], p[2]))));
-            ctx.strokeStyle = A.rgb('#4a3410', 0.85 * st.oe); ctx.lineWidth = 0.12; ctx.stroke();
-            ctx.strokeStyle = A.rgb('#ffd86a', 0.95 * st.oe); ctx.lineWidth = 0.06; ctx.stroke();
-            ctx.strokeStyle = A.rgb('#fff6d8', 0.8 * st.oe); ctx.lineWidth = 0.02; ctx.stroke();
-          }
-          run = [];
-        };
-        let prev = null;
-        for (const p of R.pts) { if (side(p)) { if (!run.length && prev) run.push(prev); run.push(p); } else if (run.length) { run.push(p); flush(); } prev = p; }
-        flush();
-        for (const q of R.pl) {
-          if (!side(q.p)) continue;
-          const x = q.p[0], y = BY(q.p[1], q.p[2]), g = ctx.createRadialGradient(x - q.r * 0.35, y - q.r * 0.35, q.r * 0.1, x, y, q.r);
-          g.addColorStop(0, '#ffffff'); g.addColorStop(0.35, q.c); g.addColorStop(1, A.toHex(A.mul(A.hex(q.c), 0.35)));
-          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, q.r, 0, TAU); ctx.fill();
-        }
-      }
-    }
-    // the court's constellations light one at a time once you are seated
-    function court(ctx, I, h, front) {
-      const st = I.st, t = I.t, db = h.y * C + (h.z + 3) * S;
-      if (!st.AC || st.chart <= 0.01) return;
-      ctx.lineCap = 'round';
-      st.AC.forEach((pts, i) => {
-        const on = cl((st.chart - 0.1 - i * 0.12) / 0.2);
-        if (on <= 0) return;
-        const c = AIRC[i];
-        ctx.lineWidth = 0.045;
-        for (const [a, b] of c.ed) {
-          const pa = pts[a], pb = pts[b];
-          if (((pa[1] + pb[1]) / 2 * C + (pa[2] + pb[2]) / 2 * S > db) !== front) continue;
-          ctx.strokeStyle = A.rgb('#d8e2ff', 0.75 * on);
-          ctx.beginPath(); ctx.moveTo(pa[0], BY(pa[1], pa[2])); ctx.lineTo(pb[0], BY(pb[1], pb[2])); ctx.stroke();
-        }
-        for (const p of pts) {
-          if ((p[1] * C + p[2] * S > db) !== front) continue;
-          const tw = 0.75 + 0.25 * Math.sin(t * 3 + p[3] * 20);
-          ctx.fillStyle = A.rgb(p[3] < 0.2 ? '#ffe9a0' : '#ffffff', on);
-          K.flare(ctx, p[0], BY(p[1], p[2]), (0.32 + p[3] * 0.22) * tw, 0.16, 0); ctx.fill();
-        }
-      });
-    }
+    const F = K.surf, V = A.FX.V, SKY = () => F.canvas('atsky', 460, 460, (g) => {
+      g.drawImage(F.tex('atsky0', 460, 460, (u, v) => { const x = u * 5, y = v * 5, w = F.fbm(x * 0.7 + 2, y * 0.7, 4.4, 3) * 2.6, d = F.fbm(x * 0.8 + w, y * 1.1 - w, 7.4, 5), e = cl((d - 0.4) * 3.4), k = cl((F.fbm(x * 0.6 + 9, y * 0.6 + w, 2.6, 3) - 0.44) * 5), t = cl((F.fbm(x * 0.9 + 4 - w, y * 0.9, 9.2, 3) - 0.52) * 5), n = F.noise(u * 150, v * 150, 3), st = n > 0.955 ? (n - 0.955) * 4600 : 0; return [14 + e * (60 + 150 * k) + t * 20 + st, 18 + e * (70 + 20 * k) + t * 110 + st, 74 + e * 140 + t * 70 + st, 1]; }), 0, 0);
+      const r = K.rng(5); g.fillStyle = '#fff'; for (let i = 0; i < 70; i++) { const x = r() * 460, y = r() * 460, q = 1.2 + r() * 3.4; g.globalAlpha = 0.5 + 0.5 * r(); g.beginPath(); for (let k = 0; k < 8; k++) { const a = (k / 8) * TAU, d = k & 1 ? q * 0.22 : q; g.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); } g.fill(); }
+    });
+    // ---- the throne, in its own space: x across, y out of the seat, z up
+    const PCS = [], swing = (p, w) => { if (!w) return p; const [q, hx, a, mx = 0, my = 0] = w, c = Math.cos(a), s = Math.sin(a) * q, x = p[0] - q * hx, y = p[1] + 1.4; return [q * hx + x * c - y * s + q * mx, -1.4 + x * s + y * c + my, p[2]]; }, W1 = (q) => [q, 1.5, 0.12], W2 = (q) => [q, 2.5, 0.46], W3 = (q) => [q, 3.4, 0.86, -0.1, 0.42], ext = (O, y0, y1, o = {}) => { const n = O.length, v = [...O.map((p) => [p[0], y1, p[1]]), ...O.map((p) => [p[0], y0, p[1]])].map((p) => swing(p, o.w)), f = [O.map((_, i) => i), O.map((_, i) => n + i)]; for (let i = 0; i < n; i++) f.push([i, (i + 1) % n, n + ((i + 1) % n), n + i]); PCS.push({ v, f, ...o }); }, box = (x0, x1, y0, y1, z0, z1, o) => ext([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], y0, y1, o);
+    const oct = (r, z0, z1, i) => { const v = []; for (const z of [z1, z0]) for (let k = 0; k < 10; k++) { const a = ((k + 0.5) / 10) * TAU; v.push([Math.cos(a) * r, Math.sin(a) * r + 0.2, z]); } const f = [[...Array(10).keys()]]; for (let k = 0; k < 10; k++) f.push([k, (k + 1) % 10, 10 + ((k + 1) % 10), 10 + k]); PCS.push({ v, f, dais: i, step: 1 }); };
+    oct(6.2, 0, 0.35, 1); oct(5.0, 0.35, 0.7, 2); oct(3.9, 0.7, 1.05, 3);
+    box(-2.2, 2.2, -1.3, 1.7, 1.05, 1.7, { bias: -0.2 }); box(-1.75, 1.75, -1.0, 1.35, 1.7, 2.6, { seat: 1 });
+    for (const q of [-1, 1]) { const m = (L) => L.map((p) => [p[0] * q, p[1]]); ext(m([[1.75, 1.7], [2.5, 1.7], [2.5, 3.7], [2.2, 4.15], [1.75, 3.7]]), -1.1, 1.5, { arm: q });
+      ext(m([[1.5, 2.4], [2.55, 2.4], [3.05, 9.8], [2.5, 14.2], [1.62, 9.6]]), -1.75, -1.15, { back: 1, bias: -0.3, w: W1(q) }); ext(m([[2.5, 2.0], [3.5, 2.0], [4.9, 7.2], [4.9, 10.4], [3.35, 7.4]]), -1.65, -1.1, { back: 1, wing: 1, bias: -0.2, w: W2(q) }); ext(m([[3.4, 1.7], [4.2, 1.7], [6.5, 4.9], [7.0, 7.2], [4.9, 5.4]]), -1.55, -1.05, { back: 1, wing: 1, bias: -0.1, w: W3(q) }); }
+    ext([[-1.55, 2.6], [1.55, 2.6], [1.75, 11.2], [0, 17.6], [-1.75, 11.2]], -1.7, -1.0, { back: 1, bias: -0.35 });
+    ext([[-1.05, 5.4], [0, 4.2], [1.05, 5.4], [1.1, 10.4], [0, 13.6], [-1.1, 10.4]], -1.0, -0.86, { back: 1, bias: 0.1, inlay: 1 });
+    const TIPS = [[0, -1.35, 17.9], ...[1, -1].flatMap((q) => [swing([2.5 * q, -1.45, 14.5], W1(q)), swing([4.95 * q, -1.4, 10.7], W2(q)), swing([7.05 * q, -1.3, 7.4], W3(q))]), [2.15, 1.45, 4.4], [-2.15, 1.45, 4.4]], CAM = [0, C, S], LIT = [-0.42, 0.5, 0.76];
+    for (const P of PCS) { P.c = [0, 1, 2].map((k) => P.v.reduce((q, v) => q + v[k], 0) / P.v.length); }
+    const place = (I, p) => { const st = I.st, o = st.O, y = st.ty, rx = Math.sin(y), ry = -Math.cos(y), fx = Math.cos(y), fy = Math.sin(y); return [o[0] + p[0] * rx + p[1] * fx, o[1] + p[0] * ry + p[1] * fy, o[2] + p[2]]; };
     function throne(ctx, I, h, front) {
-      const st = I.st, P = st.P, t = I.t;
-      if (!P) return;
-      const fr = (ly) => (ly > 0.55) === front;
-      orrery(ctx, I, h, front, false);
-      court(ctx, I, h, front);
-      // the back and the seat are slabs of night with a real thickness, stars hanging inside them
-      // at different depths; whichever face is nearer you is laid on last
-      for (const F of [BACK, SEAT]) {
-        let e = 1, ly = 0;
-        for (const i of F) { e = Math.min(e, P[i].e); ly += P[i].ly; }
-        ly /= F.length;
-        if (e < 0.6 || !fr(ly)) continue;
-        const a = (e - 0.6) / 0.4, seat = F === SEAT, Q = seat ? st.SQ : st.BQ;
-        const A0 = F.map((i) => [P[i].x, P[i].y]), B0 = Q.map((q) => [q[0], BY(q[1], q[2])]);
-        const poly = (L) => { ctx.beginPath(); L.forEach((p, k) => (k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath(); };
-        // seat: you look down on its top; back: the face toward the camera
-        const nearA = seat ? true : st.fy > 0;
-        const far = nearA ? B0 : A0, near = nearA ? A0 : B0;
-        poly(far); ctx.fillStyle = A.rgb('#0a1240', (nearA ? 0.72 : 0.5) * a); ctx.fill();
-        for (let k = 0; k < A0.length; k++) {
-          const j = (k + 1) % A0.length;
-          ctx.beginPath(); ctx.moveTo(A0[k][0], A0[k][1]); ctx.lineTo(A0[j][0], A0[j][1]); ctx.lineTo(B0[j][0], B0[j][1]); ctx.lineTo(B0[k][0], B0[k][1]); ctx.closePath();
-          ctx.fillStyle = A.rgb('#222c80', 0.6 * a); ctx.fill();
-        }
-        if (!seat) {
-          // a nebula glowing inside the slab
-          ctx.save(); poly(near); ctx.clip(); K.add(ctx);
-          for (const q of st.NB) K.glow(ctx, q[3], q[0], BY(q[1], q[2]), q[4], 0.32 * a);
-          K.norm(ctx); ctx.restore();
-        }
-        if (!seat) for (const q of st.IN) {
-          const s = q[3];
-          ctx.fillStyle = A.rgb(q[4] ? '#ffd86a' : '#ffffff', a * (0.45 + 0.45 * Math.sin(t * 2 + q[5])));
-          ctx.fillRect(q[0] - s, BY(q[1], q[2]) - s, s * 2, s * 2);
-        }
-        poly(near);
-        const top = P[18].y, bot = P[4].y, g = ctx.createLinearGradient(0, top, 0, bot);
-        g.addColorStop(0, A.rgb('#6a7cf0', 0.4 * a)); g.addColorStop(1, A.rgb('#1c2670', 0.55 * a));
-        ctx.fillStyle = seat ? A.rgb('#1c2670', 0.62 * a) : g; ctx.fill();
-        ctx.strokeStyle = A.rgb('#c8d6ff', 0.35 * a); ctx.lineWidth = 0.03; ctx.stroke();
-      }
-      // the lines of the figure
-      ctx.lineCap = 'round';
-      for (const [a, b] of E) {
-        const pa = P[a], pb = P[b], e = Math.min(pa.e, pb.e);
-        if (e < 0.05 || !fr((pa.ly + pb.ly) / 2)) continue;
-        ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y);
-        if (BE.has(Math.min(a, b) + '-' + Math.max(a, b))) {
-          ctx.strokeStyle = A.rgb('#5a4010', 0.8 * e); ctx.lineWidth = 0.16; ctx.stroke();
-          ctx.strokeStyle = A.rgb('#ffd86a', 0.95 * e); ctx.lineWidth = 0.08; ctx.stroke();
-          ctx.strokeStyle = A.rgb('#fff6d8', 0.9 * e); ctx.lineWidth = 0.025; ctx.stroke();
-        } else {
-          ctx.strokeStyle = A.rgb('#1a2470', 0.55 * e); ctx.lineWidth = 0.15; ctx.stroke();
-          ctx.strokeStyle = A.rgb('#e6edff', 0.95 * e); ctx.lineWidth = 0.05; ctx.stroke();
+      const st = I.st, sky = SKY(), x0 = st.O[0], y0 = BY(st.O[1], st.O[2]), pat = st.pat || (st.pat = ctx.createPattern(sky, 'repeat')), k = 18 / 460; pat.setTransform(new DOMMatrix([k, 0, 0, k, x0 - 9 + Math.sin(I.t * 0.05) * 2, y0 - 13 + I.t * 0.04]));
+      const L = PCS.map((P) => { const c = place(I, P.c); return { P, c, key: P.dais ? -90 + P.dais : c[1] + (P.bias || 0) }; }).sort((a, b) => a.key - b.key); ctx.lineJoin = 'round';
+      for (const { P, c } of L) {
+        const fr = !P.dais && !!(!P.back || P.wing) && !P.seat && c[1] - h.y > 1.05; if (fr !== front) continue; const W = P.v.map((v) => place(I, v));
+        for (const f of P.f) {
+          const a = W[f[0]], b = W[f[1]], d = W[f[2]], u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [d[0] - a[0], d[1] - a[1], d[2] - a[2]]; let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; const l = Math.hypot(...n) || 1; n = n.map((q) => q / l); const m = [0, 1, 2].map((j) => f.reduce((q, i) => q + W[i][j], 0) / f.length - c[j]); if (n[0] * m[0] + n[1] * m[1] + n[2] * m[2] < 0) n = n.map((q) => -q); if (n[1] * CAM[1] + n[2] * CAM[2] <= 0.01) continue;
+          const li = Math.max(0, n[0] * LIT[0] + n[1] * LIT[1] + n[2] * LIT[2]); ctx.beginPath(); f.forEach((i, q) => (q ? ctx.lineTo(W[i][0], BY(W[i][1], W[i][2])) : ctx.moveTo(W[i][0], BY(W[i][1], W[i][2])))); ctx.closePath();
+          ctx.fillStyle = pat; ctx.fill(); ctx.fillStyle = li < 0.5 ? `rgba(6,4,34,${(0.62 * (0.5 - li)) / 0.5})` : `rgba(190,214,255,${(li - 0.5) * (P.inlay ? 0.9 : 0.5)})`; ctx.fill();
+          ctx.strokeStyle = 'rgba(8,6,40,0.9)'; ctx.lineWidth = 0.2; ctx.stroke(); ctx.strokeStyle = P.step ? '#c8a45a' : '#e6b95c'; ctx.lineWidth = 0.11; ctx.stroke(); ctx.strokeStyle = '#fff6d6'; ctx.lineWidth = 0.035; ctx.stroke();
         }
       }
-      // loose constellations, while the stars are following you
-      if (!front) {
-        ctx.lineWidth = 0.03;
-        for (let i = 0; i < N.length - 1; i++) {
-          if (i % 3 === 2) continue;
-          const pa = P[i], pb = P[i + 1], e = 1 - Math.max(pa.e, pb.e);
-          if (e < 0.05) continue;
-          ctx.strokeStyle = A.rgb('#c8d6ff', 0.4 * e);
-          ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y); ctx.stroke();
-        }
-      }
-      for (let i = 0; i < N.length; i++) {
-        const p = P[i];
-        if (!fr(p.ly)) continue;
-        const big = BIG[i] || (i >= 12 ? 1.2 : 1), tw = 0.8 + 0.2 * Math.sin(t * 3 + i * 1.7);
-        ctx.fillStyle = BIG[i] ? '#ffe9a0' : '#ffffff';
-        K.flare(ctx, p.x, p.y, 0.3 * big * tw, 0.16, BIG[i] ? t * 0.3 : 0); ctx.fill();
-        ctx.beginPath(); ctx.arc(p.x, p.y, 0.07 * big, 0, TAU); ctx.fill();
-      }
-      orrery(ctx, I, h, front, true);
     }
-    // ---- particle layers: deep-space nebula glowing behind the throne once you sit, stars
-    // twinkling in the air all round, a crown of stars turning over your head, shooting stars
-    // streaking down out of the sky, a stream of stars left behind you as you walk, and a ring
-    // over the chart when the throne is complete
-    const seated = (I) => K.ease(I.st.sit || 0);
+    // a new moon, on the highest spire
+    const MOON = () => F.canvas('atmoon', 150, 150, (g) => { g.translate(75, 75); g.beginPath(); g.arc(0, 0, 62, -0.62, Math.PI + 0.62); g.arc(0, -27, 51.5, Math.PI + 0.28, -0.28, true); g.closePath(); const q = g.createLinearGradient(-50, -20, 50, 60); q.addColorStop(0, '#fffdf0'); q.addColorStop(0.5, '#ffe2a0'); q.addColorStop(1, '#f0b860'); g.fillStyle = q; g.fill(); g.strokeStyle = '#6a4416'; g.lineWidth = 2.5; g.stroke(); });
+    // ---- the unnamed stars: a net of them standing in the air behind it
+    const ST = [], LN = []; { const r = K.rng(66); for (let i = 0; i < 34; i++) { const a = -0.25 + (i / 33) * (Math.PI + 0.5), q = 9 + r() * 5.5; ST.push([Math.cos(a) * q * 1.02, -2.2 - r() * 3, Math.max(1.5, 4 + Math.sin(a) * q * 1.25), 0.25 + 0.45 * r() * r(), r() * TAU]); } ST.forEach((p, i) => { const N = ST.map((q, j) => [j, Math.hypot(p[0] - q[0], (p[2] - q[2]) * 0.62)]).filter((q) => q[0] > i).sort((a, b) => a[1] - b[1]).slice(0, i % 3 ? 1 : 2); for (const [j, d] of N) if (d < 5.2) LN.push([i, j]); }); }
+    function stars(ctx, I, h, pass) {
+      if (pass !== 'back') return; const st = I.st, t = I.t, o = st.O, P = ST.map((p) => [o[0] + p[0] + 0.12 * Math.sin(t * 0.6 + p[4]), BY(o[1] + p[1], o[2] + p[2] + 0.15 * Math.sin(t * 0.5 + p[4] * 2))]); K.add(ctx);
+      const m = place(I, [0, -1.35, 10]), x = m[0], y = BY(m[1], m[2]); K.glow(ctx, '#5a6aff', x, y, 9.5, 0.36); K.glow(ctx, '#b06aff', x, y - 2, 6, 0.25);
+      ctx.lineWidth = 0.05; LN.forEach(([a, b], i) => { ctx.strokeStyle = `rgba(190,214,255,${0.4 + 0.3 * Math.sin(t * 1.1 + i * 2)})`; ctx.beginPath(); ctx.moveTo(P[a][0], P[a][1]); ctx.lineTo(P[b][0], P[b][1]); ctx.stroke(); });
+      const G = V.tex('glint', '#ffffff'), D = V.tex('glow', '#9ab8ff'); ST.forEach((p, i) => { const s = p[3] * (1.7 + 0.5 * Math.sin(t * 2 + p[4] * 3)); ctx.drawImage(D, P[i][0] - s * 0.9, P[i][1] - s * 0.9, s * 1.8, s * 1.8); ctx.drawImage(G, P[i][0] - s, P[i][1] - s, s * 2, s * 2); });
+      K.norm(ctx);
+    }
+    function lamps(ctx, I, h, pass) { if (pass !== 'front') return; const t = I.t; K.add(ctx); const G = V.tex('glint', '#ffffff'); TIPS.forEach((p, i) => { if (!i) return; const w = place(I, p), x = w[0], y = BY(w[1], w[2]), s = (i > 6 ? 0.7 : 0.95) * (1 + 0.16 * Math.sin(t * 2.2 + i)); K.glow(ctx, i > 6 ? '#ffd890' : '#a8c4ff', x, y, s * 1.3, 0.7); ctx.drawImage(G, x - s, y - s, s * 2, s * 2); }); const w = place(I, [0, -1.35, 19.2]); K.glow(ctx, '#ffe6b0', w[0], BY(w[1], w[2]), 3.4, 0.4); K.norm(ctx); }
+    const TOP = (I) => place(I, [0, -1.35, 12]), BASE = (I) => I.st.O;
     const atVfx = () => [
-      { kind: 'glow', side: -1, at: (I, h) => [h.x, h.y - 1, h.z + 5.5], r: 7.5, sy: 1.2, color: '#6a7aff', alpha: 0.12 },
-      { lo: 1, side: -1, local: 1, at: (I, h) => [h.x, h.y - 1.4, h.z + 3], shape: { k: 'cyl', r: 3, h: 7 }, rate: 6, prewarm: 4, life: [3, 4.5], speed: [0.05, 0.2], dir: 'up', tex: 'nebula', size: [1.5, 2.6, 3], alpha: [0, 0.35, 0], pick: ['#8a5aff', '#5a8aff', '#ff7ad8'], when: (I) => 0.25 + 0.75 * seated(I) },
-      { local: 1, at: (I, h) => [h.x, h.y - 0.5, h.z], shape: { k: 'cyl', r: 5.5, r0: 1.5, h: 10 }, rate: 16, life: [0.8, 1.6], tex: 'star', size: [0, 0.22, 0], sj: [0.5, 1.4], alpha: [0, 1, 0], pick: ['#ffffff', '#c8d8ff', '#ffe8a0'] },
-      { local: 1, at: (I, h) => { const p = K.head(h, 0.3); return [p[0], p[1], p[2] + 0.9]; }, shape: { k: 'ring', r: 0.75, r0: 0.7 }, orbit: 1.2, rate: 22, life: [0.5, 0.9], tex: 'star', size: [0, 0.2, 0], alpha: [0, 1, 0], pick: ['#ffe8a0', '#ffffff'] },
-      { at: (I, h) => [h.x - 3, h.y - 3, h.z + 15], shape: { k: 'cyl', r: 6, h: 1 }, rate: 1.6, life: [0.5, 0.8], speed: [14, 18], dir: [0.45, 0.35, -1], tex: 'streak', stretch: 0.09, maxLen: 3.5, size: [0.08, 0.06, 0], alpha: [0, 1, 0], color: ['#ffffff', '#9ab4ff'] },
-      { at: (I, h) => [h.x, h.y, h.z + 0.5], shape: { k: 'cyl', r: 0.8, h: 4 }, rate: 30, life: [1, 1.8], speed: [0.1, 0.4], tex: 'star', size: [0.18, 0.12, 0], alpha: [0, 1, 0], pick: ['#ffffff', '#c8d8ff', '#ffd86a'], when: (I, h) => Math.min(1, (h.moving || 0) * 3) },
-      { kind: 'ring', ground: 1, fire: (I) => { const d = (I.st.sit || 0) >= 0.99, f = d && !I.st._sd; I.st._sd = d; return f; }, life: 2, r: [1, CR + 1], alpha: [0.6, 0.25, 0], width: [0.12, 0.05, 0.02], color: ['#ffffff', '#ffd86a', '#3a4aaa'] },
+      { kind: 'draw', solid: 1, draw: (ctx, I, h, pass) => { const f = pass === 'solidFront'; throne(ctx, I, h, f); if (!f) { const w = place(I, [0, -1.35, 19.3]), r = 1.75, y = BY(w[1], w[2]) + 0.08 * Math.sin(I.t * 1.2); ctx.save(); ctx.translate(w[0], y); ctx.scale(0.35 + 0.65 * Math.abs(Math.sin(I.st.ty)), 1); ctx.drawImage(MOON(), -r, -r, r * 2, r * 2); ctx.restore(); } } },
+      { kind: 'draw', draw: stars },
+      { kind: 'draw', draw: lamps },
+      { local: 1, at: BASE, shape: { k: 'cyl', r: 8.5, r0: 3, h: 15 }, rate: 22, prewarm: 4, life: [2, 4], speed: [0.2, 0.7], dir: 'up', tex: 'glint', size: [0, 0.42, 0], sj: [0.5, 1.5], alpha: [0, 1, 0], pick: ['#ffffff', '#b8ccff', '#ffe6b0', '#d0b0ff'] },
+      { at: BASE, shape: { k: 'ring', r: 6.4, r0: 5.6 }, rate: 26, life: [2, 3.2], speed: [0.8, 1.8], dir: 'up', tex: 'dust', size: [0.06, 0.1, 0.03], alpha: [0, 1, 0], pick: ['#ffffff', '#9ab8ff', '#ffe0a0'] },
+      { local: 1, at: TOP, shape: { k: 'shell', r: 11, r0: 9 }, rate: 0.8, life: [0.9, 1.3], speed: [10, 14], dir: [-0.75, 0, -0.6], tex: 'streak', stretch: 0.22, maxLen: 3.6, size: [0.09, 0.12, 0], alpha: [0, 1, 0], pick: ['#ffffff', '#c8dcff'] },
+      { kind: 'ring', ground: 1, every: [2.6, 3.2], life: 3, r: [5.8, 11], alpha: [0.6, 0.2, 0], width: [0.14, 0.06, 0.02], color: ['#ffe6b0', '#9ab8ff', '#5a6aff'] },
+      { at: BASE, shape: { k: 'disk', r: 5 }, rate: 60, life: [1, 2], speed: [0.3, 1], dir: 'up', tex: 'star', size: [0.32, 0.2, 0], sj: [0.6, 1.5], alpha: [0, 1, 0], pick: ['#ffffff', '#b8ccff', '#ffe6b0'], when: (I) => I.st.mv },
     ];
     SIG.astralthrone = {
       vfx: atVfx,
-      reach: { rx: 15, up: 22, dn: 10 },
-      plateZ: 16,
-      view: { k: 0.54, y: -4.8 },
-      init(I, st) { st.sit = 0; st.still = 0; st.ty = Math.PI / 2; st.dust = 0; st.chart = 0; st.fall = 0; st.lands = []; },
-      tint() { return { c: [180, 196, 255], k: 0.35, e: 0.25 }; },
-      light() { return { r: 10, c: '#9ab4ff', f: 0.85 }; },
+      soft: 1,
+      reach: { rx: 16, up: 27, dn: 7 },
+      plateZ: 26.6,
+      view: { k: 0.42, y: -4.8 },
+      init(I, st) { st.sit = 0; st.still = 0; st.ty = Math.PI / 2; st.mv = 0; st.gap = 0; st.O = [0, 0, 0]; st.pat = null; },
+      tint() { return { c: [214, 226, 255], k: 0.42, e: 0.04 }; },
+      light() { return { r: 22, c: '#a8bcff', f: 1, g: 0.42 }; },
+      // seated: one leg over the other, an arm along the rest, chin on the other hand, looking round the court
       pose(I) {
-        // seated: one leg crossed over the other, an arm along the rest, chin on the other hand,
-        // looking slowly round the court
-        const s = K.ease(I.st.sit || 0), t = I.t;
-        if (s < 0.02) return null;
+        const s = K.ease(I.st.sit || 0), t = I.t; if (s < 0.02) return null;
         const cur = (I.mant && I.mant.cur) || {}, o = {}, mix = (k, v) => { o[k] = (cur[k] || 0) * (1 - s) + v * s; };
-        mix('legL', 1.5); mix('legR', 1.25); mix('legLside', 0.1); mix('legRside', -0.28); mix('legRturn', 0.3);
-        mix('armL', 0.55); mix('armLside', 0.12); mix('armR', 1.35 + Math.sin(t * 0.9) * 0.04); mix('armRside', 0.42);
-        mix('dz', 0.42 + Math.sin(t * 1.3) * 0.04); mix('lean', -0.06); mix('roll', 0.05); mix('look', 0.08 + Math.sin(t * 0.5) * 0.05); mix('bob', 0);
-        o.headYaw = Math.sin(t * 0.37) * 0.45 * s;
-        return o;
+        mix('legL', 1.5); mix('legR', 1.25); mix('legLside', 0.1); mix('legRside', -0.28); mix('legRturn', 0.3); mix('armL', 0.55); mix('armLside', 0.12); mix('armR', 1.35 + Math.sin(t * 0.9) * 0.04); mix('armRside', 0.42);
+        mix('dz', 1.42); mix('lean', -0.06); mix('roll', 0.05); mix('look', 0.08 + Math.sin(t * 0.5) * 0.05); mix('bob', 0); o.headYaw = Math.sin(t * 0.37) * 0.45 * s; return o;
       },
       update(I, dt, h) {
-        const st = I.st, t = I.t;
-        st.still = h.moving > 0.12 ? 0 : st.still + dt;
-        const target = st.still > 0.45 ? 1 : 0;
-        st.sit = target ? Math.min(1, st.sit + dt * 0.75) : Math.max(0, st.sit - dt * 3.5);
-        st.ty = h.yaw === undefined ? Math.PI / 2 : h.yaw;
-        const yw = st.ty, rx = Math.sin(yw), ry = -Math.cos(yw), fx = Math.cos(yw), fy = Math.sin(yw);
-        st.fy = fy;
-        // where you have been: the stars follow your path, a stream of them behind you
-        st.path = st.path || [];
-        st.path.push([t, h.x, h.y]);
-        while (st.path.length > 2 && st.path[1][0] < t - 1.8) st.path.shift();
-        const at = (d) => { const w = t - d; let q = st.path[0]; for (const p of st.path) { if (p[0] <= w) q = p; else break; } return q; };
-        const toW = (x, y, z) => [h.x + x * 1.1 * rx + y * fx, h.y + x * 1.1 * ry + y * fy, h.z + z * (z > 2 ? 1.32 : 1)];
-        st.P = N.map((n, i) => {
-          const T = toW(n[0], n[1], n[2]), tx = T[0] - h.x, ty = T[1] - h.y, tz = T[2] - h.z;
-          const q = at(0.08 + i * 0.04), oa = i * 2.39996 + t * (0.5 + (i % 3) * 0.15), orr = 1.7 + A.hash(i * 3.3) * 1.7;
-          const x = q[1] - h.x + Math.cos(oa) * orr, y = q[2] - h.y + Math.sin(oa) * orr * 0.8, z = 1 + A.hash(i * 5.7) * 6 + Math.sin(t + i) * 0.3;
-          const e = K.ease(cl(st.sit * 1.7 - (i / N.length) * 0.7));
-          const X = lerp(x, tx, e), Y = lerp(y, ty, e), Z = lerp(z, tz, e);
-          return { x: h.x + X, y: BY(h.y + Y, h.z + Z), ly: Y, e, w: [h.x + X, h.y + Y, h.z + Z] };
-        });
-        // the slabs' far faces (back: further back; seat: underneath), and the stars inside the back
-        st.BQ = BACK.map((i) => { const p = st.P[i].w; return [p[0] - fx * 0.45, p[1] - fy * 0.45, p[2]]; });
-        st.SQ = SEAT.map((i) => { const p = st.P[i].w; return [p[0], p[1], p[2] - 0.32]; });
-        st.IN = INSIDE.map((q) => { const W = toW(q[0], q[1], q[2]); return [W[0], W[1], W[2], q[3], q[4], q[5]]; });
-        st.NB = NEB.map((q) => toW(q[0], q[1], q[2]).concat([q[3], q[4]]));
-        st.AC = AIRC.map((c) => c.pts.map((q) => toW(q[0], q[1], q[2]).concat([q[3]])));
-        const oc = toW(ORB.c[0], ORB.c[1], ORB.c[2]), ea = st.P[18].e;
-        st.OR = ORB.R.map((R, k) => {
-          const ph = t * ORB.sp[k] + k * 1.3, tl = ORB.tilt[k], a = [Math.cos(ph), Math.sin(ph), 0], b = [-Math.sin(ph) * Math.cos(tl), Math.cos(ph) * Math.cos(tl), Math.sin(tl)];
-          const at3 = (u) => [oc[0] + (a[0] * Math.cos(u) + b[0] * Math.sin(u)) * R * ea, oc[1] + (a[1] * Math.cos(u) + b[1] * Math.sin(u)) * R * ea, oc[2] + (a[2] * Math.cos(u) + b[2] * Math.sin(u)) * R * ea];
-          const pts = []; for (let i = 0; i <= 48; i++) pts.push(at3((i / 48) * TAU));
-          const pl = ORB.pl.filter((_, j) => j % 2 === k || (k === 0 && j === 2)).map((p) => ({ p: at3(t * (0.7 - k * 0.25) + p[0]), c: p[1], r: p[2] * ea }));
-          return { pts, pl };
-        });
-        st.oc = oc; st.oe = ea;
-        // the chart unrolls once you are seated, and the sky sends stars down to it
-        st.chart = st.sit > 0.9 ? Math.min(1, st.chart + dt * 0.4) : Math.max(0, st.chart - dt * 1.6);
-        for (const l of st.lands) l.age += dt;
-        st.lands = st.lands.filter((l) => l.age < 1.2);
-        if (st.chart > 0.2) {
-          st.fall += dt * 2.2;
-          while (st.fall > 1) {
-            st.fall -= 1;
-            const c = CONS[(Math.random() * CONS.length) | 0], pt = c.pts[(Math.random() * c.pts.length) | 0], dx = Math.random() < 0.5 ? -1 : 1;
-            const ra = -t * 0.025, gk = (A.FX.GS && A.FX.GS.astralthrone) || 1, ox = (pt[0] * Math.cos(ra) - pt[1] * Math.sin(ra)) * gk, oy = (pt[0] * Math.sin(ra) + pt[1] * Math.cos(ra)) * gk, tx = h.x + ox, ty = h.y + oy;
-            I.add({ x: tx, y: ty, z: h.z, sx: tx - dx * A.rnd(3, 6), sy: ty - A.rnd(1, 3), sz0: h.z + A.rnd(12, 17), tx, ty, tz: h.z, life: 0.75, post: 1, add: 1, fin: 0.01, draw: fallDraw, onEnd: 1 });
-            st.lands.push({ x: pt[0], y: pt[1], age: -0.75 });
-          }
-        }
-        // stardust trailing from stars in flight
-        st.dust += dt * 16 * I.q * (st.sit > 0.02 && st.sit < 0.98 ? 1 : 0.25);
-        while (st.dust > 1) {
-          st.dust -= 1;
-          const i = (Math.random() * N.length) | 0, p = st.P[i];
-          I.add({ x: p.x, y: h.y + p.ly, z: (h.y + p.ly) * S / C - p.y / C, life: A.rnd(0.6, 1.2), sz: A.rnd(0.05, 0.09), add: 1, post: 1, draw: dustDraw });
-        }
+        const st = I.st, mv = (h.moving || 0) > 0.12; st.still = mv ? 0 : st.still + dt; st.mv += ((mv ? 1 : 0) - st.mv) * Math.min(1, dt * 4);
+        // it turns as you turn, but never puts its back to you: facing away, you stand before it
+        let d = ((h.yaw === undefined ? Math.PI / 2 : h.yaw) - Math.PI / 2) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; const away = Math.abs(d) > 1.75, to = Math.PI / 2 + (away ? Math.sign(d) * (Math.PI - Math.abs(d)) * 0.6 : Math.max(-1.05, Math.min(1.05, d))); st.ty += (to - st.ty) * Math.min(1, dt * 5);
+        const sit = st.still > 0.45 && !away ? 1 : 0; st.sit = sit ? Math.min(1, st.sit + dt * 0.95) : Math.max(0, st.sit - dt * 3.5);
+        // walking, it follows a few steps behind, up the screen, off the ground
+        const g = sit ? 0 : mv || away ? 1 : 0.8; st.gap += (g - st.gap) * Math.min(1, dt * 3.4); st.O = [h.x, h.y - 2.3 * st.gap, h.z + 0.25 * st.gap * (1 + 0.5 * Math.sin(I.t * 2))];
       },
-      ground(ctx, I, h) {
-        const t = I.t, st = I.st;
-        ctx.save(); K.ground(ctx, h.x, h.y, h.z);
-        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 4.7);
-        g.addColorStop(0, 'rgba(24,32,90,0.3)'); g.addColorStop(0.8, 'rgba(24,32,90,0.2)'); g.addColorStop(1, 'rgba(24,32,90,0)');
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 4.7, 0, TAU); ctx.fill();
-        ctx.rotate(t * 0.04);
-        ctx.strokeStyle = 'rgba(255,216,106,0.85)'; ctx.lineWidth = 0.05;
-        ctx.beginPath(); ctx.arc(0, 0, 4.2, 0, TAU); ctx.stroke();
-        ctx.lineWidth = 0.025;
-        ctx.beginPath(); ctx.arc(0, 0, 3.95, 0, TAU); ctx.stroke();
-        ctx.beginPath(); ctx.arc(0, 0, 2.7, 0, TAU); ctx.stroke();
-        for (let k = 0; k < 72; k++) { const a = (k / 72) * TAU, l = k % 6 ? 0.1 : 0.24; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 4.2, Math.sin(a) * 4.2); ctx.lineTo(Math.cos(a) * (4.2 - l), Math.sin(a) * (4.2 - l)); ctx.stroke(); }
-        ctx.lineWidth = 0.035;
-        for (let k = 0; k < 12; k++) { const a = ((k + 0.5) / 12) * TAU; glyph(ctx, k, Math.cos(a) * 3.32, Math.sin(a) * 3.32, 0.24, a + Math.PI / 2); }
-        for (let k = 0; k < 12; k++) { const a = (k / 12) * TAU; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 2.7, Math.sin(a) * 2.7); ctx.lineTo(Math.cos(a) * 3.95, Math.sin(a) * 3.95); ctx.stroke(); }
-        ctx.rotate(-t * 0.1);
-        ctx.strokeStyle = 'rgba(200,214,255,0.7)'; ctx.lineWidth = 0.03; ctx.fillStyle = '#ffffff';
-        for (const c of GROUND) {
-          ctx.beginPath(); c.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.stroke();
-          for (const p of c) { ctx.beginPath(); ctx.arc(p[0], p[1], 0.07, 0, TAU); ctx.fill(); }
-        }
-        ctx.restore();
-        // the court's chart: the night sky laid out round the throne
-        const ch = K.ease(st.chart);
-        if (ch > 0.01) {
-          const R = 4.7 + (CR - 4.7) * ch;
-          ctx.save(); K.ground(ctx, h.x, h.y, h.z);
-          const ng = ctx.createRadialGradient(0, 0, 3.5, 0, 0, R);
-          ng.addColorStop(0, 'rgba(10,16,52,0.55)'); ng.addColorStop(0.85, 'rgba(12,18,60,0.5)'); ng.addColorStop(1, 'rgba(12,18,60,0)');
-          ctx.fillStyle = ng; ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.fill();
-          ctx.rotate(-t * 0.025);
-          ctx.strokeStyle = A.rgb('#ffd86a', 0.75 * ch); ctx.lineWidth = 0.06;
-          ctx.beginPath(); ctx.arc(0, 0, R - 0.5, 0, TAU); ctx.stroke();
-          ctx.lineWidth = 0.025; ctx.beginPath(); ctx.arc(0, 0, R - 0.8, 0, TAU); ctx.stroke();
-          ctx.beginPath(); ctx.arc(0, 0, 4.75, 0, TAU); ctx.stroke();
-          for (let k = 0; k < 120; k++) { const a = (k / 120) * TAU, l = k % 10 ? 0.12 : 0.3; ctx.beginPath(); ctx.moveTo(Math.cos(a) * (R - 0.5), Math.sin(a) * (R - 0.5)); ctx.lineTo(Math.cos(a) * (R - 0.5 + l), Math.sin(a) * (R - 0.5 + l)); ctx.stroke(); }
-          // right ascension lines, faint
-          ctx.strokeStyle = A.rgb('#c8d6ff', 0.14 * ch);
-          for (let k = 0; k < 24; k++) { const a = (k / 24) * TAU; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 4.75, Math.sin(a) * 4.75); ctx.lineTo(Math.cos(a) * (R - 0.8), Math.sin(a) * (R - 0.8)); ctx.stroke(); }
-          for (const f of FIELD) { if (Math.hypot(f[0], f[1]) > R - 0.9) continue; ctx.fillStyle = A.rgb('#ffffff', (0.35 + 0.35 * Math.sin(t * 2 + f[3])) * ch); ctx.fillRect(f[0] - f[2], f[1] - f[2], f[2] * 2, f[2] * 2); }
-          // constellations light one at a time
-          ctx.lineCap = 'round';
-          CONS.forEach((c, i) => {
-            const on = cl((st.chart - 0.15 - i * 0.07) / 0.15);
-            if (on <= 0) return;
-            ctx.strokeStyle = A.rgb('#c8d6ff', 0.55 * on); ctx.lineWidth = 0.035;
-            for (const [a, b] of c.ed) { ctx.beginPath(); ctx.moveTo(c.pts[a][0], c.pts[a][1]); ctx.lineTo(c.pts[b][0], c.pts[b][1]); ctx.stroke(); }
-            for (const p of c.pts) { const tw = 0.75 + 0.25 * Math.sin(t * 3 + p[2] * 90 + c.ph); ctx.fillStyle = A.rgb('#ffffff', on); ctx.beginPath(); ctx.arc(p[0], p[1], (p[2] + 0.03) * tw, 0, TAU); ctx.fill(); }
-          });
-          ctx.lineCap = 'butt';
-          ctx.restore();
-          // where the stars came down
-          ctx.save(); K.ground(ctx, h.x, h.y, h.z); ctx.rotate(-t * 0.025); K.add(ctx);
-          for (const l of st.lands) {
-            if (l.age < 0) continue;
-            const k = l.age / 1.2;
-            K.glow(ctx, '#c8d6ff', l.x, l.y, 0.8 + k, (1 - k) * 0.8);
-            ctx.strokeStyle = A.rgb('#e6edff', (1 - k) * 0.7); ctx.lineWidth = 0.05; ctx.beginPath(); ctx.arc(l.x, l.y, 0.2 + k * 1.4, 0, TAU); ctx.stroke();
-          }
-          K.norm(ctx); ctx.restore();
-        }
-        // the seat's light pooling under it
-        if (st.sit > 0.1) { ctx.save(); K.ground(ctx, h.x, h.y, h.z); K.add(ctx); K.glow(ctx, '#9ab4ff', 0, 0, 3, 0.35 * st.sit); K.norm(ctx); ctx.restore(); }
-      },
-      back(ctx, I, h) { throne(ctx, I, h, false); },
-      front(ctx, I, h) { throne(ctx, I, h, true); },
-      post(ctx, I) {
-        const P = I.st.P;
-        if (!P) return;
-        K.add(ctx);
-        for (let i = 0; i < P.length; i++) {
-          const p = P[i], big = BIG[i];
-          K.glow(ctx, big ? '#ffc84a' : '#9ab4ff', p.x, p.y, big ? 0.6 * big : 0.55, big ? 0.38 : 0.32);
-        }
-        K.norm(ctx);
-      },
+      ground(ctx, I, h) { const st = I.st; ctx.save(); K.ground(ctx, st.O[0], st.O[1], h.z); ctx.fillStyle = 'rgba(4,4,30,0.4)'; ctx.beginPath(); ctx.arc(0, 0.3, 6.6, 0, TAU); ctx.fill(); K.add(ctx); K.glow(ctx, '#6a84ff', 0, 0, 10, 0.4); K.norm(ctx); ctx.restore(); },
+      back() {}, front() {},
     };
-    function dustDraw(ctx, p, bx, by, a) { K.glow(ctx, '#c8d6ff', bx, by, p.sz * 4, a * 0.8); }
   }
 
   // =====================================================================

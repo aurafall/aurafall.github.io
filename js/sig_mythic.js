@@ -264,384 +264,83 @@
   }
 
   // =====================================================================
-  // THOUSAND EYES — a swarm of fleshy eyeballs on long nerves hangs round your back and sides,
-  // drifting and looking about; a great eye with heavy lashed lids hangs over your head on a
-  // nerve of its own. Small eyes open in a patch of veins at your feet. Every so often every eye
-  // blinks at once, then they all turn and stare straight out of the screen — and then, every
-  // one of them, smiles. You hold a hand over your face, and drop it for the stare.
+  // THOUSAND EYES — you covered your own, so they opened for you. Behind you hangs an eye as big as a
+  // house, and out of the dark round it, on nerves, come the others: wet, shot with blood, no two the
+  // same colour, turning together to look wherever you go. Behind those there are more, small, further
+  // back than there ought to be room for. They blink out of time. Then all of them look at one thing: you.
   // =====================================================================
   {
-    const VIO = '#b04aff', VIO2 = '#6a1aaa', FLESH = '#2a0c3a', LID = '#12041c', SCL = '#f4eaf4', PUP = '#08000c';
-    const CELL = 1.15, ER = 3.7, PER = 9, GR = 1.18, GZ = 7.4, GY = -0.45;
-    const CAMV = [0, C, S], LW = (() => { const v = [-0.45, 0.35, 0.82], l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; })();
-    const nrm = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
-    const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-    const lens = (ctx, w, hh) => { ctx.beginPath(); ctx.moveTo(-w, 0); ctx.quadraticCurveTo(0, -hh * 2, w, 0); ctx.quadraticCurveTo(0, hh * 2, -w, 0); ctx.closePath(); };
-    // a small flat eye centred on 0,0 (the ones in the floor): open 0..1, (px,py) where it looks
-    function eye(ctx, w, hh, open, px, py, wide, happy) {
-      if (happy > 0.5) {
-        lens(ctx, w * 1.15, hh * 0.85); ctx.fillStyle = FLESH; ctx.fill();
-        ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-w * 0.78, hh * 0.4); ctx.quadraticCurveTo(0, -hh * 1.5, w * 0.78, hh * 0.4);
-        ctx.strokeStyle = LID; ctx.lineWidth = hh * 0.62; ctx.stroke();
-        ctx.strokeStyle = VIO; ctx.lineWidth = hh * 0.26; ctx.stroke(); ctx.lineCap = 'butt';
-        return;
+    const F = K.surf, V = A.FX.V, FL = ['#160624', '#5a2478', '#a05ac8', '#f0ccff'], NE = 15, PER = 9;
+    const IR = [[[60, 10, 110], [170, 70, 255], [240, 190, 255]], [[120, 20, 60], [255, 70, 130], [255, 210, 190]], [[10, 70, 90], [40, 210, 220], [210, 255, 230]], [[130, 70, 0], [255, 180, 40], [255, 246, 170]], [[30, 30, 130], [90, 130, 255], [210, 230, 255]]];
+    // an iris: fibres running in to the pupil, a dark rim, a ring of another colour close in
+    const IRIS = (n) => F.tex('teiris' + n, 150, 150, (u, v) => { const x = u * 2 - 1, y = v * 2 - 1, r = Math.hypot(x, y); if (r >= 1) return null; const a = Math.atan2(y, x), cx = Math.cos(a), cy = Math.sin(a), f = F.ridge(cx * 7 + 9, cy * 7 + 9, r * 1.6 + n * 3, 3), c = F.fbm(cx * 2.4 + 5, cy * 2.4 + 5, r * 3 + n, 3), pr = 0.36 + 0.03 * F.noise(cx * 5 + 4, cy * 5, 2), P = IR[n], q = cl((r - pr) / (1 - pr)), k = cl(0.2 + 1.1 * f * (0.6 + 0.6 * c) + 0.35 * cl(1 - q * 3.2)), m = k < 0.5 ? [P[0], P[1], k * 2] : [P[1], P[2], k * 2 - 1], l = cl((r - pr) * 26) * (1 - 0.82 * cl((r - 0.8) / 0.2)); return [0, 1, 2].map((j) => (m[0][j] + (m[1][j] - m[0][j]) * m[2]) * l + 3).concat(cl((1 - r) * 34)); });
+    // the white of it: wet, veined from the back, in shadow underneath
+    const BALL = (n) => F.canvas('teball' + n, 170, 170, (g) => {
+      const r = K.rng(30 + n), q = g.createRadialGradient(70, 60, 6, 85, 85, 82); q.addColorStop(0, '#ffffff'); q.addColorStop(0.45, '#f4e8f4'); q.addColorStop(0.75, '#c8a0cc'); q.addColorStop(0.93, '#6a3a82'); q.addColorStop(1, '#2a0e40'); g.fillStyle = q; g.beginPath(); g.arc(85, 85, 82, 0, TAU); g.fill(); g.save(); g.clip(); g.lineCap = 'round';
+      const vein = (x, y, a, l, w) => { for (let k = 0; k < l; k++) { const nx = x + Math.cos(a) * 5, ny = y + Math.sin(a) * 5; g.strokeStyle = `rgba(${200 - 40 * r() | 0},24,${70 + 40 * r() | 0},${0.35 + 0.35 * r()})`; g.lineWidth = w * (1 - k / l) + 0.3; g.beginPath(); g.moveTo(x, y); g.lineTo(nx, ny); g.stroke(); x = nx; y = ny; a += (r() - 0.5) * 0.9; if (w > 0.8 && r() < 0.22) vein(x, y, a + (r() - 0.5) * 1.8, l * 0.5, w * 0.55); } }; for (let i = 0; i < 13; i++) { const a = (i / 13) * TAU + r() * 0.4; vein(85 + Math.cos(a) * 82, 85 + Math.sin(a) * 82, a + Math.PI + (r() - 0.5) * 0.7, 6 + r() * 6, 1.8); } g.restore();
+    });
+    // one eye. g: where it looks (screen x, y, and how much toward you); b: how far shut
+    function eye(ctx, x, y, r, g, b, n, pup, rot = 0) {
+      ctx.save(); ctx.translate(x, y); if (b < 0.98) { ctx.drawImage(BALL(n % 3), -r, -r, r * 2, r * 2); ctx.save(); ctx.beginPath(); ctx.arc(0, 0, r * 0.97, 0, TAU); ctx.clip(); const d = Math.hypot(g[0], g[1]), f = Math.sqrt(Math.max(0.12, 1 - d * d)), R = r * 0.6; ctx.translate(g[0] * r * 0.8, g[1] * r * 0.8); ctx.rotate(Math.atan2(g[1], g[0])); ctx.scale(f, 1); ctx.fillStyle = 'rgba(30,4,50,0.4)'; ctx.beginPath(); ctx.arc(0, 0, R * 1.09, 0, TAU); ctx.fill(); ctx.drawImage(IRIS(n % 5), -R, -R, R * 2, R * 2); ctx.fillStyle = '#05010a'; ctx.beginPath(); ctx.arc(0, 0, R * 0.4 * pup, 0, TAU); ctx.fill(); ctx.restore(); ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.beginPath(); ctx.ellipse(-r * 0.3 + g[0] * r * 0.25, -r * 0.36 + g[1] * r * 0.25, r * 0.17, r * 0.11, -0.6, 0, TAU); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.beginPath(); ctx.arc(r * 0.3, r * 0.34, r * 0.06, 0, TAU); ctx.fill(); }
+      // the lids
+      ctx.rotate(rot); ctx.save(); ctx.beginPath(); ctx.arc(0, 0, r * 1.04, 0, TAU); ctx.clip(); const lid = (s, k) => { const y0 = -r * 1.1 * s, yk = s * (-r * 1.05 + r * 2.1 * k); ctx.beginPath(); ctx.moveTo(-r * 1.2, y0); ctx.lineTo(r * 1.2, y0); ctx.lineTo(r * 1.2, s * r * 0.1); ctx.quadraticCurveTo(0, yk * 2 - s * r * 0.1, -r * 1.2, s * r * 0.1); ctx.closePath(); const q = ctx.createLinearGradient(0, y0, 0, yk); q.addColorStop(0, '#2c0e42'); q.addColorStop(0.7, '#7a3a9e'); q.addColorStop(1, '#c48ae0'); ctx.fillStyle = q; ctx.fill(); ctx.strokeStyle = '#1a0628'; ctx.lineWidth = r * 0.07; ctx.stroke(); }; lid(1, 0.13 + 0.44 * b); lid(-1, 0.07 + 0.42 * b); ctx.restore(); ctx.strokeStyle = '#1a0628'; ctx.lineWidth = r * 0.07; ctx.beginPath(); ctx.arc(0, 0, r * 1.02, 0, TAU); ctx.stroke(); ctx.restore();
+    }
+    // the dark it all comes out of, and everything in there looking back
+    const DEEP = () => F.canvas('tedeep', 380, 380, (g) => {
+      g.drawImage(F.tex('tedeep0', 380, 380, (u, v) => { const x = u * 2 - 1, y = v * 2 - 1, r = Math.hypot(x, y), a = Math.atan2(y, x), ed = F.fbm(Math.cos(a) * 3 + 5, Math.sin(a) * 3 + 5, r * 2, 4), al = K.ease(cl((0.97 - r - (ed - 0.5) * 0.5) / 0.26)); if (al < 0.01) return null; const w = F.fbm(x * 2 + 4, y * 2, 3.4, 3) * 2, m = Math.pow(F.ridge(x * 2.4 + w, y * 2.4 - w, 5.4, 4), 3), k = cl(1.1 - r); return [16 + 96 * m * k + 18 * k, 4 + 22 * m * k, 30 + 124 * m * k + 26 * k, al * 0.97]; }), 0, 0);
+      const r = K.rng(404), done = []; for (let i = 0; i < 900 && done.length < 120; i++) { const a = r() * TAU, d = 34 + Math.pow(r(), 0.8) * 132, s = 2.6 + Math.pow(r(), 2.4) * 11 * (1 - d / 240), x = 190 + Math.cos(a) * d, y = 190 + Math.sin(a) * d; if (done.some((q) => Math.hypot(q[0] - x, (q[1] - y) * 1.3) < (q[2] + s) * 1.15)) continue; done.push([x, y, s]); const c = IR[done.length % 5], al = 0.95 - (d / 190) * 0.5; g.save(); g.translate(x, y); g.rotate((r() - 0.5) * 0.7); g.globalAlpha = al; g.beginPath(); g.moveTo(-s * 1.25, 0); g.quadraticCurveTo(0, -s * 1.15, s * 1.25, 0); g.quadraticCurveTo(0, s * 0.95, -s * 1.25, 0); g.fillStyle = '#e8d4ee'; g.fill(); g.save(); g.clip(); g.fillStyle = `rgb(${c[1]})`; g.beginPath(); g.arc(0, -s * 0.05, s * 0.56, 0, TAU); g.fill(); g.fillStyle = '#08010e'; g.beginPath(); g.arc(0, -s * 0.05, s * 0.27, 0, TAU); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(-s * 0.2, -s * 0.25, s * 0.12, 0, TAU); g.fill(); g.restore(); g.strokeStyle = '#7a3a9e'; g.lineWidth = Math.max(0.7, s * 0.16); g.stroke(); g.restore(); }
+    });
+    // ---- where each one hangs, and how it is made
+    const EY = Array.from({ length: NE }, (_, i) => { const u = (i + 0.5) / NE, a = -0.5 + u * (Math.PI + 1.0), R = 6.7 + 2.7 * (i % 3 === 1 ? 1 : i % 3 === 2 ? 0.45 : 0); return { x: -Math.cos(a) * R * 1.06, z: 3.4 + Math.sin(a) * (R * 1.3 + 6.2 * Math.sin(Math.max(0, a) > 0 && a < Math.PI ? a : 0)), y: -1.4 + 1.5 * ((i * 7) % 5) / 4, r: 0.72 + 0.62 * A.hash(i * 5.7 + 1), n: i, ph: A.hash(i * 3.3) * TAU }; });
+    const GE = (I) => { const o = I.st.O; return [o[0], BY(o[1] - 1.4, o[2] + 9.4) + 0.12 * Math.sin(I.t * 0.8)]; }, GRR = 3.3;
+    function pos(I, e) { const o = I.st.O, t = I.t, k = I.st.up; return [o[0] + e.x * k - I.st.vx * 0.06 * (1 + e.r) + 0.22 * Math.sin(t * 0.8 + e.ph), BY(o[1] + e.y, o[2] + 3 + (e.z - 3) * k + 0.3 * Math.sin(t * 1.05 + e.ph * 2)) - I.st.vy * 0.05]; }
+    function swarm(ctx, I, h, front) {
+      const st = I.st, t = I.t, o = st.O; ctx.lineCap = 'round';
+      if (!front) {
+        const G = GE(I), [gx, gy] = G; { const r = 12.4; ctx.save(); ctx.translate(o[0], BY(o[1], o[2] + 7.4)); ctx.rotate(0.05 * Math.sin(t * 0.3)); ctx.globalAlpha = st.up; ctx.drawImage(DEEP(), -r, -r, r * 2, r * 2); ctx.restore(); }
+        // the nerves
+        for (const e of EY) { const p = pos(I, e), bx = o[0] + e.x * 0.1, by = BY(o[1] - 1, o[2] + 4.4), mx = o[0] + e.x * 0.62 + 0.5 * Math.sin(t * 0.9 + e.ph), my = by + (p[1] - by) * 0.3 + 1.1 + 0.3 * Math.sin(t * 1.2 + e.ph), w = 0.3 + e.r * 0.16; F.metal(ctx, (g) => { g.moveTo(bx, by); g.bezierCurveTo((bx + mx) / 2, by + 0.6, mx, my, p[0], p[1]); }, w, FL); }
+        // the great one: flesh round it, lashes, and the eye itself
+        ctx.save(); ctx.translate(gx, gy); const R = GRR, op = 1 - 0.9 * st.gb, W = R * 1.62; for (let i = 0; i < 17; i++) { const u = (i / 16) * 2 - 1, bx = u * W * 0.94, hy = -R * 1.02 * (1 - u * u) * (0.35 + 0.65 * op) - 0.25, a = -Math.PI / 2 + u * 1.05 + 0.05 * Math.sin(t * 1.3 + i), l = 1.5 + 0.7 * (1 - Math.abs(u)); ctx.fillStyle = '#1a0628'; ctx.beginPath(); ctx.moveTo(bx - 0.2, hy); ctx.quadraticCurveTo(bx + Math.cos(a) * l * 0.5 - 0.1, hy + Math.sin(a) * l * 0.6, bx + Math.cos(a) * l + u * 0.35, hy + Math.sin(a) * l); ctx.quadraticCurveTo(bx + Math.cos(a) * l * 0.5 + 0.18, hy + Math.sin(a) * l * 0.5, bx + 0.2, hy); ctx.fill(); ctx.strokeStyle = '#8a4ab0'; ctx.lineWidth = 0.05; ctx.stroke(); }
+        const almond = (k, q) => { ctx.beginPath(); ctx.moveTo(-W * k, 0.1); ctx.quadraticCurveTo(0, -R * 2.02 * q * op - (k - 1) * 3.4, W * k, 0.1); ctx.quadraticCurveTo(0, R * 1.8 * q * op + (k - 1) * 3.2, -W * k, 0.1); ctx.closePath(); }; for (const [k, c] of [[1.2, '#1a0628'], [1.17, '#5a2478'], [1.1, '#9a52c0'], [1.045, '#e6b4f6'], [1.015, '#2a0a3c']]) { almond(k, 1); ctx.fillStyle = c; ctx.fill(); }
+        almond(1, 1); ctx.save(); ctx.clip(); ctx.drawImage(BALL(0), -W, -W, W * 2, W * 2); const g = st.gg, d = Math.hypot(g[0], g[1]), f = Math.sqrt(Math.max(0.3, 1 - d * d)), ri = R * 0.8; ctx.save(); ctx.translate(g[0] * R * 0.8, g[1] * R * 0.6); ctx.rotate(Math.atan2(g[1], g[0])); ctx.scale(f, 1); ctx.fillStyle = 'rgba(30,4,50,0.5)'; ctx.beginPath(); ctx.arc(0, 0, ri * 1.08, 0, TAU); ctx.fill(); ctx.drawImage(IRIS(0), -ri, -ri, ri * 2, ri * 2); const ps = ri * 0.42 * (1.15 - 0.62 * st.wide); ctx.fillStyle = '#05010a'; ctx.beginPath(); ctx.ellipse(0, 0, ps * (0.62 + 0.1 * Math.sin(t)), ps * 1.35, -Math.atan2(g[1], g[0]), 0, TAU); ctx.fill(); ctx.restore(); const sh = ctx.createLinearGradient(0, -R, 0, R * 0.2); sh.addColorStop(0, 'rgba(20,2,36,0.75)'); sh.addColorStop(1, 'rgba(20,2,36,0)'); ctx.fillStyle = sh; ctx.fillRect(-W, -R * 1.1, W * 2, R * 1.4); ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.beginPath(); ctx.ellipse(-R * 0.34, -R * 0.36, R * 0.17, R * 0.1, -0.5, 0, TAU); ctx.fill(); ctx.restore(); ctx.restore();
       }
-      lens(ctx, w * 1.16, hh * 1.3); ctx.fillStyle = FLESH; ctx.fill();
-      const o = hh * open * (1 + 0.2 * wide);
-      if (o < hh * 0.07) { ctx.strokeStyle = LID; ctx.lineWidth = hh * 0.24; ctx.beginPath(); ctx.moveTo(-w, 0); ctx.quadraticCurveTo(0, hh * 0.55, w, 0); ctx.stroke(); return; }
-      ctx.save(); lens(ctx, w, o); ctx.fillStyle = SCL; ctx.fill(); ctx.clip();
-      const ir = hh * 0.92, ix = px * (w - ir) * 0.85, iy = py * hh * 0.35;
-      ctx.fillStyle = VIO2; ctx.beginPath(); ctx.arc(ix, iy, ir, 0, TAU); ctx.fill();
-      ctx.fillStyle = VIO; ctx.beginPath(); ctx.arc(ix, iy, ir * 0.76, 0, TAU); ctx.fill();
-      ctx.fillStyle = PUP; ctx.beginPath(); ctx.arc(ix, iy, ir * (0.44 - 0.22 * wide), 0, TAU); ctx.fill();
-      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(ix - ir * 0.32, iy - ir * 0.34, ir * 0.17, 0, TAU); ctx.fill();
-      ctx.fillStyle = 'rgba(42,12,58,0.4)'; ctx.fillRect(-w, -o, w * 2, o * 0.42);
-      ctx.restore();
-      lens(ctx, w, o); ctx.strokeStyle = LID; ctx.lineWidth = hh * 0.17; ctx.stroke();
+      EY.forEach((e, i) => { if ((e.y > 0.02 && Math.abs(e.x) > 4.6) !== front) return; const p = pos(I, e), q = st.E[i]; eye(ctx, p[0], p[1], e.r * st.up * (1 + 0.12 * st.wide), q.g, q.b, e.n, 1.15 - 0.6 * st.wide, 0.25 * Math.sin(e.ph)); });
     }
-    // the gaze, as the cycle runs: lid (unison blink), wide (stare), hap (time into the smile)
-    function gaze(st) {
-      const c = st.ct, g = st.g;
-      g.lid = c < 0.32 ? Math.abs(Math.cos(Math.PI * c / 0.32)) : 1;
-      g.wide = c < 0.32 ? 0 : c < 2.5 ? cl((c - 0.32) / 0.15) * cl((2.5 - c) / 0.2) : 0;
-      g.beam = c < 0.5 ? 0 : c < 2.4 ? cl((c - 0.5) / 0.2) * cl((2.4 - c) / 0.3) : 0;
-      g.hap = c >= 2.45 && c < 4.2 ? c - 2.45 : -1;
-    }
-    const happyAt = (g, d) => (g.hap >= 0 && g.hap * 16 > d && g.hap < 1.3 + d * 0.03 ? 1 : 0);
-    // ---------- a solid eyeball: a fleshy bulb with an almond opening, turned to look along v ----------
-    // c = world centre, r = radius, v = where it looks, open 0..1. Lids, white and iris all sit on
-    // the sphere, so the eye foreshortens properly as it turns.
-    const AP = 18;
-    function bulb(ctx, c, r, v, open, wide, hap, t, big) {
-      const x = c[0], y = BY(c[1], c[2]);
-      // the eye's own frame: forward v, right rt, up up
-      let rt = [v[1], -v[0], 0]; if (Math.hypot(rt[0], rt[1]) < 0.15) rt = [1, 0, 0]; rt = nrm(rt);
-      const up = [rt[1] * v[2] - rt[2] * v[1], rt[2] * v[0] - rt[0] * v[2], rt[0] * v[1] - rt[1] * v[0]];
-      const f = dot(v, CAMV);
-      // point on the sphere at angles (ax across, ay up) from the gaze → screen
-      const sp = (ax, ay) => { const d = nrm([v[0] + rt[0] * ax + up[0] * ay, v[1] + rt[1] * ax + up[1] * ay, v[2] + rt[2] * ax + up[2] * ay]); return [x + d[0] * r, y + (d[1] * S - d[2] * C) * r, dot(d, CAMV)]; };
-      // the bulb
-      const g = ctx.createRadialGradient(x - r * 0.4, y - r * 0.45, r * 0.08, x, y, r);
-      g.addColorStop(0, '#7a3aa0'); g.addColorStop(0.45, '#3a1252'); g.addColorStop(1, '#10031a');
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
-      ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.clip();
-      const W = big ? 1.05 : 1.05, Hh = (big ? 0.62 : 0.66) * open * (1 + 0.25 * wide);
-      if (hap > 0.5 || open < 0.08) {
-        // shut: a lid line, bowed up into a smile when happy
-        const bow = hap > 0.5 ? 0.42 : -0.08;
-        ctx.beginPath();
-        for (let i = 0; i <= 12; i++) { const u = i / 6 - 1, q = sp(u * W, bow * (1 - u * u)); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }
-        ctx.lineCap = 'round'; ctx.strokeStyle = LID; ctx.lineWidth = r * 0.22; ctx.stroke();
-        if (hap > 0.5) { ctx.strokeStyle = VIO; ctx.lineWidth = r * 0.09; ctx.stroke(); }
-        ctx.lineCap = 'butt';
-      } else if (f > -0.35) {
-        // the opening, as a polygon on the sphere
-        const P = [];
-        for (let i = 0; i <= AP; i++) { const u = i / (AP / 2) - 1; P.push(sp(u * W, Hh * (1 - u * u))); }
-        for (let i = 1; i < AP; i++) { const u = 1 - i / (AP / 2); P.push(sp(u * W, -Hh * 0.8 * (1 - u * u))); }
-        ctx.beginPath(); ctx.moveTo(P[0][0], P[0][1]); for (let i = 1; i < P.length; i++) ctx.lineTo(P[i][0], P[i][1]); ctx.closePath();
-        const sg = ctx.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.1, x, y, r * 1.05);
-        sg.addColorStop(0, '#ffffff'); sg.addColorStop(0.55, SCL); sg.addColorStop(1, '#b49ab8');
-        ctx.fillStyle = sg; ctx.fill();
-        ctx.save(); ctx.clip();
-        // veins in the white
-        if (big) {
-          ctx.strokeStyle = 'rgba(190,60,150,0.5)'; ctx.lineWidth = r * 0.025; ctx.beginPath();
-          for (let i = 0; i < 6; i++) { const s = i < 3 ? -1 : 1, yy = (i % 3 - 1) * 0.22, a = sp(s * W * 0.98, yy), b = sp(s * W * 0.55, yy * 0.4 + (i % 2 ? 0.08 : -0.08)); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
-          ctx.stroke();
-        }
-        // the iris: a disc on the sphere along v, foreshortened as it turns away
-        if (f > 0) {
-          const ir = r * (big ? 0.5 : 0.52), d = r * 0.86, sx = v[0], sy = v[1] * S - v[2] * C;
-          ctx.save(); ctx.translate(x + sx * d, y + sy * d); ctx.rotate(Math.atan2(sy, sx)); ctx.scale(Math.max(0.05, f), 1);
-          const ig = ctx.createRadialGradient(0, 0, 0, 0, 0, ir);
-          ig.addColorStop(0, '#f0c8ff'); ig.addColorStop(0.38, VIO); ig.addColorStop(0.85, VIO2); ig.addColorStop(1, '#2a0848');
-          ctx.fillStyle = ig; ctx.beginPath(); ctx.arc(0, 0, ir, 0, TAU); ctx.fill();
-          if (big) {
-            ctx.strokeStyle = 'rgba(255,230,255,0.35)'; ctx.lineWidth = r * 0.02; ctx.beginPath();
-            for (let i = 0; i < 20; i++) { const a = (i / 20) * TAU; ctx.moveTo(Math.cos(a) * ir * 0.42, Math.sin(a) * ir * 0.42); ctx.lineTo(Math.cos(a + 0.12) * ir * 0.9, Math.sin(a + 0.12) * ir * 0.9); }
-            ctx.stroke();
-          }
-          ctx.fillStyle = PUP; ctx.beginPath(); ctx.arc(0, 0, ir * (0.44 - 0.24 * wide + (big ? 0.04 * Math.sin(t * 2.3) : 0)), 0, TAU); ctx.fill();
-          ctx.restore();
-        }
-        // the shadow of the upper lid on the white
-        ctx.fillStyle = 'rgba(42,12,58,0.38)'; ctx.beginPath();
-        for (let i = 0; i <= 10; i++) { const u = i / 5 - 1, q = sp(u * W, Hh * (1 - u * u)); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }
-        for (let i = 10; i >= 0; i--) { const u = i / 5 - 1, q = sp(u * W, Hh * 0.55 * (1 - u * u)); ctx.lineTo(q[0], q[1]); }
-        ctx.fill();
-        ctx.restore();
-        // a wet glint, fixed to the light
-        ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.beginPath(); ctx.ellipse(x - r * 0.3, y - r * 0.36, r * 0.12, r * 0.08, -0.6, 0, TAU); ctx.fill();
-        // the rims of the lids
-        ctx.beginPath(); ctx.moveTo(P[0][0], P[0][1]); for (let i = 1; i < P.length; i++) ctx.lineTo(P[i][0], P[i][1]); ctx.closePath();
-        ctx.lineJoin = 'round'; ctx.strokeStyle = LID; ctx.lineWidth = r * 0.1; ctx.stroke();
-        // the crease above
-        ctx.beginPath();
-        for (let i = 0; i <= 10; i++) { const u = i / 5 - 1, q = sp(u * W * 1.02, (Hh + 0.2) * (1 - u * u) + 0.06); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }
-        ctx.strokeStyle = 'rgba(12,2,20,0.7)'; ctx.lineWidth = r * 0.05; ctx.stroke();
-        // lashes, standing off the sphere
-        if (big && f > -0.1) {
-          ctx.lineCap = 'round'; ctx.strokeStyle = LID; ctx.lineWidth = r * 0.06; ctx.beginPath();
-          for (let i = 1; i < 12; i++) {
-            const u = i / 6 - 1, q = sp(u * W, Hh * (1 - u * u)), n = sp(u * W * 1.3, Hh * (1 - u * u) + 0.55), L = 0.5 + 0.2 * A.hash(i * 3.7);
-            ctx.moveTo(q[0], q[1]); ctx.quadraticCurveTo(q[0] + (n[0] - q[0]) * 0.8, q[1] + (n[1] - q[1]) * 0.5, q[0] + (n[0] - q[0]) * L * 1.6, q[1] + (n[1] - q[1]) * L * 1.6);
-          }
-          ctx.stroke(); ctx.lineCap = 'butt';
-        }
-      }
-      ctx.restore();
-      // rim light, the colour of the aura
-      ctx.strokeStyle = A.rgb(VIO, 0.55); ctx.lineWidth = r * 0.06; ctx.beginPath(); ctx.arc(x, y, r * 0.97, Math.PI * 0.05, Math.PI * 0.95); ctx.stroke();
-    }
-    // ---------- the swarm ----------
-    const NE = 12, SW = [];
-    for (let i = 0; i < NE; i++) {
-      const u = (i + 0.5) / NE;
-      SW.push({ a: Math.PI / 2 + 1.0 + u * (TAU - 2.0), d: 2.6 + A.hash(i * 3.1) * 1.5, z: 1.3 + ((i * 5) % NE) / NE * 5.6, r: 0.44 + A.hash(i * 5.7) * 0.24, ph: A.hash(i * 9.3) * TAU, sp: 0.18 + A.hash(i * 2.9) * 0.14, i });
-    }
-    // where an eye's nerve leaves your back
-    const root = (h) => { const d = K.dirs(h); const c = K.chest(h, 0, 0.9); return [c[0] - d.fx * 0.55, c[1] - d.fy * 0.55, c[2]]; };
-    function place(E, I, h) {
-      const t = I.t, a = E.a + 0.22 * Math.sin(t * E.sp + E.ph), d = E.d + 0.18 * Math.sin(t * 0.5 + E.ph * 2);
-      return [h.x + Math.cos(a) * d, h.y + Math.sin(a) * d * 0.85, h.bz + E.z + 0.25 * Math.sin(t * 0.7 + E.ph)];
-    }
-    function aim(E, I, h, c, dt) {
-      const st = I.st, g = st.g;
-      E.dart -= dt;
-      if (E.dart <= 0) { E.dart = A.rnd(0.6, 2.2); E.dx = A.rnd(-0.7, 0.7); E.dy = A.rnd(-0.4, 0.5); }
-      let tg;
-      if (g.wide > 0.02) tg = CAMV;
-      else {
-        // look out past you, toward whoever is watching, glancing about now and then
-        tg = nrm([E.dx * 1.1 + (h.x - c[0]) * 0.12, C + E.dy * 0.6, S - 0.3 + E.dy * 0.5]);
-      }
-      const k = Math.min(1, dt * (g.wide > 0.02 ? 14 : 6));
-      E.v = nrm([E.v[0] + (tg[0] - E.v[0]) * k, E.v[1] + (tg[1] - E.v[1]) * k, E.v[2] + (tg[2] - E.v[2]) * k]);
-    }
-    // a nerve from p0 (your back) to p1 (the back of the bulb), drawn only where it is on the
-    // chosen side of you
-    function nerve(ctx, h, p0, p1, bend, w0, w1, front) {
-      const N = 12, P = [];
-      const m = [(p0[0] + p1[0]) / 2 + bend[0], (p0[1] + p1[1]) / 2 + bend[1], (p0[2] + p1[2]) / 2 + bend[2]];
-      for (let i = 0; i <= N; i++) { const u = i / N, a = (1 - u) * (1 - u), b = 2 * u * (1 - u), c = u * u; P.push([a * p0[0] + b * m[0] + c * p1[0], a * p0[1] + b * m[1] + c * p1[1], a * p0[2] + b * m[2] + c * p1[2]]); }
-      ctx.lineCap = 'round';
-      for (let i = 0; i < N; i++) {
-        const q0 = P[i], q1 = P[i + 1];
-        if ((q0[1] + q1[1]) / 2 >= h.y !== front) continue;
-        const u = i / N, w = w0 + (w1 - w0) * u, x0 = q0[0], y0 = BY(q0[1], q0[2]), x1 = q1[0], y1 = BY(q1[1], q1[2]);
-        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
-        ctx.strokeStyle = '#1c0629'; ctx.lineWidth = w; ctx.stroke();
-        ctx.strokeStyle = 'rgba(140,60,190,0.55)'; ctx.lineWidth = w * 0.3; ctx.beginPath(); ctx.moveTo(x0 - w * 0.2, y0 - w * 0.2); ctx.lineTo(x1 - w * 0.2, y1 - w * 0.2); ctx.stroke();
-      }
-      ctx.lineCap = 'butt';
-    }
-    // what hangs from the great eye, swaying (it hangs straight down, so it is right from any side)
-    const HANG = [];
-    for (let i = 0; i < 6; i++) HANG.push({ u: -0.7 + (i / 5) * 1.4, l: 0.9 + A.hash(i * 6.1) * 1.1, ph: A.hash(i * 2.2) * TAU });
-    function great(I, h) { return [h.x, h.y + GY, h.bz + GZ + Math.sin(I.t * 0.8) * 0.12]; }
-    function solid(ctx, I, h, front) {
-      const st = I.st, t = I.t, g = st.g, R = root(h), d = K.dirs(h), L = [];
-      if (!st.E[0].c) return;
-      for (let i = 0; i < st.n; i++) { const E = st.E[i]; if ((E.c[1] >= h.y) === front) L.push(E); }
-      // the nerves first, then the eyes far to near
-      for (let i = 0; i < st.n; i++) {
-        const E = st.E[i], c = E.c, b = [c[0] - E.v[0] * E.D.r, c[1] - E.v[1] * E.D.r, c[2] - E.v[2] * E.D.r];
-        nerve(ctx, h, R, b, [(c[0] - R[0]) * 0.15 - d.fx * 0.6, (c[1] - R[1]) * 0.15 - d.fy * 0.6, 0.9], 0.16, 0.08, front);
-      }
-      const G = st.G, gv = st.gv, gb = [G[0] - gv[0] * GR, G[1] - gv[1] * GR, G[2] - gv[2] * GR];
-      nerve(ctx, h, K.chest(h, -0.3, 1.5), gb, [-d.fx * 1.4, -d.fy * 1.4, 0.4], 0.3, 0.2, front);
-      const all = L.map((E) => ({ c: E.c, E }));
-      if ((G[1] >= h.y) === front) all.push({ c: G, E: null });
-      all.sort((p, q) => p.c[1] * C + p.c[2] * S - (q.c[1] * C + q.c[2] * S));
-      const open = g.lid * cl(st.age * 2);
-      for (const o of all) {
-        if (o.E) {
-          const E = o.E, D = E.D, bp = (t * 0.21 + D.ph) % 1, own = bp < 0.04 ? Math.abs(Math.cos(Math.PI * bp / 0.04)) : 1;
-          K.add(ctx); K.glow(ctx, VIO, o.c[0], BY(o.c[1], o.c[2]), D.r * (2.6 + 1.5 * g.wide), 0.32 + 0.4 * g.wide); K.norm(ctx);
-          bulb(ctx, o.c, D.r, E.v, open * own, g.wide, happyAt(g, 2 + D.i), t, false);
-        } else {
-          // the great eye: what hangs off it, then the eye
-          const x = G[0], y = BY(G[1], G[2]);
-          K.add(ctx); K.glow(ctx, VIO, x, y, GR * (3.2 + 1.2 * g.wide), 0.45 + 0.35 * g.wide); K.norm(ctx);
-          ctx.lineCap = 'round';
-          for (const Hg of HANG) {
-            const bx = x + Hg.u * GR * 0.8, by = y + GR * Math.sqrt(1 - Hg.u * Hg.u * 0.64) * 0.85, sw = Math.sin(t * 1.3 + Hg.ph) * 0.3;
-            ctx.beginPath(); ctx.moveTo(bx, by - 0.2); ctx.quadraticCurveTo(bx + sw, by + Hg.l * 0.5, bx - sw * 0.6 + Hg.u * 0.3, by + Hg.l);
-            ctx.strokeStyle = LID; ctx.lineWidth = 0.13; ctx.stroke();
-            ctx.strokeStyle = A.rgb(VIO2, 0.7); ctx.lineWidth = 0.045; ctx.stroke();
-          }
-          ctx.lineCap = 'butt';
-          const bp = t % 4.3, own = bp < 0.22 ? Math.abs(Math.cos(Math.PI * bp / 0.22)) : 1;
-          bulb(ctx, G, GR, gv, open * own, g.wide, happyAt(g, 0), t, true);
-          st.px = x + (gv[0]) * GR * 0.86; st.py = y + (gv[1] * S - gv[2] * C) * GR * 0.86;
-        }
-      }
-    }
-    // ---------- the floor: a small patch of veins with eyes opening in it ----------
-    const VEIN = (() => {
-      const P = new Path2D(), seg = [];
-      for (let i = 0; i < 14; i++) {
-        let a = (i / 14) * TAU + A.hash(i * 2.7) * 0.3, r = 0.45, x = Math.cos(a) * r, y = Math.sin(a) * r;
-        for (let j = 0; j < 8; j++) {
-          a += (A.hash(i * 9.1 + j * 1.7) - 0.5) * 0.6; r += 0.3 + A.hash(i * 3.3 + j) * 0.16;
-          const nx = Math.cos(a) * r, ny = Math.sin(a) * r;
-          P.moveTo(x, y); P.lineTo(nx, ny); seg.push([x, y, nx, ny, r]);
-          if (A.hash(i * 7.7 + j * 2.9) < 0.3) { const b = a + (A.hash(i + j * 5.5) < 0.5 ? -1 : 1) * (0.5 + A.hash(j * 1.3) * 0.4), bx = nx + Math.cos(b) * 0.5, by = ny + Math.sin(b) * 0.5; P.moveTo(nx, ny); P.lineTo(bx, by); seg.push([nx, ny, bx, by, r + 0.3]); }
-          x = nx; y = ny;
-        }
-      }
-      return { P, seg };
-    })();
-    function pool(ctx, I) {
-      const t = I.t;
-      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 3.9);
-      g.addColorStop(0, 'rgba(16,4,26,0.8)'); g.addColorStop(0.6, 'rgba(34,8,54,0.45)'); g.addColorStop(1, 'rgba(34,8,54,0)');
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 3.9, 0, TAU); ctx.fill();
-      ctx.lineCap = 'round';
-      ctx.strokeStyle = 'rgba(74,20,120,0.7)'; ctx.lineWidth = 0.07; ctx.stroke(VEIN.P);
-      // a heartbeat runs out along the veins
-      const pr = ((t / 1.2) % 1) * 4.2;
-      const near = new Path2D(), mid = new Path2D();
-      for (const s of VEIN.seg) { const d = Math.abs(s[4] - pr); if (d < 0.8) { const P = d < 0.35 ? near : mid; P.moveTo(s[0], s[1]); P.lineTo(s[2], s[3]); } }
-      K.add(ctx);
-      ctx.strokeStyle = A.rgb(VIO, 0.22); ctx.lineWidth = 0.09; ctx.stroke(mid);
-      ctx.strokeStyle = A.rgb('#c890ff', 0.38); ctx.lineWidth = 0.06; ctx.stroke(near);
-      K.norm(ctx); ctx.lineCap = 'butt';
-    }
-    // eyes in the floor: fixed to the world, so they open ahead of you and watch you go
-    function field(ctx, I, h) {
-      const st = I.st, t = I.t, g = st.g;
-      const x0 = Math.floor((h.x - ER) / CELL), x1 = Math.floor((h.x + ER) / CELL), y0 = Math.floor((h.y - ER) / CELL), y1 = Math.floor((h.y + ER) / CELL);
-      for (let gy = y0; gy <= y1; gy++) for (let gx = x0; gx <= x1; gx++) {
-        const hs = A.hash(gx * 12.9898 + gy * 78.233);
-        if (hs > 0.5) continue;
-        const ex = (gx + 0.15 + 0.7 * A.hash(gx * 3.1 + gy * 7.7)) * CELL, ey = (gy + 0.15 + 0.7 * A.hash(gx * 9.3 + gy * 1.9)) * CELL;
-        const dx = h.x - ex, dy = h.y - ey, d = Math.hypot(dx, dy);
-        if (d > ER || d < 0.9) continue;
-        let open = cl((ER - d) / 1.3 - hs * 0.4) * cl((st.age * 8 - d) / 1.5);
-        const bp = (t * (0.16 + hs * 0.3) + hs * 7) % 1;
-        if (bp < 0.05) open *= Math.abs(Math.cos(Math.PI * bp / 0.05));
-        open *= g.lid;
-        const w = 0.2 + hs * 0.5, hh = w * 0.46;
-        const rot = (A.hash(gx * 5.1 + gy * 2.3) - 0.5) * 0.7, cr = Math.cos(rot), sr = Math.sin(rot);
-        const ux = dx / d, uy = dy / d, lx = g.wide > 0.02 ? 0 : ux * cr + uy * sr, ly = g.wide > 0.02 ? 0 : -ux * sr + uy * cr;
-        ctx.save(); ctx.globalAlpha = cl((ER - d) / 0.8);
-        ctx.translate(ex - h.x, ey - h.y); ctx.rotate(rot);
-        eye(ctx, w, hh, open, lx, ly, g.wide, happyAt(g, d));
-        ctx.restore();
-      }
-    }
-    // the great eye weeps; where a tear lands, another eye opens
-    function tearUpd(p, dt) {
-      if (p.st === 0) { p.vz -= 16 * dt; p.z += p.vz * dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.z <= p.gz) { p.z = p.gz; p.st = 1; p.la = 0; } }
-      else p.la += dt;
-      if (p.st === 1 && p.la > 3.2) p.life = 0;
-    }
-    function tearDraw(ctx, p) {
-      if (p.st === 0) {
-        const x = p.x, y = BY(p.y, p.z);
-        ctx.fillStyle = VIO; ctx.beginPath(); ctx.moveTo(x, y - 0.3); ctx.quadraticCurveTo(x + 0.12, y - 0.02, x, y + 0.07); ctx.quadraticCurveTo(x - 0.12, y - 0.02, x, y - 0.3); ctx.fill();
-        K.add(ctx); K.glow(ctx, VIO, x, y, 0.45, 0.6); K.norm(ctx);
-        return;
-      }
-      const a = p.la, op = a < 0.6 ? K.ease(a / 0.4) : a < 2.6 ? 1 : 1 - K.ease((a - 2.6) / 0.6);
-      ctx.save(); K.ground(ctx, p.x, p.y, p.gz);
-      if (a < 0.7) { ctx.strokeStyle = A.rgb(VIO, 0.8 * (1 - a / 0.7)); ctx.lineWidth = 0.05; ctx.beginPath(); ctx.arc(0, 0, 0.15 + a * 1.2, 0, TAU); ctx.stroke(); }
-      ctx.globalAlpha = op;
-      eye(ctx, 0.36, 0.17, a < 0.25 ? 0 : op, Math.sin(a * 2), 0.3, 0, 0);
-      ctx.restore();
-    }
-    function sparkUpd(p, dt) { p.z += dt * 0.6; }
-    function sparkDraw(ctx, p, bx, by, a) {
-      const k = p.age / p.life, r = p.r * Math.sin(Math.PI * Math.min(1, k * 1.4));
-      ctx.fillStyle = A.rgb(k < 0.3 ? '#ffffff' : '#e0a8ff', 0.95 * a); K.flare(ctx, bx, by, r, 0.14, 0); ctx.fill();
-    }
-    // ---- particle layers: a violet haze of light hanging behind you, small loose eyes drifting at
-    // every depth, glittering tears of light falling from the great eye, motes rising off the veins,
-    // the great eye blazing during the stare, and a ring over the veins when the stare begins
-    const EV = A.FX.V;
-    EV.def('eyelet', (g, c, v, N) => {
-      const m = N / 2, w = N * 0.42, hh = N * (0.2 + 0.06 * v);
-      g.fillStyle = EV.rgba([42, 12, 58], 1); g.beginPath(); g.ellipse(m, m, w + N * 0.05, hh + N * 0.05, 0, 0, TAU); g.fill();
-      g.fillStyle = '#f4eaf4'; g.beginPath(); g.ellipse(m, m, w, hh, 0, 0, TAU); g.fill();
-      g.save(); g.beginPath(); g.ellipse(m, m, w, hh, 0, 0, TAU); g.clip();
-      const ox = (v - 1) * N * 0.08, ir = g.createRadialGradient(m + ox, m, 0, m + ox, m, hh * 1.05); ir.addColorStop(0, EV.rgba(EV.hot(c, 0.4), 1)); ir.addColorStop(0.7, EV.rgba(c, 1)); ir.addColorStop(1, EV.rgba([60, 10, 90], 1));
-      g.fillStyle = ir; g.beginPath(); g.arc(m + ox, m, hh * 1.05, 0, TAU); g.fill();
-      g.fillStyle = '#08000c'; g.beginPath(); g.arc(m + ox, m, hh * 0.45, 0, TAU); g.fill();
-      g.fillStyle = 'rgba(255,255,255,0.9)'; g.beginPath(); g.arc(m + ox - hh * 0.3, m - hh * 0.35, hh * 0.18, 0, TAU); g.fill();
-      g.restore();
-    }, { vars: 3, size: 64 });
-    const GEYE = (I, h) => (I.st.G && I.st.G[2] ? I.st.G : great(I, h));
+    const MID = (I) => { const o = I.st.O; return [o[0], o[1] - 0.5, o[2] + 7.4]; };
+    V.def('eyelet', (g, c, v, N) => { const m = N / 2; g.fillStyle = V.rgba(V.hot(c, 0.75), 1); g.beginPath(); g.moveTo(N * 0.06, m); g.quadraticCurveTo(m, N * 0.08, N * 0.94, m); g.quadraticCurveTo(m, N * 0.92, N * 0.06, m); g.fill(); g.fillStyle = V.rgba(c, 1); g.beginPath(); g.arc(m, m, N * 0.19, 0, TAU); g.fill(); g.fillStyle = '#0a0212'; g.beginPath(); g.ellipse(m, m, N * 0.06, N * 0.15, 0, 0, TAU); g.fill(); });
     const teVfx = () => [
-      { kind: 'glow', side: -1, at: (I, h) => [h.x, h.y - 0.8, h.bz + 4], r: 7, sy: 1.2, color: '#9a4aff', alpha: 0.12 },
-      { lo: 1, side: -1, local: 1, at: (I, h) => [h.x, h.y - 1.2, h.bz + 1], shape: { k: 'cyl', r: 4, r0: 1.5, h: 6 }, rate: 5, prewarm: 4, life: [3, 4.5], speed: [0.1, 0.25], dir: 'up', tex: 'smoke', size: [1.4, 2.4, 2.8], alpha: [0, 0.2, 0], color: ['#a04aff', '#6a1aaa'] },
-      { add: 0, solid: 1, local: 1, at: (I, h) => [h.x, h.y, h.bz], shape: { k: 'cyl', r: 5, r0: 2.5, h: 6.5 }, rate: 3, prewarm: 4, life: [3, 4.5], orbit: 0.25, speed: [0.05, 0.2], dir: 'up', spread: 1, tex: 'eyelet', size: [0, 0.34, 0.34, 0], sj: [0.6, 1.2], alpha: [0, 1, 1, 0], pick: ['#b04aff', '#d070ff', '#8a3aff'] },
-      { at: GEYE, shape: { k: 'sphere', r: GR * 0.7 }, rate: 7, life: [0.9, 1.4], speed: [0.2, 0.5], dir: 'down', acc: [0, 0, -3], tex: 'spark', size: [0.12, 0.08, 0], alpha: [0, 1, 0], pick: ['#e0b0ff', '#b04aff', '#ffffff'] },
-      { local: 1, at: (I, h) => [h.x, h.y, h.z], shape: { k: 'disk', r: ER - 0.5 }, rate: 8, life: [1.5, 2.5], speed: [0.3, 0.7], dir: 'up', tex: 'ember', size: [0.08, 0.06, 0], alpha: [0, 0.9, 0], pick: ['#b04aff', '#e080ff'] },
-      { kind: 'glow', at: GEYE, r: 2.4, sy: 1, color: '#d070ff', alpha: 0.5, when: (I) => (I.st.g && I.st.g.wide) || 0 },
-      { kind: 'ring', ground: 1, fire: (I) => { const w = I.st.g && I.st.g.wide > 0.3, f = w && !I.st._sw; I.st._sw = w; return f; }, life: 1.6, r: [1, ER + 2], alpha: [0.55, 0.2, 0], width: [0.12, 0.05, 0.02], color: ['#f0c8ff', '#b04aff', '#3a0a5a'] },
+      { kind: 'draw', solid: 1, draw: (ctx, I, h, pass) => swarm(ctx, I, h, pass === 'solidFront') },
+      { kind: 'draw', draw: (ctx, I, h, pass) => { if (pass !== 'back') return; const st = I.st, G = GE(I), g = st.gg; K.add(ctx); K.glow(ctx, '#9a3aff', G[0], G[1], 9, 0.06 + 0.16 * st.wide); const R = GRR * 0.74, n = V.tex('ring', '#e0a0ff'); ctx.globalAlpha = (0.35 + 0.4 * st.wide) * (1 - st.gb); ctx.drawImage(n, G[0] + g[0] * 2.6 - R, G[1] + g[1] * 2 - R, R * 2, R * 2); ctx.globalAlpha = 1; K.norm(ctx); } },
+      { local: 1, at: MID, shape: { k: 'shell', r: 10.5, r0: 6 }, rate: 7, life: [0.8, 1.6], tex: 'eyelet', size: [0, 0.42, 0.42, 0], sj: [0.6, 1.6], alpha: [0, 1, 1, 0], pick: ['#b05aff', '#ff5a9a', '#4ad8e0', '#ffc040'], rot: [-0.3, 0.3] },
+      { at: (I, h) => [h.x, h.y, h.z + 0.1], shape: { k: 'disk', r: 6 }, rate: 26, life: [2, 3.4], speed: [0.8, 2], dir: 'up', tex: 'dust', size: [0.07, 0.13, 0.04], alpha: [0, 1, 0], pick: ['#d09aff', '#ffffff', '#8a3aff'] },
+      { lo: 1, side: -1, local: 1, at: MID, shape: { k: 'ring', r: 9.5, r0: 6, axis: () => V.plane([0, C, S]) }, rate: 5, prewarm: 4, life: [3, 4.5], orbit: 0.12, tex: 'wisp', size: [1.4, 2.4, 2.8], alpha: [0, 0.32, 0], pick: ['#8a3aff', '#5a1a9a', '#c84aff'], rot: [0, TAU], spin: [-0.3, 0.3] },
+      { kind: 'ring', local: 1, at: MID, axis: () => V.plane([0, C, S]), fire: (I) => I.st.now, life: 1.4, r: [4.5, 15], alpha: [0.6, 0.35, 0], width: [0.22, 0.12, 0.03], color: ['#ffffff', '#c87aff', '#5a1a9a'] },
     ];
     SIG.thousandeyes = {
       vfx: teVfx,
-      reach: { rx: 14, up: 20, dn: 10 },
-      plateZ: 11.4,
-      view: { k: 0.5, y: -3.6 },
-      init(I, st) { st.ct = PER - 2.6; st.age = 0; st.g = {}; st.tears = 0.6; st.n = NE; st.G = [0, 0, 0]; st.gv = [0, C, S]; st.gd = 0; st.gx = 0; st.gy = 0; st.hand = 0; st.E = SW.map((D) => ({ D, c: null, v: [0, C, S], dart: 0, dx: 0, dy: 0 })); gaze(st); },
-      tint() { return { c: [190, 120, 255], k: 0.34, e: 0.05, ol: 1.5 }; },
-      light(I) { const g = I.st.g || {}; return { r: 8 + 4 * (g.wide || 0), c: VIO, f: 0.55 + 0.7 * (g.wide || 0) }; },
+      soft: 1,
+      reach: { rx: 14, up: 28, dn: 8 },
+      plateZ: 27.2,
+      view: { k: 0.42, y: -4.6 },
+      init(I, st) { st.ct = 3; st.age = 0; st.up = 0; st.wide = 0; st.hand = 0; st.vx = 0; st.vy = 0; st.gb = 0; st.gbt = 3; st.gg = [0, 0]; st.look = [0, 0.1]; st.lt = 0; st.now = false; st.O = [0, 0, 0]; st.E = EY.map((e) => ({ g: [0, 0], b: 0, bt: 1 + 5 * A.hash(e.n * 9.1), d: [0, 0], dt: 0 })); },
+      tint() { return { c: [216, 176, 255], k: 0.4, e: 0.04, ol: 1.4 }; },
+      light(I) { return { r: 21, c: '#b48aff', f: 1, g: 0.4 + 0.3 * ((I.st && I.st.wide) || 0) }; },
       // the hand over your face drops for the stare, and you look out with them
-      pose(I) {
-        const b = I.st.hand || 0;
-        if (b < 0.01) return {};
-        const cur = (I.mant && I.mant.cur) || {}, m = (k, v) => (cur[k] || 0) * (1 - b) + v * b;
-        return { armL: m('armL', 0.35), armLside: m('armLside', 0.55), look: m('look', 0.3), roll: m('roll', 0), lean: m('lean', -0.04) };
-      },
+      pose(I) { const b = I.st.hand || 0; if (b < 0.01) return null; const cur = (I.mant && I.mant.cur) || {}, m = (k, v) => (cur[k] || 0) * (1 - b) + v * b; return { armL: m('armL', 0.35), armLside: m('armLside', 0.55), look: m('look', 0.3), roll: m('roll', 0), lean: m('lean', -0.04) }; },
       update(I, dt, h) {
-        const st = I.st, g = st.g;
-        st.age += dt; st.ct += dt;
-        if (st.ct >= PER) st.ct -= PER;
-        st.n = I.q < 0.6 ? 7 : NE;
-        const was = g.hap;
-        gaze(st);
-        st.hand += ((g.wide > 0.02 || (g.hap >= 0 && g.hap < 1.2) ? 1 : 0) - st.hand) * Math.min(1, dt * 7);
-        for (let i = 0; i < NE; i++) { const E = st.E[i]; E.c = place(E.D, I, h); aim(E, I, h, E.c, dt); }
-        // the great eye looks about, and at whoever is watching
-        st.G = great(I, h);
-        st.gd -= dt;
-        if (st.gd <= 0) { st.gd = A.rnd(0.8, 2.4); st.gx = A.rnd(-0.6, 0.6); st.gy = A.rnd(-0.25, 0.3); }
-        const tg = g.wide > 0.02 ? CAMV : nrm([st.gx, C + st.gy, S - 0.35]), k = Math.min(1, dt * (g.wide > 0.02 ? 14 : 5)), gv = st.gv;
-        st.gv = nrm([gv[0] + (tg[0] - gv[0]) * k, gv[1] + (tg[1] - gv[1]) * k, gv[2] + (tg[2] - gv[2]) * k]);
-        if (was < 0 && g.hap >= 0) {
-          for (let i = 0; i < 22 * I.q; i++) { const a = Math.random() * TAU, r = A.rnd(1.2, 4); I.add({ x: h.x + Math.cos(a) * r, y: h.y + Math.sin(a) * r * 0.8, z: h.bz + A.rnd(0.5, 7), life: A.rnd(0.7, 1.3), r: A.rnd(0.22, 0.5), add: 1, upd: sparkUpd, draw: sparkDraw }); }
-        }
-        st.tears -= dt;
-        if (st.tears <= 0 && !h.preview && g.wide < 0.02) {
-          st.tears = A.rnd(1.1, 2.2);
-          const G = st.G;
-          I.add({ x: G[0] + A.rnd(-0.4, 0.4), y: G[1] + 0.3, z: G[2] - GR * 0.8, gz: h.z + 0.02, vx: A.rnd(-1.2, 1.2), vy: A.rnd(-0.4, 0.9), vz: 0, st: 0, life: 99, upd: tearUpd, draw: tearDraw });
-        }
+        const st = I.st, mv = (h.moving || 0) > 0.12, was = st.ct, k = Math.min(1, dt * 6); st.age += dt; st.up = K.ease(cl(st.age / 0.9)); st.O = [h.x, h.y, h.z]; if (st.lx !== undefined && dt > 0) { st.vx += (Math.max(-9, Math.min(9, (h.x - st.lx) / dt)) - st.vx) * k; st.vy += (Math.max(-9, Math.min(9, (h.y - st.ly) / dt)) - st.vy) * k; } st.lx = h.x; st.ly = h.y;
+        st.ct = (st.ct + dt) % PER; const stare = st.ct > PER - 2.2; st.now = was <= PER - 2.2 && stare; st.wide += ((stare ? 1 : 0) - st.wide) * Math.min(1, dt * (stare ? 14 : 3)); st.hand += ((stare ? 1 : 0) - st.hand) * Math.min(1, dt * 7);
+        // they look where you are going; standing, they look about, mostly at you; at the stare, straight out
+        st.lt -= dt; if (st.lt <= 0) { st.lt = A.rnd(0.7, 2.2); st.look = Math.random() < 0.4 ? [0, 0.55] : [A.rnd(-0.55, 0.55), A.rnd(-0.3, 0.5)]; } const sp = Math.hypot(st.vx, st.vy) || 1, T = stare ? [0, 0] : mv ? [(st.vx / sp) * 0.6, (st.vy / sp) * 0.5] : st.look, kk = Math.min(1, dt * 13); st.gg = [st.gg[0] + (T[0] * 0.8 - st.gg[0]) * kk, st.gg[1] + (T[1] * 0.8 - st.gg[1]) * kk];
+        const blink = (q, s) => { q.bt -= dt; if (q.bt < 0 && !stare) { const u = -q.bt / s; q.b = u < 1 ? Math.sin(Math.PI * u) : 0; if (u >= 1) q.bt = A.rnd(1.6, 6); } else q.b = 0; }; { const q = { bt: st.gbt, b: 0 }; blink(q, 0.34); st.gbt = q.bt; st.gb = q.b; }
+        EY.forEach((e, i) => { const q = st.E[i], p = pos(I, e); blink(q, 0.24); q.dt -= dt; if (q.dt <= 0) { q.dt = A.rnd(0.4, 1.8); q.d = [A.rnd(-0.16, 0.16), A.rnd(-0.16, 0.16)]; } let G = T; if (!stare && !mv && T[1] === 0.55) { const dx = h.x - p[0], dy = BY(h.y, h.z + 3) - p[1], l = Math.hypot(dx, dy) || 1; G = [(dx / l) * 0.62, (dy / l) * 0.62]; } q.g = [q.g[0] + (G[0] + (stare ? 0 : q.d[0]) - q.g[0]) * kk, q.g[1] + (G[1] + (stare ? 0 : q.d[1]) - q.g[1]) * kk]; });
       },
-      ground(ctx, I, h) {
-        ctx.save(); K.ground(ctx, h.x, h.y, h.z);
-        pool(ctx, I);
-        field(ctx, I, h);
-        ctx.restore();
-      },
-      solidBack(ctx, I, h) { solid(ctx, I, h, false); },
-      solidFront(ctx, I, h) { solid(ctx, I, h, true); },
-      post(ctx, I, h) {
-        const st = I.st, g = st.g;
-        if (g.beam <= 0) return;
-        // the stare: every eye lights up at once
-        K.add(ctx);
-        if (st.E[0].c) for (let i = 0; i < st.n; i++) { const E = st.E[i]; K.glow(ctx, '#e8c8ff', E.c[0], BY(E.c[1], E.c[2]), E.D.r * 1.6, 0.35 * g.beam); }
-        K.glow(ctx, '#ffffff', st.px, st.py, GR * 1.4, 0.45 * g.beam);
-        if (h.faces && h.faces.length) { facesPath(ctx, h.faces); ctx.fillStyle = A.rgb(VIO, 0.18 * g.beam); ctx.fill(); }
-        K.norm(ctx);
-      },
+      ground(ctx, I, h) { ctx.save(); K.ground(ctx, h.x, h.y, h.z); ctx.fillStyle = 'rgba(20,4,36,0.35)'; ctx.beginPath(); ctx.arc(0, 0, 3.4, 0, TAU); ctx.fill(); K.add(ctx); K.glow(ctx, '#8a3aff', 0, 0, 8, 0.34 + 0.3 * I.st.wide); K.norm(ctx); ctx.restore(); },
+      back() {}, front() {},
     };
   }
+
   // =====================================================================
   // HELIOS — you wear the sun: a ball of fire behind your head, boiling, spotted and turning,
   // with loops of flame rising off it and a corona of tongues and long rays. A small sundial
