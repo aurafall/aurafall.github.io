@@ -688,7 +688,7 @@
     function drawLate(ctx, h) {
       const cv = ctx.canvas, W = cv.width, H = cv.height, M = ctx.getTransform();
       if (!(M.a > 0) || M.b || M.c) return;
-      const sg = I.sig || {}, rc = sg.reach || {}, mvx = (rc.mv || 0) * Math.min(1, h.moving || 0), rx = (rc.rx || 15) + mvx, up = (rc.up || 28) + mvx * 0.8, dn = (rc.dn || 7) + mvx * 0.5;
+      const sg = I.sig || {}, rc = (typeof sg.reach === 'function' ? sg.reach(I) : sg.reach) || {}, mvx = (rc.mv || 0) * Math.min(1, h.moving || 0), rx = (rc.rx || 15) + mvx, up = (rc.up || 28) + mvx * 0.8, dn = (rc.dn || 7) + mvx * 0.5;
       const x0 = Math.max(0, Math.floor((h.x - rx) * M.a + M.e)), x1 = Math.min(W, Math.ceil((h.x + rx) * M.a + M.e));
       const y0 = Math.max(0, Math.floor(BY(h.y, h.z + up) * M.d + M.f)), y1 = Math.min(H, Math.ceil((BY(h.y, h.z) + dn) * M.d + M.f));
       const w = x1 - x0, hg = y1 - y0;
