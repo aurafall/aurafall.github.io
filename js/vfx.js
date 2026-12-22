@@ -23,6 +23,7 @@
             you and half in front: slashes, swirls and rings that go round you
      fps  a flipbook texture loops at this rate (otherwise it plays once over the particle's life)
      twinkle  flickers at this rate
+   Any layer: on: 1 → light that lies on a solid piece, drawn after that piece is cleared.
    Beams: tex (a strip), tile, scroll → a texture running along the beam. Trails: ribbon: 1 → one
    smooth tapering band; edge → a rim of another colour. */
 (function () {
@@ -123,6 +124,25 @@
     return (m[key] = c);
   };
   V.rgba = rgba; V.hot = hot;
+  // a line that glows: the same stroke three times, wide and dim to thin and bright
+  V.lit = (g, c, w, al, path) => { for (const [k, a, q] of [[4.6, 0.13, 0], [2.2, 0.36, 0.1], [1, 1, 0.6]]) { g.strokeStyle = rgba(hot(c, q), a * al); g.lineWidth = w * k; g.beginPath(); path(g); g.stroke(); } };
+  // a strip that repeats along its length, for ribbons and beams: shape(g, w, N, c, i, v) draws one
+  // cell, w wide, with 0,0 in the middle of it (it is drawn over the ends too, so nothing is cut)
+  V.band = (name, n, shape, o = {}) => V.def(name, (g, c, v, N) => { g.lineCap = 'round'; g.lineJoin = 'round'; const w = N / n; for (let i = -1; i <= n; i++) { g.save(); g.translate((i + 0.5) * w, N / 2); shape(g, w, N, c, (i + n) % n, v); g.restore(); } }, { vars: o.vars || 0, size: o.size || 128 });
+  // pictures built out of one small shape, laid along arms, an arc or a whole ring, so that every
+  // aura's wind, blades and rings are made of its own thing. shape(g, s, k, c, i, v) draws it at 0,0
+  // pointing along +x (the way it runs), about s to each side, k bright.
+  // arms, n: how many, and shapes to each. turn: how far round an arm goes. r0, r1: from and to
+  // (shares of the half-width). s0, s1: size along it. fade: 'both', 'tail' or ''. out: 1 points them outward
+  V.lay = (name, shape, o = {}) => V.def(name, (g, c, v, N) => {
+    const m = N / 2, arms = o.arms || 1, n = o.n || 14, turn = o.turn || TAU, r0 = o.r0 === undefined ? 0.84 : o.r0, r1 = o.r1 === undefined ? r0 : o.r1, s0 = o.s0 || 0.1, s1 = o.s1 === undefined ? s0 : o.s1, fd = o.fade || '';
+    g.translate(m, m); g.lineCap = 'round'; g.lineJoin = 'round';
+    for (let j = 0; j < arms; j++) for (let i = 0; i < n; i++) {
+      const f = turn >= TAU - 0.01 && r0 === r1 ? i / n : n > 1 ? i / (n - 1) : 0, h0 = K.rng(i * 7 + j * 131 + v * 977 + 5), jt = o.jit || 0, r = (r0 + (r1 - r0) * f + (h0() - 0.5) * jt) * m, a = (j / arms) * TAU + f * turn + v * 1.3 + (h0() - 0.5) * jt;
+      const k = fd === 'both' ? Math.pow(Math.sin(Math.PI * Math.min(1, f * 0.96 + 0.02)), 0.8) : fd === 'tail' ? Math.pow(f, 1.3) : 1;
+      if (k < 0.02) continue; g.save(); g.translate(Math.cos(a) * r, Math.sin(a) * r); g.rotate(o.out ? a : a + Math.PI / 2 - Math.atan2((r1 - r0) * m, Math.max(1, turn * r))); shape(g, (s0 + (s1 - s0) * f) * m * (1 + (h0() - 0.5) * (o.sj || 0)), k, c, i + j * n, v); g.restore();
+    }
+  }, { vars: o.vars || 2, size: o.size || 224 });
   const blob = (g, x, y, r, col, a) => { const rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, rgba(col, a)); rg.addColorStop(0.5, rgba(col, a * 0.45)); rg.addColorStop(1, rgba(col, 0)); g.fillStyle = rg; g.fillRect(x - r, y - r, r * 2, r * 2); };
   const edgeFade = (g, N, k = 0.5) => { g.globalCompositeOperation = 'destination-in'; const rg = g.createRadialGradient(N / 2, N / 2, 0, N / 2, N / 2, N / 2); rg.addColorStop(0, 'rgba(0,0,0,1)'); rg.addColorStop(k, 'rgba(0,0,0,0.85)'); rg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = rg; g.fillRect(0, 0, N, N); g.globalCompositeOperation = 'source-over'; };
   // a tongue of real fire (it keeps its own colours)
@@ -268,6 +288,12 @@
   }
   // ---- strips: they repeat along their length, and run along a beam
   const run = (u, v, i, k) => { const a = u * TAU; return fb(Math.cos(a) * k + 7.3, Math.sin(a) * k + 7.3, v * 5.5 + i * 3.3 + 0.4, 2); };
+  // a break in the air: jagged arms running out of one point, forking, thin at the ends
+  V.def('crack', (g, c, v, N) => {
+    let sd = 11 + v * 37; const r = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }, m = N / 2, L = [], run = (x, y, a, n, w) => { const P = [[x, y]]; for (let i = 0; i < n; i++) { a += (r() - 0.5) * 0.95; const l = m * (0.09 + r() * 0.1); x += Math.cos(a) * l; y += Math.sin(a) * l; P.push([x, y]); if (w > 0.5 && r() < 0.45) run(x, y, a + (r() < 0.5 ? -1 : 1) * (0.6 + r() * 0.5), 2 + ((r() * 3) | 0), w * 0.5); } L.push([P, w]); };
+    r(); r(); const n = 7 + v; for (let i = 0; i < n; i++) run(m, m, (i / n) * TAU + r() * 0.5, 6, 1); g.lineCap = 'round'; g.lineJoin = 'round';
+    for (const [k, al, h] of [[0.06, 0.1, 0], [0.03, 0.28, 0.1], [0.011, 1, 0.75]]) for (const [P, w] of L) for (let i = 1; i < P.length; i++) { const q = 1 - (i - 1) / P.length; g.strokeStyle = V.rgba(V.hot(c, h), al * (0.35 + 0.65 * q)); g.lineWidth = N * k * w * (0.25 + 0.75 * q); g.beginPath(); g.moveTo(...P[i - 1]); g.lineTo(...P[i]); g.stroke(); }
+  }, { vars: 3, size: 224 });
   V.flip('flow', 2, 96, (u, v, t, o, i) => { const y = Math.abs(v * 2 - 1), n = run(u, v, i, 0.42) * 0.65 + run(u, v * 2.3, i + 2, 0.6) * 0.35, k = Math.pow(1 - y * y, 1.4) * Math.pow(cl((n - 0.36) * 3.2), 1.6) + 0.45 * Math.exp(-y * y * 26); o[0] = 0.34 + k * 0.6; o[1] = k; }, lum, 1);
   V.flip('inkflow', 2, 96, (u, v, t, o, i) => { const y = Math.abs(v * 2 - 1), d = 0.8 - y - (run(u, v * 0.3, i, 0.7) - 0.4) * 0.9; o[1] = cl(d * 9); o[0] = Math.max(cl(1 - Math.abs(d - 0.08) / 0.09), 0.6 * cl((run(u, v, i + 4, 0.42) - 0.6) * 7)); }, ink, 1);
   // where a strip of texture lies along a path: one slice a segment
@@ -275,7 +301,7 @@
     const Q = P.map((p) => [p[0], BY(p[1], p[2])]), n = Q.length - 1, tile = o.tile || 3; let at = -(o.scroll === undefined ? 1 : o.scroll) * t;
     for (let i = 0; i < n; i++) {
       const a = Q[i], b = Q[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); if (l < 1e-4) continue;
-      const u = (i + 0.5) / n, al = alf(u), w = wf(u), at0 = at; at += l;
+      const u = (i + 0.5) / n, al = alf(u), w = wf(u), at0 = P[i][4] === undefined ? at : -P[i][4]; at += l;
       if (al <= 0.004 || (P[i][1] + P[i + 1][1]) / 2 >= h.y !== front) continue;
       const img = V.tex(name, colf(Math.round(u * 5) / 5), o.v || 0), N = img.width, f0 = (((at0 / tile) % 1) + 1) % 1, k = l / tile;
       ctx.save(); ctx.transform(dx / l, dy / l, -dy / l, dx / l, a[0], a[1]); ctx.globalAlpha = Math.min(1, al);
@@ -294,8 +320,11 @@
       ctx.beginPath(); for (let k = i; k <= j; k++) k === i ? ctx.moveTo(L[k][0], L[k][1]) : ctx.lineTo(L[k][0], L[k][1]); for (let k = j; k >= i; k--) ctx.lineTo(Rr[k][0], Rr[k][1]); ctx.closePath(); ctx.fill();
     }
   }
+  // (how far it has come, kept with the newest point, so that a pattern on it can stay put)
+  const run4 = (T) => { const a = T[0], b = T[1]; a[4] = b ? (b[4] || 0) + Math.hypot(a[0] - b[0], BY(a[1] - b[1], a[2] - b[2])) : 0; };
   function bandTrail(ctx, P, front, h, o, W, cols, al, f) {
     const wf = (u) => seq(W, u), cf = (u) => seqRGB(cols, u), af = (u) => seq(al, u) * f;
+    if (o.tex) { const k = o.tw || 1.7; strip(ctx, P, front, h, o.tex, o, 0, (u) => wf(u) * k, cf, af); return; }
     if (o.edge) { const e = toRGB(o.edge), ew = o.edgeW || 0.12, ea = o.edgeA || 1; band(ctx, P, front, h, (u) => wf(u) + ew * Math.min(1, wf(u) * 5), () => e, (u) => af(u) * ea); band(ctx, P, front, h, wf, cf, af); return; }
     for (const [w, a] of [[2.2, 0.06], [1.6, 0.12], [1.1, 0.26], [0.7, 0.42]]) band(ctx, P, front, h, (u) => wf(u) * w, cf, (u) => af(u) * a); band(ctx, P, front, h, (u) => wf(u) * 0.26, (u) => hot(cf(u), 0.6), (u) => af(u) * (1 - u) * 0.8);
   }
@@ -599,7 +628,7 @@
         } else if (it.kind === 'trail') {
           const p = o.at(I, h), pts = it.pts;
           for (const q of pts) q[3] += dt;
-          if (!pts.length || pts.length < 2 || pts[1][3] >= 1 / 30) pts.unshift([p[0], p[1], p[2], 0]); else pts[0] = [p[0], p[1], p[2], 0];
+          if (!pts.length || pts.length < 2 || pts[1][3] >= 1 / 30) pts.unshift([p[0], p[1], p[2], 0]); else pts[0] = [p[0], p[1], p[2], 0]; run4(pts);
           while (pts.length > 2 && pts[pts.length - 1][3] > (o.time || 0.5)) pts.pop();
         } else if (it.kind === 'orbit') {
           const n = o.n || 1, Cn = anchor(o, h);
@@ -612,7 +641,7 @@
             const p = o.path ? o.path(I, h, i, a) : [Cn[0] + lx * Math.cos(spin) - ly * Math.sin(spin), Cn[1] + lx * Math.sin(spin) + ly * Math.cos(spin), Cn[2] + lz + (o.bob || 0) * Math.sin(it.t * 1.7 + i)];
             it.pos.push(p);
             const tr = it.trails[i]; for (const q of tr) q[3] += dt;
-            if (tr.length < 2 || tr[1][3] >= 1 / 30) tr.unshift([p[0], p[1], p[2], 0]); else tr[0] = [p[0], p[1], p[2], 0];
+            if (tr.length < 2 || tr[1][3] >= 1 / 30) tr.unshift([p[0], p[1], p[2], 0]); else tr[0] = [p[0], p[1], p[2], 0]; run4(tr);
             while (tr.length > 2 && tr[tr.length - 1][3] > (o.trail ? o.trail.time || 0.5 : 0)) tr.pop();
           }
         } else if (it.kind === 'ring' || it.kind === 'arc') {
@@ -677,19 +706,31 @@
       EMX.clearRect(0, 0, w, hg);
       EMX.save(); EMX.beginPath(); EMX.rect(0, 0, w, hg); EMX.clip();
       EMX.setTransform(ML); EMX.lineWidth = ctx.lineWidth;
-      for (const it of lights) drawItem(EMX, it, h, 'back', false, ML);
+      for (const it of lights) if (!it.o.on) drawItem(EMX, it, h, 'back', false, ML);
       // your body and the solid pieces in front of it take it out again
       EMX.setTransform(ML); EMX.globalCompositeOperation = 'destination-out'; EMX.globalAlpha = 1;
       if (sg.occlude) { try { sg.occlude(EMX, I, h); } catch (e) { console.error('occlude', e); } }
+      // (light lying on a solid piece: after the piece is cut out, before you are)
+      EMX.globalCompositeOperation = 'source-over'; EMX.globalAlpha = 1; EMX.setTransform(ML);
+      for (const it of lights) if (it.o.on) drawItem(EMX, it, h, 'back', false, ML);
+      EMX.globalCompositeOperation = 'destination-out'; EMX.globalAlpha = 1;
       EMX.setTransform(MO);
       if (h.faces && h.faces.length && A.R.drawSilhouette) A.R.drawSilhouette(EMX, h.faces, '#000');
       // in front of you, on top
       EMX.globalCompositeOperation = 'source-over'; EMX.setTransform(ML);
-      for (const it of lights) drawItem(EMX, it, h, 'front', true, ML);
+      for (const it of lights) if (!it.o.on) drawItem(EMX, it, h, 'front', true, ML);
       EMX.restore();
       if (half.length) softPass(half, h, ML, MO, w, hg, 0.5);
       if (soft.length) softPass(soft, h, ML, MO, w, hg, 0.25, half.length ? LOS[0.5].getContext('2d') : null);
       if (half.length) lay(EMX, LOS[0.5], w, hg, 0.5, 1);
+      // solid pieces stay solid, and you stand clear in the middle of it: what crosses in front of
+      // either is thinned where it crosses. Light that belongs to a solid piece (on: 1) goes on after
+      EMX.save(); EMX.setTransform(ML); EMX.globalCompositeOperation = 'destination-out';
+      if (sg.occlude && sg.clearSolid !== 0) { CLR.a = sg.clearSolid === undefined ? 0.55 : sg.clearSolid; thin(sg, h, w, hg, ML); }
+      EMX.globalCompositeOperation = 'source-over'; EMX.globalAlpha = 1; EMX.setTransform(ML); EMX.lineWidth = ctx.lineWidth;
+      for (const it of lights) if (it.o.on) drawItem(EMX, it, h, 'front', true, ML);
+      if (h.faces && h.faces.length && A.R.drawSilhouette) { EMX.setTransform(MO); EMX.globalCompositeOperation = 'destination-out'; EMX.globalAlpha = sg.clearBody === undefined ? 0.5 : sg.clearBody; A.R.drawSilhouette(EMX, h.faces, '#000'); }
+      EMX.restore();
       // at night it is pure light, added on; by day it is laid on like paint, so its colours hold on
       // bright ground instead of washing out to white (only while dusk turns is it both at once)
       const B = A.Biomes, dk = h.preview ? 1 : B && B.darkness ? B.darkness() : 1;
@@ -698,6 +739,15 @@
       if (em < 0.99) { ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1 - em; ctx.drawImage(EM, 0, 0, w, hg, x0, y0, w, hg); }
       if (em > 0.01) { ctx.globalCompositeOperation = K.ADD; ctx.globalAlpha = em; ctx.drawImage(EM, 0, 0, w, hg, x0, y0, w, hg); }
       ctx.restore();
+    }
+    // the solid pieces as one shape, small (their edges need no more), taken out at part strength
+    const CLR = { a: 0.55, c: null };
+    function thin(sg, h, w, hg, ML) {
+      const c = CLR.c || (CLR.c = document.createElement('canvas')), X = c.getContext('2d'), lw = Math.ceil(w / 2) + 1, lh = Math.ceil(hg / 2) + 1;
+      if (c.width < lw || c.height < lh || c.width > lw * 1.6 || c.height > lh * 1.6) { c.width = lw; c.height = lh; }
+      X.setTransform(1, 0, 0, 1, 0, 0); X.globalCompositeOperation = 'source-over'; X.globalAlpha = 1; X.clearRect(0, 0, lw, lh); X.setTransform(new DOMMatrix([0.5, 0, 0, 0.5, 0, 0]).multiply(ML));
+      try { sg.occlude(X, I, h); } catch (e) { console.error('occlude', e); }
+      EMX.setTransform(1, 0, 0, 1, 0, 0); EMX.globalAlpha = CLR.a; EMX.drawImage(c, 0, 0, lw, lh, 0, 0, lw * 2, lh * 2); EMX.globalAlpha = 1;
     }
     // soft layers (lo: 1, big clouds and hazes) are drawn at a quarter of the resolution, your body
     // cut out of the half behind you there too, and laid into the light layer in one go: they are

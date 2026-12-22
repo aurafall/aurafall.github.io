@@ -291,35 +291,43 @@
     const EY = Array.from({ length: NE }, (_, i) => ({ k: TRK[i % 3], a: ((i / 3) | 0) * (TAU / 3) + (i % 3) * 0.7, r: 0.46 + 0.3 * A.hash(i * 5.7 + 1), n: i, bt: 1 + 5 * A.hash(i * 9.1) }));
     const place = (I, h, e) => { const k = e.k, a = e.a + I.t * k.w, R = k.r * (0.35 + 0.65 * I.st.up), x = Math.cos(a) * R, y = Math.sin(a) * R * Math.cos(k.tl) * 0.86, z = Math.sin(a) * R * Math.sin(k.tl), c = Math.cos(k.yw + I.t * 0.12), s = Math.sin(k.yw + I.t * 0.12); return [h.x + x * c - y * s, h.y + (x * s + y * c) * 0.86, Math.max(h.z + e.r, h.z + k.z + z + 0.25 * Math.sin(I.t * 1.3 + e.n))]; };
     const B = (z) => (I, h) => [h.x, h.y, h.z + z], EP = (i) => (I) => I.st.P[i], EV = Math.PI, PUR = ['#ffd0ff', '#c860ff', '#7a24ff', '#3410a8'];
+    // ---- the pieces its effects are made of
+    {
+      const V = A.FX.V;
+      const lash = (g, s, k, c, w = 0.13) => { for (const [q, al, h] of [[1.9, 0.28, 0], [1, 1, 0.45]]) { g.fillStyle = V.rgba(V.hot(c, h), al * k); g.beginPath(); g.moveTo(-s, -s * w * q); g.quadraticCurveTo(s * 0.3, -s * w * q, s, s * 0.62); g.quadraticCurveTo(s * 0.1, s * w * q, -s, s * w * q); g.closePath(); g.fill(); } };
+      // a lid, all lashes
+      V.lay('lashes', (g, s, k, c, i) => lash(g, s * (i & 1 ? 0.7 : 1), k, c, 0.09), { n: 40, r0: 0.72, s0: 0.24, sj: 0.3, out: 1, size: 288 });
+      V.def('iris', (g, c, v, N) => { const m = N / 2, r = K.rng(6 + v * 8); g.translate(m, m); for (let i = 0; i < 150; i++) { const a = (i / 150) * TAU + (r() - 0.5) * 0.05, r0 = m * (0.36 + 0.05 * r()), r1 = m * (0.6 + 0.34 * r()); const q = g.createLinearGradient(Math.cos(a) * r0, Math.sin(a) * r0, Math.cos(a) * r1, Math.sin(a) * r1); q.addColorStop(0, V.rgba(V.hot(c, 0.75), 0.95)); q.addColorStop(0.5, V.rgba(i % 3 ? c : [255, 110, 200], 0.75)); q.addColorStop(1, V.rgba(c, 0)); g.strokeStyle = q; g.lineWidth = 0.8 + 1.7 * r(); g.beginPath(); g.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); g.quadraticCurveTo(Math.cos(a + 0.05) * (r0 + r1) / 2, Math.sin(a + 0.05) * (r0 + r1) / 2, Math.cos(a) * r1, Math.sin(a) * r1); g.stroke(); } V.lit(g, c, 1.6, 1, (q) => q.arc(0, 0, m * 0.36, 0, TAU)); V.lit(g, c, 2.2, 0.8, (q) => q.arc(0, 0, m * 0.94, 0, TAU)); }, { vars: 2, size: 300 });
+      V.def('vein', (g, c, v, N) => { const r = K.rng(12 + v * 7); g.lineCap = 'round'; const go = (x, y, a, w, n) => { const P = [[x, y]]; for (let i = 0; i < n; i++) { a += (r() - 0.5) * 0.9; x += Math.cos(a) * N * 0.055; y += Math.sin(a) * N * 0.055; P.push([x, y]); if (w > 0.8 && r() < 0.42) go(x, y, a + (r() < 0.5 ? -0.8 : 0.8), w * 0.55, n - i - 1); } V.lit(g, c, w, 0.4 + 0.3 * w, (q) => P.forEach((p) => q.lineTo(...p))); }; for (let k = 0; k < 3; k++) go(N / 2, N / 2, k * 2.1 + r(), 2, 8); }, { vars: 3, size: 128 });
+      V.def('lashlet', (g, c, v, N) => { g.translate(N / 2, N * 0.5); g.rotate(-Math.PI / 2 + (v ? 0.25 : -0.25)); if (v) g.scale(1, -1); lash(g, N * 0.46, 1, c, 0.13); }, { vars: 2 });
+      V.band('veins', 12, (g, w, N, c, i) => { const f = (k) => Math.sin(((i + k) / 12) * TAU) * N * 0.12 + Math.sin(((i + k) / 12) * TAU * 3) * N * 0.045; V.lit(g, c, N * (0.055 + 0.02 * Math.sin((i / 12) * TAU * 2)), 1, (q) => { q.moveTo(-w / 2, f(0)); q.lineTo(w / 2, f(1)); }); if (i % 3 === 1) { const d = i % 2 ? 1 : -1; V.lit(g, c, N * 0.022, 0.85, (q) => { q.moveTo(0, f(0.5)); q.quadraticCurveTo(w * 1.1, f(0.5) + d * N * 0.1, w * 1.7, f(0.5) + d * N * 0.3); }); } }, { size: 160 });
+    }
     const teVfx = () => [
       // what comes off you
       { solid: 1, add: 0, side: -1, at: B(2.4), shape: { k: 'body', parts: ['torso', 'armL', 'armR', 'legL', 'legR'] }, rate: 9, prewarm: 2, life: [1.7, 2.6], speed: [0.5, 1.2], dir: 'up', spread: 0.8, orbit: 0.5, tex: 'billow', size: [0.7, 1.6, 2.2], sj: [0.7, 1.25], alpha: [0, 0.8, 0.6, 0], color: ['#5a1e9a', '#43147c', '#260a52'], rot: [0, TAU], spin: [-0.7, 0.7] },
-      { lo: 1, at: B(3), shape: { k: 'sphere', r: 3.2 }, rate: 8, prewarm: 2, life: [1.6, 2.6], speed: [0.4, 1.4], dir: 'up', spread: 0.8, orbit: 0.9, tex: 'vapor', size: [1.1, 2.6, 3.6], alpha: [0, 0.3, 0.2, 0], color: ['#c05aff', '#7a24ff', '#3a10b0'], rot: [0, TAU], spin: [-0.8, 0.8] },
-      { at: B(3), shape: { k: 'body' }, rate: 30, life: [0.5, 0.95], speed: [0.8, 2], dir: 'up', spread: 0.25, tex: 'lick', size: [0.34, 0.7, 0.55], sj: [0.6, 1.4], alpha: [0, 0.6, 0.55, 0], color: ['#d070ff', '#9a34ff', '#5a18e0', '#2a0a90'], rot: [-0.35, 0.35] },
       { lo: 1, kind: 'glow', side: -1, at: B(4), r: 6.4, color: '#7a1aff', alpha: 0.26, pulse: [0.06, 2.1] },
       // the tracks of the nine
-      ...EY.map((e, i) => ({ kind: 'trail', ribbon: 1, at: EP(i), time: 1.0, width: [e.r * 0.7, e.r * 0.85, e.r * 0.45, 0], color: [PUR[1], '#b044ff', i % 3 === 1 ? '#ff3a9a' : PUR[2], PUR[3]], alpha: [0.75, 0.6, 0.3, 0] })),
+      ...EY.map((e, i) => ({ kind: 'trail', ribbon: 1, tex: 'veins', tile: 3, at: EP(i), time: 1.0, width: [e.r * 0.7, e.r * 0.85, e.r * 0.45, 0], color: [PUR[1], '#b044ff', i % 3 === 1 ? '#ff3a9a' : PUR[2], PUR[3]], alpha: [0.75, 0.6, 0.3, 0] })),
       // cords of light that hold three of them to your back
-      ...[0, 4, 8].map((n, i) => ({ kind: 'beam', tex: 'flow', v: i % 2, tile: 2.6, scroll: 3.4, seg: 12, from: (I, h) => K.chest(h, -0.5, 0.4), to: EP(n), mid: (I, h, a, b) => [(a[0] + b[0]) / 2 + 1.5 * Math.sin(I.t * 1.7 + i * 2), (a[1] + b[1]) / 2 - 0.8, (a[2] + b[2]) / 2 + 1.8 + 0.9 * Math.sin(I.t * 2.1 + i)], width: [1.1, 0.8, 0.45], color: ['#d050ff', '#8a24ff'], alpha: [0.8, 0.75, 0.6] })),
+      ...[0, 4, 8].map((n, i) => ({ kind: 'beam', tex: 'veins', tile: 2.6, scroll: 3.4, seg: 12, from: (I, h) => K.chest(h, -0.5, 0.4), to: EP(n), mid: (I, h, a, b) => [(a[0] + b[0]) / 2 + 1.5 * Math.sin(I.t * 1.7 + i * 2), (a[1] + b[1]) / 2 - 0.8, (a[2] + b[2]) / 2 + 1.8 + 0.9 * Math.sin(I.t * 2.1 + i)], width: [1.1, 0.8, 0.45], color: ['#d050ff', '#8a24ff'], alpha: [0.8, 0.75, 0.6] })),
       { kind: 'draw', solid: 1, draw: (ctx, I, h, pass) => { const st = I.st; if (!st.P) return; for (let i = 0; i < NE; i++) { const p = st.P[i]; if (p[1] >= h.y !== (pass === 'solidFront')) continue; eye(ctx, p[0], BY(p[1], p[2]), EY[i].r * st.up, st.E[i].g, st.E[i].b, EY[i].n, 1.05, 0.2 * Math.sin(i * 2.3)); } } },
       ...EY.map((e, i) => ({ kind: 'glow', at: EP(i), r: e.r * 2.3, color: i % 3 === 1 ? '#ff5ab0' : '#a850ff', alpha: 0.24 })),
       // the ones with no bodies
       { local: 1, at: B(5), shape: { k: 'shell', r: 7, r0: 3.4, fz: 0.9 }, rate: 12, prewarm: 2, life: [1.3, 2.3], speed: [0.1, 0.5], dir: 'up', tex: 'slit', size: [0.62, 0.7, 0.62], sj: [0.55, 1.7], alpha: [1, 1, 1], pick: ['#b05aff', '#ff4a9a', '#7a7aff', '#ffa040', '#d07aff'], rot: [-0.25, 0.25] },
-      // blades of it going round you
-      { lo: 2, local: 1, at: B(2.6), flat: [0.05, 0.6], rate: 1.7, life: [0.55, 0.85], tex: 'slash', size: [2.4, 4.6, 5.6], alpha: [0, 0.85, 0.6, 0], spin: [6, 9], rot: [0, TAU], pick: ['#c060ff', '#ff5ac0', '#8a4aff'] },
-      { lo: 2, local: 1, at: B(1), flat: [0, 0.18], rate: 0.75, prewarm: 3, life: [2.4, 3.2], tex: 'swirl', size: [2.6, 5.8, 6.8], alpha: [0, 0.75, 0], spin: [1.6, 2.6], rot: [0, TAU], pick: ['#a040ff', '#6a2aff'] },
-      // sparks, streaks, motes
-      { at: B(3), shape: { k: 'sphere', r: 1 }, burst: { n: 14, every: [0.5, 1.1] }, life: [0.5, 0.95], speed: [5, 11], drag: 2, acc: [0, 0, -6], tex: 'streak', stretch: 0.13, maxLen: 1.8, size: [0.1, 0.08, 0.02], alpha: [1, 1, 0], pick: ['#ffc8ff', '#d070ff', '#ff70b0'] },
-      { at: B(0.2), shape: { k: 'cyl', r: 5.6, r0: 0.8, h: 2 }, rate: 34, life: [0.8, 1.5], speed: [4, 9], dir: 'up', tex: 'streak', stretch: 0.16, maxLen: 1.9, size: [0.04, 0.09, 0.03], alpha: [0, 0.95, 0], pick: ['#e0a0ff', '#a050ff', '#ff8ad0'] },
-      { local: 1, at: B(4.4), shape: { k: 'sphere', r: 6, fz: 0.85 }, rate: 26, prewarm: 2, life: [1.2, 2.2], speed: [0.2, 0.7], dir: 'up', orbit: 0.3, twinkle: 7, tex: 'glint', size: [0.1, 0.4, 0.1], sj: [0.5, 1.4], alpha: [0, 1, 0], pick: ['#ffffff', '#e0a8ff', '#ff9ad0'] },
       // electricity: over your skin, and jumping from eye to eye
-      { at: B(3), shape: { k: 'body' }, rate: 5, life: [0.14, 0.26], fps: 26, tex: 'bolt', size: [0.9, 1.2], sj: [0.7, 1.4], alpha: [1, 0.9, 0], pick: ['#d890ff', '#ff90d0'], rot: [0, TAU] },
       { kind: 'arc', n: 1, every: [0.25, 0.8], life: 0.24, jag: 0.55, seg: 9, ends: (I) => { const a = Math.floor(Math.random() * NE); return [I.st.P[a], I.st.P[(a + 1 + Math.floor(Math.random() * 3)) % NE]]; }, width: [0.12, 0.05], color: ['#ffffff', '#c070ff'], alpha: 1 },
       // they weep
       { at: (I) => I.st.P[(Math.random() * NE) | 0], shape: { k: 'point' }, rate: 7, life: [0.8, 1.2], speed: [0, 0.3], dir: 'down', acc: [0, 0, -8], tex: 'streak', stretch: 0.14, maxLen: 0.9, size: [0.08, 0.1, 0.06], alpha: [0, 1, 1, 0], pick: ['#ff70c0', '#c080ff'] },
-      { kind: 'ring', ground: 1, every: [1.4, 2], life: 1.6, r: [0.8, 6], alpha: [0.85, 0.4, 0], width: [0.34, 0.12, 0.03], color: ['#ffd0ff', '#a040ff', '#3410a8'] },
       // where you walk, they open under you
       { at: B(0.06), shape: { k: 'disk', r: 2.2 }, flat: [0, 0.01], yaw: 0, rate: 6, life: [1.4, 2.2], tex: 'slit', size: [0.8, 0.95, 0.8], sj: [0.6, 1.3], alpha: [1, 1, 1], pick: ['#b05aff', '#ff4a9a'], when: (I) => I.st.mv },
+      // one great eye keeps trying to open round you: its lashes, and on the ground its iris
+      { lo: 2, local: 1, at: B(3), flat: [0.05, 0.62], rate: 0.6, prewarm: 4, life: [2.6, 3.6], tex: 'lashes', size: [1.6, 5, 5.8, 6], alpha: [0, 0.95, 0.7, 0], spin: [-0.35, 0.35], rot: [0, TAU], pick: ['#c060ff', '#ff5ac0', '#8a4aff'] },
+      { lo: 2, local: 1, at: B(0.08), flat: [0, 0], rate: 0.55, prewarm: 3, life: [2.6, 3.2], tex: 'iris', size: [0.6, 4.8, 6, 6.2], alpha: [0, 0.9, 0.7, 0], spin: [0.15, 0.35], rot: [0, TAU], pick: ['#a040ff', '#7a3aff'] },
+      // veins come up in the air, and on you; lashes fall upward
+      { local: 1, at: B(4.6), shape: { k: 'shell', r: 5.8, r0: 3 }, rate: 4.4, prewarm: 1, life: [0.7, 1.3], tex: 'vein', size: [0.7, 1.5, 1.6], sj: [0.6, 1.3], alpha: [0, 0.95, 0.7, 0], pick: ['#ff5ac0', '#c060ff'], rot: [0, TAU] },
+      { at: B(3), shape: { k: 'body' }, rate: 7, life: [0.35, 0.7], tex: 'vein', size: [0.6, 1.1, 1.15], sj: [0.7, 1.3], alpha: [0, 1, 0.8, 0], pick: ['#ff5ac0', '#d890ff'], rot: [0, TAU] },
+      { at: B(3), shape: { k: 'body' }, rate: 17, life: [0.7, 1.3], speed: [0.8, 2.2], dir: 'up', spread: 0.4, tex: 'lashlet', size: [0.1, 0.42, 0.3], sj: [0.6, 1.4], alpha: [0, 1, 0.7, 0], pick: ['#d070ff', '#9a34ff', '#ff70d0'], rot: [-0.5, 0.5], spin: [-0.8, 0.8] },
+      { at: B(0.2), shape: { k: 'cyl', r: 5.6, r0: 1, h: 3 }, rate: 24, prewarm: 2, life: [1.4, 2.6], speed: [0.8, 2.4], dir: 'up', orbit: 0.4, tex: 'lashlet', size: [0.08, 0.34, 0.2], sj: [0.6, 1.5], alpha: [0, 0.95, 0], pick: ['#d890ff', '#8a4aff', '#ff90d8'], rot: [-0.7, 0.7], spin: [-1, 1] },
     ];
     SIG.thousandeyes = {
       vfx: teVfx,

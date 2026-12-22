@@ -89,59 +89,65 @@
       K.norm(ctx);
     }
     const SUNS = { r: [9.6, 8.2, 10.6, 7.6, 9.2], tl: [0.22, 0.8, -0.42, 1.12, -0.9], yw: [0.2, 1.4, -0.7, 2.3, 0.9], w: [1.25, -1.45, 1.1, 1.6, -1.3] };
+    // ---- the pieces its effects are made of
+    {
+      const V = A.FX.V;
+      // a tongue of flame lying along +x, its tip curling back
+      const tongue = (g, s, k, c) => { for (const [q, al, h] of [[1, 0.5, 0], [0.66, 0.6, 0.35], [0.34, 0.9, 0.85]]) { g.fillStyle = V.rgba(V.hot(c, h), al * k); g.beginPath(); g.moveTo(-s * 0.5 * q, -s * 0.34 * q); g.bezierCurveTo(s * 0.5 * q, -s * 0.5 * q, s * 0.7 * q, s * 0.1 * q, s * 1.5 * q, s * 0.42 * q); g.bezierCurveTo(s * 0.8 * q, s * 0.5 * q, s * 0.2 * q, s * 0.5 * q, -s * 0.5 * q, s * 0.34 * q); g.closePath(); g.fill(); } };
+      V.lay('sunwheel', (g, s, k, c, i) => tongue(g, s * (i & 1 ? 0.62 : 1), k, c), { n: 26, r0: 0.62, s0: 0.2, sj: 0.5, out: 1, size: 320 });
+      V.lay('firearc', (g, s, k, c, i) => { g.rotate(-0.5 - 0.25 * (i % 3)); tongue(g, s, k, c); }, { n: 26, turn: 2.7, r0: 0.76, s0: 0.05, s1: 0.17, sj: 0.4, fade: 'tail', size: 256 });
+    }
     const llVfx = () => [
+      // the wings keep their own gold in the dark
+      { on: 1, kind: 'draw', draw: (ctx, I, h, pass) => { const dk = h.preview ? 0.8 : A.Biomes && A.Biomes.darkness ? A.Biomes.darkness() : 0; if (dk < 0.1) return; K.add(ctx); ctx.globalAlpha = 0.5 * dk; wings(ctx, I, h, pass === 'front'); ctx.globalAlpha = 1; K.norm(ctx); } },
       // behind it all
       { lo: 1, hq: 1, kind: 'glow', side: -1, at: EE, r: 13, color: '#ff7a14', alpha: 0.3, pulse: [0.05, 1.1] },
       { lo: 1, hq: 1, side: -1, local: 1, at: B(6), shape: { k: 'disk', r: 7 }, rate: 7, prewarm: 4, life: [2.6, 4], speed: [0.5, 1.6], dir: 'up', spread: 0.7, tex: 'vapor', size: [2.4, 4.6, 6], alpha: [0, 0.2, 0.13, 0], color: ['#ffb040', '#ff6a14', '#7a1c06'], rot: [0, TAU], spin: [-0.35, 0.35] },
       { lo: 1, kind: 'draw', draw: core },
-      { kind: 'glow', side: -1, at: EE, tex: 'halo', v: 0, r: 6.6, spin: 0.22, color: '#ff9c1c', alpha: 0.9 },
-      { lo: 2, kind: 'glow', side: -1, at: EE, tex: 'flare', v: 1, r: 8, spin: 0.1, color: '#ffa428', alpha: 0.85, pulse: [0.12, 2.3] },
+      { kind: 'glow', side: -1, at: EE, tex: 'halo', v: 0, r: 6.6, spin: 0.22, color: '#ff8410', alpha: 0.7 },
+      { lo: 2, kind: 'glow', side: -1, at: EE, tex: 'flare', v: 1, r: 8, spin: 0.1, color: '#ff6a0c', alpha: 0.5, pulse: [0.12, 2.3] },
       // light standing up out of the ground, all round you
-      ...[0, 1, 2, 3, 4, 5, 6].map((i) => ({ hq: i % 2, kind: 'beam', tex: 'flow', v: i % 2, tile: 8, scroll: 9 + i * 0.9, seg: 16, from: (I, h) => { const a = (i / 7) * TAU + I.t * 0.16, r = 6.4 + 2.4 * A.hash(i * 3.3); return [h.x + Math.cos(a) * r, h.y + Math.sin(a) * r * 0.92, h.z]; }, to: (I, h) => { const a = (i / 7) * TAU + I.t * 0.16, r = 6.4 + 2.4 * A.hash(i * 3.3); return [h.x + Math.cos(a) * r * 0.86, h.y + Math.sin(a) * r * 0.8, h.z + 25]; }, width: [2.1, 1.7, 1], color: ['#ffa826', '#ff7a12', '#e84a04'], alpha: [0.2, 0.95, 0.6, 0.25, 0] })),
+      ...[0, 1, 2, 3, 4, 5, 6].map((i) => ({ hq: i % 2, kind: 'beam', tex: 'flow', v: i % 2, tile: 8, scroll: 9 + i * 0.9, seg: 16, from: (I, h) => { const a = (i / 7) * TAU + I.t * 0.16, r = 6.4 + 2.4 * A.hash(i * 3.3); return [h.x + Math.cos(a) * r, h.y + Math.sin(a) * r * 0.92, h.z]; }, to: (I, h) => { const a = (i / 7) * TAU + I.t * 0.16, r = 6.4 + 2.4 * A.hash(i * 3.3); return [h.x + Math.cos(a) * r * 0.86, h.y + Math.sin(a) * r * 0.8, h.z + 25]; }, width: [2.1, 1.7, 1], color: ['#ff8a18', '#ff5a08', '#d03804'], alpha: [0.2, 0.7, 0.45, 0.2, 0] })),
       { kind: 'beam', side: -1, tex: 'flow', tile: 9, scroll: 11, seg: 16, from: (I, h) => [h.x, h.y - 1.4, h.z], to: (I, h) => [h.x, h.y - 1.4, h.z + 34], width: [3, 4.4, 3.6], color: ['#ffae30', '#ff7a12'], alpha: [0.1, 0.6, 0.4, 0] },
       // the wings: alight, shedding fire, feathers and dust, with streamers off the ends
       { lo: 2, kind: 'draw', draw: wingFire },
       { shape: { k: 'fn', fn: anyWing(0.55, 1) }, rate: 64, life: [0.6, 1.2], speed: [0.6, 1.8], dir: 'up', spread: 0.5, tex: 'lick', size: [0.24, 0.56, 0.42], sj: [0.6, 1.5], alpha: [0, 0.8, 0.6, 0], color: GOLD, rot: [-0.4, 0.4] },
       { shape: { k: 'fn', fn: anyWing(0.2, 1) }, rate: 46, life: [1.1, 2.2], speed: [0.3, 1.3], dir: 'down', spread: 0.8, twinkle: 9, tex: 'ember', size: [0.15, 0.22, 0.07], sj: [0.6, 1.9], alpha: [1, 1, 0], color: ['#fff0b0', '#ffb030', '#e04a10'] },
-      { shape: { k: 'fn', fn: anyWing(0.1, 1) }, rate: 16, life: [0.5, 0.9], tex: 'glint', size: [0, 1.0, 0], sj: [0.5, 1.5], alpha: [0, 1, 0], pick: ['#ffffff', '#ffe6a0'] },
       { solid: 1, add: 0, shape: { k: 'fn', fn: anyWing(0.6, 1) }, rate: 5, life: [3.2, 4.6], speed: [0.4, 1.3], dir: 'down', spread: 0.7, orbit: 0.16, tex: 'feather', size: [0.42, 0.56, 0.46], sj: [0.7, 1.4], alpha: [0, 1, 1, 0], pick: ['#ffe2a8', '#ffc860', '#ff9a30'], rot: [0, TAU], spin: [-1.4, 1.4] },
       ...[-1, 1].flatMap((s) => [0, 1, 2].map((n) => ({ hq: n === 0 ? 1 : 0, kind: 'trail', ribbon: 1, at: TIP(s, n), time: 0.75, width: [0.06, 0.5, 0.4, 0.2, 0], color: ['#ffc050', '#ff7a14', '#c02a06'], alpha: [0.8, 0.7, 0.4, 0] }))),
       // the last five suns
       { kind: 'orbit', n: 5, at: B(6.2), r: SUNS.r, tilts: SUNS.tl, yaws: SUNS.yw, speeds: SUNS.w, bob: 0.5, trail: { ribbon: 1, time: 1.4, width: [0.7, 1.15, 0.75, 0.35, 0], color: ['#ffc860', '#ff8a18', '#ff4a08', '#9a1a06'], alpha: [0.95, 0.85, 0.55, 0.25, 0] }, draw: (ctx, p, i, I) => { const x = p[0], y = BY(p[1], p[2]), r = 2.7 * (1 + 0.1 * Math.sin(I.t * 5 + i * 2)); K.add(ctx); ctx.save(); ctx.translate(x, y); ctx.rotate(I.t * 0.7 + i); ctx.drawImage(V.tex('flare', '#ff9a28', i % 3), -r, -r, r * 2, r * 2); ctx.restore(); const q = 1.25; ctx.drawImage(V.tex('glow', '#ffa028'), x - q, y - q, q * 2, q * 2); } },
-      // rings of wind and blades of light turning about you, near and far
-      { lo: 1, local: 1, at: B(5.4), flat: [0.1, 1.15], rate: 0.75, prewarm: 5, life: [3.4, 4.6], tex: 'swirl', size: [7.4, 10.6, 12], alpha: [0, 0.6, 0.45, 0], spin: [0.9, 1.7], rot: [0, TAU], pick: ['#ff9a1c', '#ff6a10', '#ffb840'] },
-      { lo: 2, local: 1, at: B(3), flat: [0.05, 0.7], rate: 2, life: [0.6, 0.95], tex: 'slash', size: [3.4, 7.6, 10], alpha: [0, 1, 0.65, 0], spin: [5, 8], rot: [0, TAU], pick: ['#ffa826', '#ff7412', '#ffd060'] },
-      { lo: 1, hq: 1, local: 1, at: B(0.3), flat: [0, 0.08], rate: 0.45, prewarm: 4, life: [3, 4], tex: 'swirl', size: [4, 9.4, 11.4], alpha: [0, 0.45, 0], spin: [1.3, 2.2], rot: [0, TAU], pick: ['#ff9a28', '#ffc860'] },
       // on the floor: a dial of light, a ring of fire
-      { lo: 1, hq: 1, kind: 'draw', draw: (ctx, I, h, pass) => { if (pass !== 'back') return; const t = I.t, up = I.st.up; ctx.save(); K.ground(ctx, h.x, h.y, h.z); K.add(ctx); for (const [r, w, a] of [[12.5, 0.13, 0.6], [9.5, -0.2, 0.42]]) { ctx.save(); ctx.rotate(t * w); ctx.globalAlpha = a * up; ctx.drawImage(RAYT(), -r * up, -r * up, r * 2 * up, r * 2 * up); ctx.restore(); } K.norm(ctx); ctx.restore(); } },
+      { lo: 1, hq: 1, kind: 'draw', draw: (ctx, I, h, pass) => { if (pass !== 'back') return; const t = I.t, up = I.st.up; ctx.save(); K.ground(ctx, h.x, h.y, h.z); K.add(ctx); for (const [r, w, a] of [[12.5, 0.13, 0.34], [9.5, -0.2, 0.2]]) { ctx.save(); ctx.rotate(t * w); ctx.globalAlpha = a * up; ctx.drawImage(RAYT(), -r * up, -r * up, r * 2 * up, r * 2 * up); ctx.restore(); } K.norm(ctx); ctx.restore(); } },
       { local: 1, at: B(0.05), shape: { k: 'ring', r: 7.6, r0: 6.8 }, rate: 64, life: [0.5, 1], speed: [0.6, 1.8], dir: 'up', tex: 'lick', size: [0.5, 1.15, 0.8], sj: [0.6, 1.7], alpha: [0, 0.85, 0.7, 0], color: GOLD, rot: [-0.25, 0.25] },
-      { kind: 'ring', ground: 1, every: [1.1, 1.6], life: 2.2, r: [1.2, 11.5], alpha: [0.8, 0.4, 0], width: [0.45, 0.16, 0.04], color: ['#fff0c0', '#ffa830', '#a02806'] },
       // it comes in from everywhere, and goes up
       { local: 1, at: B(5), shape: { k: 'shell', r: 13, r0: 10, fz: 0.9 }, rate: 24, life: [1.1, 1.7], speed: [1, 3], dir: 'in', attract: { to: (I) => [0, -0.6, 2], k: 13, kill: 1.4 }, tex: 'streak', stretch: 0.15, maxLen: 3, size: [0.06, 0.16, 0.18], alpha: [0, 0.9, 1], pick: ['#fff0c0', '#ffc860', '#ffa040'] },
       { at: B(0.1), shape: { k: 'cyl', r: 9.4, r0: 1, h: 3 }, rate: 60, prewarm: 2, life: [1.4, 2.8], speed: [1.6, 4.4], dir: 'up', spread: 0.2, orbit: 0.35, twinkle: 6, tex: 'ember', size: [0.15, 0.24, 0.08], sj: [0.5, 2], alpha: [0, 1, 0.9, 0], color: ['#fff0b0', '#ffb030', '#e04a10'] },
       { at: B(0.1), shape: { k: 'cyl', r: 8.6, r0: 1.6, h: 3 }, rate: 40, life: [0.8, 1.5], speed: [7, 15], dir: 'up', tex: 'streak', stretch: 0.17, maxLen: 4, size: [0.08, 0.17, 0.05], alpha: [0, 0.95, 0], pick: ['#fff0c0', '#ffc040', '#ff8a1c'] },
-      { local: 1, at: B(6), shape: { k: 'sphere', r: 11, fz: 0.85 }, rate: 34, prewarm: 2, life: [1.2, 2.4], speed: [0.2, 0.8], dir: 'up', orbit: 0.12, twinkle: 6, tex: 'glint', size: [0.1, 0.8, 0.1], sj: [0.5, 1.5], alpha: [0, 1, 0], pick: ['#ffffff', '#ffe08a', '#ffb850'] },
-      { lo: 1, hq: 1, local: 1, at: B(5), shape: { k: 'sphere', r: 10, fz: 0.8 }, rate: 7, prewarm: 4, life: [3, 5], speed: [0.2, 0.7], dir: 'up', tex: 'soft', size: [0.4, 0.75, 0.6], sj: [0.5, 1.8], alpha: [0, 0.42, 0], pick: ['#ffb040', '#ff8a28', '#ffe0a0'] },
       // on you
       { at: B(3), shape: { k: 'body' }, rate: 34, life: [0.5, 0.95], speed: [0.9, 2.2], dir: 'up', spread: 0.25, tex: 'lick', size: [0.34, 0.72, 0.55], sj: [0.6, 1.4], alpha: [0, 0.6, 0.5, 0], color: GOLD, rot: [-0.35, 0.35] },
       { at: B(3), shape: { k: 'sphere', r: 1 }, burst: { n: 20, every: [0.4, 0.9] }, life: [0.6, 1.2], speed: [8, 17], drag: 1.8, acc: [0, 0, -7], tex: 'streak', stretch: 0.12, maxLen: 2.4, size: [0.12, 0.1, 0.02], alpha: [1, 1, 0], pick: ['#fff6d8', '#ffc040', '#ff8a1c'] },
-      { at: B(3), shape: { k: 'body' }, rate: 4, life: [0.14, 0.26], fps: 26, tex: 'bolt', size: [1.1, 1.6], sj: [0.7, 1.4], alpha: [1, 0.8, 0], pick: ['#ffd070'], rot: [0, TAU] },
       { kind: 'arc', n: 1, every: [0.35, 0.9], life: 0.26, jag: 0.9, seg: 12, ends: (I, h) => [I.st.E, TIP(Math.random() < 0.5 ? -1 : 1, (Math.random() * 3) | 0)(I, h)], width: [0.16, 0.06], color: ['#ffffff', '#ffb030'], alpha: 1 },
       // when the wings beat
       { kind: 'ring', local: 1, at: EE, axis: FACE, fire: (I) => I.st.bnow, life: 1.5, r: [2, 15], alpha: [0.9, 0.4, 0], width: [0.6, 0.2, 0.04], color: ['#fff6d8', '#ffb030', '#a02806'] },
       { shape: { k: 'fn', fn: anyWing(0.3, 1) }, rate: 260, when: (I) => (I.st.beat > 0.55 ? 1 : 0), life: [0.7, 1.4], speed: [3, 8], dir: 'out', spread: 1, drag: 1.6, tex: 'ember', stretch: 0.06, maxLen: 1, size: [0.14, 0.14, 0.03], sj: [0.6, 1.5], alpha: [1, 1, 0], color: ['#fff0b0', '#ffb030', '#e04a10'] },
       // the way you came stays lit
       { at: B(0.1), shape: { k: 'disk', r: 2.6 }, rate: 46, life: [0.9, 1.8], speed: [0.5, 1.8], dir: 'up', tex: 'lick', size: [0.5, 0.9, 0.5], sj: [0.6, 1.5], alpha: [0, 0.8, 0.6, 0], color: GOLD, rot: [-0.3, 0.3], when: (I) => I.st.mv },
+      // a wheel of flame turning slowly round you, arcs of fire torn off it, and one that runs out along the ground
+      { lo: 2, local: 1, at: B(5.4), flat: [0.1, 0.9], rate: 0.5, prewarm: 5, life: [3.6, 4.8], tex: 'sunwheel', size: [7, 10.4, 12], alpha: [0, 0.34, 0.28, 0], spin: [0.25, 0.5], rot: [0, TAU], pick: ['#ff8a14', '#ff5a0c', '#ffa020'] },
+      { lo: 2, local: 1, at: B(3), flat: [0.05, 0.7], rate: 1.7, life: [0.8, 1.3], tex: 'firearc', size: [4, 8.4, 10.6], alpha: [0, 1, 0.7, 0], spin: [2.6, 4.4], rot: [0, TAU], pick: ['#ffa826', '#ff7412', '#ffd060'] },
+      { lo: 2, local: 1, at: B(0.1), flat: [0, 0], rate: 0.55, prewarm: 3, life: [2.4, 3], tex: 'sunwheel', size: [1.4, 7.6, 11.6], alpha: [0, 0.6, 0.4, 0], spin: [0.2, 0.5], rot: [0, TAU], color: ['#ffb040', '#ff7a14', '#b0280a'] },
     ];
     SIG.lastlight = {
       plateZ: 27.4,
       soft: 1,
+      clearSolid: 0.8,
       view: { k: 0.33, y: -6.6 },
       vfx: llVfx,
       reach: { rx: 14.5, up: 31, dn: 10, mv: 4 },
       // your wings hide the light behind them
       occlude(ctx, I, h) {
-        ctx.fillStyle = 'rgba(0,0,0,0.8)';
+        ctx.fillStyle = 'rgba(0,0,0,0.92)';
         for (const q of PAIRS) for (const side of [-1, 1]) { const f = wingFrame(I, h, side, q); ctx.save(); ctx.transform(...f.W.m); ctx.scale(f.sc, f.sc); ctx.rotate(f.rot); ctx.beginPath(); HULL.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath(); ctx.fill(); ctx.restore(); }
       },
       init(I, st) { st.open = 0.5; st.beat = 0; st.beatT = 2.2; st.E = [0, 0, 5]; st.up = 0; st.age = 0; st.mv = 0; },
@@ -154,7 +160,7 @@
         if (st.beatT <= 0) { st.beatT = 4 + Math.random() * 1.5; st.beat = 1; st.bnow = true; } st.beat = Math.max(0, st.beat - dt * 1.1);
       },
       // the world darkens round you, and what light there is lies at your feet
-      ground(ctx, I, h) { const B0 = A.Biomes, dk = h.preview ? 1 : B0 && B0.darkness ? B0.darkness() : 1; ctx.save(); K.ground(ctx, h.x, h.y - 3, h.z); const g = ctx.createRadialGradient(0, 0, 3, 0, 0, 19); g.addColorStop(0, `rgba(26,8,20,${0.16 + 0.6 * dk})`); g.addColorStop(0.55, `rgba(22,8,24,${0.1 + 0.42 * dk})`); g.addColorStop(1, 'rgba(16,8,24,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 19, 0, TAU); ctx.fill(); ctx.translate(0, 3); K.add(ctx); K.glow(ctx, '#ff7a18', 0, 0, 11, 0.42 + 0.2 * I.st.beat); K.norm(ctx); ctx.restore(); },
+      ground(ctx, I, h) { const B0 = A.Biomes, dk = h.preview ? 1 : B0 && B0.darkness ? B0.darkness() : 1; ctx.save(); K.ground(ctx, h.x, h.y - 3, h.z); const g = ctx.createRadialGradient(0, 0, 3, 0, 0, 19); g.addColorStop(0, `rgba(26,8,20,${0.16 + 0.6 * dk})`); g.addColorStop(0.55, `rgba(22,8,24,${0.1 + 0.42 * dk})`); g.addColorStop(1, 'rgba(16,8,24,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 19, 0, TAU); ctx.fill(); ctx.translate(0, 3); K.add(ctx); K.glow(ctx, '#ff5a0c', 0, 0, 11, 0.26 + 0.2 * I.st.beat); K.norm(ctx); ctx.restore(); },
       solidBack(ctx, I, h) { wings(ctx, I, h, false); },
       solidFront(ctx, I, h) { wings(ctx, I, h, true); },
       back() {}, front() {},
@@ -249,22 +255,30 @@
     // a loop of light that leaves the floor on one side of you and comes down on the other
     const loop = (i) => { const an = (I) => (i / 4) * TAU + I.t * (i % 2 ? 0.2 : -0.16), r = 7.6 + (i % 2) * 1.6; return { hq: i === 3 ? 1 : 0, kind: 'beam', tex: 'flow', v: i % 2, tile: 7, scroll: i % 2 ? 10 : -10, seg: 22, from: (I, h) => { const a = an(I); return [h.x + Math.cos(a) * r, h.y + Math.sin(a) * r * 0.85, h.z]; }, mid: (I, h) => [h.x, h.y - 0.6, h.z + 36 + i * 3], to: (I, h) => { const a = an(I) + 2.5; return [h.x + Math.cos(a) * r, h.y + Math.sin(a) * r * 0.85, h.z]; }, width: [0.9, 1.6, 1.9, 1.6, 0.9], color: i % 2 ? ['#22b4ff', '#8a4aff', '#ff2f9c'] : ['#ff2f9c', '#d22bff', '#5a5aff'], alpha: [0.1, 0.55, 0.75, 0.55, 0.1] }; };
     const back = (I) => (I.st.rew > 0 ? 1 : 0);
+    // ---- the pieces its effects are made of
+    {
+      const V = A.FX.V;
+      const tri = (g, r, a) => { for (let k = 0; k <= 3; k++) g.lineTo(Math.cos(a + (k * TAU) / 3) * r, Math.sin(a + (k * TAU) / 3) * r); };
+      // each one leans a little inside the last: straight lines that look like a whirlpool
+      V.def('triwhirl', (g, c, v, N) => { g.translate(N / 2, N / 2); g.lineJoin = 'round'; for (let i = 0, r = N * 0.48; i < 15; i++, r *= 0.862) V.lit(g, c, 1.7 * (1 - i / 24), 1 - i / 17, (q) => tri(q, r, -Math.PI / 2 + i * 0.145 * (v ? -1 : 1))); }, { vars: 2, size: 320 });
+      V.def('triring', (g, c, v, N) => { g.translate(N / 2, N / 2); g.lineJoin = 'round'; V.lit(g, c, 3, 1, (q) => tri(q, N * 0.46, -Math.PI / 2)); V.lit(g, c, 1.2, 0.6, (q) => tri(q, N * 0.39, -Math.PI / 2)); }, { size: 256 });
+      V.def('triwire', (g, c, v, N) => { g.translate(N / 2, N * 0.56); g.lineJoin = 'round'; V.lit(g, c, N * 0.05, 1, (q) => tri(q, N * 0.4, -Math.PI / 2)); if (v) { g.fillStyle = V.rgba(V.hot(c, 0.7), 0.8); g.beginPath(); tri(g, N * 0.2, Math.PI / 2); g.fill(); } }, { vars: 2 });
+      V.lay('steparc', (g, s, k, c) => { V.lit(g, c, 1.8, k, (q) => { q.moveTo(-s, s * 0.9); q.lineTo(-s, 0); q.lineTo(0, 0); q.lineTo(0, -s * 0.9); q.lineTo(s, -s * 0.9); }); g.fillStyle = V.rgba(c, 0.3 * k); g.fillRect(-s, 0, s, s * 0.9); }, { n: 22, turn: 2.6, r0: 0.6, r1: 0.88, s0: 0.03, s1: 0.066, fade: 'tail', size: 256 });
+      // steps, three sides to each, for its ribbons
+      V.band('stairs', 3, (g, w, N, c) => { const h = N * 0.4, P = (p, k, al) => { g.fillStyle = V.rgba(V.hot(c, k), al); g.beginPath(); p.forEach((q) => g.lineTo(q[0] * w, q[1] * h)); g.closePath(); g.fill(); }; P([[-0.5, -0.5], [0, -0.95], [0.5, -0.5], [0, -0.05]], 0.65, 1); P([[-0.5, -0.5], [0, -0.05], [0, 0.95], [-0.5, 0.5]], 0.12, 0.85); P([[0.5, -0.5], [0, -0.05], [0, 0.95], [0.5, 0.5]], 0, 0.45); });
+    }
     const pxVfx = () => [
       { kind: 'draw', solid: 1, draw: (ctx, I, h, pass) => { if (pass === 'solidBack') { blocks(ctx, I, h, false); body(ctx, I, 1, 1); } else blocks(ctx, I, h, true); } },
       // behind it all
       { lo: 1, hq: 1, kind: 'glow', side: -1, at: PO, r: 12.5, color: '#c01a9a', alpha: 0.3, pulse: [0.05, 1.3] },
-      { lo: 1, hq: 1, side: -1, local: 1, at: B(6), shape: { k: 'disk', r: 7.5 }, rate: 7, prewarm: 4, life: [2.6, 4], speed: [0.4, 1.4], dir: 'up', spread: 0.8, tex: 'vapor', size: [2.4, 4.6, 6], alpha: [0, 0.16, 0.1, 0], pick: ['#e01a8a', '#7a1aff', '#2a4aff'], rot: [0, TAU], spin: [-0.4, 0.4] },
       { lo: 2, kind: 'draw', draw: echoes },
       { lo: 2, kind: 'glow', side: -1, at: PO, tex: 'flare', v: 1, r: 8.4, spin: -0.14, color: '#a01ae0', alpha: 0.5, pulse: [0.12, 2.1] },
       // the light the blocks give off, so they hold their colour in the dark
-      { kind: 'draw', draw: glowOn },
+      { on: 1, kind: 'draw', draw: glowOn },
       // the knot, and the loops
-      { kind: 'orbit', n: 3, speed: 1.45, path: knot(10.2, 0, 1), trail: { ribbon: 1, time: 1.7, width: [0.6, 1.05, 0.8, 0.4, 0], color: ['#ff9ad4', '#ff2f9c', '#b020ff', '#4a2aff'], alpha: [0.95, 0.9, 0.7, 0.35, 0] }, draw: lamp('#ff4ab0') },
-      { hq: 1, kind: 'orbit', n: 2, speed: 1.2, path: knot(8, 1.05, -1), trail: { ribbon: 1, time: 1.5, width: [0.4, 0.75, 0.5, 0.25, 0], color: ['#a8ecff', '#22b4ff', '#4a5aff', '#6a2aff'], alpha: [0.95, 0.85, 0.6, 0.3, 0] }, draw: lamp('#3ac4ff') },
+      { kind: 'orbit', n: 3, speed: 1.45, path: knot(10.2, 0, 1), trail: { ribbon: 1, tex: 'stairs', tile: 1.9, time: 1.7, width: [0.6, 1.05, 0.8, 0.4, 0], color: ['#ff9ad4', '#ff2f9c', '#b020ff', '#4a2aff'], alpha: [0.95, 0.9, 0.7, 0.35, 0] }, draw: lamp('#ff4ab0') },
+      { hq: 1, kind: 'orbit', n: 2, speed: 1.2, path: knot(8, 1.05, -1), trail: { ribbon: 1, tex: 'stairs', tile: 1.9, time: 1.5, width: [0.4, 0.75, 0.5, 0.25, 0], color: ['#a8ecff', '#22b4ff', '#4a5aff', '#6a2aff'], alpha: [0.95, 0.85, 0.6, 0.3, 0] }, draw: lamp('#3ac4ff') },
       ...[0, 1, 2, 3].map(loop),
-      // rings of wind and blades of light turning about you, some of them backwards
-      { lo: 1, local: 1, at: B(5.4), flat: [0.15, 1.2], rate: 0.45, prewarm: 5, life: [3.2, 4.4], tex: 'swirl', size: [6.8, 10, 11.2], alpha: [0, 0.45, 0.32, 0], spin: [-1.8, 1.8], rot: [0, TAU], pick: ['#ff2a9a', '#8a3cff', '#2a8aff'] },
-      { lo: 2, local: 1, at: B(3.4), flat: [0.05, 1.1], rate: 1.1, life: [0.55, 0.9], tex: 'slash', size: [3.2, 7.2, 9.4], alpha: [0, 1, 0.65, 0], spin: [-9, -5], rot: [0, TAU], pick: ['#ff4ab4', '#a04aff', '#3ab8ff'] },
       // rain: up on your left, down on your right
       { at: (I, h) => [h.x - 5, h.y, h.z + 0.1], shape: { k: 'cyl', r: 5.4, h: 4 }, rate: 34, life: [0.9, 1.6], speed: [9, 15], dir: 'up', tex: 'streak', stretch: 0.17, maxLen: 3.6, size: [0.08, 0.16, 0.05], alpha: [0, 0.95, 0], pick: ['#ff8ac8', '#ff4ab0', '#ffffff'] },
       { at: (I, h) => [h.x + 5, h.y, h.z + 18], shape: { k: 'cyl', r: 5.4, h: 5 }, rate: 34, life: [0.9, 1.35], speed: [10, 15], dir: 'down', tex: 'streak', stretch: 0.17, maxLen: 3.6, size: [0.08, 0.16, 0.05], alpha: [0, 0.95, 0], pick: ['#8ae0ff', '#4a9aff', '#ffffff'] },
@@ -272,25 +286,26 @@
       { local: 1, at: B(1), shape: { k: 'cyl', r: 10, r0: 3, h: 16, fy: 0.85 }, rate: 11, prewarm: 3, life: [1.8, 3.2], speed: [0.5, 1.4], dir: 'up', orbit: 0.3, tex: 'cubelet', size: [0.1, 0.62, 0.5, 0.05], sj: [0.5, 1.6], alpha: [0, 1, 0.9, 0], pick: ['#ff4ab0', '#9a5aff', '#3ac0ff', '#ffb0e0'], rot: [0, TAU], spin: [-2, 2] },
       { solid: 1, add: 0, local: 1, at: PO, shape: { k: 'ring', r: 10, r0: 6, axis: () => FACE }, rate: 6, prewarm: 4, life: [2.4, 4], speed: [0.6, 1.6], dir: 'in', tex: 'checker', size: [0.34, 0.28, 0.05], sj: [0.6, 1.5], alpha: [0, 1, 1, 0], pick: ['#ff6ab8', '#ffffff', '#8a4aff'], rot: [0, TAU], spin: [-2.4, 2.4] },
       { hq: 1, local: 1, at: B(6), shape: { k: 'shell', r: 10.5, r0: 7, fz: 0.9 }, rate: 1.6, prewarm: 2, life: [1.6, 2.6], tex: 'penrose', size: [0.2, 1.4, 1.9], sj: [0.6, 1.2], alpha: [0, 0.75, 0], pick: ['#ff4ab0', '#9a5aff', '#3ac0ff'], rot: [0, TAU], spin: [-0.8, 0.8] },
-      { local: 1, at: B(6), shape: { k: 'sphere', r: 10.5, fz: 0.9 }, rate: 34, prewarm: 2, life: [1, 2.2], speed: [0.2, 0.7], twinkle: 6, tex: 'glint', size: [0.1, 0.8, 0.1], sj: [0.5, 1.5], alpha: [0, 1, 0], pick: ['#ffffff', '#ffb0e0', '#a0ecff'] },
-      { at: B(0.1), shape: { k: 'cyl', r: 9, r0: 1, h: 4 }, rate: 52, prewarm: 2, life: [1.4, 2.8], speed: [1.2, 3.6], dir: 'up', spread: 0.25, orbit: -0.4, twinkle: 6, tex: 'ember', size: [0.14, 0.22, 0.08], sj: [0.5, 2], alpha: [0, 1, 0.9, 0], pick: ['#ff7ac4', '#b07aff', '#6ad4ff'] },
-      { lo: 1, hq: 1, local: 1, at: B(5), shape: { k: 'sphere', r: 9.6, fz: 0.8 }, rate: 7, prewarm: 4, life: [3, 5], speed: [0.2, 0.7], dir: 'up', tex: 'soft', size: [0.4, 0.75, 0.6], sj: [0.5, 1.8], alpha: [0, 0.42, 0], pick: ['#ff4ab0', '#8a5aff', '#4ac0ff'] },
       // on the floor: its shadow, turning; rings that begin wide and shrink to nothing at your feet
       { lo: 2, kind: 'draw', draw: (ctx, I, h, pass) => { if (pass !== 'back') return; const t = I.t; ctx.save(); K.ground(ctx, h.x, h.y, h.z); K.add(ctx); for (const [r, w, a, c] of [[10.4, 0.16, 0.28, '#8a2aff']]) { ctx.save(); ctx.rotate(t * w); ctx.globalAlpha = a; ctx.drawImage(V.tex('penrose', c), -r, -r, r * 2, r * 2); ctx.restore(); } K.norm(ctx); ctx.restore(); } },
-      { kind: 'ring', ground: 1, every: [0.9, 1.4], life: 1.8, r: [11.5, 0.8], alpha: [0, 0.75, 0.9, 0], width: [0.04, 0.16, 0.4], color: ['#5a4aff', '#ff3aa4', '#ffffff'] },
-      { local: 1, at: B(0.05), shape: { k: 'ring', r: 7.8, r0: 7 }, rate: 84, life: [0.45, 0.9], speed: [0.6, 1.6], dir: 'up', tex: 'lick', size: [0.35, 0.8, 0.55], sj: [0.6, 1.7], alpha: [0, 0.8, 0.6, 0], color: PINK, rot: [-0.25, 0.25] },
-      { kind: 'ring', local: 1, at: PO, axis: () => FACE, fire: (I) => I.st.tnow && I.st.n0 % 3 === 0, life: 1.5, r: [12.5, 3], alpha: [0, 0.75, 0], width: [0.05, 0.22, 0.12], color: ['#ff4aa8', '#ffffff'] },
       // on you
-      { at: B(3), shape: { k: 'body' }, rate: 32, life: [0.5, 0.95], speed: [0.9, 2.2], dir: 'up', spread: 0.25, tex: 'lick', size: [0.34, 0.72, 0.55], sj: [0.6, 1.4], alpha: [0, 0.6, 0.5, 0], color: PINK, rot: [-0.35, 0.35] },
       { at: B(3), shape: { k: 'sphere', r: 1 }, burst: { n: 18, every: [0.4, 0.9] }, life: [0.6, 1.2], speed: [8, 17], drag: 1.8, acc: [0, 0, 8], tex: 'streak', stretch: 0.12, maxLen: 2.4, size: [0.12, 0.1, 0.02], alpha: [1, 1, 0], pick: ['#ffd0ec', '#ff4ab0', '#5ac8ff'] },
-      { at: B(3), shape: { k: 'body' }, rate: 5, life: [0.14, 0.26], fps: 26, tex: 'bolt', size: [1.1, 1.7], sj: [0.7, 1.4], alpha: [1, 0.8, 0], pick: ['#6ad8ff', '#ff7ac8'], rot: [0, TAU] },
       { kind: 'arc', n: 1, every: [0.3, 0.8], life: 0.26, jag: 1, seg: 12, ends: (I, h) => { const o = I.st.O, a = -Math.PI / 2 + ((Math.random() * 3) | 0) * (TAU / 3) + I.st.tw * 0.55, r = 7.4; return [K.chest(h, 0, 0), [o[0] + Math.cos(a) * r, o[1], o[2] - (Math.sin(a) * r) / C]]; }, width: [0.16, 0.06], color: ['#ffffff', '#ff4ab0'], alpha: 1 },
-      ...[-1, 1].map((s) => ({ hq: 1, kind: 'trail', ribbon: 1, at: (I, h) => K.hand(h, s), time: 0.6, width: [0.1, 0.4, 0.2, 0], color: s < 0 ? ['#ff9ad4', '#ff2f9c'] : ['#a8ecff', '#22b4ff'], alpha: [0.8, 0.5, 0] })),
+      ...[-1, 1].map((s) => ({ hq: 1, kind: 'trail', ribbon: 1, tex: 'stairs', tile: 1.9, at: (I, h) => K.hand(h, s), time: 0.6, width: [0.1, 0.4, 0.2, 0], color: s < 0 ? ['#ff9ad4', '#ff2f9c'] : ['#a8ecff', '#22b4ff'], alpha: [0.8, 0.5, 0] })),
       // time running back: everything in the air is pulled in to you
       { at: PO, shape: { k: 'shell', r: 13, r0: 9 }, rate: 130, when: back, life: [0.5, 0.8], speed: [9, 14], dir: 'in', tex: 'streak', stretch: 0.14, maxLen: 3, size: [0.06, 0.16, 0.12], alpha: [0, 1, 0.8, 0], pick: ['#ffffff', '#ff7ac8', '#7ad8ff'] },
       // the way you came is still there
-      { at: B(0.1), shape: { k: 'disk', r: 2.6 }, rate: 40, life: [0.9, 1.8], speed: [0.5, 1.8], dir: 'up', tex: 'lick', size: [0.5, 0.9, 0.5], sj: [0.6, 1.5], alpha: [0, 0.8, 0.6, 0], color: PINK, rot: [-0.3, 0.3], when: (I) => I.st.mv },
       { solid: 1, add: 0, at: B(0.4), shape: { k: 'cyl', r: 2, h: 3 }, rate: 12, life: [1, 2], speed: [0.2, 0.8], dir: 'up', tex: 'checker', size: [0.4, 0.3, 0.05], sj: [0.6, 1.4], alpha: [1, 1, 0], pick: ['#ff6ab8', '#8a4aff'], rot: [0, TAU], spin: [-3, 3], when: (I) => I.st.mv },
+      // triangles in triangles, turning against each other; stairs climbing round you and never arriving
+      { lo: 2, local: 1, at: B(5.4), flat: [0.2, 1.25], rate: 0.42, prewarm: 5, life: [3.6, 4.8], tex: 'triwhirl', size: [6.4, 10, 11], alpha: [0, 0.5, 0.42, 0], spin: [-0.8, 0.8], rot: [0, TAU], pick: ['#ff2a9a', '#8a3cff', '#2a8aff'] },
+      { lo: 2, local: 1, at: B(3.6), flat: [0.05, 0.9], rate: 0.9, prewarm: 1, life: [1.2, 1.8], tex: 'steparc', size: [5.6, 7.8, 9], alpha: [0, 1, 0.8, 0], spin: [-3.4, -2], rot: [0, TAU], pick: ['#ff4ab4', '#a04aff', '#3ab8ff'] },
+      { local: 1, at: B(6), shape: { k: 'sphere', r: 10.5, fz: 0.9 }, rate: 24, prewarm: 2, life: [1.2, 2.4], speed: [0.2, 0.7], tex: 'triwire', size: [0.05, 0.42, 0.05], sj: [0.5, 1.8], alpha: [0, 1, 0], pick: ['#ffffff', '#ff7ac4', '#8ad8ff', '#b07aff'], rot: [0, TAU], spin: [-1.6, 1.6] },
+      { at: B(0.1), shape: { k: 'cyl', r: 9, r0: 1, h: 3 }, rate: 30, prewarm: 2, life: [1.4, 2.8], speed: [1.2, 3.6], dir: 'up', orbit: -0.4, tex: 'triwire', size: [0.08, 0.26, 0.05], sj: [0.6, 1.6], alpha: [0, 1, 0.9, 0], pick: ['#ff7ac4', '#b07aff', '#6ad4ff'], rot: [0, TAU], spin: [-2, 2] },
+      // the ground falls away into them: they begin wide and end at your feet
+      { lo: 2, local: 1, at: B(0.08), flat: [0, 0], yaw: [0, 0], rate: 1.5, prewarm: 3, life: [2.4, 2.4], tex: 'triring', size: [12, 6, 0.6], alpha: [0, 0.8, 1, 0], pick: ['#ff3aa4', '#7a4aff', '#3ab0ff'] },
+      // you: pieces of you come loose, and are cubes
+      { at: B(3), shape: { k: 'body' }, rate: 22, life: [0.7, 1.4], speed: [0.8, 2.4], dir: 'out', tex: 'cubelet', size: [0.05, 0.34, 0.1], sj: [0.6, 1.5], alpha: [0, 1, 0.9, 0], pick: ['#ff4ab0', '#9a5aff', '#3ac0ff'], rot: [0, TAU], spin: [-3, 3] },
+      { at: B(2), shape: { k: 'cyl', r: 2.4, h: 4 }, rate: 34, life: [0.9, 1.8], speed: [0.2, 0.8], dir: 'up', tex: 'triwire', size: [0.6, 0.45, 0.05], sj: [0.5, 1.5], alpha: [1, 0.9, 0], pick: ['#ff4ab4', '#a04aff', '#3ab8ff'], rot: [0, TAU], spin: [-2, 2], when: (I) => I.st.mv },
     ];
     SIG.paradox = {
       plateZ: 26,
@@ -420,6 +435,18 @@
     // what holds the hourglass together: threads of light, leaning, going round it
     const strut = (i) => { const an = (I) => (i / 6) * TAU + I.st.rt * 0.3, p = (z, r, o) => (I, h) => { const a = an(I) + o; return [h.x + Math.cos(a) * r, h.y + Math.sin(a) * r * 0.5, h.z + z]; }; return { kind: 'beam', tex: 'flow', v: i % 2, tile: 5, scroll: i % 2 ? 7 : -7, seg: 14, from: p(-6.4, 3.6, 0), mid: p(MIDZ, 4.8, 0.7), to: p(TOPZ - 0.4, 3.6, 1.4), width: [0.6, 0.9, 0.6], color: ['#ff8a1a', '#ffc050', '#2aa8ff'], alpha: [0.75, 0.8, 0.75] }; };
     const back = (I) => (I.st.w < -0.6 ? 1 : 0), fwd = (I) => (I.st.w > 0.3 ? 1 : 0);
+    // ---- the pieces its effects are made of
+    {
+      const V = A.FX.V;
+      // the sky as a night-long photograph
+      V.def('startrail', (g, c, v, N) => { const m = N / 2, r = K.rng(5 + v); g.translate(m, m); g.lineCap = 'round'; for (let i = 0; i < 46; i++) { const R = m * (0.08 + 0.88 * Math.sqrt((i + r()) / 46)), a = r() * TAU, L = 0.7 + 0.5 * r(), al = (0.35 + 0.65 * r()) * Math.min(1, (1 - R / m) * 7); for (let k = 0; k < 6; k++) { g.strokeStyle = V.rgba(V.hot(c, 0.2 + 0.7 * (k / 5)), al * ((k + 1) / 6)); g.lineWidth = 0.7 + 1.5 * (k / 5) * r(); g.beginPath(); g.arc(0, 0, R, a + (L * k) / 6, a + (L * (k + 1)) / 6 + 0.01); g.stroke(); } } }, { vars: 2, size: 300 });
+      V.lay('ticks', (g, s, k, c, i) => { const L = i % 5 ? 0.45 : 1; V.lit(g, c, i % 5 ? 1.1 : 2, 1, (q) => { q.moveTo(-s * L, 0); q.lineTo(s * 0.4, 0); }); }, { n: 60, r0: 0.9, s0: 0.11, out: 1, vars: 1, size: 300 });
+      // wind-lines on sand
+      V.def('dunes', (g, c, v, N) => { const m = N / 2; g.translate(m, m); for (let i = 0; i < 12; i++) { const r = 0.2 + i * 0.065; V.lit(g, c, 1.3, (0.35 + 0.65 * Math.sin((i / 11) * Math.PI)) * 0.9, (q) => { for (let k = 0; k <= 100; k++) { const a = (k / 100) * TAU, w = r + 0.035 * Math.sin(a * 3 + i * 0.5 + v) + 0.018 * Math.sin(a * 7 - i * 0.8); q.lineTo(Math.cos(a) * m * w, Math.sin(a) * m * w); } }); } }, { vars: 2, size: 288 });
+      V.def('grain', (g, c, v, N) => { const m = N / 2, s = m * 0.8, P = (p, k) => { g.fillStyle = V.rgba(V.hot(c, k), 1); g.beginPath(); p.forEach((q) => g.lineTo(m + q[0] * s, m + q[1] * s)); g.closePath(); g.fill(); }; P([[0, -1], [0.7, 0], [0, 0]], 0.9); P([[0, -1], [-0.7, 0], [0, 0]], 0.55); P([[0, 1], [-0.7, 0], [0, 0]], 0.05); P([[0, 1], [0.7, 0], [0, 0]], 0.3); });
+      // a rule, with its marks
+      V.band('rule', 10, (g, w, N, c, i) => { V.lit(g, c, N * 0.03, 1, (q) => { q.moveTo(-w / 2, -N * 0.3); q.lineTo(w / 2, -N * 0.3); q.moveTo(-w / 2, N * 0.3); q.lineTo(w / 2, N * 0.3); }); const L = i % 5 ? 0.12 : 0.3; g.strokeStyle = V.rgba(V.hot(c, 0.8), 1); g.lineWidth = N * (i % 5 ? 0.022 : 0.045); g.beginPath(); g.moveTo(0, -N * 0.3); g.lineTo(0, -N * 0.3 + N * L); g.moveTo(0, N * 0.3); g.lineTo(0, N * 0.3 - N * L); g.stroke(); g.fillStyle = V.rgba(c, 0.2); g.fillRect(-w / 2, -N * 0.3, w + 0.5, N * 0.6); }, { size: 160 });
+    }
     const etVfx = () => [
       { kind: 'draw', solid: 1, draw: (ctx, I, h, pass) => {
         const x = h.x, y = BY(h.y, h.z), f = pass === 'solidFront', W = FW / FP, HH = FH / FP; ctx.save(); neck(ctx, h);
@@ -431,8 +458,6 @@
       // behind it all: night above, day below
       { lo: 1, hq: 1, kind: 'glow', side: -1, at: B(14), r: 9, color: '#1a7aff', alpha: 0.32, pulse: [0.05, 1.2] },
       { lo: 1, hq: 1, kind: 'glow', side: -1, at: B(-1), r: 9, color: '#ff8a1a', alpha: 0.3, pulse: [0.05, 1.5] },
-      { lo: 1, side: -1, local: 1, at: B(12), shape: { k: 'disk', r: 6 }, rate: 5, prewarm: 4, life: [2.6, 4], speed: [0.4, 1.2], dir: 'down', spread: 0.8, tex: 'vapor', size: [2.2, 4.2, 5.4], alpha: [0, 0.22, 0.14, 0], pick: ['#2a8aff', '#1ac0ff', '#5a5aff'], rot: [0, TAU], spin: [0.1, 0.5] },
-      { lo: 1, hq: 1, side: -1, local: 1, at: B(1), shape: { k: 'disk', r: 6 }, rate: 5, prewarm: 4, life: [2.6, 4], speed: [0.3, 1], dir: 'up', spread: 0.8, tex: 'vapor', size: [2, 4, 5.2], alpha: [0, 0.2, 0.12, 0], pick: ['#ff9a2a', '#ff6a14', '#ffc040'], rot: [0, TAU], spin: [-0.5, -0.1] },
       { lo: 2, kind: 'glow', side: -1, at: B(TOPZ - 3), tex: 'flare', v: 1, r: 7.6, spin: 0.1, color: '#2ab0ff', alpha: 0.6, pulse: [0.1, 2] },
       // the thread that runs through you, and the shine of what is in the glass
       { kind: 'draw', draw: (ctx, I, h, pass) => {
@@ -444,39 +469,36 @@
       ...[0, 1, 2, 3, 4, 5].map(strut),
       { kind: 'draw', draw: faces },
       // nights coming in from above, a slow whirl of them over the glass
-      { lo: 2, local: 1, at: B(TOPZ + 3.4), flat: [0, 0.16], rate: 0.8, prewarm: 5, life: [3, 4.2], tex: 'swirl', size: [7.4, 5.6, 3.2], alpha: [0, 0.8, 0.7, 0], spin: [1.4, 2.4], rot: [0, TAU], pick: ['#3ac0ff', '#5a7aff', '#8aeaff'] },
       ...[0, 1, 2, 3].map((i) => { const a = (I) => (i / 4) * TAU + I.st.rt * 0.35; return { hq: i % 2, kind: 'beam', tex: 'flow', v: i % 2, tile: 7, scroll: 9, seg: 16, from: (I, h) => [h.x + Math.cos(a(I)) * 8.4, h.y + Math.sin(a(I)) * 7, h.z + 21], mid: (I, h) => [h.x + Math.cos(a(I) + 1.1) * 6, h.y + Math.sin(a(I) + 1.1) * 5, h.z + 20], to: (I, h) => [h.x, h.y, h.z + TOPZ + 0.8], width: [2, 1.5, 0.6], color: ['#2a5aff', '#3ac0ff', '#d0faff'], alpha: [0, 0.75, 0.9] }; }),
       { local: 1, at: B(TOPZ + 1), shape: { k: 'cyl', r: 8, r0: 4, h: 7 }, rate: 26, when: fwd, life: [0.9, 1.5], speed: [0.5, 2], dir: 'tan', attract: { to: () => [0, 0, 0.6], k: 13, swirl: 6, kill: 0.8 }, tex: 'streak', stretch: 0.16, maxLen: 3, size: [0.07, 0.16, 0.14], alpha: [0, 1, 0.9, 0], pick: ['#ffffff', '#8ae8ff', '#5a9aff'] },
-      // days running out of the bottom, across the floor and up into the air round you
-      { at: B(0.1), shape: { k: 'cyl', r: 8.2, r0: 2, h: 2 }, rate: 56, prewarm: 2, life: [1.4, 2.8], speed: [1.4, 4], dir: 'up', spread: 0.2, orbit: 0.6, twinkle: 6, tex: 'ember', size: [0.14, 0.24, 0.08], sj: [0.5, 2], alpha: [0, 1, 0.9, 0], color: ['#ffe6a0', '#ffb030', '#e06010'] },
-      { local: 1, at: B(0.05), shape: { k: 'ring', r: 7, r0: 6.2 }, rate: 70, life: [0.45, 0.95], speed: [0.6, 1.6], dir: 'up', orbit: 0.8, tex: 'lick', size: [0.35, 0.85, 0.6], sj: [0.6, 1.6], alpha: [0, 0.8, 0.6, 0], color: GOLD, rot: [-0.25, 0.25] },
       // the sun and the moon, on the track with no end
-      { kind: 'orbit', n: 1, speed: 1.5, path: eight(9.3, 0, 6.6, 1), trail: { ribbon: 1, time: 2.2, width: [0.7, 1.2, 0.85, 0.4, 0], color: ['#ffe0a0', '#ffa020', '#ff5a10', '#8a1a10'], alpha: [0.95, 0.9, 0.65, 0.3, 0] }, draw: orb('#ff9a28', 0) },
-      { kind: 'orbit', n: 1, phase: 0.5, speed: 1.5, path: eight(9.3, 0, 6.6, 1), trail: { ribbon: 1, time: 2.2, width: [0.7, 1.2, 0.85, 0.4, 0], color: ['#d0f8ff', '#3ac0ff', '#2a5aff', '#2a1a9a'], alpha: [0.95, 0.9, 0.65, 0.3, 0] }, draw: moon },
-      { hq: 1, kind: 'orbit', n: 2, speed: -1.25, path: eight(7.6, 1.57, 8.4, 1), trail: { ribbon: 1, time: 1.6, width: [0.3, 0.6, 0.4, 0.2, 0], color: ['#ffffff', '#ffe0a0', '#8ae0ff'], alpha: [0.9, 0.7, 0.4, 0] } },
-      // winds
-      { lo: 1, local: 1, at: B(5), flat: [0.1, 0.9], rate: 0.5, prewarm: 5, life: [3.2, 4.4], tex: 'swirl', size: [6, 8.4, 9.4], alpha: [0, 0.5, 0.36, 0], spin: [0.9, 1.7], rot: [0, TAU], pick: ['#ff9a2a', '#3ab0ff'] },
-      { lo: 2, local: 1, at: B(3), flat: [0.05, 0.7], rate: 1.5, life: [0.55, 0.9], tex: 'slash', size: [3, 6.4, 8.2], alpha: [0, 0.95, 0.6, 0], spin: [5, 8], rot: [0, TAU], pick: ['#ffb63a', '#4ad0ff'] },
+      { kind: 'orbit', n: 1, speed: 1.5, path: eight(9.3, 0, 6.6, 1), trail: { ribbon: 1, tex: 'rule', tile: 2.6, time: 2.2, width: [0.7, 1.2, 0.85, 0.4, 0], color: ['#ffe0a0', '#ffa020', '#ff5a10', '#8a1a10'], alpha: [0.95, 0.9, 0.65, 0.3, 0] }, draw: orb('#ff9a28', 0) },
+      { kind: 'orbit', n: 1, phase: 0.5, speed: 1.5, path: eight(9.3, 0, 6.6, 1), trail: { ribbon: 1, tex: 'rule', tile: 2.6, time: 2.2, width: [0.7, 1.2, 0.85, 0.4, 0], color: ['#d0f8ff', '#3ac0ff', '#2a5aff', '#2a1a9a'], alpha: [0.95, 0.9, 0.65, 0.3, 0] }, draw: moon },
+      { hq: 1, kind: 'orbit', n: 2, speed: -1.25, path: eight(7.6, 1.57, 8.4, 1), trail: { ribbon: 1, tex: 'rule', tile: 2.6, time: 1.6, width: [0.3, 0.6, 0.4, 0.2, 0], color: ['#ffffff', '#ffe0a0', '#8ae0ff'], alpha: [0.9, 0.7, 0.4, 0] } },
       // the works: numerals and little wheels, let go
       { local: 1, at: B(1), shape: { k: 'cyl', r: 8.6, r0: 4, h: 14, fy: 0.86 }, rate: 6, prewarm: 3, life: [2, 3.4], speed: [0.5, 1.3], dir: 'up', orbit: 0.25, tex: 'numeral', size: [0.4, 0.9, 0.8], sj: [0.7, 1.3], alpha: [0, 1, 0.8, 0], pick: ['#ffc050', '#6ae0ff'], rot: [-0.3, 0.3] },
       { hq: 1, local: 1, at: B(1), shape: { k: 'cyl', r: 8.8, r0: 5, h: 14, fy: 0.86 }, rate: 3, prewarm: 3, life: [2.4, 3.8], speed: [0.2, 0.8], dir: 'up', orbit: -0.25, tex: 'gear', size: [0.3, 1, 0.9], sj: [0.6, 1.4], alpha: [0, 0.9, 0.7, 0], pick: ['#ffa83a', '#ffd070'], rot: [0, TAU], spin: [-1.6, 1.6] },
-      { local: 1, at: B(6.5), shape: { k: 'sphere', r: 9.2, fz: 1.15 }, rate: 30, prewarm: 2, life: [1.2, 2.4], speed: [0.2, 0.8], dir: 'up', orbit: 0.12, twinkle: 6, tex: 'glint', size: [0.1, 0.75, 0.1], sj: [0.5, 1.5], alpha: [0, 1, 0], pick: ['#ffffff', '#ffe0a0', '#a0ecff'] },
       { at: B(0.1), shape: { k: 'cyl', r: 7.8, r0: 1.4, h: 3 }, rate: 26, when: fwd, life: [0.8, 1.4], speed: [7, 13], dir: 'up', tex: 'streak', stretch: 0.17, maxLen: 3.6, size: [0.07, 0.15, 0.05], alpha: [0, 0.9, 0], pick: ['#ffe0a0', '#ffb040', '#8ae8ff'] },
-      { lo: 1, hq: 1, local: 1, at: B(5), shape: { k: 'sphere', r: 8.6, fz: 0.9 }, rate: 6, prewarm: 4, life: [3, 5], speed: [0.2, 0.7], dir: 'up', tex: 'soft', size: [0.4, 0.75, 0.6], sj: [0.5, 1.7], alpha: [0, 0.4, 0], pick: ['#ffb040', '#4ac0ff'] },
       // on the floor: the hour, and every second of it
       { lo: 2, kind: 'draw', draw: (ctx, I, h, pass) => { if (pass !== 'back') return; ctx.save(); K.ground(ctx, h.x, h.y, h.z); K.add(ctx); ctx.rotate(-I.st.rt * 0.16); ctx.globalAlpha = 0.5; ctx.drawImage(V.tex('dial', '#ff9a2a'), -9.4, -9.4, 18.8, 18.8); K.norm(ctx); ctx.restore(); } },
       { kind: 'ring', ground: 1, every: [1, 1], life: 1.9, r: [1, 9.8], alpha: [0.75, 0.35, 0], width: [0.4, 0.14, 0.04], color: ['#fff0c0', '#ffa830', '#3a8aff'] },
       { kind: 'ring', local: 1, at: NECK, axis: () => T1, fire: (I) => I.st.now, life: 1.6, r: [2, 13], alpha: [1, 0.5, 0], width: [0.6, 0.22, 0.04], color: ['#ffffff', '#5ae0ff', '#ffa030'] },
       // on you
-      { at: B(3), shape: { k: 'body' }, rate: 18, life: [0.5, 0.95], speed: [0.9, 2.2], dir: 'up', spread: 0.25, tex: 'lick', size: [0.32, 0.7, 0.52], sj: [0.6, 1.4], alpha: [0, 0.6, 0.5, 0], color: SKY, rot: [-0.35, 0.35] },
-      { at: B(1), shape: { k: 'body' }, rate: 14, life: [0.5, 0.95], speed: [0.9, 2.2], dir: 'down', spread: 0.25, tex: 'lick', size: [0.32, 0.7, 0.52], sj: [0.6, 1.4], alpha: [0, 0.6, 0.5, 0], color: GOLD, rot: [Math.PI - 0.35, Math.PI + 0.35] },
       { at: B(3), shape: { k: 'sphere', r: 1 }, burst: { n: 14, every: [0.5, 0.5] }, life: [0.6, 1.1], speed: [7, 15], drag: 1.8, acc: [0, 0, -7], tex: 'streak', stretch: 0.12, maxLen: 2.2, size: [0.12, 0.1, 0.02], alpha: [1, 1, 0], pick: ['#fff2c0', '#ffb030', '#6ae0ff'] },
-      { at: B(3), shape: { k: 'body' }, rate: 3.4, life: [0.14, 0.26], fps: 26, tex: 'bolt', size: [1, 1.5], sj: [0.7, 1.4], alpha: [1, 0.8, 0], pick: ['#6ad8ff', '#ffd070'], rot: [0, TAU] },
-      ...[-1, 1].map((s) => ({ hq: 1, kind: 'trail', ribbon: 1, at: (I, h) => K.hand(h, s), time: 0.6, width: [0.1, 0.4, 0.2, 0], color: s < 0 ? ['#ffe0a0', '#ff9a20'] : ['#c0f4ff', '#3ab8ff'], alpha: [0.8, 0.5, 0] })),
+      ...[-1, 1].map((s) => ({ hq: 1, kind: 'trail', ribbon: 1, tex: 'rule', tile: 2.6, at: (I, h) => K.hand(h, s), time: 0.6, width: [0.1, 0.4, 0.2, 0], color: s < 0 ? ['#ffe0a0', '#ff9a20'] : ['#c0f4ff', '#3ab8ff'], alpha: [0.8, 0.5, 0] })),
       // time going back: it all runs up into the sky again
       { at: B(0.1), shape: { k: 'cyl', r: 8, r0: 0.6, h: 5 }, rate: 170, when: back, life: [0.7, 1.2], speed: [14, 24], dir: 'up', tex: 'streak', stretch: 0.14, maxLen: 4, size: [0.08, 0.18, 0.06], alpha: [0, 1, 0], pick: ['#ffe0a0', '#ffb030', '#8ae8ff', '#ffffff'] },
-      { lo: 2, local: 1, at: B(3), flat: [0, 0.4], rate: 5, when: back, life: [0.5, 0.8], tex: 'slash', size: [3, 6.6, 8.6], alpha: [0, 1, 0.65, 0], spin: [-12, -8], rot: [0, TAU], pick: ['#8aeaff', '#ffd070'] },
-      { at: B(0.1), shape: { k: 'disk', r: 2.4 }, rate: 40, life: [0.9, 1.8], speed: [0.5, 1.8], dir: 'up', tex: 'lick', size: [0.5, 0.9, 0.5], sj: [0.6, 1.5], alpha: [0, 0.8, 0.6, 0], color: GOLD, rot: [-0.3, 0.3], when: (I) => I.st.mv },
+      // above the glass, all the nights there have been; below it, the sand of them
+      { lo: 2, local: 1, at: B(TOPZ + 2.6), flat: [0, 0.12], rate: 0.4, prewarm: 6, life: [4.4, 5.6], tex: 'startrail', size: [7.4, 8, 8.4], alpha: [0, 0.95, 0.9, 0], spin: [0.25, 0.4], rot: [0, TAU], pick: ['#5ab8ff', '#8aa0ff', '#a0f0ff'] },
+      { lo: 2, local: 1, at: B(0.1), flat: [0, 0], rate: 0.4, prewarm: 5, life: [3.8, 4.8], tex: 'dunes', size: [5, 8, 10], alpha: [0, 0.8, 0.6, 0], spin: [-0.12, 0.12], rot: [0, TAU], pick: ['#ffb030', '#ff8a20'] },
+      // the hours, in rings that turn a mark at a time, and a hand that sweeps them
+      { lo: 2, local: 1, at: B(5.4), flat: [0.12, 0.9], rate: 0.34, prewarm: 6, life: [4.4, 5.6], tex: 'ticks', size: [7.4, 8.8, 9.4], alpha: [0, 0.9, 0.8, 0], spin: [-0.4, 0.4], rot: [0, TAU], pick: ['#ffb040', '#4ac0ff', '#ffe0a0'] },
+      { lo: 2, local: 1, at: B(2.6), flat: [0.02, 0.3], rate: 0.6, prewarm: 1, life: [1.5, 1.9], tex: 'sweep', size: [7, 8.2, 8.4], alpha: [0, 0.8, 0.7, 0], spin: [2.6, 3.4], rot: [0, TAU], pick: ['#ffa830', '#3ab0ff'] },
+      // sand: off your shoulders, over the floor, and up again
+      { at: B(3), shape: { k: 'body' }, rate: 64, life: [0.6, 1.2], speed: [0.2, 1.2], dir: 'out', acc: [0, 0, -9], tex: 'grain', size: [0.1, 0.13, 0.06], sj: [0.6, 1.6], alpha: [1, 1, 0.6, 0], pick: ['#ffd070', '#ffb030', '#fff0c0', '#e08a20'], rot: [0, TAU], spin: [-4, 4] },
+      { at: B(0.1), shape: { k: 'cyl', r: 8.4, r0: 1.6, h: 3 }, rate: 58, prewarm: 2, life: [1.6, 3], speed: [1.2, 4.4], dir: 'up', orbit: 0.7, tex: 'grain', size: [0.06, 0.2, 0.05], sj: [0.5, 1.8], alpha: [0, 1, 1, 0], pick: ['#ffd070', '#ffb030', '#8ae0ff', '#fff0c0'], rot: [0, TAU], spin: [-3, 3] },
+      { at: B(0.2), shape: { k: 'disk', r: 2.4 }, rate: 80, life: [0.7, 1.5], speed: [1.6, 4], dir: 'up', spread: 0.5, acc: [0, 0, -5], tex: 'grain', size: [0.2, 0.2, 0.06], sj: [0.6, 1.7], alpha: [1, 1, 0], pick: ['#ffd070', '#ffb030', '#ff8a20'], rot: [0, TAU], spin: [-4, 4], when: (I) => I.st.mv },
+      { lo: 2, at: B(0.1), flat: [0, 0], rate: 2.4, life: [1.4, 2], tex: 'dunes', size: [0.8, 2.6, 3.2], alpha: [0, 0.8, 0], rot: [0, TAU], pick: ['#ffb030'], when: (I) => I.st.mv },
     ];
     SIG.eternity = {
       vfx: etVfx,
@@ -510,20 +532,9 @@
   // EVENT HORIZON — a black hole hung behind its wearer like a gate
   // =====================================================================
   {
-    const HZ = 7.4, HY = -3.6, RS = 2.7;
+    const HZ = 8, HY = -3.2, RS = 2.3, V = A.FX.V;
     const DISK = ['#fffbe8', '#fff0b0', '#ffd27a', '#ffb84a', '#ff8a2a', '#e8581a', '#b8360e', '#7a1e08'];
-    // the sky behind it: every star there is smeared into an arc, the nearer the hole the longer
     const EF = K.surf;
-    const EHSKY = () => EF.canvas('ehsky', 380, 380, (g) => {
-      g.drawImage(EF.tex('ehsky0', 380, 380, (u, v) => {
-        const x = u * 2 - 1, y = v * 2 - 1, r = Math.hypot(x, y); if (r >= 1) return null;
-        const a = Math.atan2(y, x) + 1.1 / (r + 0.12), cx = Math.cos(a), cy = Math.sin(a), ed = EF.fbm(x * 3.4 + 4, y * 3.4, 5, 3), al = K.ease(cl((0.97 - r - (ed - 0.5) * 0.36) / 0.42)); if (al < 0.01) return null;
-        const d = EF.fbm(cx * 2.1 * (0.5 + r) + 6, cy * 2.1 * (0.5 + r) + 6, r * 5, 4), e = cl((d - 0.44) * 3.6), w = cl(1.25 - r * 1.3);
-        return [8 + e * (40 + 92 * w), 6 + e * (18 + 34 * w), 18 + e * (62 - 40 * w), al * 0.95];
-      }), 0, 0);
-      const rr = K.rng(19); g.translate(190, 190); g.lineCap = 'round';
-      for (let i = 0; i < 330; i++) { const r = 44 + Math.pow(rr(), 0.8) * 128, a = rr() * TAU, l = Math.min(1.5, 15 * Math.pow(r / 44, -2.2) * (0.05 + 0.13 * rr())) + 0.006, k = 1 - Math.pow(r / 176, 4); g.strokeStyle = A.rgb(['#ffffff', '#cfe0ff', '#ffe2b0', '#ffc890'][i % 4], (0.25 + 0.7 * rr()) * k); g.lineWidth = 0.6 + rr() * 1.1; g.beginPath(); g.arc(0, 0, r, a, a + l); g.stroke(); }
-    });
     // hot matter, painted: threads of it drawn out along the way it turns. q0: the hole in its middle
     const HOTR = EF.ramp([[0, '#fff0c4'], [0.16, '#ffd883'], [0.36, '#ffac40'], [0.6, '#f0691c'], [0.82, '#a82e0c'], [1, '#4a0f06']]);
     const MATTER = (key, q0, fr, thin) => EF.tex('eh' + key, 360, 360, (u, v) => {
@@ -533,66 +544,76 @@
     });
     // the side that comes toward you burns brighter, the side that leaves is red and dim
     const beamed = (g, w, h) => { g.globalCompositeOperation = 'source-atop'; const q = g.createLinearGradient(0, 0, w, 0); q.addColorStop(0, 'rgba(255,226,150,0.3)'); q.addColorStop(0.3, 'rgba(255,190,90,0.1)'); q.addColorStop(0.5, 'rgba(60,8,0,0.05)'); q.addColorStop(1, 'rgba(58,6,2,0.68)'); g.fillStyle = q; g.fillRect(0, 0, w, h); };
-    // the layers that fill the space round it: a corona of plasma licking off the rim, a jet of
-    // light thrown out of its pole, a thread of you drawn up into it, matter spiralling in from all
-    // round you, starlight dragged into arcs, ripples falling inward, and a swirl on the floor
+    // the layers that fill the space round it: fire licking off the rim, two jets of blue-white light
+    // out of its poles, burning wrecks falling in on long spirals, great rings of hot wind that go
+    // round you as well as it, rocks torn out of the ground, starlight dragged into arcs, ripples
+    // falling inward, and threads of you drawn up into it
     const SU = [0, -S, C], DEPTH = [0, C, S], SCR = () => [[1, 0, 0], SU];
     const JD = [Math.sin(-0.1), -S * Math.cos(-0.1), C * Math.cos(-0.1)];
     const HW = (I, h) => [h.x, h.y + HY, h.z + HZ];
     const along = (P, d, k) => [P[0] + d[0] * k, P[1] + d[1] * k, P[2] + d[2] * k];
+    const B = (z) => (I, h) => [h.x, h.y, h.z + z], HOTC = ['#ffe0a0', '#ff9a30', '#e04a10', '#6a1406'];
+    // a long fall: in from the far side of you, round, and up into the hole
+    const plunge = (r0, dir, w0) => (I, h, i, a) => { const u = ((((a / TAU) * 0.42 + i / 3) % 1) + 1) % 1, e = Math.pow(u, 1.7), H = HW(I, h), an = w0 + dir * (u * 6.4 + i * 2.1), r = r0 * (1 - e) + RS * 0.8 * e, x = Math.cos(an) * r, y = Math.sin(an) * r, z = 1.2 + 5 * u + 1.2 * Math.sin(an * 1.3); return [h.x + (H[0] - h.x) * e + x, h.y + (H[1] - h.y) * e + y * (0.86 - 0.5 * e), h.z + z * (1 - e) + (H[2] - h.z) * e]; };
+    const wreck = (ctx, p, i, I) => { const x = p[0], y = BY(p[1], p[2]), r = 1.7; K.add(ctx); ctx.save(); ctx.translate(x, y); ctx.rotate(I.t * 2 + i); ctx.drawImage(V.tex('flare', '#ff9a30', i % 3), -r, -r, r * 2, r * 2); ctx.restore(); ctx.drawImage(V.tex('glow', '#ffd080'), x - 0.8, y - 0.8, 1.6, 1.6); };
+    const jet = (s) => [
+      { kind: 'beam', side: -1, tex: 'flow', tile: 6, scroll: 26 * s, seg: 16, from: (I, h) => along(HW(I, h), JD, s * RS * 0.96), to: (I, h) => along(HW(I, h), JD, s * (RS + (s > 0 ? 8.6 : 7.4))), width: [0.7, 1.5, 2.6], color: ['#e8f6ff', '#6ab8ff', '#3a5aff'], alpha: [1, 0.9, 0.5, 0] },
+      { kind: 'beam', side: -1, tex: 'flow', v: 1, tile: 4, scroll: 34 * s, seg: 12, from: (I, h) => along(HW(I, h), JD, s * RS * 0.96), to: (I, h) => along(HW(I, h), JD, s * (RS + 6.4)), width: [0.4, 0.5, 0.3], color: ['#ffffff', '#c8e8ff'], alpha: [1, 0.8, 0] },
+      { at: (I, h) => along(HW(I, h), JD, s * RS), side: -1, shape: { k: 'sphere', r: 0.3 }, rate: 40, life: [0.45, 0.75], speed: [12, 17], dir: JD.map((v) => v * s), spread: 0.07, tex: 'streak', stretch: 0.1, maxLen: 3, size: [0.12, 0.18, 0.06], alpha: [0, 1, 0.7, 0], color: ['#ffffff', '#a8d8ff', '#5a8cff'] },
+      { lo: 1, at: (I, h) => along(HW(I, h), JD, s * RS), side: -1, shape: { k: 'sphere', r: 0.3 }, rate: 7, life: [0.9, 1.4], speed: [6, 9], dir: JD.map((v) => v * s), spread: 0.08, tex: 'vapor', size: [0.6, 1.5, 2.4], alpha: [0, 0.4, 0.2, 0], pick: ['#5a9aff', '#3a5aff'], rot: [0, TAU] },
+    ];
+    // ---- the pieces its effects are made of
+    {
+      const V = A.FX.V;
+      const F = K.surf;
+      // hundreds of fine tracks, brighter on the side that is coming at you
+      V.flip('grooves', 2, 300, (u, v, t, o, i) => { const x = u * 2 - 1, y = v * 2 - 1, r = Math.hypot(x, y); if (r >= 1 || r < 0.36) return; const a = Math.atan2(y, x), n = Math.pow(F.noise(r * 46 + i * 9, 3.3, 1.7), 3) * 2.6 + Math.pow(F.noise(r * 17 + i * 5, Math.cos(a) + 3, Math.sin(a) + 3), 3) * 1.4, d = Math.pow(0.5 + 0.5 * Math.cos(a), 1.5); o[0] = 0.1 + n * (0.16 + 0.42 * d); o[1] = cl(n * (0.16 + 0.95 * d)) * cl((1 - r) * 10) * cl((r - 0.36) * 9); }, undefined, 1);
+      // the stars behind it, seen as arcs round it
+      V.def('lensed', (g, c, v, N) => { const m = N / 2, r = K.rng(5 + v * 7); g.translate(m, m); g.lineCap = 'round'; for (let i = 0; i < 40; i++) { const R = m * (0.4 + 0.56 * Math.pow(r(), 0.8)), L = (0.1 + 0.5 * r() * r()) * (0.5 + (0.6 * m * 0.5) / R), a = r() * TAU, al = 0.4 + 0.6 * r(), col = i % 4 === 0 ? [170, 210, 255] : c, w = 0.7 + 1.5 * r() * r(); for (let k = -3; k < 3; k++) { const e = 1 - Math.abs(k + 0.5) / 3.2; V.lit(g, col, w * (0.4 + 0.6 * e), al * e, (q) => q.arc(0, 0, R, a + (L * k) / 6, a + (L * (k + 1)) / 6)); } } }, { vars: 2, size: 320 });
+      V.def('shear', (g, c, v, N) => { const r = K.rng(12); for (let i = 0; i < 15; i++) { const y = N * (0.1 + (0.8 * (i + 0.5)) / 15), e = 1 - Math.abs(y / N - 0.5) * 1.7, w = N * (0.008 + 0.03 * r() * r()); g.fillStyle = V.rgba(V.hot(c, r() * r()), e * (0.35 + 0.65 * r())); g.fillRect(0, y - w / 2, N, w); } });
+    }
     const ehVfx = () => [
       // a warm field behind the whole thing, so it reads as one body of light
-      { kind: 'glow', under: 1, side: -1, at: HW, r: 13, color: '#ff7a2a', alpha: 0.08 },
-      // corona: hot tongues licking off the rim, deep red ones further out, smoke of plasma
-      { at: HW, side: -1, shape: { k: 'ring', r: RS * 1.12, r0: RS * 1.02, axis: SCR }, rate: 26, life: [0.35, 0.7], speed: [1.3, 2.8], drag: 1.4, tex: 'tongue', stretch: 0.6, maxLen: 2.6, size: [0.2, 0.36, 0.14], sj: [0.7, 1.3], alpha: [0, 0.3, 0.2, 0], color: ['#ffd890', '#ff9a3a', '#d8501a'] },
-      { at: HW, side: -1, shape: { k: 'ring', r: RS * 1.3, r0: RS * 1.05, axis: SCR }, rate: 20, life: [0.6, 1.2], speed: [1.6, 3.2], drag: 0.5, tex: 'tongue', stretch: 1.4, maxLen: 5, size: [0.34, 0.6, 0.24], sj: [0.7, 1.3], alpha: [0, 0.32, 0.2, 0], color: ['#ff9a3a', '#e0481a', '#801808'] },
-      { local: 1, at: HW, side: -1, shape: { k: 'ring', r: RS * 1.7, r0: RS * 1.1, axis: SCR }, rate: 16, life: [1.4, 2.4], speed: [0.3, 0.8], spinAxis: DEPTH, orbit: 0.35, tex: 'wisp', size: [0.8, 1.5, 2.1], alpha: [0, 0.2, 0.12, 0], color: ['#ff9a40', '#c0401a', '#5a1008'], rot: [0, TAU], spin: [-0.4, 0.4] },
-      // flashes on the photon ring
-      { at: HW, side: -1, shape: { k: 'ring', r: RS * 1.05, r0: RS, axis: SCR }, burst: { n: 2, every: [0.15, 0.45] }, life: [0.18, 0.32], tex: 'star', size: [0.2, 0.85, 0], alpha: [1, 1, 0], color: ['#ffffff'] },
-      // the jet: a narrow beam out of the pole, sparks racing up it, a soft sheath, a bloom at its tip
-      { kind: 'beam', side: -1, from: (I, h) => along(HW(I, h), JD, RS * 1.02), to: (I, h) => along(HW(I, h), JD, RS + 10), width: [0.2, 0.16, 0.04], color: ['#dff2ff', '#9ad0ff', '#6a9aff'], alpha: [0.8, 0.55, 0], glow: 3, flow: { n: 5, speed: 1.4, size: 0.75 }, seg: 10 },
-      { at: (I, h) => along(HW(I, h), JD, RS), side: -1, shape: { k: 'sphere', r: 0.25 }, rate: 45, life: [0.5, 0.8], speed: [11, 15], dir: JD, spread: 0.035, tex: 'streak', stretch: 0.06, maxLen: 2.4, size: [0.12, 0.16, 0.06], alpha: [0, 1, 0.7, 0], color: ['#ffffff', '#a8d8ff', '#5a8cff'] },
-      { at: (I, h) => along(HW(I, h), JD, RS), side: -1, shape: { k: 'sphere', r: 0.3 }, rate: 10, life: [0.9, 1.4], speed: [5, 8], dir: JD, spread: 0.06, tex: 'soft', size: [0.5, 1.0, 1.5], alpha: [0, 0.24, 0], color: ['#9ac8ff', '#4a6aff'] },
-      // a thread of you, drawn up into it: a beam from your back to the shadow, motes riding it
-      { kind: 'beam', side: -1, from: (I, h) => K.chest(h, 0, 0.7), to: (I, h) => along(HW(I, h), JD, -RS * 1.02), mid: (I, h, a, b) => [(a[0] + b[0]) / 2 + 0.5 * Math.sin(I.t * 1.3), (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], width: [0.1, 0.16, 0.2], color: ['#ffd28a', '#ffb050', '#ffd8a0'], alpha: [0.45, 0.7, 0.6], glow: 3, flow: { n: 4, speed: 0.9, size: 0.4 }, seg: 12 },
-      { at: (I, h) => K.chest(h, 0, 0.2), shape: { k: 'sphere', r: 0.75 }, rate: 26, life: [1.6, 2.8], speed: [0.3, 0.8], dir: 'up', attract: { to: HW, k: 9, swirl: 5, axis: JD, kill: RS * 0.97, skill: RS * 1.02 }, tex: 'ember', stretch: 0.09, maxLen: 1.2, size: [0.08, 0.13, 0.06], alpha: [0, 1, 1, 0], color: ['#fff0c8', '#ffb050'] },
-      // matter from all round you, spiralling up and in: long streaks through the space you stand in
-      { shape: { k: 'cyl', r: 7.5, r0: 2.2, h: 4.5 }, rate: 64, life: [2.6, 4], speed: [0.2, 0.6], dir: 'up', attract: { to: HW, k: 6, swirl: 7, axis: JD, kill: RS * 1.05, skill: RS * 1.04 }, tex: 'streak', stretch: 0.16, maxLen: 3, size: [0.06, 0.11, 0.07], sj: [0.7, 1.4], alpha: [0, 0.9, 0.9, 0], color: ['#ffe2a8', '#ff9a40', '#ff6a20'] },
-      // four long streams of it, swept up out of the floor round you and into the far tips of the
-      // disk, swaying: a funnel of matter feeding it
-      ...[0, 1, 2, 3].map((i) => {
-        const sd = i < 2 ? -1 : 1, ph = i * 1.7;
-        const ang = (I) => (sd < 0 ? Math.PI : 0) + (i % 2 ? 0.9 : -0.9) * sd + 0.5 * Math.sin(I.t * 0.4 + ph);
-        return { kind: 'beam', from: (I, h) => { const a = ang(I); return [h.x + Math.cos(a) * 3.6, h.y + Math.sin(a) * 3, h.z + 0.1]; },
-          mid: (I, h) => { const a = ang(I); return [h.x + Math.cos(a) * 1.5 + sd * 5.5, h.y + Math.sin(a) * 1.5 - 2.6, h.z + 3.4]; },
-          to: (I, h) => { const H = HW(I, h), th = (i % 2 ? 0.25 : -0.3) + 0.15 * Math.sin(I.t * 0.5 + ph), r = RS * 3.6; return [H[0] + sd * r * Math.cos(th), H[1] - r * Math.sin(th) * FL * S, H[2] + r * Math.sin(th) * FL * C]; },
-          width: [0.04, 0.1, 0.14], color: ['#c0501a', '#ff9a40', '#ffd8a0'], alpha: [0, 0.16, 0.26], glow: 3, core: 0, flow: { n: 9, speed: 0.4 + i * 0.06, size: 0.3 }, seg: 18 };
-      }),
-      // a warm haze of dust over the floor, dragged round you
-      { local: 1, ground: 1, at: (I, h) => [h.x, h.y + HY * 0.3, h.z + 0.05], shape: { k: 'ring', r: 7, r0: 2.5 }, rate: 6, life: [3, 5], orbit: -0.7, pull: 0.6, tex: 'nebula', size: [1, 1.8, 2.2], alpha: [0, 0.3, 0], color: ['#ff9a40', '#c04a1a'], rot: [0, TAU], spin: [-0.3, 0.3] },
-      // rocks torn off the ground, tumbling in (solid, not light)
-      { shape: { k: 'disk', r: 6 }, rate: 3, life: [3, 4.5], speed: [0.6, 1.2], dir: 'up', attract: { to: HW, k: 4, swirl: 4, axis: JD, kill: RS * 1.05, skill: RS * 1.04 }, tex: 'shard', add: 0, size: [0.14, 0.2, 0.1], sj: [0.7, 1.4], alpha: [0, 1, 1, 0], color: ['#6a4a3a'], rot: [0, TAU], spin: [-5, 5] },
-      // starlight dragged round into arcs, and ripples falling inward
-      { local: 1, at: HW, side: -1, shape: { k: 'ring', r: 13, r0: RS * 1.7, axis: SCR }, rate: 22, life: [1.6, 2.6], spinAxis: DEPTH, orbit: 0.5, tex: 'streak', stretch: 0.55, maxLen: 2.6, size: [0.04, 0.07, 0.04], alpha: [0, 0.85, 0], color: ['#e8f0ff'] },
-      { local: 1, at: HW, side: -1, shape: { k: 'sphere', r: 12 }, rate: 14, life: [0.6, 1.3], tex: 'glint', size: [0, 0.36, 0], alpha: [0, 1, 0], color: ['#fff4e0'] },
-      { kind: 'ring', side: -1, at: HW, axis: SCR, every: [1, 1.4], life: 2.4, r: [12, RS * 1.08], alpha: [0, 0.1, 0.3], width: [0.35, 0.25, 0.14], color: ['#ff9a40', '#ffd8a0'] },
-      // three burning fragments caught in orbit round you, with long trails
-      { kind: 'orbit', at: (I, h) => [h.x, h.y, h.z + 2.6], n: 3, r: [3.2, 3.9, 4.6], tilts: [0.5, -0.45, 0.95], yaws: [0, 2.1, 4.2], speed: 1.1, speeds: [1.25, 1, 0.8], bob: 0.3, body: { tex: 'glow', size: 0.42, color: '#ffe8c0' }, trail: { time: 0.9, width: [0.16, 0], color: ['#fff0d0', '#ff9a40', '#a8300a'], alpha: [0.9, 0] } },
-      // on the floor: the well's swirl, dust drawn round and in
-      { kind: 'sigil', ground: 1, at: (I, h) => [h.x, h.y + HY * 0.6, h.z], style: 'swirl', r: 6.5, spin: -0.6, color: '#ff9a40', alpha: 0.32 },
-      { local: 1, ground: 1, at: (I, h) => [h.x, h.y + HY * 0.6, h.z + 0.05], shape: { k: 'ring', r: 7, r0: 2.5 }, rate: 30, life: [2.5, 3.5], orbit: -0.9, pull: 1.3, tex: 'dust', size: [0.06, 0.1, 0.04], alpha: [0, 0.8, 0], color: ['#ffd28a', '#ff8a2a'] },
+      { lo: 1, hq: 1, kind: 'glow', side: -1, at: HW, r: 11, color: '#ff5a14', alpha: 0.24, pulse: [0.05, 1.2] },
+      { lo: 1, hq: 1, side: -1, local: 1, at: HW, shape: { k: 'ring', r: RS * 2.6, r0: RS * 1.3, axis: SCR }, rate: 8, prewarm: 3, life: [2.2, 3.4], spinAxis: DEPTH, orbit: 0.5, tex: 'vapor', size: [1.4, 2.8, 3.4], alpha: [0, 0.3, 0.18, 0], pick: ['#ff6a14', '#c02a08', '#ff9a30'], rot: [0, TAU], spin: [-0.4, 0.4] },
+      { lo: 2, kind: 'glow', side: -1, at: HW, tex: 'flare', v: 2, r: 8, spin: 0.09, color: '#ff7a20', alpha: 0.55, pulse: [0.12, 1.9] },
+      // light bent right round it, in rings that turn
+      { at: HW, side: -1, shape: { k: 'ring', r: RS * 1.3, r0: RS * 1.03, axis: SCR }, rate: 46, life: [0.45, 0.95], speed: [1.6, 3.4], drag: 0.6, spinAxis: DEPTH, orbit: 0.8, tex: 'streak', stretch: 0.4, maxLen: 2.4, size: [0.12, 0.24, 0.1], sj: [0.7, 1.4], alpha: [0, 0.9, 0.5, 0], color: HOTC },
+      { at: HW, side: -1, shape: { k: 'ring', r: RS * 1.05, r0: RS, axis: SCR }, burst: { n: 2, every: [0.12, 0.35] }, life: [0.2, 0.36], tex: 'glint', size: [0.2, 1.5, 0], alpha: [1, 1, 0], color: ['#fff0d0'] },
+      { local: 1, at: HW, side: -1, shape: { k: 'ring', r: 9.6, r0: RS * 1.9, axis: SCR }, rate: 26, prewarm: 2, life: [1.4, 2.4], spinAxis: DEPTH, orbit: 0.65, tex: 'streak', stretch: 0.5, maxLen: 3, size: [0.05, 0.11, 0.05], alpha: [0, 0.9, 0], pick: ['#e8f0ff', '#ffd8a0'] },
+      { kind: 'ring', local: 1, side: -1, at: HW, axis: SCR, every: [0.8, 1.1], life: 1.9, r: [10, RS * 1.08], alpha: [0, 0.12, 0.7], width: [0.3, 0.3, 0.3], color: ['#ff4a10', '#ff9a40'] },
+      ...jet(1), ...jet(-1),
+      // the wrecks
+      { kind: 'orbit', n: 3, speed: 1.9, path: plunge(9.4, 1, 0), trail: { ribbon: 1, tex: 'shear', tile: 3, time: 1.2, width: [0.5, 1.1, 0.75, 0.35, 0], color: ['#ffe8b8', '#ff9a30', '#ff4a10', '#8a1a06'], alpha: [0.95, 0.9, 0.6, 0.3, 0] }, draw: wreck },
+      { hq: 1, kind: 'orbit', n: 3, speed: 1.5, path: plunge(7.6, 1, 2.4), trail: { ribbon: 1, tex: 'shear', tile: 3, time: 1.1, width: [0.25, 0.6, 0.4, 0.2, 0], color: ['#ffffff', '#ffd090', '#ff7a28'], alpha: [0.9, 0.75, 0.4, 0] } },
+      // matter from all round you, and off you, spiralling up and in
+      { shape: { k: 'cyl', r: 8.4, r0: 2.4, h: 5 }, rate: 78, life: [2.4, 3.8], speed: [0.2, 0.8], dir: 'up', attract: { to: HW, k: 7, swirl: 7, axis: JD, kill: RS * 1.05, skill: RS * 1.04 }, tex: 'streak', stretch: 0.17, maxLen: 3.4, size: [0.08, 0.17, 0.12], sj: [0.7, 1.4], alpha: [0, 0.95, 0.95, 0], color: ['#ffe2a8', '#ff9a40', '#ff6a20'] },
+      { at: (I, h) => K.chest(h, 0, 0.2), shape: { k: 'body' }, rate: 40, life: [1, 2], speed: [0.3, 0.9], dir: 'up', attract: { to: HW, k: 10, swirl: 4, axis: JD, kill: RS * 0.97, skill: RS * 1.02 }, tex: 'streak', stretch: 0.2, maxLen: 2.6, size: [0.14, 0.18, 0.1], alpha: [0, 0.9, 0.9, 0], color: ['#fff0c8', '#ffb050', '#ff7a20'] },
+      ...[0, 1, 2, 3].map((i) => { const sd = i < 2 ? -1 : 1, ph = i * 1.7, ang = (I) => (sd < 0 ? Math.PI : 0) + (i % 2 ? 0.9 : -0.9) * sd + 0.5 * Math.sin(I.t * 0.4 + ph); return { kind: 'beam', tex: 'flow', v: i % 2, tile: 6, scroll: 12, seg: 18, from: (I, h) => { const a = ang(I); return [h.x + Math.cos(a) * 6.4, h.y + Math.sin(a) * 5, h.z + 0.1]; }, mid: (I, h) => { const a = ang(I); return [h.x + Math.cos(a) * 2 + sd * 7, h.y + Math.sin(a) * 1.5 - 1.6, h.z + 5]; }, to: (I, h) => along(HW(I, h), [sd, 0, 0], RS * 1.3), width: [1.8, 1.5, 0.7], color: ['#c0360c', '#ff8a28', '#ffd08a'], alpha: [0, 0.6, 0.85, 0.9] }; }),
+      { solid: 1, add: 0, shape: { k: 'disk', r: 7.4 }, rate: 6, life: [2.4, 3.6], speed: [0.8, 1.6], dir: 'up', attract: { to: HW, k: 5, swirl: 4, axis: JD, kill: RS * 1.05, skill: RS * 1.04 }, tex: 'shard', size: [0.24, 0.36, 0.14], sj: [0.6, 1.6], alpha: [0, 1, 1, 0], pick: ['#6a4a3a', '#4a3430', '#8a6a50'], rot: [0, TAU], spin: [-5, 5] },
+      // on the floor: the well's own current, dust drawn round and in
+      { local: 1, ground: 1, at: B(0.05), shape: { k: 'ring', r: 8.6, r0: 3 }, rate: 36, life: [2, 3], orbit: 1, pull: 1.6, tex: 'dust', size: [0.08, 0.14, 0.05], alpha: [0, 0.9, 0], color: ['#ffd28a', '#ff8a2a'] },
+      { kind: 'ring', local: 1, ground: 1, every: [1, 1.5], life: 1.7, r: [9.6, 0.8], alpha: [0, 0.35, 0.8, 0], width: [0.14, 0.2, 0.36], color: ['#c0360c', '#ff7a20', '#ffd080'] },
+      // on you
+      { kind: 'arc', n: 1, every: [0.35, 0.9], life: 0.26, jag: 0.8, seg: 11, ends: (I, h) => { const a = Math.random() * TAU, H = HW(I, h); return [K.chest(h, 0, 0.6), [H[0] + Math.cos(a) * RS, H[1] - Math.sin(a) * RS * S, H[2] + Math.sin(a) * RS * C]]; }, width: [0.15, 0.05], color: ['#ffffff', '#ff9a40'], alpha: 1 },
+      // tracks: round the hole and you and the floor alike, too many and too fine to count
+      { lo: 2, local: 1, at: B(4), flat: [0.06, 0.36], rate: 0.5, prewarm: 5, life: [3.6, 4.8], tex: 'grooves', size: [9.4, 8.8, 7.4], alpha: [0, 0.95, 0.8, 0], spin: [1.4, 2.6], rot: [0, TAU], pick: ['#ff6a14', '#ff9a30', '#e03a0a'] },
+      { lo: 2, local: 1, at: B(0.2), flat: [0, 0.03], rate: 0.45, prewarm: 4, life: [3, 4], tex: 'grooves', size: [9.6, 7.4, 3.4], alpha: [0, 0.85, 0.8, 0], spin: [1.2, 2.2], rot: [0, TAU], pick: ['#ff5a14', '#d0400c'] },
+      { lo: 2, side: -1, local: 1, at: HW, flat: [0.62, 0.72], yaw: [Math.PI / 2, Math.PI / 2], rate: 0.32, prewarm: 6, life: [5, 6.4], tex: 'lensed', size: [7.6, 8.2, 8.4], alpha: [0, 1, 0.9, 0], spin: [0.1, 0.24], rot: [0, TAU], pick: ['#ffb060', '#ffd8a0'] },
+      // where you walk it is dragged after you, and up
+      { at: B(0.3), shape: { k: 'disk', r: 3 }, rate: 70, life: [0.9, 1.8], speed: [0.2, 0.8], dir: 'up', attract: { to: HW, k: 6, swirl: 3, axis: JD, kill: RS * 1.05, skill: RS * 1.04 }, tex: 'streak', stretch: 0.3, maxLen: 2.6, size: [0.08, 0.16, 0.05], alpha: [0, 1, 0.9, 0], pick: ['#ff6a14', '#ffb040', '#fff0d0'], when: (I) => I.st.mv },
     ];
     SIG.eventhorizon = {
-      plateZ: 24.2,
+      plateZ: 23,
       soft: 1,
-      view: { k: 0.4, y: -6.4 },
+      view: { k: 0.38, y: -4.8 },
       vfx: ehVfx,
-      reach: { rx: 14, up: 30, dn: 6 },
+      reach: { rx: 12.5, up: 27, dn: 8, mv: 4 },
       // nothing shines through the shadow
       occlude(ctx, I) { const c = I.st.c; if (!c) return; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(c[0], c[1], RS * 0.99, 0, TAU); ctx.fill(); },
       init(I, st) { st.deb = 0; st.hist = []; st.ht = 0; st.spots = [0, 1, 2, 3, 4].map((i) => ({ a: i * 1.3, r: 1.5 + i * 0.32, w: 1.6 / (1 + i * 0.4) })); },
       tint() { return { c: [255, 214, 160], k: 0.45, e: 0.03 }; },
-      light() { return { r: 22, c: '#ffb84a', f: 1, g: 0.4 }; },
+      light() { return { r: 21, c: '#ff9a40', f: 0.95, g: 0.4 }; },
       // the hole pulls on you: you lean toward it, and every few seconds an arm is dragged up into it
       pose(I) {
         const st = I.st, cur = (I.mant && I.mant.cur) || {}, k = st.pull || 0, rel = st.rel || 0;
@@ -609,6 +630,7 @@
         st.c = [h.x, BY(h.y + HY, h.z + HZ)];
         // which way the hole is from where you face (it hangs behind you on the screen, up the world)
         const d = K.dirs(h); st.rel = Math.atan2(-d.ry, -d.fy);
+        st.mvk = (st.mvk || 0) + (((h.moving || 0) > 0.12 ? 1 : 0) - (st.mvk || 0)) * Math.min(1, dt * 5);
         st.pt = (st.pt || 0) + dt;
         if (st.pt > 6.5) { st.pt = 0; st.pside = Math.sin(st.rel) > 0 ? 1 : -1; }
         st.pull = st.pt < 1.8 && st.pside ? Math.sin(Math.PI * st.pt / 1.8) : 0;
@@ -628,6 +650,7 @@
         while (st.hist.length && st.hist[0].age > 0.6) st.hist.shift();
       },
       ground(ctx, I, h) {
+        { const B0 = A.Biomes, dk = h.preview ? 1 : B0 && B0.darkness ? B0.darkness() : 1; ctx.save(); K.ground(ctx, h.x, h.y - 2, h.z); const g = ctx.createRadialGradient(0, 0, 3, 0, 0, 14.5); g.addColorStop(0, `rgba(20,6,10,${0.16 + 0.56 * dk})`); g.addColorStop(0.55, `rgba(16,6,14,${0.1 + 0.4 * dk})`); g.addColorStop(1, 'rgba(10,4,12,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 14.5, 0, TAU); ctx.fill(); ctx.restore(); }
         const t = I.t;
         ctx.save(); K.ground(ctx, h.x, h.y + HY * 0.6, h.z);
         K.add(ctx);
@@ -667,8 +690,6 @@
       },
       solidBack(ctx, I) {
         const st = I.st, t = I.t; if (!st.c) return; const [cx, cy] = st.c;
-        // the sky it has bent, turning slowly round it
-        { const r = 14.5; ctx.save(); ctx.translate(cx, cy); ctx.rotate(t * 0.025); ctx.drawImage(EHSKY(), -r, -r, r * 2, r * 2); ctx.restore(); }
         matter(I);
         // far half of the disk, behind the hole
         disk(ctx, cx, cy, t, st, false);
@@ -930,11 +951,25 @@
     const helix = (o) => (I, h, i, a) => { const w = a * 1.7 + i * Math.PI + o, u = 0.5 + 0.5 * Math.sin(a * 0.42 + o), r = 9.2 - 4.4 * u; return [h.x + Math.cos(w) * r, h.y + Math.sin(w) * r * 0.86, h.z + 0.6 + 21 * u]; };
     const spark = (col) => (ctx, p) => { const x = p[0], y = BY(p[1], p[2]), r = 1.5; K.add(ctx); ctx.drawImage(PV.tex('glow', col), x - r, y - r, r * 2, r * 2); ctx.drawImage(PV.tex('glint', '#ffffff'), x - r * 0.7, y - r * 0.7, r * 1.4, r * 1.4); };
     const beatNow = (I) => I.st.bnow;
+    // ---- the pieces its effects are made of
+    {
+      const V = A.FX.V;
+      const F = K.surf;
+      // paint let into water and turned once
+      V.flip('marble', 3, 240, (u, v, t, o, i) => { const x = u * 2 - 1, y = v * 2 - 1, r = Math.hypot(x, y); if (r >= 1 || r < 0.2) return; const a = Math.atan2(y, x) + r * 2.6, ca = Math.cos(a), sa = Math.sin(a), n = F.noise(ca * 1.5 + 4 + i * 3, sa * 1.5 + 4, r * 2.2 + i), w = Math.sin((r * 7 + n * 7.5 + i) * 2.4), k = cl((w - 0.1) * 3.4), e = Math.exp(-Math.pow((w - 0.18) / 0.16, 2)); o[0] = 0.08 + e * 0.42; o[1] = cl(k * 0.42 + e * 0.85) * cl((1 - r) * 5) * cl((r - 0.2) * 4); }, undefined, 1);
+      V.def('bubble', (g, c, v, N) => { const m = N / 2, R = m * 0.9; for (const [a, col] of [[0, c], [2.1, [120, 220, 255]], [4.2, [255, 200, 120]]]) { const q = g.createRadialGradient(m, m, R * 0.72, m, m, R); q.addColorStop(0, V.rgba(col, 0)); q.addColorStop(0.82, V.rgba(V.hot(col, 0.25), 0.8)); q.addColorStop(1, V.rgba(col, 0)); g.fillStyle = q; g.beginPath(); g.moveTo(m, m); g.arc(m, m, R, a, a + 2.5); g.fill(); } g.strokeStyle = 'rgba(255,255,255,0.95)'; g.lineCap = 'round'; g.lineWidth = N * 0.05; g.beginPath(); g.arc(m, m, R * 0.68, 3.6, 4.5); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(m + R * 0.4, m + R * 0.42, N * 0.03, 0, TAU); g.fill(); }, { size: 80 });
+      // something small with a tail (it points the way it goes)
+      V.def('swimmer', (g, c, v, N) => { const m = N / 2; g.lineCap = 'round'; for (const [w, al, h] of [[0.16, 0.25, 0], [0.07, 0.9, 0.4]]) for (let i = 0; i < 16; i++) { const x = (i / 20) * N, f = i / 16; g.strokeStyle = V.rgba(V.hot(c, h), al * f); g.lineWidth = N * w * (0.3 + 0.7 * f); g.beginPath(); g.moveTo(x, m + Math.sin(i * 0.8 + v * 3) * N * 0.1 * (1.2 - f)); g.lineTo(x + N / 20, m + Math.sin((i + 1) * 0.8 + v * 3) * N * 0.1 * (1.15 - f)); g.stroke(); } const q = g.createRadialGradient(N * 0.84, m, 0, N * 0.84, m, N * 0.16); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(0.55, V.rgba(V.hot(c, 0.4), 0.95)); q.addColorStop(1, V.rgba(c, 0)); g.fillStyle = q; g.beginPath(); g.arc(N * 0.84, m, N * 0.16, 0, TAU); g.fill(); }, { vars: 2 });
+      // a frond, still half curled up; it stands on the bottom edge of the picture
+      V.def('frond', (g, c, v, N) => { const P = []; let x = N * 0.42, y = N * 0.98, a = -Math.PI / 2 - 0.25, st = N * 0.035; for (let i = 0; i < 64; i++) { P.push([x, y, a]); a += i < 16 ? 0.02 : 0.02 + (i - 16) * 0.0085; const s = st * (i < 16 ? 1 : 1 - (i - 16) / 62); x += Math.cos(a) * s; y += Math.sin(a) * s; } g.lineCap = 'round'; V.lit(g, c, N * 0.035, 1, (q) => P.forEach((p) => q.lineTo(p[0], p[1]))); P.forEach((p, i) => { if (i % 3 || i > 46) return; const L = N * 0.1 * (1 - i / 60); g.strokeStyle = V.rgba(V.hot(c, 0.3), 0.85); g.lineWidth = N * 0.022; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(p[0] + Math.cos(p[2] - 1.9) * L, p[1] + Math.sin(p[2] - 1.9) * L); g.stroke(); }); }, { size: 112 });
+      V.def('ripple', (g, c, v, N) => { const m = N / 2; g.translate(m, m); for (const [r, w, al] of [[0.93, 3, 1], [0.8, 1.8, 0.6], [0.69, 1.1, 0.35]]) V.lit(g, c, w, al, (q) => { for (let i = 0; i <= 90; i++) { const a = (i / 90) * TAU, k = r * (1 + 0.025 * Math.sin(a * 5 + v) + 0.02 * Math.sin(a * 8 + r * 9)); q.lineTo(Math.cos(a) * m * k, Math.sin(a) * m * k); } }); }, { vars: 2, size: 256 });
+      // two strands and the rungs between them
+      V.band('helix', 10, (g, w, N, c, i) => { const f = (k, o) => Math.sin(((i + k) / 10) * TAU + o) * N * 0.33, z = Math.cos(((i + 0.5) / 10) * TAU); if (Math.abs(f(0.5, 0)) > N * 0.08) { g.strokeStyle = V.rgba(V.hot(c, 0.5), 0.6); g.lineWidth = N * 0.022; g.beginPath(); g.moveTo(0, f(0.5, 0)); g.lineTo(0, f(0.5, Math.PI)); g.stroke(); } for (const [o, q] of [[0, z], [Math.PI, -z]]) V.lit(g, o ? [120, 210, 255] : c, N * (0.045 + 0.015 * q), 0.75 + 0.25 * q, (p) => { p.moveTo(-w / 2, f(0, o)); p.lineTo(w / 2, f(1, o)); }); }, { size: 160 });
+    }
     const primVfx = () => [
       { kind: 'draw', solid: 1, draw: (ctx, I, h, pass) => worlds(ctx, I, h, pass === 'solidFront') },
       // behind it all: the first clouds, all colours
       { lo: 1, hq: 1, kind: 'glow', side: -1, at: PE, r: 12, color: '#e0307a', alpha: 0.28, pulse: [0.06, 2.4] },
-      { lo: 1, side: -1, local: 1, at: PB(6), shape: { k: 'disk', r: 7.6 }, rate: 8, prewarm: 4, life: [2.8, 4.2], speed: [0.4, 1.5], dir: 'up', spread: 0.8, tex: 'vapor', size: [2.4, 4.8, 6.2], alpha: [0, 0.26, 0.17, 0], pick: ['#ff3a7a', '#ff8a3a', '#8a3aff', '#2a8aff', '#e03ad0'], rot: [0, TAU], spin: [-0.35, 0.35] },
       { kind: 'draw', draw: firstStar },
       { lo: 2, kind: 'glow', side: -1, at: SP, tex: 'flare', v: 0, r: 8.4, spin: 0.12, color: '#ff5a5a', alpha: 0.6, pulse: [0.14, 2.4] },
       { lo: 2, hq: 1, kind: 'glow', side: -1, at: SP, tex: 'flare', v: 2, r: 6, spin: -0.2, color: '#ff9a3a', alpha: 0.45 },
@@ -949,31 +984,30 @@
       ...WORLD.map((q, i) => ({ kind: 'trail', ribbon: 1, at: (I) => wpos(I, i), time: 1.9, width: [q.s * 0.7, q.s * 1.5, q.s, q.s * 0.45, 0], color: [['#ffc060', '#ff5a1a', '#a01a3a'], ['#ffe0d0', '#ff8ab0', '#8a3ac0'], ['#a0f0ff', '#2a9aff', '#3a3ad0'], ['#ffffff', '#6ae0ff', '#2a6ad0']][i], alpha: [0.95, 0.8, 0.5, 0.25, 0] })),
       { hq: 1, local: 1, at: (I) => [PE(I)[0], PE(I)[1], PE(I)[2] - 0.4], shape: { k: 'ring', r: 10.8, r0: 5.8, axis: () => RB1 }, rate: 40, prewarm: 3, life: [2, 3.4], spinAxis: RB1[2], orbit: 0.4, twinkle: 4, tex: 'dust', size: [0.06, 0.14, 0.06], sj: [0.5, 1.7], alpha: [0, 1, 0], pick: ['#ffd8a0', '#ffa0c8', '#a0d8ff'] },
       // two threads climbing round it all, and back down
-      { kind: 'orbit', n: 2, speed: 1.15, path: helix(0), trail: { ribbon: 1, time: 1.5, width: [0.5, 1, 0.7, 0.35, 0], color: ['#ffd0a0', '#ff5a7a', '#c02ad0', '#3a2ac0'], alpha: [0.95, 0.85, 0.6, 0.3, 0] }, draw: spark('#ff8a5a') },
-      { hq: 1, kind: 'orbit', n: 2, speed: -1, path: helix(2.6), trail: { ribbon: 1, time: 1.4, width: [0.4, 0.75, 0.5, 0.25, 0], color: ['#c0f4ff', '#3ab8ff', '#5a4aff', '#a02ae0'], alpha: [0.95, 0.8, 0.55, 0.25, 0] }, draw: spark('#4ac0ff') },
-      // winds
-      { lo: 1, local: 1, at: PB(5.4), flat: [0.1, 1.1], rate: 0.7, prewarm: 5, life: [3.4, 4.6], tex: 'swirl', size: [6.8, 9.8, 11], alpha: [0, 0.55, 0.42, 0], spin: [0.9, 1.7], rot: [0, TAU], pick: ['#ff4a8a', '#ff9a3a', '#4a9aff', '#a04aff'] },
-      { lo: 2, local: 1, at: PB(3), flat: [0.05, 0.8], rate: 1.7, life: [0.6, 0.95], tex: 'slash', size: [3.2, 7, 9.2], alpha: [0, 0.95, 0.6, 0], spin: [5, 8], rot: [0, TAU], pick: ['#ff6a9a', '#ffb04a', '#5ac0ff'] },
-      { lo: 1, hq: 1, local: 1, at: PB(0.3), flat: [0, 0.08], rate: 0.5, prewarm: 4, life: [3, 4], tex: 'swirl', size: [4, 8.8, 10.6], alpha: [0, 0.5, 0], spin: [1.1, 1.9], rot: [0, TAU], pick: ['#ff5a9a', '#5a8aff', '#ffb04a'] },
+      { kind: 'orbit', n: 2, speed: 1.15, path: helix(0), trail: { ribbon: 1, tex: 'helix', tile: 3.4, time: 1.5, width: [0.5, 1, 0.7, 0.35, 0], color: ['#ffd0a0', '#ff5a7a', '#c02ad0', '#3a2ac0'], alpha: [0.95, 0.85, 0.6, 0.3, 0] }, draw: spark('#ff8a5a') },
+      { hq: 1, kind: 'orbit', n: 2, speed: -1, path: helix(2.6), trail: { ribbon: 1, tex: 'helix', tile: 3, time: 1.4, width: [0.4, 0.75, 0.5, 0.25, 0], color: ['#c0f4ff', '#3ab8ff', '#5a4aff', '#a02ae0'], alpha: [0.95, 0.8, 0.55, 0.25, 0] }, draw: spark('#4ac0ff') },
       // small lives, and stars being lit
       { local: 1, at: PB(0.5), shape: { k: 'cyl', r: 9.6, r0: 3, h: 14, fy: 0.86 }, rate: 8, prewarm: 4, life: [2.6, 4.4], speed: [0.5, 1.3], dir: 'up', orbit: 0.18, tex: 'cell', size: [0.1, 0.5, 0.62, 0.8], sj: [0.6, 1.6], alpha: [0, 0.9, 0.8, 0], pick: ['#ff7ab8', '#6ad8ff', '#ffc060', '#b08aff'], rot: [0, TAU], spin: [-0.7, 0.7] },
       { local: 1, at: PB(7), shape: { k: 'shell', r: 10.6, r0: 6.5, fz: 0.95 }, rate: 2.6, prewarm: 1, life: [0.8, 1.3], tex: 'flare', size: [0, 2.1, 0.6, 0], sj: [0.6, 1.3], alpha: [0, 1, 0.8, 0], pick: ['#ffb060', '#ff7ab0', '#7ac8ff'], rot: [0, TAU], spin: [-1, 1] },
-      { local: 1, at: PB(6), shape: { k: 'sphere', r: 10.4, fz: 0.9 }, rate: 32, prewarm: 2, life: [1.2, 2.4], speed: [0.2, 0.8], dir: 'up', orbit: 0.12, twinkle: 6, tex: 'glint', size: [0.1, 0.8, 0.1], sj: [0.5, 1.5], alpha: [0, 1, 0], pick: ['#ffffff', '#ffd8a0', '#ffb0d8', '#b0e4ff'] },
-      { at: PB(0.1), shape: { k: 'cyl', r: 8.8, r0: 1, h: 3 }, rate: 44, prewarm: 2, life: [1.4, 2.8], speed: [1.4, 3.8], dir: 'up', spread: 0.2, orbit: 0.35, twinkle: 6, tex: 'ember', size: [0.14, 0.23, 0.08], sj: [0.5, 2], alpha: [0, 1, 0.9, 0], pick: ['#ff8ab0', '#ffc060', '#7ad0ff', '#c08aff'] },
-      { lo: 1, hq: 1, local: 1, at: PB(5), shape: { k: 'sphere', r: 9.4, fz: 0.8 }, rate: 7, prewarm: 4, life: [3, 5], speed: [0.2, 0.7], dir: 'up', tex: 'soft', size: [0.4, 0.8, 0.6], sj: [0.5, 1.8], alpha: [0, 0.42, 0], pick: ['#ff6aa0', '#ffa850', '#5ab8ff'] },
       { local: 1, at: PB(0), shape: { k: 'cyl', r: 6.4, r0: 4.4, h: 11 }, rate: 2.2, prewarm: 4, life: [4, 6], orbit: 0.3, speed: [0.05, 0.2], tex: 'shard', solid: 1, add: 0, size: [0.2, 0.4, 0.3], sj: [0.6, 1.5], alpha: [0, 1, 1, 0], pick: ['#2a1c50', '#3a2a6a', '#ffcf80'], rot: [0, TAU], spin: [-1.2, 1.2] },
       // every heartbeat
       { kind: 'ring', local: 1, at: PE, axis: () => RBH, fire: beatNow, life: 2, r: [3.4, 13], alpha: [0, 0.85, 0.4, 0], width: [0.14, 0.28, 0.14, 0.04], color: ['#ffb080', '#ff5aa0', '#6a4aff'] },
       { kind: 'ring', ground: 1, fire: beatNow, life: 2.2, r: [1.4, 11.5], alpha: [0.85, 0.4, 0], width: [0.45, 0.18, 0.04], color: ['#fff0c0', '#ff8a5a', '#a02ac0'] },
       { at: SP, shape: { k: 'sphere', r: 0.5 }, rate: 280, when: (I) => (I.st.beat > 0.8 ? 1 : 0), life: [0.7, 1.3], speed: [8, 17], drag: 1.7, tex: 'streak', stretch: 0.12, maxLen: 2.6, size: [0.13, 0.12, 0.02], alpha: [1, 1, 0], pick: ['#fff0c8', '#ff8ab0', '#ffb050', '#8ad8ff'] },
       // on you
-      { at: PB(3), shape: { k: 'body' }, rate: 32, life: [0.5, 0.95], speed: [0.9, 2.2], dir: 'up', spread: 0.25, tex: 'lick', size: [0.34, 0.72, 0.55], sj: [0.6, 1.4], alpha: [0, 0.6, 0.5, 0], color: FIRE, rot: [-0.35, 0.35] },
-      { at: PB(3), shape: { k: 'body' }, rate: 4, life: [0.14, 0.26], fps: 26, tex: 'bolt', size: [1.1, 1.6], sj: [0.7, 1.4], alpha: [1, 0.8, 0], pick: ['#ffb070', '#ff8ac0'], rot: [0, TAU] },
       { kind: 'arc', n: 1, every: [0.35, 0.9], life: 0.26, jag: 0.8, seg: 11, ends: (I, h) => { const p = LIP(I, h)[0]; return [SP(I), [h.x + p[0], h.y + p[1], h.z + p[2]]]; }, width: [0.15, 0.06], color: ['#ffffff', '#ff8a6a'], alpha: 1 },
-      { at: PB(0.1), shape: { k: 'disk', r: 2.6 }, rate: 42, life: [0.9, 1.8], speed: [0.5, 1.8], dir: 'up', tex: 'lick', size: [0.5, 0.9, 0.5], sj: [0.6, 1.5], alpha: [0, 0.8, 0.6, 0], color: FIRE, rot: [-0.3, 0.3], when: (I) => I.st.mv },
+      // colours run into each other all round you, slowly, like paint in water
+      { lo: 2, local: 1, at: PB(5.4), flat: [0.1, 1], rate: 0.5, prewarm: 6, life: [4.2, 5.6], tex: 'marble', size: [5.6, 9.2, 11], alpha: [0, 0.6, 0.5, 0], spin: [0.25, 0.6], rot: [0, TAU], pick: ['#ff4a8a', '#ff9a3a', '#3a9aff', '#a04aff', '#2ad0b0'] },
+      { lo: 2, hq: 1, local: 1, at: PB(0.2), flat: [0, 0.04], rate: 0.4, prewarm: 5, life: [3.6, 4.8], tex: 'marble', size: [3, 8.4, 10.6], alpha: [0, 0.6, 0.4, 0], spin: [0.2, 0.5], rot: [0, TAU], pick: ['#ff5a9a', '#5a8aff', '#ffb04a'] },
+      { at: PB(0.4), shape: { k: 'cyl', r: 9.4, r0: 2, h: 5 }, rate: 13, prewarm: 4, life: [2.4, 4.4], speed: [1, 3], dir: 'up', spread: 0.2, orbit: 0.25, tex: 'bubble', size: [0.1, 0.42, 0.5, 0.56], sj: [0.5, 1.9], alpha: [0, 0.95, 0.9, 0], pick: ['#ff7ab8', '#ffb060', '#b08aff', '#7affd0'] },
+      { local: 1, at: PB(6), shape: { k: 'shell', r: 10.4, r0: 6 }, rate: 15, prewarm: 3, life: [2.2, 3.6], speed: [1.4, 2.6], dir: 'tan', attract: { to: () => [0, 0, 1], k: 2.2, swirl: 3 }, tex: 'swimmer', stretch: 0.12, maxLen: 0.5, size: [0.1, 0.34, 0.3], sj: [0.6, 1.4], alpha: [0, 1, 0.9, 0], pick: ['#ffd8a0', '#ff8ac0', '#8ae0ff', '#c0a0ff'] },
+      { at: PB(0.9), shape: { k: 'ring', r: 8.8, r0: 3 }, rate: 9, prewarm: 3, life: [1.8, 3], speed: [0, 0.1], dir: 'up', tex: 'frond', size: [0.1, 0.8, 1, 1, 0.1], sj: [0.6, 1.4], alpha: [0, 1, 1, 0], pick: ['#7affa0', '#ffd060', '#ff7ab0', '#6ad8ff'], rot: [-0.25, 0.25] },
+      { lo: 2, local: 1, at: PB(0.08), flat: [0, 0], rate: 0.75, prewarm: 3, life: [2.4, 3], tex: 'ripple', size: [0.8, 6.4, 11], alpha: [0, 0.9, 0.5, 0], rot: [0, TAU], pick: ['#ff8a5a', '#ff5aa0', '#5ab8ff'] },
+      { at: PB(3), shape: { k: 'body' }, rate: 15, life: [0.8, 1.6], speed: [0.8, 2.2], dir: 'up', spread: 0.4, tex: 'bubble', size: [0.05, 0.26, 0.34], sj: [0.6, 1.5], alpha: [0, 1, 0.8, 0], pick: ['#ff7ab8', '#ffb060', '#b08aff'] },
+      { at: PB(0.8), shape: { k: 'disk', r: 2.8 }, rate: 14, life: [1.4, 2.4], tex: 'frond', size: [0.1, 0.8, 0.9, 0.1], sj: [0.6, 1.4], alpha: [0, 1, 1, 0], pick: ['#7affa0', '#ffd060', '#ff7ab0'], rot: [-0.3, 0.3], when: (I) => I.st.mv },
     ];
     SIG.primordial = {
-      plateZ: 26.2,
+      plateZ: 27.2,
       soft: 1,
       view: { k: 0.35, y: -5 },
       vfx: primVfx,
@@ -1018,14 +1052,14 @@
   }
 
   // =====================================================================
-  // COSMOGENESIS — a universe is born at your back. You stand in the heart of a galaxy as wide as a
-  // house: two great arms wound out of a gold core, blue at the ends, pink where stars are being
-  // lit, with dark lanes of dust between, and its near arm comes round in front of you. Others,
-  // small and far, go round it, and one hangs over your raised hand. Every twenty seconds it all
-  // falls back into you, winding tighter, to a single point of light; and it bangs back out.
+  // COSMOGENESIS — a universe is born at your back. You stand in the heart of a galaxy made of its own
+  // stars, thick at the middle, two great arms wound out of a gold core, tipping slowly as it turns so
+  // you see over it and under it; clouds hang along the arms and stars burst in them. Others, small and
+  // far, go round it on long bright tracks. Every twenty seconds it all falls back into you, winding
+  // tighter, to a single point of light; and it bangs back out.
   // =====================================================================
   {
-    const F = K.surf, RP = 11.4, PER = 20, CB = 14.5, TB = 17.2;
+    const F = K.surf, V = A.FX.V, RP = 9.6, PER = 20, CB = 14.5, TB = 17.2;
     // light per pixel of a spiral galaxy, seen face on
     const spiral = (x, y, r) => {
       const n = F.fbm(x * 4 + 8, y * 4 + 8, 2, 3), ph = Math.atan2(y, x) * 2 - Math.log(r + 0.02) * 5.2 + (n - 0.5) * 2.4, arm = Math.pow(0.5 + 0.5 * Math.cos(ph), 2.4), thin = Math.pow(0.5 + 0.5 * Math.cos(ph + Math.PI * 0.86), 5) * 0.35, lane = Math.pow(0.5 + 0.5 * Math.cos(ph + 1.15), 5) * cl(r * 5);
@@ -1039,77 +1073,107 @@
       if (near) al *= cl((r - 0.2) * 5);
       return [Math.min(255, c[0] + hot * 170 + w * 200 + st * 160), Math.min(255, c[1] + hot * 10 + w * 150 + st * 160), Math.min(255, c[2] + hot * 40 + w * 60 + st * 120), al];
     });
-    // the dark it floats in: dust close round the disc, so the arms stand out by day too
-    const DUST = () => F.tex('cgdust', 200, 200, (u, v) => { const x = u * 2 - 1, y = v * 2 - 1, r = Math.hypot(x, y); if (r >= 1) return null; return [14, 5, 36, cl((1 - r) * 2.6) * (0.6 + 0.4 * F.fbm(x * 4, y * 4, 3, 3))]; });
-    const PTS = () => F.canvas('cgpts', 340, 340, (g) => { const rr = K.rng(77); for (let i = 0; i < 900; i++) { const q = Math.pow(rr(), 0.75), arm = (i % 2) * Math.PI, a = arm + Math.log(q + 0.02) * 2.6 + (rr() - 0.5) * 1.3, r = q * 166, s = 0.5 + Math.pow(rr(), 4) * 1.7; g.fillStyle = ['#ffffff', '#bcd4ff', '#ffd8f0', '#fff0c8'][i % 4]; g.globalAlpha = 0.35 + 0.65 * rr(); g.beginPath(); g.arc(170 + Math.cos(a) * r, 170 + Math.sin(a) * r, s, 0, TAU); g.fill(); } });
-    // deep space round it all, crowded with others
-    const DEEP = () => F.canvas('cgdeep', 280, 280, (g) => {
-      g.drawImage(F.tex('cgdeep0', 280, 280, (u, v) => { const x = u * 2 - 1, y = v * 2 - 1, r = Math.hypot(x, y), al = K.ease(cl((0.98 - r - (F.fbm((x * 0.8 + y * 0.6) * 3.6, (y * 0.8 - x * 0.6) * 3.6, 4.4, 4) - 0.5) * 0.36) / 0.36)); if (al < 0.01) return null; const w = F.fbm((x * 0.7 + y * 0.7) * 2.2 + 3, (y * 0.7 - x * 0.7) * 2.2, 2.4, 3) * 2.6, d = F.fbm(x * 2 + 5 + w, y * 2.4 - w, 9.4, 4), e = cl((d - 0.42) * 3.4), n = F.noise(x * 76, y * 76, 8), st = n > 0.95 ? (n - 0.95) * 4400 : 0; return [12 + 54 * e + st, 6 + 16 * e + st, 38 + 78 * e + st, al * 0.95]; }), 0, 0);
-      const rr = K.rng(23); g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 44; i++) { const a = rr() * TAU, d = 30 + rr() * 90, w = 2 + rr() * 5.5, c = ['190,150,255', '130,180,255', '255,170,210', '255,214,160'][i % 4]; g.save(); g.translate(140 + Math.cos(a) * d, 140 + Math.sin(a) * d); g.rotate(rr() * 3); g.scale(1, 0.25 + rr() * 0.5); const q = g.createRadialGradient(0, 0, 0, 0, 0, w); q.addColorStop(0, `rgba(${c},0.95)`); q.addColorStop(0.3, `rgba(${c},0.35)`); q.addColorStop(1, `rgba(${c},0)`); g.fillStyle = q; g.fillRect(-w, -w, w * 2, w * 2); g.restore(); }
-    });
     // the small ones, each its own colour
     const SMALL = (i) => F.canvas('cgsm' + i, 110, 110, (g) => { g.drawImage(GAL(0), 0, 0, 110, 110); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = 0.5; g.fillStyle = ['#ff5aa0', '#3ad0ff', '#ffb04a', '#7affc8', '#ffffff'][i]; g.fillRect(0, 0, 110, 110); });
-    const plane = (I, h) => { const p = F.tilt(0.52, -0.3 + 0.05 * Math.sin(I.t * 0.3)), c = K.chest(h, 0, 0); return { u: p[0], v: p[1], c: [c[0], c[1] - 0.2, c[2] + 0.2] }; };
+    // the plane it turns in: it tips, a little further each way than you expect
+    const plane = (I, h) => { const st = I.st; if (st.plt === I.t && st.pl) return st.pl; st.plt = I.t; const w = I.t * 0.17 + 2.2, tl = 0.36 + 0.1 * Math.sin(I.t * 0.23), n = [Math.sin(tl) * Math.cos(w), Math.sin(tl) * Math.sin(w), Math.cos(tl)], p = V.plane(n), c = K.chest(h, 0, 0); return (st.pl = { u: p[0], v: p[1], n, c: [c[0], c[1], c[2] + 0.5] }); };
     const size = (I) => { const st = I.st; return RP * st.open * (1 - st.fall) * (1 + 0.012 * Math.sin(I.t * 0.7)); };
-    // half of the disc: dust low, the arms, and stars standing a little off it
-    function galaxy(ctx, I, h, front, light) {
-      const r = size(I); if (r < 0.1) return; const pl = plane(I, h), n = [pl.u[1] * pl.v[2] - pl.u[2] * pl.v[1], pl.u[2] * pl.v[0] - pl.u[0] * pl.v[2], pl.u[0] * pl.v[1] - pl.u[1] * pl.v[0]];
-      const lay = (im, off, k, rot, a) => { ctx.save(); F.plane(ctx, [0, 1, 2].map((j) => pl.c[j] + n[j] * off), pl.u, pl.v); ctx.beginPath(); ctx.rect(-r * 1.2, front ? 0 : -r * 1.2, r * 2.4, r * 1.2); ctx.clip(); ctx.rotate(rot); ctx.globalAlpha = a; ctx.drawImage(im, -r * k, -r * k, r * 2 * k, r * 2 * k); ctx.restore(); }, a = I.st.rot, nr = front ? 1 : 0;
-      if (!light) { if (!front) lay(DUST(), -0.5, 1.1, 0, 0.9); lay(GAL(nr), 0, 1, a, 1); }
-      else { K.add(ctx); lay(GAL(nr), 0.12, 1, a, front ? 0.55 : 0.8); lay(PTS(), 0.55, 1.03, a * 1.04, 0.95); lay(PTS(), -0.4, 0.9, a * 0.93 + 2, 0.5); K.norm(ctx); }
+    // its stars, each where it really is: a round heart, and a disc that is thin at the rim
+    const STAR = []; { const rr = K.rng(77), gs = () => (rr() + rr() + rr() - 1.5) / 1.5; for (let i = 0; i < 640; i++) { if (i < 80) { const q = 0.2 * Math.pow(rr(), 0.7), a = rr() * TAU, e = gs() * 0.2; STAR.push({ x: Math.cos(a) * q, y: Math.sin(a) * q, z: e, s: 0.09 + 0.1 * rr(), c: i % 3 ? '#ffb050' : '#ff7a8a', ph: rr() * 9 }); continue; } const q = 0.14 + 0.88 * Math.pow(rr(), 0.8), a = (i % 2) * Math.PI + Math.log(q + 0.02) * 2.6 + gs() * 0.75, big = Math.pow(rr(), 7); STAR.push({ x: Math.cos(a) * q, y: Math.sin(a) * q, z: gs() * (0.13 - 0.07 * q), s: 0.09 + 0.12 * rr() + 0.34 * big, c: ['#ffffff', '#8ac0ff', '#ff9ad8', '#b08aff', '#6ae0ff'][i % 5], ph: rr() * 9 }); } }
+    function stars(ctx, I, h, pass) {
+      const r = size(I); if (r < 0.1) return; const pl = plane(I, h), f = pass === 'front', t = I.t, c0 = Math.cos(I.st.rot), s0 = Math.sin(I.st.rot), N = Math.round(STAR.length * Math.min(1, 0.35 + 0.65 * (I.q || 1))), k0 = 0.7 + 0.3 * r / RP; K.add(ctx);
+      for (let i = 0; i < N; i++) { const q = STAR[(i * 7) % STAR.length], x = (q.x * c0 - q.y * s0) * r, y = (q.x * s0 + q.y * c0) * r, z = q.z * r, Y = pl.c[1] + pl.u[1] * x + pl.v[1] * y + pl.n[1] * z; if ((Y >= h.y) !== f) continue; const X = pl.c[0] + pl.u[0] * x + pl.v[0] * y + pl.n[0] * z, Z = pl.c[2] + pl.u[2] * x + pl.v[2] * y + pl.n[2] * z, s = q.s * k0 * (q.s > 0.3 ? 2.2 : 1), yy = BY(Y, Z); ctx.globalAlpha = 0.65 + 0.35 * Math.sin(t * 2.6 + q.ph); ctx.drawImage(V.tex(q.s > 0.3 ? 'glint' : 'dust', q.c), X - s, yy - s, s * 2, s * 2); }
+      ctx.globalAlpha = 1; K.norm(ctx);
     }
-    const SATS = [[9.6, 0.3, 1.5, 0.35, 0], [12.4, 0.21, 1.9, -0.5, 1], [10.8, 0.26, 1.2, 0.7, 2], [13, 0.18, 1.45, 0.1, 3]], SP = F.tilt(0.6, 0.35);
-    function sats(ctx, I, h, front) {
-      const st = I.st, t = I.t, k = st.open * (1 - st.fall), c = plane(I, h).c; if (k < 0.05) return; K.add(ctx);
-      SATS.forEach(([r, w, s, tl, i]) => { const a = t * w + i * 1.7, x = Math.cos(a) * r * k, y = Math.sin(a) * r * k, p = [0, 1, 2].map((j) => c[j] + SP[0][j] * x + SP[1][j] * y); if ((p[1] >= h.y) !== front) return; ctx.save(); ctx.translate(p[0], BY(p[1], p[2])); ctx.rotate(tl); ctx.scale(1, 0.5); ctx.rotate(t * 0.5 + i); ctx.globalAlpha = Math.min(1, k * 1.3); ctx.drawImage(SMALL(i), -s, -s, s * 2, s * 2); ctx.restore(); });
-      // the one you hold up
-      if (front && st.nb > 0.02) { const p = K.hand(h, 1), s = 1.3 * st.nb, y = BY(p[1], p[2] + 1.5) + Math.sin(t * 1.4) * 0.12; K.glow(ctx, '#b48cff', p[0], y, 1.6 * st.nb, 0.5); ctx.save(); ctx.translate(p[0], y); ctx.rotate(-0.3); ctx.scale(1, 0.46); ctx.rotate(t * 1.2); ctx.drawImage(SMALL(4), -s, -s, s * 2, s * 2); ctx.restore(); }
-      K.norm(ctx);
+    // the glow of the arms, in five sheets one over another: thick where the stars are, so it has a side
+    const g1 = (near) => GAL(near);
+    function arms(ctx, I, h, pass) {
+      const r = size(I); if (r < 0.1) return; const pl = plane(I, h), f = pass === 'front', fi = Math.atan2(pl.v[1], pl.u[1]), a = I.st.rot; K.add(ctx);
+      for (const [off, k, al] of [[-0.07, 0.72, 0.14], [-0.035, 0.9, 0.24], [0, 1, 0.56], [0.035, 0.9, 0.24], [0.07, 0.72, 0.14]]) { ctx.save(); F.plane(ctx, [0, 1, 2].map((j) => pl.c[j] + pl.n[j] * off * r), pl.u, pl.v); ctx.rotate(fi); ctx.beginPath(); ctx.rect(f ? 0 : -r * 1.2, -r * 1.2, r * 1.2, r * 2.4); ctx.clip(); ctx.rotate(a - fi - off * 1.5); ctx.globalAlpha = al * (f ? 0.7 : 1); ctx.drawImage(g1(f ? 1 : 0), -r * k, -r * k, r * 2 * k, r * 2 * k); ctx.restore(); }
+      ctx.globalAlpha = 1; if (!f) { const x = pl.c[0], y = BY(pl.c[1], pl.c[2]); K.glow(ctx, '#ff4aa0', x, y, r * 0.55, 0.2); K.glow(ctx, '#ff9a3a', x, y, r * 0.3, 0.34); } K.norm(ctx);
     }
-    function moteDraw(ctx, p, bx, by, a) { K.glow(ctx, p.col, bx, by, p.sz * 4, a * 0.7); ctx.fillStyle = A.rgb('#ffffff', a); ctx.fillRect(bx - p.sz * 0.4, by - p.sz * 0.4, p.sz * 0.8, p.sz * 0.8); }
-    const GPL = (I, h) => { const pl = plane(I, h); return [pl.u, pl.v]; }, GC = (I, h) => plane(I, h).c, CUP = (I, h) => I.st.cup || [h.x, h.y, h.z + 3];
-    const opened = (I) => (I.st.open > 0.7 && I.st.fall < 0.1 ? 1 : 0), banging = (I) => (I.st.ct > TB && I.st.ct < TB + 0.12 ? 1 : 0);
+    const B = (z) => (I, h) => [h.x, h.y, h.z + z], GPL = (I, h) => { const pl = plane(I, h); return [pl.u, pl.v]; }, GC = (I, h) => plane(I, h).c, CUP = (I, h) => I.st.cup || [h.x, h.y, h.z + 3], COOL = ['#c8c0ff', '#8a5aff', '#4a2ae0', '#1a1080'], HUES = ['#ff5ab8', '#8a5aff', '#4aa8ff', '#5ae0ff'];
+    const opened = (I) => (I.st.open > 0.7 && I.st.fall < 0.1 ? 1 : 0), banging = (I) => (I.st.ct > TB && I.st.ct < TB + 0.12 ? 1 : 0), falling = (I) => (I.st.fall > 0 && I.st.fall < 1 ? 1 : 0), once = (key) => (I) => { const b = banging(I), f = b && !I.st[key]; I.st[key] = b; return f; };
+    // a point along one of the arms, k of the way out, for things that travel down them
+    const armPt = (I, h, arm, k) => { const pl = plane(I, h), r = size(I) * k, a = arm * Math.PI + Math.log(k + 0.02) * 2.6 + I.st.rot, x = Math.cos(a) * r, y = Math.sin(a) * r; return [0, 1, 2].map((j) => pl.c[j] + pl.u[j] * x + pl.v[j] * y); };
+    const onArm = (I, h) => { const p = armPt(I, h, (Math.random() * 2) | 0, 0.2 + 0.75 * Math.random()); return [[p[0] - h.x + A.rnd(-0.5, 0.5), p[1] - h.y + A.rnd(-0.5, 0.5), p[2] - h.z + A.rnd(-0.3, 0.3)], [0, 0, 1]]; };
+    const infall = (I, h, i, a) => { const u = 1 - ((((a / TAU) * 0.5 + i * 0.5) % 1) + 1) % 1; return armPt(I, h, i, 0.1 + 0.92 * u); };
+    const SAT = { r: [9.4, 8.2, 9.8, 7.4], tl: [0.95, -0.75, 0.5, -1.15], yw: [0.4, 1.7, 2.9, 0.9], w: [0.85, -1, 0.75, 1.15] };
+    const satDraw = (ctx, p, i, I) => { const st = I.st, k = st.open * (1 - st.fall), s = [1.7, 1.45, 1.8, 1.3][i] * k; if (k < 0.05) return; const x = p[0], y = BY(p[1], p[2]); K.add(ctx); ctx.drawImage(V.tex('glow', ['#ff5aa0', '#3ad0ff', '#ffb04a', '#7affc8'][i]), x - s * 1.2, y - s * 1.2, s * 2.4, s * 2.4); ctx.save(); ctx.translate(x, y); ctx.rotate(SAT.tl[i] * 0.6); ctx.scale(1, 0.55); ctx.rotate(I.t * 1.1 + i); ctx.drawImage(SMALL(i), -s, -s, s * 2, s * 2); ctx.restore(); };
+    // threads of the web it all hangs from, coming down out of the dark to the ends of the arms
+    const web = (i) => { const an = (I) => (i / 5) * TAU - I.t * 0.1; return { hq: i % 2, when: opened, kind: 'beam', tex: 'flow', v: i % 2, tile: 8, scroll: 6, seg: 18, from: (I, h) => [h.x + Math.cos(an(I) + 2.2) * 1.6, h.y - 0.8 + Math.sin(an(I) + 2.2) * 1.4, h.z + 21], mid: (I, h) => [h.x + Math.cos(an(I) + 0.9) * 7.5, h.y + Math.sin(an(I) + 0.9) * 6, h.z + 14.5], to: (I, h) => [h.x + Math.cos(an(I)) * 8.8, h.y + Math.sin(an(I)) * 7.4, h.z + 3.4], width: [1.1, 2, 2.2], color: [HUES[i % 4], HUES[(i + 1) % 4]], alpha: [0, 0.75, 0.8, 0.5, 0] }; };
+    // ---- the pieces its effects are made of
+    {
+      const V = A.FX.V;
+      // arms made of stars you could count
+      V.def('starwheel', (g, c, v, N) => { const m = N / 2, r = K.rng(8 + v * 3); g.translate(m, m); for (let i = 0; i < 620; i++) { const f = Math.pow(r(), 0.7), a = (i & 1) * Math.PI + f * 5.2 * (v ? 1 : 1.25) + (r() - 0.5) * (0.3 + 0.7 * r() * r()), R = m * (0.12 + 0.84 * f) + (r() - 0.5) * m * 0.05, x = Math.cos(a) * R, y = Math.sin(a) * R, s = 0.4 + 1.9 * Math.pow(r(), 6), al = (0.35 + 0.65 * r()) * Math.min(1, (1 - f) * 5); if (s > 1) { const q = g.createRadialGradient(x, y, 0, x, y, s * 4); q.addColorStop(0, V.rgba(c, 0.7 * al)); q.addColorStop(1, V.rgba(c, 0)); g.fillStyle = q; g.fillRect(x - s * 4, y - s * 4, s * 8, s * 8); } g.fillStyle = V.rgba(V.hot(c, 0.25 + 0.7 * r()), al); g.beginPath(); g.arc(x, y, s, 0, TAU); g.fill(); } }, { vars: 2, size: 300 });
+      V.def('dusthoop', (g, c, v, N) => { const m = N / 2, r = K.rng(3 + v); g.translate(m, m); for (let i = 0; i < 420; i++) { const a = r() * TAU, d = Math.pow(r(), 2.4), R = m * (0.96 - 0.42 * d), al = 1 - d; g.fillStyle = V.rgba(V.hot(c, 0.2 + 0.7 * r()), al); g.beginPath(); g.arc(Math.cos(a) * R, Math.sin(a) * R, 0.5 + 1.3 * r() * r(), 0, TAU); g.fill(); } }, { vars: 2, size: 300 });
+      V.def('milky', (g, c, v, N) => { const r = K.rng(17); for (let i = 0; i < 190; i++) { const x = r() * N, y = N / 2 + (r() + r() + r() - 1.5) * N * 0.3, s = 0.5 + 2.2 * Math.pow(r(), 5); for (const w of [-N, 0, N]) { if (s > 1.2) { const q = g.createRadialGradient(x + w, y, 0, x + w, y, s * 4); q.addColorStop(0, V.rgba(c, 0.8)); q.addColorStop(1, V.rgba(c, 0)); g.fillStyle = q; g.fillRect(x + w - s * 4, y - s * 4, s * 8, s * 8); } g.fillStyle = V.rgba(V.hot(c, r()), 0.95); g.beginPath(); g.arc(x + w, y, s, 0, TAU); g.fill(); } } const q = g.createLinearGradient(0, N * 0.2, 0, N * 0.8); q.addColorStop(0, V.rgba(c, 0)); q.addColorStop(0.5, V.rgba(c, 0.42)); q.addColorStop(1, V.rgba(c, 0)); g.globalCompositeOperation = 'destination-over'; g.fillStyle = q; g.fillRect(0, 0, N, N); }, { size: 160 });
+    }
     const cgVfx = () => [
-      { kind: 'draw', solid: 1, draw: (ctx, I, h, pass) => { const f = pass === 'solidFront'; if (!f) { const c = plane(I, h).c, r = 14.5; ctx.drawImage(DEEP(), c[0] - r, BY(c[1], c[2]) - 0.6 - r, r * 2, r * 2); } galaxy(ctx, I, h, f, 0); } },
-      { kind: 'draw', draw: (ctx, I, h, pass) => { const f = pass === 'front', st = I.st, r = size(I); galaxy(ctx, I, h, f, 1); if (!f && r > 0.3) { const c = plane(I, h).c, x = c[0], y = BY(c[1], c[2]); K.add(ctx); K.glow(ctx, '#ff9ae0', x, y, r * 0.52, 0.3); K.glow(ctx, '#ffd49a', x, y, r * 0.3, 0.75); K.norm(ctx); } sats(ctx, I, h, f); } },
-      { at: GC, shape: { k: 'disk', r: RP * 0.9, axis: GPL }, rate: 40, life: [0.6, 1.4], tex: 'glint', size: [0, 0.4, 0], sj: [0.5, 1.5], alpha: [0, 1, 0], pick: ['#ffffff', '#c8b0ff', '#8ad0ff', '#ffc8e8'], when: opened },
-      // stars rising off the disc in slow sparks
-      { local: 1, at: GC, shape: { k: 'disk', r: RP * 0.8, axis: GPL }, rate: 18, prewarm: 3, life: [2, 3.4], speed: [0.4, 1.1], dir: 'up', orbit: 0.12, tex: 'dust', size: [0.05, 0.1, 0.04], alpha: [0, 1, 0], pick: ['#ffffff', '#d8b0ff', '#ffb0dc', '#9ad8ff'], when: opened },
-      { local: 1, at: GC, shape: { k: 'ring', r: 9.5, r0: 7 }, rate: 0.9, life: [1.2, 1.6], speed: [7, 9], dir: 'tan', tex: 'streak', stretch: 0.2, maxLen: 3.2, size: [0.1, 0.08, 0], alpha: [0, 1, 0], pick: ['#ffffff', '#c8e0ff'] },
-      { at: CUP, shape: { k: 'shell', r: 9 }, rate: 130, life: [0.5, 0.9], speed: [10, 14], dir: 'in', tex: 'streak', stretch: 0.12, maxLen: 1.6, size: [0.07, 0.05], alpha: [0, 1, 0.5], pick: ['#ffffff', '#c8b0ff', '#ff8ad8'], when: (I) => (I.st.fall > 0 && I.st.fall < 1 ? 1 : 0) },
-      { at: CUP, shape: { k: 'sphere', r: 0.2 }, rate: 1100, life: [0.7, 1.6], speed: [7, 20], drag: 1.2, tex: 'star', size: [0.36, 0.24, 0], alpha: [0, 1, 0], pick: ['#ffffff', '#c8b0ff', '#8ad0ff', '#ffb0e0', '#ffe8a0'], when: banging },
-      { kind: 'ring', at: CUP, axis: () => A.FX.V.plane([0, C, S]), fire: (I) => { const b = banging(I), f = b && !I.st._bb; I.st._bb = b; return f; }, life: 1.8, r: [0.5, 17], alpha: [0.8, 0.3, 0], width: [0.34, 0.12, 0.02], color: ['#ffffff', '#d8a0ff', '#4a2aff'] },
-      { kind: 'ring', ground: 1, fire: (I) => { const b = banging(I), f = b && !I.st._bg; I.st._bg = b; return f; }, life: 2.2, r: [1, 14], alpha: [0.6, 0.25, 0], width: [0.2, 0.08, 0.02], color: ['#ffffff', '#b48cff', '#2a1a6a'] },
+      // behind it all
+      { lo: 1, hq: 1, kind: 'glow', side: -1, at: B(6), r: 11, color: '#4a1ac0', alpha: 0.34, pulse: [0.05, 1.1] },
+      { lo: 1, side: -1, local: 1, at: B(6), shape: { k: 'disk', r: 7 }, rate: 7, prewarm: 4, life: [2.8, 4.2], speed: [0.3, 1.2], dir: 'up', spread: 0.8, tex: 'vapor', size: [2.2, 4.2, 5.4], alpha: [0, 0.24, 0.15, 0], pick: ['#6a2aff', '#2a5aff', '#e02aa0', '#3a1ad0'], rot: [0, TAU], spin: [-0.35, 0.35], when: opened },
+      ...[0, 1, 2, 3, 4].map(web),
+      // the galaxy: the glow of its arms, the clouds along them, and its stars
+      { lo: 2, kind: 'draw', draw: arms },
+      { lo: 1, shape: { k: 'fn', fn: onArm }, rate: 12, prewarm: 2, life: [1.4, 2.4], speed: [0.1, 0.5], tex: 'vapor', size: [0.8, 1.7, 2.1], sj: [0.7, 1.4], alpha: [0, 0.4, 0.26, 0], pick: ['#ff4ab0', '#5a6aff', '#3ab8ff', '#a04aff'], rot: [0, TAU], spin: [-0.5, 0.5], when: opened },
+      { kind: 'draw', draw: stars },
+      { lo: 2, kind: 'glow', side: -1, at: GC, tex: 'flare', v: 0, r: 5, spin: 0.16, color: '#ff8a4a', alpha: 0.42, pulse: [0.12, 2.2] },
+      // stars bursting in the arms, sparks thrown up off them, matter running down them to the heart
+      { shape: { k: 'fn', fn: onArm }, rate: 4.2, prewarm: 1, life: [0.7, 1.2], tex: 'flare', size: [0, 1.7, 0.6, 0], sj: [0.5, 1.4], alpha: [0, 1, 0.8, 0], pick: ['#ff7ac8', '#7ab8ff', '#ffd08a'], rot: [0, TAU], spin: [-1, 1], when: opened },
+      { shape: { k: 'fn', fn: onArm }, rate: 38, life: [1.2, 2.4], speed: [0.8, 2.6], dir: 'up', spread: 0.35, twinkle: 7, tex: 'ember', size: [0.14, 0.2, 0.06], sj: [0.5, 1.8], alpha: [0, 1, 0.8, 0], pick: HUES, when: opened },
+      { kind: 'orbit', n: 2, speed: 2.1, path: infall, trail: { ribbon: 1, tex: 'milky', tile: 2.6, time: 0.9, width: [0.35, 0.8, 0.5, 0.2, 0], color: ['#ffe0b0', '#ff7ac0', '#6a5aff'], alpha: [0.9, 0.8, 0.45, 0] } },
+      // broken worlds, dark, caught in the turning
+      { solid: 1, add: 0, local: 1, at: B(5.4), shape: { k: 'shell', r: 8.8, r0: 5.4, fz: 0.7 }, rate: 7, prewarm: 6, life: [3.4, 5.4], orbit: 0.34, speed: [0, 0.2], tex: 'shard', size: [0.1, 0.42, 0.42, 0.1], sj: [0.5, 1.7], alpha: [0, 1, 1, 0], pick: ['#2a1c4a', '#3a2a66', '#1c1a3e', '#4a2a5a'], rot: [0, TAU], spin: [-1.6, 1.6] },
+      // the others, on their long tracks
+      { kind: 'orbit', n: 4, at: B(6.8), r: SAT.r, tilts: SAT.tl, yaws: SAT.yw, speeds: SAT.w, bob: 0.4, trail: { ribbon: 1, tex: 'milky', tile: 2.6, time: 1.7, width: [0.5, 1, 0.7, 0.3, 0], color: ['#e8d0ff', '#8a6aff', '#4a3aff', '#2a1a9a'], alpha: [0.85, 0.8, 0.5, 0.2, 0] }, draw: satDraw },
+      { local: 1, at: B(6), shape: { k: 'shell', r: 9.2, r0: 6 }, rate: 2.4, prewarm: 3, life: [2.4, 3.8], orbit: 0.2, tex: 'galaxy', size: [0.2, 0.75, 0.8, 0.2], sj: [0.6, 1.4], alpha: [0, 1, 1, 0], pick: ['#ffa0d8', '#8ac0ff', '#ffd8a0', '#c0a0ff'], rot: [0, TAU], spin: [-0.8, 0.8] },
+      // winds
+      { local: 1, at: B(6), shape: { k: 'shell', r: 9, r0: 6 }, rate: 2.2, life: [0.6, 0.9], speed: [11, 16], dir: 'tan', tex: 'streak', stretch: 0.2, maxLen: 4, size: [0.1, 0.18, 0], alpha: [0, 1, 0], pick: ['#ffffff', '#c8e0ff'] },
+      { local: 1, at: B(6), shape: { k: 'sphere', r: 9, fz: 0.95 }, rate: 34, prewarm: 2, life: [1.2, 2.4], speed: [0.2, 0.6], orbit: 0.12, twinkle: 6, tex: 'glint', size: [0.1, 0.75, 0.1], sj: [0.5, 1.5], alpha: [0, 1, 0], pick: ['#ffffff', '#c8b0ff', '#8ad0ff', '#ffc8e8'] },
+      { at: B(0.1), shape: { k: 'cyl', r: 7.8, r0: 1, h: 3 }, rate: 30, life: [0.9, 1.6], speed: [5, 10], dir: 'up', tex: 'streak', stretch: 0.17, maxLen: 3, size: [0.07, 0.14, 0.05], alpha: [0, 0.85, 0], pick: ['#d0c0ff', '#7a9aff', '#ff9ad8'] },
+      // the one you hold up
+      { kind: 'draw', draw: (ctx, I, h, pass) => { const st = I.st, t = I.t; if (pass !== 'front' || st.nb < 0.02) return; const p = K.hand(h, 1), s = 1.35 * st.nb, y = BY(p[1], p[2] + 1.5) + Math.sin(t * 1.4) * 0.12; K.add(ctx); K.glow(ctx, '#b48cff', p[0], y, 1.7 * st.nb, 0.5); ctx.save(); ctx.translate(p[0], y); ctx.rotate(-0.3); ctx.scale(1, 0.46); ctx.rotate(t * 1.4); ctx.drawImage(SMALL(4), -s, -s, s * 2, s * 2); ctx.restore(); K.norm(ctx); } },
+      // on you
+      { at: B(3), shape: { k: 'sphere', r: 1 }, burst: { n: 14, every: [0.5, 1] }, life: [0.6, 1.1], speed: [7, 15], drag: 1.8, tex: 'streak', stretch: 0.12, maxLen: 2.2, size: [0.12, 0.1, 0.02], alpha: [1, 1, 0], pick: ['#ffffff', '#ff8ad0', '#7ab8ff', '#ffd08a'] },
+      ...[-1, 1].map((s) => ({ hq: 1, kind: 'trail', ribbon: 1, tex: 'milky', tile: 2.6, at: (I, h) => K.hand(h, s), time: 0.6, width: [0.1, 0.4, 0.2, 0], color: s < 0 ? ['#ffb0e0', '#e04ab8'] : ['#b0d0ff', '#5a5aff'], alpha: [0.8, 0.5, 0] })),
+      // it falls in
+      { at: CUP, shape: { k: 'shell', r: 9.6 }, rate: 170, life: [0.5, 0.9], speed: [10, 14], dir: 'in', tex: 'streak', stretch: 0.14, maxLen: 2.6, size: [0.08, 0.15, 0.1], alpha: [0, 1, 0.6], pick: ['#ffffff', '#c8b0ff', '#ff8ad8'], when: falling },
+      // and it bangs
+      { at: CUP, shape: { k: 'sphere', r: 0.2 }, rate: 1300, life: [0.7, 1.6], speed: [7, 20], drag: 1.2, tex: 'streak', stretch: 0.1, maxLen: 2.4, size: [0.2, 0.15, 0], alpha: [0, 1, 0], pick: ['#ffffff', '#c8b0ff', '#8ad0ff', '#ffb0e0', '#ffe8a0'], when: banging },
+      { lo: 1, at: CUP, shape: { k: 'sphere', r: 0.6 }, rate: 150, life: [0.9, 1.7], speed: [4, 9], drag: 1.5, tex: 'vapor', size: [1, 3, 4], alpha: [0, 0.5, 0.25, 0], pick: ['#ff5ab8', '#5a5aff', '#ffb060'], rot: [0, TAU], when: banging },
+      ...[[0.79, '_b1'], [0, '_b2'], [-0.8, '_b3']].map(([tl, key]) => ({ kind: 'ring', at: CUP, axis: () => V.plane([0, Math.sin(tl), Math.cos(tl)]), fire: once(key), life: 1.7, r: [0.5, 13], alpha: [0, 0.95, 0.4, 0], width: [0.3, 0.34, 0.14, 0.02], color: ['#ffd8f4', '#b06aff', '#4a2aff'] })),
+      { kind: 'ring', ground: 1, fire: once('_b4'), life: 2, r: [1, 13], alpha: [0.95, 0.4, 0], width: [0.6, 0.2, 0.02], color: ['#ffffff', '#b48cff', '#2a1a6a'] },
+      // a wider wheel of stars under it all, and rings of dust going out over the ground
+      { lo: 2, local: 1, at: B(2.6), flat: [0, 0.3], rate: 0.26, prewarm: 7, life: [5.4, 7], tex: 'starwheel', size: [7, 8.8, 9.4], alpha: [0, 0.95, 0.85, 0], spin: [0.2, 0.36], rot: [0, TAU], pick: ['#8a7aff', '#ff8ac8', '#7ac0ff'] },
+      { lo: 2, local: 1, at: B(0.1), flat: [0, 0], rate: 0.5, prewarm: 3, life: [2.8, 3.4], tex: 'dusthoop', size: [0.8, 6, 9.8], alpha: [0, 1, 0.6, 0], spin: [0.1, 0.3], rot: [0, TAU], pick: ['#b8a0ff', '#6a8aff'] },
+      // you are made of it too, and it is coming off you
+      { at: B(3), shape: { k: 'body' }, rate: 46, life: [0.9, 1.9], speed: [0.4, 1.6], dir: 'up', spread: 0.3, orbit: 1.1, twinkle: 7, tex: 'dust', size: [0.05, 0.12, 0.04], sj: [0.5, 1.9], alpha: [0, 1, 0.9, 0], pick: ['#ffffff', '#c8b8ff', '#ffb0dc', '#a0d8ff'] },
+      { at: B(0.2), shape: { k: 'disk', r: 1.6 }, flat: [0, 0.1], rate: 5, life: [1.4, 2.4], tex: 'galaxy', size: [0.2, 1.1, 1.3], sj: [0.6, 1.4], alpha: [0, 1, 0], spin: [1, 2], rot: [0, TAU], pick: ['#b08aff', '#ff8ad0', '#7ac0ff'], when: (I) => I.st.mv },
     ];
     SIG.cosmogenesis = {
       vfx: cgVfx,
-      reach: { rx: 14.5, up: 23, dn: 11 },
-      plateZ: 17.6,
+      reach: { rx: 12, up: 25, dn: 9, mv: 4 },
+      plateZ: 22.4,
       soft: 1,
-      view: { k: 0.4, y: -2.6 },
-      init(I, st) { st.ct = TB + 6; st.fall = 0; st.open = 1; st.life = 6; st.nb = 1; st.cup = null; st.rot = 0; },
-      tint(I) { const f = I.st.flash || 0; return { c: f > 0.3 ? [255, 255, 255] : [196, 176, 255], k: 0.5 + 0.5 * f, e: 0.03 + 0.4 * f }; },
-      light(I) { const st = I.st; return { r: 14 + (st.flash || 0) * 18, c: st.flash > 0.2 ? '#ffffff' : '#b48cff', f: 0.9 }; },
+      clearBody: 0.7,
+      view: { k: 0.38, y: -4 },
+      init(I, st) { st.ct = TB + 6; st.fall = 0; st.open = 1; st.nb = 1; st.cup = null; st.rot = 0; st.mv = 0; },
+      tint(I) { const f = I.st.flash || 0; return { c: f > 0.3 ? [255, 255, 255] : [206, 190, 255], k: 0.45 + 0.5 * f, e: 0.03 + 0.4 * f }; },
+      light(I) { const st = I.st; return { r: 20 + (st.flash || 0) * 10, c: st.flash > 0.2 ? '#ffffff' : '#9a7aff', f: 0.85, g: 0.32 + 0.5 * (st.flash || 0) }; },
       update(I, dt, h) {
-        const st = I.st;
-        st.ct = (st.ct + dt) % PER;
-        const ct = st.ct;
+        const st = I.st, ct = (st.ct = (st.ct + dt) % PER); st.mv += (((h.moving || 0) > 0.12 ? 1 : 0) - st.mv) * Math.min(1, dt * 5);
         // the fall: from CB the galaxy winds into your hands; at TB the bang
         st.fall = ct > CB && ct < TB ? K.ease((ct - CB) / (TB - CB - 0.5)) : 0;
-        st.life = ct >= TB ? ct - TB : ct + (PER - TB);
         st.open = ct >= TB ? Math.min(1, 1 - Math.exp(-(ct - TB) * 3.5)) : st.fall >= 1 ? 0 : 1;
         st.flash = ct > TB && ct < TB + 1.2 ? Math.pow(1 - (ct - TB) / 1.2, 2) : 0;
         st.nb = ct >= TB ? K.ease((ct - TB - 2.5) / 1.5) : ct < CB ? 1 : 1 - K.ease((ct - CB) / 1.2);
         // it turns slowly, and winds up as it falls
-        st.rot += dt * (0.075 + 7 * st.fall * st.fall + 3 * st.flash);
+        st.rot += dt * (0.24 + 7 * st.fall * st.fall + 3 * st.flash);
         // where your cupped hands are
         const hl = K.hand(h, -1), hr = K.hand(h, 1);
         st.cup = [(hl[0] + hr[0]) / 2, (hl[1] + hr[1]) / 2, (hl[2] + hr[2]) / 2 + 0.25];
-        // star-dust rising off you while it all turns
-        if (st.fall === 0 && st.life > 2) {
-          st.ms = (st.ms || 0) + dt * 6 * I.q;
-          while (st.ms > 1) { st.ms -= 1; const p = K.chest(h, A.rnd(-1, 0.3), A.rnd(-2, 1.5)); I.add({ x: p[0] + A.rnd(-1.4, 1.4), y: p[1], z: p[2], vz: A.rnd(0.4, 1.0), life: A.rnd(1.6, 2.6), sz: A.rnd(0.05, 0.09), add: 1, col: ['#b48cff', '#5ad8ff', '#ff5ab8', '#ffffff'][Math.floor(Math.random() * 4)], draw: moteDraw }); }
-        }
       },
       // the fall: your hands come together in front of you; the bang throws them wide
       pose(I) {
@@ -1120,12 +1184,7 @@
         const mix = (k, v) => (cur[k] === undefined ? 0 : cur[k]) * (1 - cup) + v * cup;
         return { armL: mix('armL', 1.25) + 0.5 * fl, armR: mix('armR', 1.25) + 0.3 * fl, armLside: mix('armLside', 0.16) + 1.2 * fl, armRside: mix('armRside', -0.16) - 1.2 * fl, look: mix('look', -0.35) + 0.6 * fl, headYaw: mix('headYaw', 0), lean: mix('lean', 0.08) - 0.18 * fl };
       },
-      ground(ctx, I, h) {
-        const st = I.st;
-        ctx.save(); K.ground(ctx, h.x, h.y, h.z); K.add(ctx);
-        K.glow(ctx, '#7a4aff', 0, 0, 3.2, 0.35 * st.open);
-        K.norm(ctx); ctx.restore();
-      },
+      ground(ctx, I, h) { const B0 = A.Biomes, dk = h.preview ? 1 : B0 && B0.darkness ? B0.darkness() : 1, st = I.st; ctx.save(); K.ground(ctx, h.x, h.y - 2, h.z); const g = ctx.createRadialGradient(0, 0, 3, 0, 0, 14); g.addColorStop(0, `rgba(12,6,44,${0.14 + 0.5 * dk})`); g.addColorStop(0.55, `rgba(10,6,40,${0.08 + 0.34 * dk})`); g.addColorStop(1, 'rgba(8,4,30,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 14, 0, TAU); ctx.fill(); ctx.translate(0, 2); K.add(ctx); K.glow(ctx, '#6a3aff', 0, 0, 8.4, 0.4 * st.open); K.norm(ctx); ctx.restore(); },
       back() {},
       front() {},
       post(ctx, I, h) {
@@ -1229,11 +1288,21 @@
     const shaft = (i) => { const an = (I) => ((i + 0.5) / 8) * TAU + ROT(I); return { kind: 'beam', tex: 'flow', v: i % 2, tile: 9, scroll: 8 + (i % 3), seg: 16, from: (I, h) => [h.x + Math.cos(an(I)) * RR * 0.68, h.y - 0.4 + Math.sin(an(I)) * RR * 0.68, h.z + ROSEZ], to: (I, h) => [h.x + Math.cos(an(I)) * 7.7, h.y + Math.sin(an(I)) * 6.8, h.z], width: [1.1, 1.8, 2.7], color: [JEWEL[i]], alpha: [0.95, 0.85, 0.6, 0.35, 0] }; };
     const jewelAt = (I, h) => { const L = I.st.jw; if (!L || !L.length) return [[0, 0, 6], [0, 0, 1]]; const q = L[(Math.random() * L.length) | 0]; return [[q[0][0] - h.x, q[0][1] - h.y, q[0][2] - h.z], q[2]]; };
     const seraph = (I, h, i, a) => { const w = a * 1.5 + (i / 3) * TAU, u = (((a * 0.13 + i / 3) % 1) + 1) % 1, r = 8.6 - 2.6 * u; return [h.x + Math.cos(w) * r, h.y + Math.sin(w) * r * 0.86, h.z + 0.4 + 18 * (0.5 - 0.5 * Math.cos(u * TAU))]; };
+    // ---- the pieces its effects are made of
+    {
+      const V = A.FX.V;
+      const scroll = (g, s, k, c, d) => V.lit(g, c, Math.max(1, s * 0.09), k, (q) => { for (let i = 0; i <= 26; i++) { const a = (i / 26) * 5.2, r = s * (0.95 - (i / 26) * 0.8); q.lineTo(-s * 0.25 + Math.cos(a) * r * 0.62, d * (Math.sin(a) * r * 0.62 + s * 0.1)); } });
+      V.lay('filigree', (g, s, k, c, i) => { scroll(g, s, 1, c, 1); scroll(g, s * 0.72, 0.9, c, -1); g.fillStyle = V.rgba(V.hot(c, 0.8), 1); g.beginPath(); g.arc(s * 0.62, 0, s * 0.1, 0, TAU); g.fill(); if (i & 1) return; V.lit(g, c, 1.2, 0.9, (q) => { q.moveTo(0, -s * 0.7); q.quadraticCurveTo(s * 0.16, -s * 1.05, 0, -s * 1.3); q.quadraticCurveTo(-s * 0.16, -s * 1.05, 0, -s * 0.7); }); }, { n: 14, r0: 0.76, s0: 0.17, vars: 1, size: 340 });
+      V.lay('arcade', (g, s, k, c) => { V.lit(g, c, 1.5, 1, (q) => { q.moveTo(-s, -s * 0.62); q.lineTo(s * 0.1, -s * 0.62); q.quadraticCurveTo(s * 0.8, -s * 0.55, s * 1.05, 0); q.quadraticCurveTo(s * 0.8, s * 0.55, s * 0.1, s * 0.62); q.lineTo(-s, s * 0.62); }); V.lit(g, c, 0.8, 0.7, (q) => { q.moveTo(-s, 0); q.lineTo(0, 0); q.moveTo(s * 0.5, 0); q.arc(s * 0.3, 0, s * 0.2, 0, TAU); }); }, { n: 18, r0: 0.82, s0: 0.13, out: 1, vars: 1, size: 320 });
+      V.def('cross', (g, c, v, N) => { const m = N / 2; for (const [L, w, al, h] of [[1, 0.075, 0.35, 0], [0.94, 0.03, 1, 0.75]]) { g.fillStyle = V.rgba(V.hot(c, h), al); g.beginPath(); for (const [a, l] of [[-Math.PI / 2, 1], [0, 0.42], [Math.PI / 2, 1], [Math.PI, 0.42]]) { g.lineTo(m + Math.cos(a) * m * l * L, m + Math.sin(a) * m * l * L); g.lineTo(m + Math.cos(a + Math.PI / 4) * m * w, m + Math.sin(a + Math.PI / 4) * m * w); } g.closePath(); g.fill(); } }, { size: 96 });
+      V.def('candle', (g, c, v, N) => { const m = N / 2, q = g.createRadialGradient(m, N * 0.4, 0, m, N * 0.4, m * 0.8); q.addColorStop(0, V.rgba(c, 0.5)); q.addColorStop(1, V.rgba(c, 0)); g.fillStyle = q; g.fillRect(0, 0, N, N); g.fillStyle = V.rgba(V.hot(c, 0.6), 0.75); g.fillRect(m - N * 0.055, N * 0.56, N * 0.11, N * 0.42); for (const [s, h] of [[1, 0.1], [0.62, 0.9]]) { g.fillStyle = V.rgba(V.hot(c, h), 1); g.beginPath(); g.moveTo(m, N * (0.54 - 0.4 * s)); g.quadraticCurveTo(m + N * 0.13 * s, N * 0.44, m, N * 0.54); g.quadraticCurveTo(m - N * 0.13 * s, N * 0.44, m, N * (0.54 - 0.4 * s)); g.fill(); } }, { size: 96 });
+      V.def('goldleaf', (g, c, v, N) => { const R = K.rng(3 + v * 5), P = []; for (let i = 0; i < 7; i++) { const a = (i / 7) * TAU, r = N * (0.26 + 0.22 * R()); P.push([N / 2 + Math.cos(a) * r, N / 2 + Math.sin(a) * r * 0.8]); } const q = g.createLinearGradient(0, 0, N, N); q.addColorStop(0, V.rgba(V.hot(c, 0.9), 1)); q.addColorStop(0.45, V.rgba(c, 1)); q.addColorStop(1, V.rgba(c, 0.35)); g.fillStyle = q; g.beginPath(); P.forEach((p) => g.lineTo(...p)); g.closePath(); g.fill(); }, { vars: 3 });
+      V.band('pearls', 4, (g, w, N, c, i) => { V.lit(g, c, N * 0.02, 1, (q) => { q.moveTo(-w / 2, 0); q.quadraticCurveTo(0, N * 0.3, w / 2, 0); q.moveTo(-w / 2, 0); q.quadraticCurveTo(0, -N * 0.3, w / 2, 0); }); const r = N * (i & 1 ? 0.11 : 0.075), q = g.createRadialGradient(-r * 0.3, -r * 0.3, 0, 0, 0, r); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(0.6, V.rgba(V.hot(c, 0.5), 1)); q.addColorStop(1, V.rgba(c, 0.7)); g.fillStyle = q; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill(); });
+    }
     const emVfx = () => [
       { kind: 'draw', solid: 1, draw: (ctx, I, h, pass) => wheels(ctx, I, h, pass === 'solidFront') },
       // heaven, open
       { lo: 1, hq: 1, kind: 'glow', side: -1, at: B(12), r: 10, color: '#ff8a2a', alpha: 0.2, pulse: [0.05, 1.1] },
-      { lo: 1, side: -1, local: 1, at: B(ROSEZ + 1), shape: { k: 'disk', r: 6.5 }, rate: 5, prewarm: 4, life: [2.8, 4.2], speed: [0.2, 0.8], spread: 0.6, orbit: 0.2, tex: 'vapor', size: [2.2, 4, 5], alpha: [0, 0.2, 0.13, 0], pick: ['#ffcf90', '#ffb060', '#c0a0ff'], rot: [0, TAU], spin: [-0.3, 0.3] },
       { kind: 'draw', draw: rose },
       { lo: 2, kind: 'glow', side: -1, at: (I, h) => [h.x, h.y - 0.4, h.z + ROSEZ], tex: 'flare', v: 1, r: 7, spin: -0.12, color: '#ff8a2a', alpha: 0.36, pulse: [0.12, 2] },
       ...[0, 1, 2, 3, 4, 5, 6, 7].map(shaft),
@@ -1243,38 +1312,34 @@
       { shape: { k: 'fn', fn: jewelAt }, rate: 46, life: [0.7, 1.5], speed: [1, 3.4], dir: 'out', spread: 0.5, twinkle: 8, tex: 'ember', size: [0.17, 0.22, 0.06], sj: [0.6, 1.8], alpha: [1, 1, 0], pick: JEWEL },
       { hq: 1, shape: { k: 'fn', fn: jewelAt }, rate: 9, life: [0.5, 0.9], speed: [5, 9], dir: 'out', drag: 1.2, tex: 'streak', stretch: 0.2, maxLen: 3.4, size: [0.1, 0.2, 0.05], alpha: [0, 1, 0], pick: JEWEL },
       // three white flames climbing round it
-      { kind: 'orbit', n: 3, speed: 1.05, path: seraph, trail: { ribbon: 1, time: 1.4, width: [0.5, 1.05, 0.75, 0.35, 0], color: ['#fff4d8', '#ffc860', '#ff8a28', '#c03a20'], alpha: [0.95, 0.85, 0.6, 0.3, 0] }, draw: (ctx, p, i, I) => { const x = p[0], y = BY(p[1], p[2]), r = 1.9; K.add(ctx); ctx.save(); ctx.translate(x, y); ctx.rotate(I.t + i * 2); ctx.drawImage(V.tex('flare', '#ffb84a', i % 3), -r, -r, r * 2, r * 2); ctx.restore(); ctx.drawImage(V.tex('glow', '#ffe0a0'), x - 0.9, y - 0.9, 1.8, 1.8); } },
-      // winds
-      { lo: 1, local: 1, at: B(5.4), flat: [0.1, 0.8], rate: 0.55, prewarm: 5, life: [3.2, 4.4], tex: 'swirl', size: [6, 8.6, 9.6], alpha: [0, 0.4, 0.28, 0], spin: [0.8, 1.5], rot: [0, TAU], pick: ['#ff9a30', '#ff7a40', '#6a7aff'] },
-      { lo: 2, local: 1, at: B(3), flat: [0.05, 0.7], rate: 1.5, life: [0.6, 0.95], tex: 'slash', size: [3, 6.6, 8.4], alpha: [0, 0.85, 0.5, 0], spin: [5, 8], rot: [0, TAU], pick: ['#ffb040', '#ff8a30', '#ffd070'] },
+      { kind: 'orbit', n: 3, speed: 1.05, path: seraph, trail: { ribbon: 1, tex: 'pearls', tile: 2.4, time: 1.4, width: [0.5, 1.05, 0.75, 0.35, 0], color: ['#fff4d8', '#ffc860', '#ff8a28', '#c03a20'], alpha: [0.95, 0.85, 0.6, 0.3, 0] }, draw: (ctx, p, i, I) => { const x = p[0], y = BY(p[1], p[2]), r = 1.9; K.add(ctx); ctx.save(); ctx.translate(x, y); ctx.rotate(I.t + i * 2); ctx.drawImage(V.tex('flare', '#ffb84a', i % 3), -r, -r, r * 2, r * 2); ctx.restore(); ctx.drawImage(V.tex('glow', '#ffe0a0'), x - 0.9, y - 0.9, 1.8, 1.8); } },
       // coming down through it: glass, feathers, gold leaf
       { local: 1, at: B(ROSEZ - 1), shape: { k: 'disk', r: 6 }, rate: 9, prewarm: 3, life: [2, 3.2], speed: [2.4, 4.4], dir: 'down', spread: 0.25, orbit: 0.3, tex: 'pane', size: [0.15, 0.5, 0.45, 0.1], sj: [0.6, 1.5], alpha: [0, 1, 0.9, 0], pick: JEWEL, rot: [0, TAU], spin: [-2.5, 2.5] },
       { add: 0, solid: 1, local: 1, at: B(ROSEZ - 1), shape: { k: 'disk', r: 6.6 }, rate: 3, prewarm: 4, life: [4.4, 6], speed: [1.8, 2.8], dir: 'down', spread: 0.4, orbit: 0.2, tex: 'feather', size: [0.36, 0.5, 0.44], sj: [0.7, 1.4], alpha: [0, 1, 1, 0], pick: ['#ffffff', '#fff4dc', '#ffe8b8'], rot: [0, TAU], spin: [-1.4, 1.4] },
       { local: 1, at: B(ROSEZ), shape: { k: 'disk', r: 6.4 }, rate: 34, prewarm: 1, life: [0.8, 1.4], speed: [7, 12], dir: 'down', tex: 'streak', stretch: 0.17, maxLen: 3.4, size: [0.07, 0.15, 0.05], alpha: [0, 0.9, 0], pick: ['#fff4d0', '#ffd070', '#ffb0a0', '#a0c8ff'] },
-      { at: B(0.1), shape: { k: 'cyl', r: 8, r0: 1, h: 3 }, rate: 44, prewarm: 2, life: [1.4, 2.8], speed: [1.4, 3.8], dir: 'up', spread: 0.2, orbit: 0.3, twinkle: 6, tex: 'ember', size: [0.14, 0.22, 0.08], sj: [0.5, 2], alpha: [0, 1, 0.9, 0], color: ['#fff6d0', '#ffc850', '#e07018'] },
-      { local: 1, at: B(6), shape: { k: 'sphere', r: 8.8, fz: 1 }, rate: 30, prewarm: 2, life: [1.2, 2.4], speed: [0.2, 0.8], dir: 'up', orbit: 0.12, twinkle: 6, tex: 'glint', size: [0.1, 0.75, 0.1], sj: [0.5, 1.5], alpha: [0, 1, 0], pick: ['#ffffff', '#ffe6a8', '#ffd0d8', '#c8dcff'] },
-      { lo: 1, hq: 1, local: 1, at: B(5), shape: { k: 'sphere', r: 8.4, fz: 0.8 }, rate: 6, prewarm: 4, life: [3, 5], speed: [0.2, 0.7], dir: 'up', tex: 'soft', size: [0.4, 0.75, 0.6], sj: [0.5, 1.7], alpha: [0, 0.4, 0], pick: JEWEL },
       // on the ground: its colours, a low white mist, a ring of small flames
       { lo: 2, kind: 'draw', draw: (ctx, I, h, pass) => { if (pass !== 'back') return; const up = K.ease(I.st.calm); ctx.save(); K.ground(ctx, h.x, h.y, h.z); K.add(ctx); ctx.rotate(ROT(I)); ctx.globalAlpha = (0.42 + 0.3 * I.st.fl) * up; ctx.drawImage(V.tex('rose', '#ffffff'), -9, -9, 18, 18); K.norm(ctx); ctx.restore(); } },
-      { lo: 1, local: 1, at: B(0.5), shape: { k: 'ring', r: 8, r0: 5.5 }, rate: 7, prewarm: 4, life: [2.6, 4], speed: [0.1, 0.5], orbit: 0.2, tex: 'vapor', size: [1.2, 2.4, 3], alpha: [0, 0.24, 0.16, 0], pick: ['#ffe6c0', '#ffd8a0', '#e0d0ff'], rot: [0, TAU], spin: [-0.4, 0.4] },
-      { local: 1, at: B(0.05), shape: { k: 'ring', r: 6.8, r0: 6.1 }, rate: 60, life: [0.45, 0.95], speed: [0.6, 1.6], dir: 'up', tex: 'lick', size: [0.32, 0.8, 0.55], sj: [0.6, 1.6], alpha: [0, 0.75, 0.55, 0], color: WHITE, rot: [-0.25, 0.25] },
-      { kind: 'ring', ground: 1, every: [1.3, 1.9], life: 2, r: [1.2, 9.8], alpha: [0.7, 0.35, 0], width: [0.4, 0.14, 0.04], color: ['#fff4d0', '#ffc050', '#ff8a3a'] },
       // the bell
       ...[[0, 0.5], [0.4, 1.1]].map(([d, tl]) => ({ kind: 'ring', local: 1, at: B(HZ), axis: () => V.plane([0, Math.sin(tl), Math.cos(tl)]), fire: (I) => I.st.now, life: 1.8 + d, r: [3, 13], alpha: [0, 0.8, 0.4, 0], width: [0.14, 0.26, 0.14, 0.04], color: ['#ffd070', '#ffb040', '#ff7a20'] })),
       { shape: { k: 'fn', fn: jewelAt }, rate: 240, when: (I) => (I.st.fl > 0.7 ? 1 : 0), life: [0.7, 1.4], speed: [4, 10], dir: 'out', spread: 0.8, drag: 1.6, tex: 'streak', stretch: 0.1, maxLen: 2, size: [0.13, 0.13, 0.03], sj: [0.6, 1.5], alpha: [1, 1, 0], pick: JEWEL },
       // on you
-      { at: B(3), shape: { k: 'body' }, rate: 30, life: [0.5, 0.95], speed: [0.9, 2.2], dir: 'up', spread: 0.25, tex: 'lick', size: [0.32, 0.7, 0.52], sj: [0.6, 1.4], alpha: [0, 0.55, 0.45, 0], color: WHITE, rot: [-0.35, 0.35] },
-      { at: B(3), shape: { k: 'sphere', r: 1 }, burst: { n: 14, every: [0.5, 1] }, life: [0.6, 1.1], speed: [7, 15], drag: 1.8, acc: [0, 0, -7], tex: 'streak', stretch: 0.12, maxLen: 2.2, size: [0.12, 0.1, 0.02], alpha: [1, 1, 0], pick: ['#fff6d8', '#ffc850', ...JEWEL] },
-      { at: B(3), shape: { k: 'body' }, rate: 12, life: [0.4, 0.8], tex: 'glint', size: [0, 0.8, 0], sj: [0.5, 1.4], alpha: [0, 1, 0], pick: ['#ffffff', '#ffe6a8'] },
       { kind: 'arc', n: 1, every: [0.4, 1], life: 0.26, jag: 0.7, seg: 11, ends: (I, h) => { const p = jewelAt(I, h)[0]; return [[h.x, h.y - 0.4, h.z + ROSEZ], [h.x + p[0], h.y + p[1], h.z + p[2]]]; }, width: [0.14, 0.05], color: ['#ffffff', '#ffc050'], alpha: 0.9 },
-      ...[-1, 1].map((s) => ({ hq: 1, kind: 'trail', ribbon: 1, at: (I, h) => K.hand(h, s), time: 0.6, width: [0.1, 0.4, 0.2, 0], color: ['#fff4d0', '#ffb84a'], alpha: [0.8, 0.5, 0] })),
-      { at: B(0.1), shape: { k: 'disk', r: 2.4 }, rate: 40, life: [0.9, 1.8], speed: [0.5, 1.8], dir: 'up', tex: 'lick', size: [0.5, 0.9, 0.5], sj: [0.6, 1.5], alpha: [0, 0.75, 0.55, 0], color: WHITE, rot: [-0.3, 0.3], when: (I) => I.st.mv },
+      ...[-1, 1].map((s) => ({ hq: 1, kind: 'trail', ribbon: 1, tex: 'pearls', tile: 2.4, at: (I, h) => K.hand(h, s), time: 0.6, width: [0.1, 0.4, 0.2, 0], color: ['#fff4d0', '#ffb84a'], alpha: [0.8, 0.5, 0] })),
+      // goldsmith's work, turning round you like the inside of a crown
+      { lo: 2, local: 1, at: B(4.8), flat: [0.08, 0.55], rate: 0.3, prewarm: 6, life: [4.8, 6], tex: 'filigree', size: [7.8, 8.8, 9.3], alpha: [0, 0.85, 0.75, 0], spin: [0.18, 0.34], rot: [0, TAU], pick: ['#ffb040', '#ffd070', '#ff9a50'] },
+      { lo: 2, local: 1, at: B(0.1), flat: [0, 0], rate: 0.42, prewarm: 4, life: [3, 3.6], tex: 'arcade', size: [1.6, 6.4, 9.6], alpha: [0, 1, 0.6, 0], spin: [0.1, 0.2], rot: [0, TAU], pick: ['#ffc050', '#ffe0a0'] },
+      // candles, all round, and one lit wherever you have been
+      { local: 1, at: B(1.1), shape: { k: 'ring', r: 7.4, r0: 6 }, rate: 6.4, prewarm: 5, life: [3, 5], twinkle: 5, tex: 'candle', size: [0.7, 0.95, 0.95, 0.8], sj: [0.75, 1.3], alpha: [0, 1, 1, 0], pick: ['#ffb040', '#ff9a30'] },
+      { at: B(1.1), shape: { k: 'disk', r: 2 }, rate: 8, life: [2.4, 3.6], twinkle: 5, tex: 'candle', size: [0.6, 0.95, 0.9, 0.7], sj: [0.8, 1.2], alpha: [0, 1, 1, 0], pick: ['#ffb040', '#ff9a30'], when: (I) => I.st.mv },
+      { local: 1, at: B(7), shape: { k: 'sphere', r: 8.6, fz: 1 }, rate: 13, prewarm: 2, life: [1, 2], tex: 'cross', size: [0, 1.15, 0], sj: [0.5, 1.5], alpha: [0, 1, 0], pick: ['#ffffff', '#ffe6a8', '#ffd0d8', '#c8dcff'] },
+      { local: 1, at: B(ROSEZ - 1), shape: { k: 'disk', r: 7.4 }, rate: 20, prewarm: 5, life: [3.4, 5], speed: [1.6, 3], dir: 'down', spread: 0.3, orbit: 0.25, twinkle: 9, tex: 'goldleaf', size: [0.1, 0.24, 0.2], sj: [0.5, 1.6], alpha: [0, 1, 1, 0], pick: ['#ffc850', '#ffe8a0', '#ffa030'], rot: [0, TAU], spin: [-4, 4] },
+      { at: B(3), shape: { k: 'body' }, rate: 18, life: [0.7, 1.4], speed: [0.8, 2], dir: 'up', spread: 0.4, twinkle: 9, tex: 'goldleaf', size: [0.06, 0.24, 0.12], sj: [0.6, 1.5], alpha: [0, 1, 0.9, 0], pick: ['#ffc850', '#ffe8a0'], rot: [0, TAU], spin: [-4, 4] },
     ];
     SIG.empyrean = {
       vfx: emVfx,
       soft: 1,
       reach: { rx: 12, up: 25, dn: 9, mv: 4 },
-      plateZ: 23.2,
+      plateZ: 24.2,
       view: { k: 0.38, y: -4.6 },
       // the wheels are gold, and hide the light behind them
       occlude(ctx, I) { const L = I.st.segs; if (!L) return; ctx.fillStyle = 'rgba(0,0,0,0.9)'; ctx.beginPath(); for (const s of L) { s.p.forEach((q, i) => (i ? ctx.lineTo(q[0], BY(q[1], q[2])) : ctx.moveTo(q[0], BY(q[1], q[2])))); ctx.closePath(); } ctx.fill('nonzero'); },
