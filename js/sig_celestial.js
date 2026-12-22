@@ -164,24 +164,15 @@
   // =====================================================================
   // PARADOX — this should not exist. A triangle of cubes that climbs for ever and never gets any
   // higher: every corner of it is a true corner, and the whole cannot be. It ticks round behind you,
-  // block after block, and inside it hangs another, and inside that another. Behind them the world
-  // is a well of cubes, going down without end, and you hang in the mouth of it the wrong way up.
-  // Turn, and the light goes round the blocks, and the triangles twist out of step with one another.
+  // block after block, and throws copies of itself out into the air. Round you runs one long knot of
+  // light with no beginning; loops of it stand up out of the floor and come down where they started;
+  // the rain falls up on one side of you and down on the other. And you hang in it the wrong way up.
   // =====================================================================
   {
     const F = K.surf, V = A.FX.V, HU = ['#ff1f8f', '#ff3b5c', '#d22bff', '#6a3cff', '#1fb8ff', '#ff1f8f'];
     // the three ways a cube's edges run, seen down its corner
     const AX = [0, 1, 2].map((k) => { const a = -Math.PI / 2 + (k * TAU) / 3; return [Math.cos(a), Math.sin(a)]; });
     const NS = 8, NC = NS * 3, CUT = 3.5; // cubes to a side, and where in the first side the loop is joined
-    // ---- the well: cubes on a spiral that repeats itself at every size, so it can be fallen into for ever
-    const LAM = Math.exp((Math.sqrt(3) / 2) * (TAU / 22)), TWIST = TAU / 44;
-    const WELL = () => F.tex('pxwell', 480, 480, (u, v) => {
-      const x = u * 2 - 1, y = v * 2 - 1, r = Math.hypot(x, y); if (r < 0.03) return [6, 2, 12, 1];
-      const a = (Math.log(r) * 22) / TAU, b = (Math.atan2(y, x) / TAU) * 22, q = Math.sqrt(3) / 2, i0 = Math.floor(a / q); let best = 9, da = 0, db = 0;
-      for (let i = i0; i <= i0 + 1; i++) { const o = i & 1 ? 0.5 : 0, j = Math.round(b - o) + o, dx = a - i * q, dy = b - j, d = dx * dx + dy * dy; if (d < best) { best = d; da = dx; db = dy; } }
-      const an = ((Math.atan2(db, da) / TAU) * 3 + 6.0) % 3, k = Math.floor(an), e = Math.abs(an - Math.round(an)) * Math.sqrt(best), g = [0.34, 0.62, 1][k] * (0.75 + 0.9 * Math.sqrt(best)), ln = cl(1 - e * 30) * 0.55;
-      return [16 + 104 * g + 130 * ln, 4 + 16 * g + 50 * ln, 34 + 116 * g + 120 * ln, 1];
-    });
     // ---- one turn of the endless stair, painted into its own small picture. p: how far it has ticked
     const TW = 440, TU = TW / 15.2; // pixels, and pixels to a unit
     const tri = (i) => { const s = (((i % NC) + NC) % NC), k = Math.floor(s / NS), f = s - k * NS, P = [0, 0]; for (let j = 0; j < k; j++) { P[0] += AX[j][0] * NS; P[1] += AX[j][1] * NS; } return [P[0] + AX[k][0] * f, P[1] + AX[k][1] * f, k]; };
@@ -212,87 +203,133 @@
     // ---- figures of blocks that are a corner or a box, as you please
     const BLOCK = (n) => F.canvas('pxblock' + n, 110, 110, (g) => { g.translate(55, 55); g.scale(25, 25); g.lineJoin = 'round'; const L = []; for (let x = 0; x < 2; x++) for (let y = 0; y < 2; y++) for (let z = 0; z < 2; z++) if (n === 0 ? x + y + z < 3 : n === 1 ? x + y + z !== 1 : (x + y + z) % 2 === 0) L.push([x, y, z]); L.sort((a, b) => a[0] + a[1] + a[2] - b[0] - b[1] - b[2]); for (const [x, y, z] of L) { const X = AX[0][0] * (x - 0.5) + AX[1][0] * (y - 0.5) + AX[2][0] * (z - 0.5), Y = AX[0][1] * (x - 0.5) + AX[1][1] * (y - 0.5) + AX[2][1] * (z - 0.5); cube(g, X, Y, 0.96, [0.95, 0.5, 0.22], A.hex(['#ff2f9c', '#8a4aff', '#22b4ff'][n])); } });
     V.def('checker', (g, c, v, N) => { const q = N / 2; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { g.fillStyle = (i + j) & 1 ? V.rgba([18, 4, 34], 1) : V.rgba(c, 1); g.fillRect(q * 0.4 + i * q * 0.3, q * 0.4 + j * q * 0.3, q * 0.3, q * 0.3); } });
-    // the hole the world has here: whole blocks are gone from it, and more are going
-    const HR = 0.075, hexes = () => { const L = [], w = Math.sqrt(3) * HR, a = 1.5 * HR; for (let j = -9; j <= 9; j++) for (let i = -9; i <= 9; i++) { const x = (i + (j & 1 ? 0.5 : 0)) * w, y = j * a, r = Math.hypot(x, y), q = A.hash(i * 7.1 + j * 13.7); if (r < 0.7 + 0.12 * q || (r < 0.95 && q > 0.93 - (0.95 - r) * 1.1 && !(y < -0.6 && Math.abs(x) < 0.6))) L.push([x, y, r]); } return L; };
-    const hexPath = (g, x, y, r) => { for (let k = 0; k < 6; k++) { const a = (k / 6) * TAU + TAU / 12; k ? g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r) : g.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.closePath(); };
-    const HOLE = () => F.canvas('pxhole', 340, 340, (g) => { g.translate(170, 170); g.scale(170, 170); g.fillStyle = '#fff'; g.beginPath(); for (const [x, y] of hexes()) hexPath(g, x, y, HR * 1.02); g.fill(); });
-    // the wall you see in the far edge of the hole, and the line of light along its lip
-    const LIP = () => F.canvas('pxlip', 340, 340, (g, W) => {
-      const m = HOLE(), d = 9; g.drawImage(m, 0, 0); g.globalCompositeOperation = 'destination-out'; g.drawImage(m, 0, d); g.globalCompositeOperation = 'source-in'; const lg = g.createLinearGradient(0, 0, 0, W); lg.addColorStop(0, '#ff5ab8'); lg.addColorStop(0.45, '#a03aff'); lg.addColorStop(1, '#3a8aff'); g.fillStyle = lg; g.fillRect(0, 0, W, W);
-      g.globalCompositeOperation = 'source-over'; const e = document.createElement('canvas'); e.width = e.height = W; const q = e.getContext('2d'); for (const [x, y] of [[1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]]) q.drawImage(m, x, y); q.globalCompositeOperation = 'destination-out'; q.drawImage(m, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#ffd2ee'; q.fillRect(0, 0, W, W); g.drawImage(e, 0, 0);
+    // the same triangle as three bent bars of light, for its echoes
+    V.def('penrose', (g, c, v, N) => {
+      const n = 3, q3 = Math.sqrt(3) / 2, m = N / 2, U = m / 5.7, cx = n / 2, cy = (n * q3) / 1.5 / 1, P = (a, b) => [m + (a + b / 2 - cx) * U, m - (b * q3 - n * q3 / 3) * U]; void cy;
+      const L = [[[-1, -2], [n + 3, -2], [0, n + 1], [0, n], [n + 1, -1], [-2, -1]], [[n + 3, -2], [n + 3, -1], [-1, n + 3], [-1, 0], [0, 0], [0, n + 1]], [[-1, n + 3], [-2, n + 3], [-2, -1], [n + 1, -1], [n, 0], [-1, 0]]];
+      g.lineJoin = 'round';
+      L.forEach((pts, k) => {
+        const Q = pts.map((p) => P(...p)); g.beginPath(); Q.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath();
+        const lg = g.createLinearGradient(Q[0][0], Q[0][1], Q[3][0], Q[3][1]); lg.addColorStop(0, V.rgba(c, 0.2)); lg.addColorStop(1, V.rgba(c, 0.02)); g.fillStyle = lg; g.fill(); void k;
+        for (const [w, al, h] of [[0.09, 0.12, 0], [0.05, 0.3, 0.1], [0.016, 1, 0.65]]) { g.strokeStyle = V.rgba(V.hot(c, h), al); g.lineWidth = N * w * 0.5; g.stroke(); }
+      });
+    }, { size: 224 });
+    // a small cube of light, corner on
+    V.def('cubelet', (g, c, v, N) => {
+      const m = N / 2, r = m * 0.72; g.translate(m, m); g.lineJoin = 'round';
+      for (let k = 0; k < 3; k++) { const a = AX[(k + 1) % 3], b = AX[(k + 2) % 3], n = AX[k]; g.beginPath(); g.moveTo(0, 0); g.lineTo(-a[0] * r, -a[1] * r); g.lineTo(n[0] * r, n[1] * r); g.lineTo(-b[0] * r, -b[1] * r); g.closePath(); g.fillStyle = V.rgba(c, [0.7, 0.4, 0.16][k]); g.fill(); for (const [w, al] of [[0.1, 0.25], [0.035, 1]]) { g.strokeStyle = V.rgba(V.hot(c, 0.6), al); g.lineWidth = N * w; g.stroke(); } }
     });
-    const PO = (I) => I.st.O, RING = F.tilt(0.42, -0.16), TILE = V.plane([0, C, S]);
+    const PO = (I) => I.st.O, B = (z) => (I, h) => [h.x, h.y, h.z + z], RING = F.tilt(0.42, -0.16), FACE = V.plane([0, C, S]), PINK = ['#ff9ad0', '#ff2f9c', '#a020e0', '#3a1a9a'];
     function blocks(ctx, I, h, front) {
       const o = I.st.O, t = I.t;
-      for (let i = 0; i < 7; i++) {
-        const a = (i / 7) * TAU + t * 0.12, r = 9.6 + (i % 2) * 1.2, c = Math.cos(a) * r, s = Math.sin(a) * r, p = [0, 1, 2].map((k) => o[k] + RING[0][k] * c + RING[1][k] * s); if ((p[1] >= h.y) !== front) continue;
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * TAU - t * 0.3, r = 9.2 + (i % 2) * 1.4, c = Math.cos(a) * r, s = Math.sin(a) * r, p = [0, 1, 2].map((k) => o[k] + RING[0][k] * c + RING[1][k] * s); if ((p[1] >= h.y) !== front) continue;
         // they turn a third at a time, and look the same
-        const q = 0.85 + 0.5 * A.hash(i * 3.3), u = t * 0.45 + i * 0.37, w = Math.floor(u) + K.ease(cl(((u % 1) - 0.6) / 0.4)); ctx.save(); ctx.translate(p[0], BY(p[1], p[2]) + Math.sin(t * 0.8 + i) * 0.25); ctx.rotate((w * TAU) / 3); ctx.drawImage(BLOCK(i % 3), -q * 1.3, -q * 1.3, q * 2.6, q * 2.6); ctx.restore();
+        const q = 0.62 + 0.4 * A.hash(i * 3.3), u = t * 0.6 + i * 0.37, w = Math.floor(u) + K.ease(cl(((u % 1) - 0.6) / 0.4)); ctx.save(); ctx.translate(p[0], BY(p[1], p[2]) + Math.sin(t * 0.8 + i) * 0.25); ctx.rotate((w * TAU) / 3); ctx.drawImage(BLOCK(i % 3), -q * 1.3, -q * 1.3, q * 2.6, q * 2.6); ctx.restore();
       }
     }
-    function well(ctx, I) {
-      const st = I.st, o = st.O, N = 340, cv = st.well || (st.well = document.createElement('canvas')), r = 13.6; if (cv.width !== N) cv.width = cv.height = N;
-      if (Math.abs(I.t - (st.wt || -9)) > 0.034) {
-        st.wt = I.t; const g = cv.getContext('2d'), f = ((st.fall % 1) + 1) % 1, k = Math.pow(LAM, f); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, N, N); g.drawImage(HOLE(), 0, 0); g.globalCompositeOperation = 'source-in'; g.translate(N / 2, N / 2); g.rotate(TWIST * st.fall + st.tw * 0.3); g.scale(k, k); g.drawImage(WELL(), -N / 2, -N / 2, N, N);
-        g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; const d = g.createRadialGradient(N / 2, N / 2, 0, N / 2, N / 2, N * 0.5); d.addColorStop(0, 'rgba(6,0,12,1)'); d.addColorStop(0.2, 'rgba(8,0,18,0.92)'); d.addColorStop(0.7, 'rgba(12,0,26,0.2)'); d.addColorStop(1, 'rgba(12,0,26,0.45)'); g.fillStyle = d; g.fillRect(0, 0, N, N); g.globalCompositeOperation = 'source-over'; g.drawImage(LIP(), 0, 0);
-      }
-      ctx.drawImage(cv, o[0] - r, BY(o[1], o[2]) - r, r * 2, r * 2);
+    const body = (ctx, I, k, al) => { const st = I.st, o = st.O; ctx.save(); ctx.translate(o[0], BY(o[1], o[2]) + 0.12 * Math.sin(I.t * 0.9)); ctx.rotate(TAU / 12 + st.tw * 0.55); ctx.globalAlpha = al; triPut(ctx, I, 0.96 * k); ctx.restore(); ctx.globalAlpha = 1; };
+    function glowOn(ctx, I, h, pass) {
+      if (pass !== 'front') return; const dk = h.preview ? 0.7 : A.Biomes && A.Biomes.darkness ? A.Biomes.darkness() : 0, a = 0.05 + 0.5 * dk + 0.22 * I.st.tick; ctx.save();
+      // (you stand in front of it)
+      if (h.faces && h.faces.length) { ctx.beginPath(); ctx.rect(h.x - 20, BY(h.y, h.z) - 30, 40, 50); for (const f of h.faces) { const p = f.pts; ctx.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) ctx.lineTo(p[i], p[i + 1]); ctx.closePath(); } ctx.clip('evenodd'); }
+      K.add(ctx); body(ctx, I, 1, a); K.norm(ctx); ctx.restore();
     }
-    // the nested triangles, deepest first, each turned a little further out of step
-    const NEST = [[0.13, 3], [0.225, 2.2], [0.4, 1.4]];
-    function triangles(ctx, I) {
-      const st = I.st, o = st.O, x = o[0], y = BY(o[1], o[2]);
-      for (const [k, w] of NEST) { ctx.save(); ctx.translate(x, y); ctx.rotate(TAU / 12 + st.tw * w + Math.sin(I.t * 0.35 + w) * 0.12 * w); ctx.globalAlpha = 0.5 + 0.5 * k; triPut(ctx, I, k); ctx.restore(); }
-      ctx.save(); ctx.translate(x, y); ctx.rotate(TAU / 12 + st.tw * 0.55); triPut(ctx, I, 1); ctx.restore();
+    // copies of it leaving, one after another, each turned a little further out of step. When time
+    // runs back, they come home
+    function echoes(ctx, I, h, pass) {
+      if (pass !== 'back') return; const st = I.st, o = st.O, x = o[0], y = BY(o[1], o[2]); K.add(ctx);
+      for (let k = 0; k < 3; k++) { const p = (((st.ec + k / 3) % 1) + 1) % 1, r = 9 + 5.4 * p, a = Math.sin(Math.PI * Math.pow(p, 0.7)) * 0.62; if (a < 0.02) continue; ctx.save(); ctx.translate(x, y); ctx.rotate(st.tw * 0.55 + p * 0.5); ctx.globalAlpha = a; ctx.drawImage(V.tex('penrose', ['#ff2f9c', '#7a3cff', '#22b4ff', '#d22bff'][k]), -r, -r, r * 2, r * 2); ctx.restore(); }
+      ctx.globalAlpha = 1; K.norm(ctx);
     }
+    // the knot: one line that goes three times round you and through itself, and joins up with its own tail
+    const KN = [Math.cos(0.72), Math.sin(0.72)];
+    const knot = (R, tw, dir) => (I, h, i, a) => { const o = I.st.O, u = a * dir, x = ((Math.sin(u) + 2 * Math.sin(2 * u)) / 3) * R, y = ((Math.cos(u) - 2 * Math.cos(2 * u)) / 3) * R, n = -Math.sin(3 * u) * 3.2, w = tw + I.t * 0.12 * dir, X = x * Math.cos(w) - y * Math.sin(w), Y = x * Math.sin(w) + y * Math.cos(w); return [o[0] + X, o[1] + Y * KN[0] - n * KN[1], o[2] + 0.4 + Y * KN[1] + n * KN[0]]; };
+    const lamp = (col) => (ctx, p, i, I) => { const x = p[0], y = BY(p[1], p[2]), r = 1.25; K.add(ctx); ctx.globalAlpha = 0.9; ctx.drawImage(V.tex('glow', col), x - r * 1.6, y - r * 1.6, r * 3.2, r * 3.2); ctx.save(); ctx.translate(x, y); ctx.rotate(I.t * 1.4 + i); ctx.globalAlpha = 1; ctx.drawImage(V.tex('cubelet', col), -r * 0.8, -r * 0.8, r * 1.6, r * 1.6); ctx.restore(); };
+    // a loop of light that leaves the floor on one side of you and comes down on the other
+    const loop = (i) => { const an = (I) => (i / 4) * TAU + I.t * (i % 2 ? 0.2 : -0.16), r = 7.6 + (i % 2) * 1.6; return { hq: i === 3 ? 1 : 0, kind: 'beam', tex: 'flow', v: i % 2, tile: 7, scroll: i % 2 ? 10 : -10, seg: 22, from: (I, h) => { const a = an(I); return [h.x + Math.cos(a) * r, h.y + Math.sin(a) * r * 0.85, h.z]; }, mid: (I, h) => [h.x, h.y - 0.6, h.z + 36 + i * 3], to: (I, h) => { const a = an(I) + 2.5; return [h.x + Math.cos(a) * r, h.y + Math.sin(a) * r * 0.85, h.z]; }, width: [0.9, 1.6, 1.9, 1.6, 0.9], color: i % 2 ? ['#22b4ff', '#8a4aff', '#ff2f9c'] : ['#ff2f9c', '#d22bff', '#5a5aff'], alpha: [0.1, 0.55, 0.75, 0.55, 0.1] }; };
+    const back = (I) => (I.st.rew > 0 ? 1 : 0);
     const pxVfx = () => [
-      { kind: 'draw', solid: 1, draw: (ctx, I, h, pass) => { if (pass === 'solidBack') { well(ctx, I); blocks(ctx, I, h, false); triangles(ctx, I); } else blocks(ctx, I, h, true); } },
+      { kind: 'draw', solid: 1, draw: (ctx, I, h, pass) => { if (pass === 'solidBack') { blocks(ctx, I, h, false); body(ctx, I, 1, 1); } else blocks(ctx, I, h, true); } },
+      // behind it all
+      { lo: 1, hq: 1, kind: 'glow', side: -1, at: PO, r: 12.5, color: '#c01a9a', alpha: 0.3, pulse: [0.05, 1.3] },
+      { lo: 1, hq: 1, side: -1, local: 1, at: B(6), shape: { k: 'disk', r: 7.5 }, rate: 7, prewarm: 4, life: [2.6, 4], speed: [0.4, 1.4], dir: 'up', spread: 0.8, tex: 'vapor', size: [2.4, 4.6, 6], alpha: [0, 0.16, 0.1, 0], pick: ['#e01a8a', '#7a1aff', '#2a4aff'], rot: [0, TAU], spin: [-0.4, 0.4] },
+      { lo: 2, kind: 'draw', draw: echoes },
+      { lo: 2, kind: 'glow', side: -1, at: PO, tex: 'flare', v: 1, r: 8.4, spin: -0.14, color: '#a01ae0', alpha: 0.5, pulse: [0.12, 2.1] },
       // the light the blocks give off, so they hold their colour in the dark
-      { kind: 'draw', draw: (ctx, I, h, pass) => { if (pass !== 'back') return; const st = I.st, o = st.O, x = o[0], y = BY(o[1], o[2]), dk = h.preview ? 0.7 : A.Biomes && A.Biomes.darkness ? A.Biomes.darkness() : 0; K.add(ctx); K.glow(ctx, '#ff2a90', x, y, 9.5, 0.2 + 0.2 * st.tick); ctx.globalAlpha = 0.25 + 0.5 * dk; ctx.drawImage(LIP(), x - 13.6, y - 13.6, 27.2, 27.2); ctx.globalAlpha = 1; ctx.save(); ctx.translate(x, y); ctx.rotate(TAU / 12 + st.tw * 0.55); ctx.globalAlpha = 0.12 + 0.6 * dk + 0.2 * st.tick; triPut(ctx, I, 1); ctx.restore(); ctx.globalAlpha = 1; K.norm(ctx); } },
-      // rain that falls up, and thin square rings that shrink to nothing at your chest
-      { at: (I, h) => [h.x, h.y, h.z + 0.05], shape: { k: 'disk', r: 7.5 }, rate: 24, life: [1.2, 1.9], speed: [6, 9], dir: 'up', tex: 'streak', stretch: 0.16, maxLen: 1.7, size: [0.06, 0.09, 0.05], alpha: [0, 0.9, 0.7, 0], pick: ['#ff8ac8', '#ffffff', '#b07aff', '#6ae0ff'] },
-      { kind: 'ring', local: 1, at: PO, axis: () => TILE, fire: (I) => I.st.tnow && I.st.n0 % 3 === 0, life: 1.6, r: [12, 3.4], alpha: [0, 0.55, 0], width: [0.05, 0.1, 0.06], color: ['#ff4aa8', '#ffffff'] },
-      { solid: 1, add: 0, local: 1, at: PO, shape: { k: 'ring', r: 9.5, r0: 4, axis: () => TILE }, rate: 5, prewarm: 5, life: [3, 5], speed: [0.2, 0.7], dir: 'in', tex: 'checker', size: [0.3, 0.26, 0.05], sj: [0.6, 1.5], alpha: [0, 1, 1, 0], pick: ['#ff6ab8', '#ffffff', '#8a4aff'], rot: [0, TAU], spin: [-1.6, 1.6] },
-      { local: 1, at: PO, shape: { k: 'shell', r: 9, r0: 5 }, rate: 14, life: [0.5, 1.1], tex: 'glint', size: [0, 0.4, 0], sj: [0.6, 1.4], alpha: [0, 1, 0], pick: ['#ffffff', '#ffb0e0', '#a0ecff'] },
+      { kind: 'draw', draw: glowOn },
+      // the knot, and the loops
+      { kind: 'orbit', n: 3, speed: 1.45, path: knot(10.2, 0, 1), trail: { ribbon: 1, time: 1.7, width: [0.6, 1.05, 0.8, 0.4, 0], color: ['#ff9ad4', '#ff2f9c', '#b020ff', '#4a2aff'], alpha: [0.95, 0.9, 0.7, 0.35, 0] }, draw: lamp('#ff4ab0') },
+      { hq: 1, kind: 'orbit', n: 2, speed: 1.2, path: knot(8, 1.05, -1), trail: { ribbon: 1, time: 1.5, width: [0.4, 0.75, 0.5, 0.25, 0], color: ['#a8ecff', '#22b4ff', '#4a5aff', '#6a2aff'], alpha: [0.95, 0.85, 0.6, 0.3, 0] }, draw: lamp('#3ac4ff') },
+      ...[0, 1, 2, 3].map(loop),
+      // rings of wind and blades of light turning about you, some of them backwards
+      { lo: 1, local: 1, at: B(5.4), flat: [0.15, 1.2], rate: 0.45, prewarm: 5, life: [3.2, 4.4], tex: 'swirl', size: [6.8, 10, 11.2], alpha: [0, 0.45, 0.32, 0], spin: [-1.8, 1.8], rot: [0, TAU], pick: ['#ff2a9a', '#8a3cff', '#2a8aff'] },
+      { lo: 2, local: 1, at: B(3.4), flat: [0.05, 1.1], rate: 1.1, life: [0.55, 0.9], tex: 'slash', size: [3.2, 7.2, 9.4], alpha: [0, 1, 0.65, 0], spin: [-9, -5], rot: [0, TAU], pick: ['#ff4ab4', '#a04aff', '#3ab8ff'] },
+      // rain: up on your left, down on your right
+      { at: (I, h) => [h.x - 5, h.y, h.z + 0.1], shape: { k: 'cyl', r: 5.4, h: 4 }, rate: 34, life: [0.9, 1.6], speed: [9, 15], dir: 'up', tex: 'streak', stretch: 0.17, maxLen: 3.6, size: [0.08, 0.16, 0.05], alpha: [0, 0.95, 0], pick: ['#ff8ac8', '#ff4ab0', '#ffffff'] },
+      { at: (I, h) => [h.x + 5, h.y, h.z + 18], shape: { k: 'cyl', r: 5.4, h: 5 }, rate: 34, life: [0.9, 1.35], speed: [10, 15], dir: 'down', tex: 'streak', stretch: 0.17, maxLen: 3.6, size: [0.08, 0.16, 0.05], alpha: [0, 0.95, 0], pick: ['#8ae0ff', '#4a9aff', '#ffffff'] },
+      // cubes: made of light, and made of nothing
+      { local: 1, at: B(1), shape: { k: 'cyl', r: 10, r0: 3, h: 16, fy: 0.85 }, rate: 11, prewarm: 3, life: [1.8, 3.2], speed: [0.5, 1.4], dir: 'up', orbit: 0.3, tex: 'cubelet', size: [0.1, 0.62, 0.5, 0.05], sj: [0.5, 1.6], alpha: [0, 1, 0.9, 0], pick: ['#ff4ab0', '#9a5aff', '#3ac0ff', '#ffb0e0'], rot: [0, TAU], spin: [-2, 2] },
+      { solid: 1, add: 0, local: 1, at: PO, shape: { k: 'ring', r: 10, r0: 6, axis: () => FACE }, rate: 6, prewarm: 4, life: [2.4, 4], speed: [0.6, 1.6], dir: 'in', tex: 'checker', size: [0.34, 0.28, 0.05], sj: [0.6, 1.5], alpha: [0, 1, 1, 0], pick: ['#ff6ab8', '#ffffff', '#8a4aff'], rot: [0, TAU], spin: [-2.4, 2.4] },
+      { hq: 1, local: 1, at: B(6), shape: { k: 'shell', r: 10.5, r0: 7, fz: 0.9 }, rate: 1.6, prewarm: 2, life: [1.6, 2.6], tex: 'penrose', size: [0.2, 1.4, 1.9], sj: [0.6, 1.2], alpha: [0, 0.75, 0], pick: ['#ff4ab0', '#9a5aff', '#3ac0ff'], rot: [0, TAU], spin: [-0.8, 0.8] },
+      { local: 1, at: B(6), shape: { k: 'sphere', r: 10.5, fz: 0.9 }, rate: 34, prewarm: 2, life: [1, 2.2], speed: [0.2, 0.7], twinkle: 6, tex: 'glint', size: [0.1, 0.8, 0.1], sj: [0.5, 1.5], alpha: [0, 1, 0], pick: ['#ffffff', '#ffb0e0', '#a0ecff'] },
+      { at: B(0.1), shape: { k: 'cyl', r: 9, r0: 1, h: 4 }, rate: 52, prewarm: 2, life: [1.4, 2.8], speed: [1.2, 3.6], dir: 'up', spread: 0.25, orbit: -0.4, twinkle: 6, tex: 'ember', size: [0.14, 0.22, 0.08], sj: [0.5, 2], alpha: [0, 1, 0.9, 0], pick: ['#ff7ac4', '#b07aff', '#6ad4ff'] },
+      { lo: 1, hq: 1, local: 1, at: B(5), shape: { k: 'sphere', r: 9.6, fz: 0.8 }, rate: 7, prewarm: 4, life: [3, 5], speed: [0.2, 0.7], dir: 'up', tex: 'soft', size: [0.4, 0.75, 0.6], sj: [0.5, 1.8], alpha: [0, 0.42, 0], pick: ['#ff4ab0', '#8a5aff', '#4ac0ff'] },
+      // on the floor: its shadow, turning; rings that begin wide and shrink to nothing at your feet
+      { lo: 2, kind: 'draw', draw: (ctx, I, h, pass) => { if (pass !== 'back') return; const t = I.t; ctx.save(); K.ground(ctx, h.x, h.y, h.z); K.add(ctx); for (const [r, w, a, c] of [[10.4, 0.16, 0.28, '#8a2aff']]) { ctx.save(); ctx.rotate(t * w); ctx.globalAlpha = a; ctx.drawImage(V.tex('penrose', c), -r, -r, r * 2, r * 2); ctx.restore(); } K.norm(ctx); ctx.restore(); } },
+      { kind: 'ring', ground: 1, every: [0.9, 1.4], life: 1.8, r: [11.5, 0.8], alpha: [0, 0.75, 0.9, 0], width: [0.04, 0.16, 0.4], color: ['#5a4aff', '#ff3aa4', '#ffffff'] },
+      { local: 1, at: B(0.05), shape: { k: 'ring', r: 7.8, r0: 7 }, rate: 84, life: [0.45, 0.9], speed: [0.6, 1.6], dir: 'up', tex: 'lick', size: [0.35, 0.8, 0.55], sj: [0.6, 1.7], alpha: [0, 0.8, 0.6, 0], color: PINK, rot: [-0.25, 0.25] },
+      { kind: 'ring', local: 1, at: PO, axis: () => FACE, fire: (I) => I.st.tnow && I.st.n0 % 3 === 0, life: 1.5, r: [12.5, 3], alpha: [0, 0.75, 0], width: [0.05, 0.22, 0.12], color: ['#ff4aa8', '#ffffff'] },
+      // on you
+      { at: B(3), shape: { k: 'body' }, rate: 32, life: [0.5, 0.95], speed: [0.9, 2.2], dir: 'up', spread: 0.25, tex: 'lick', size: [0.34, 0.72, 0.55], sj: [0.6, 1.4], alpha: [0, 0.6, 0.5, 0], color: PINK, rot: [-0.35, 0.35] },
+      { at: B(3), shape: { k: 'sphere', r: 1 }, burst: { n: 18, every: [0.4, 0.9] }, life: [0.6, 1.2], speed: [8, 17], drag: 1.8, acc: [0, 0, 8], tex: 'streak', stretch: 0.12, maxLen: 2.4, size: [0.12, 0.1, 0.02], alpha: [1, 1, 0], pick: ['#ffd0ec', '#ff4ab0', '#5ac8ff'] },
+      { at: B(3), shape: { k: 'body' }, rate: 5, life: [0.14, 0.26], fps: 26, tex: 'bolt', size: [1.1, 1.7], sj: [0.7, 1.4], alpha: [1, 0.8, 0], pick: ['#6ad8ff', '#ff7ac8'], rot: [0, TAU] },
+      { kind: 'arc', n: 1, every: [0.3, 0.8], life: 0.26, jag: 1, seg: 12, ends: (I, h) => { const o = I.st.O, a = -Math.PI / 2 + ((Math.random() * 3) | 0) * (TAU / 3) + I.st.tw * 0.55, r = 7.4; return [K.chest(h, 0, 0), [o[0] + Math.cos(a) * r, o[1], o[2] - (Math.sin(a) * r) / C]]; }, width: [0.16, 0.06], color: ['#ffffff', '#ff4ab0'], alpha: 1 },
+      ...[-1, 1].map((s) => ({ hq: 1, kind: 'trail', ribbon: 1, at: (I, h) => K.hand(h, s), time: 0.6, width: [0.1, 0.4, 0.2, 0], color: s < 0 ? ['#ff9ad4', '#ff2f9c'] : ['#a8ecff', '#22b4ff'], alpha: [0.8, 0.5, 0] })),
+      // time running back: everything in the air is pulled in to you
+      { at: PO, shape: { k: 'shell', r: 13, r0: 9 }, rate: 130, when: back, life: [0.5, 0.8], speed: [9, 14], dir: 'in', tex: 'streak', stretch: 0.14, maxLen: 3, size: [0.06, 0.16, 0.12], alpha: [0, 1, 0.8, 0], pick: ['#ffffff', '#ff7ac8', '#7ad8ff'] },
+      // the way you came is still there
+      { at: B(0.1), shape: { k: 'disk', r: 2.6 }, rate: 40, life: [0.9, 1.8], speed: [0.5, 1.8], dir: 'up', tex: 'lick', size: [0.5, 0.9, 0.5], sj: [0.6, 1.5], alpha: [0, 0.8, 0.6, 0], color: PINK, rot: [-0.3, 0.3], when: (I) => I.st.mv },
+      { solid: 1, add: 0, at: B(0.4), shape: { k: 'cyl', r: 2, h: 3 }, rate: 12, life: [1, 2], speed: [0.2, 0.8], dir: 'up', tex: 'checker', size: [0.4, 0.3, 0.05], sj: [0.6, 1.4], alpha: [1, 1, 0], pick: ['#ff6ab8', '#8a4aff'], rot: [0, TAU], spin: [-3, 3], when: (I) => I.st.mv },
     ];
     SIG.paradox = {
-      plateZ: 27,
+      plateZ: 26,
       soft: 1,
-      view: { k: 0.38, y: -4.6 },
+      view: { k: 0.35, y: -5 },
       vfx: pxVfx,
-      reach: { rx: 14, up: 27, dn: 11 },
-      init(I, st) { st.p = 0; st.n0 = 0; st.tk = 0; st.tick = 0; st.la = 0.6; st.tw = 0; st.fall = 0; st.rew = 0; st.next = 6; st.O = [0, 0, 4]; },
-      tint() { return { c: [255, 236, 248], k: 0.5, e: 0.05 }; },
-      light(I) { return { r: 21, c: '#ff9ad4', f: 1, g: 0.45 }; },
+      reach: { rx: 14, up: 30, dn: 10, mv: 4 },
+      occlude(ctx, I) { if (I.st.tri) body(ctx, I, 1, 0.88); },
+      init(I, st) { st.p = 0; st.n0 = 0; st.tk = 0; st.tick = 0; st.la = 0.6; st.tw = 0; st.ec = 0; st.rew = 0; st.next = 6; st.mv = 0; st.O = [0, 0, 4]; },
+      tint() { return { c: [255, 226, 246], k: 0.45, e: 0.04 }; },
+      light(I) { return { r: 22, c: '#e45ac8', f: 0.9, g: 0.34 + 0.12 * ((I.st && I.st.tick) || 0) }; },
       update(I, dt, h) {
-        const st = I.st, c = K.chest(h, 0, 0); st.O = [c[0], c[1] - 0.8, c[2] + 1.5];
+        const st = I.st, c = K.chest(h, 0, 0); st.O = [c[0], c[1] - 0.9, c[2] + 2.3]; st.mv += (((h.moving || 0) > 0.12 ? 1 : 0) - st.mv) * Math.min(1, dt * 5);
         // time runs, then stutters backwards, and the stair climbs down the way it came
         st.next -= dt; if (st.next <= 0) { st.next = 6 + Math.random() * 3; st.rew = 1.5; }
-        const back = st.rew > 0; st.rew = Math.max(0, st.rew - dt);
-        st.tk += dt * (back ? -2.4 : 1) / 0.72; st.tnow = false;
-        const n = Math.floor(st.tk); if (n !== st.n1) { st.n1 = n; st.n0 = -n; st.tick = 1; st.tnow = !back; }
+        const rw = st.rew > 0; st.rew = Math.max(0, st.rew - dt);
+        st.tk += dt * (rw ? -2.4 : 1) / 0.72; st.tnow = false; st.ec += dt * (rw ? -0.8 : 0.24);
+        const n = Math.floor(st.tk); if (n !== st.n1) { st.n1 = n; st.n0 = -n; st.tick = 1; st.tnow = !rw; }
         const f = st.tk - n; st.p = K.ease(cl(f / 0.55)); st.tick = Math.max(0, st.tick - dt * 3);
-        st.fall += dt * (back ? -0.7 : 0.16);
-        // the light goes round the blocks as you turn, and the triangles twist after you
+        // the light goes round the blocks as you turn, and the triangle twists after you
         let d = ((h.yaw === undefined ? Math.PI / 2 : h.yaw) - Math.PI / 2) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU;
         const e = Math.min(1, dt * 5); st.la += (0.6 + d * 1.3 - st.la) * e; st.tw += (d * 0.42 - st.tw) * e;
       },
       // when time stutters back you turn over with it
       pose(I) { const st = I.st, cur = (I.mant && I.mant.cur) || {}; return st.rew > 0 ? { spin: (cur.spin || 0) - K.ease(1 - st.rew / 1.5) * TAU } : null; },
-      ground(ctx, I, h) { ctx.save(); K.ground(ctx, h.x, h.y, h.z); K.add(ctx); K.glow(ctx, '#ff3a9a', 0, 0, 7, 0.36 + 0.2 * I.st.tick); K.norm(ctx); ctx.restore(); },
+      ground(ctx, I, h) { const B0 = A.Biomes, dk = h.preview ? 1 : B0 && B0.darkness ? B0.darkness() : 1; ctx.save(); K.ground(ctx, h.x, h.y - 2, h.z); const g = ctx.createRadialGradient(0, 0, 3, 0, 0, 17); g.addColorStop(0, `rgba(20,4,40,${0.14 + 0.5 * dk})`); g.addColorStop(0.55, `rgba(16,4,40,${0.08 + 0.36 * dk})`); g.addColorStop(1, 'rgba(12,4,30,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 17, 0, TAU); ctx.fill(); ctx.translate(0, 2); K.add(ctx); K.glow(ctx, '#d01a9a', 0, 0, 9.5, 0.4 + 0.2 * I.st.tick); K.norm(ctx); ctx.restore(); },
       back() {}, front() {},
     };
   }
 
   // =====================================================================
   // ETERNITY — you are the neck of the hourglass. Over your head hangs a bulb full of all the nights
-  // still to come, a sea of stars turning slowly down its drain; under you is one half full of gold,
-  // every day that was. They pass through you one at a time, blue on the way in and gold on the way
-  // out, and a great clock face goes round you at your waist. When the last star has fallen, time
-  // stops where it is. Then you lift your hands, and all of it goes back up.
+  // still to come, turning slowly down its drain; under you is one half full of gold, every day that
+  // was. They pass through you one at a time. Clock faces made of light go round you, a hand sweeping
+  // them; a sun and a moon chase one another along a track with no end to it, and you stand where it
+  // crosses. When the last star has fallen, time stops. Then you lift your hands, and it all goes back.
   // =====================================================================
   {
-    const F = K.surf, V = A.FX.V, RUN = 13, VC = 1.65, ROM = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
+    const F = K.surf, V = A.FX.V, RUN = 13, VC = 1.65, HK = 0.72, ROM = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
     // heights here are on the screen, in units up from your feet: the two bulbs, and how wide the
     // glass is at a share q of the way out from the neck
     const UP0 = 4.7, DN0 = -1.0, BH = 6.3, wide = (q) => (q < 0.7 ? 0.6 + 3.5 * Math.pow(Math.sin((Math.PI / 2) * (q / 0.7)), 1.45) : 4.1 - 0.8 * Math.pow((q - 0.7) / 0.3, 2));
@@ -313,7 +350,7 @@
     const DRAIN = () => F.tex('etdrain', 160, 160, (u, v) => { const x = u * 2 - 1, y = v * 2 - 1, r = Math.hypot(x, y); if (r >= 1) return null; const a = Math.atan2(y, x), q = Math.pow(0.5 + 0.5 * Math.cos(a * 3 - Math.log(r + 0.03) * 5 + F.noise(x * 4 + 5, y * 4, 3) * 2.4), 2), b = 0.25 + 0.75 * q * (0.5 + 0.5 * r) + 0.4 * Math.pow(r, 8); return [70 * b + 150 * b * b, 210 * b + 45 * b * b, 255 * Math.min(1, b + 0.15), cl(0.55 + 0.6 * b) * cl((1 - r) * 30)]; });
     // the days that were
     const SAND = () => F.tex('etsand', 224, 224, (u, v) => { const n = F.noise(u * 90, v * 90, 2), d = F.fbm(u * 5, v * 9, 3, 3), b = 0.62 + 0.5 * (d - 0.5) + (n - 0.5) * 0.5, st = n > 0.93 ? 90 : 0; return [255 * b + 40 + st, 178 * b + 30 + st, 74 * b + st, 1]; });
-    // ---- the frame: two heavy gold caps, twisted columns between them, and the two collars at the neck
+    // ---- the frame: two heavy gold caps, and the two collars at the neck; what holds them apart is light
     const FP = 36, FW = 12.4 * FP, FT = 13.4, FH = Math.round(24 * FP);
     const goldX = (g, x0, x1) => { const q = g.createLinearGradient(x0, 0, x1, 0); for (const [k, c] of [[0, '#5a3408'], [0.16, '#d59a34'], [0.3, '#fff2bf'], [0.46, '#e9b24a'], [0.75, '#a2691c'], [0.92, '#e0a845'], [1, '#5a3408']]) q.addColorStop(k, c); return q; };
     const frame = (key, f) => F.canvas(key, FW, FH, (g) => { g.translate(FW / 2, FT * FP); g.scale(FP, FP); f(g); });
@@ -324,32 +361,36 @@
       const q = g.createRadialGradient(-rx * 0.3, y - ry * 0.3, 0, 0, y, rx); q.addColorStop(0, '#fff0bc'); q.addColorStop(0.5, '#e2aa48'); q.addColorStop(1, '#98611a'); g.fillStyle = q; g.beginPath(); g.ellipse(0, y, rx, ry, 0, 0, TAU); g.fill();
       for (const k of [0.95, 0.82, 0.78]) { g.strokeStyle = k > 0.9 ? '#fff6d8' : '#7a4a12'; g.lineWidth = 0.05; g.beginPath(); g.ellipse(0, y, rx * k, ry * k, 0, 0, TAU); g.stroke(); }
     }
-    function column(g, x, v0, v1, w, dim) {
-      const y0 = -v1, y1 = -v0; g.save(); g.beginPath(); g.rect(x - w / 2, y0, w, y1 - y0); g.clip(); g.fillStyle = goldX(g, x - w / 2, x + w / 2); g.fillRect(x - w / 2, y0, w, y1 - y0);
-      for (let y = y0 - 1; y < y1 + 1; y += 0.42) { g.strokeStyle = 'rgba(70,36,4,0.75)'; g.lineWidth = 0.09; g.beginPath(); g.moveTo(x - w / 2, y); g.quadraticCurveTo(x, y + 0.34, x + w / 2, y + 0.3); g.stroke(); g.strokeStyle = 'rgba(255,246,210,0.6)'; g.lineWidth = 0.04; g.beginPath(); g.moveTo(x - w / 2, y + 0.09); g.quadraticCurveTo(x, y + 0.43, x + w / 2, y + 0.39); g.stroke(); }
-      if (dim) { g.fillStyle = 'rgba(30,20,40,0.45)'; g.fillRect(x - w, y0, w * 2, y1 - y0); } g.restore();
-      for (const v of [v0 + 0.1, v0 + (v1 - v0) * 0.36, v0 + (v1 - v0) * 0.66, v1 - 0.1]) { const r = w * 0.95, q = g.createRadialGradient(x - r * 0.35, -v - r * 0.35, 0, x, -v, r); q.addColorStop(0, '#fff8dc'); q.addColorStop(0.4, '#eab448'); q.addColorStop(1, dim ? '#4a2c10' : '#6a3e0c'); g.fillStyle = q; g.beginPath(); g.arc(x, -v, r, 0, TAU); g.fill(); }
-    }
     const collar = (g, v, r) => F.metal(g, (q) => q.ellipse(0, -v, r, r * 0.3, 0, 0, TAU), 0.26);
-    const FRB = () => frame('etfrb', (g) => { cap(g, DN0 - BH, 5.5, 0.8); for (const x of [-2.5, 2.5]) column(g, x, DN0 - BH + 0.9, UP0 + BH, 0.34, 1); });
-    const FRF = () => frame('etfrf', (g) => { collar(g, UP0, 0.86); collar(g, DN0, 0.86); for (const x of [-4.75, 4.75]) column(g, x, DN0 - BH - 0.75, UP0 + BH, 0.44, 0); cap(g, UP0 + BH + 0.55, 5.4, 0.8); F.metal(g, (q) => { for (let i = 0; i <= 60; i++) { const a = (i / 60) * TAU, d = 1 + Math.sin(a) * Math.sin(a), x = (1.15 * Math.cos(a)) / d, y = (1.15 * Math.sin(a) * Math.cos(a)) / d; i ? q.lineTo(x, y - UP0 - BH - 1.9) : q.moveTo(x, y - UP0 - BH - 1.9); } }, 0.2); });
-    // ---- the clock face, and the slim ring that runs the other way
-    const DIAL = () => F.canvas('etdial', 520, 520, (g) => {
-      g.translate(260, 260); const U = 256, ring = (r) => (q) => q.arc(0, 0, r * U, 0, TAU);
-      const q = g.createRadialGradient(0, 0, U * 0.7, 0, 0, U); q.addColorStop(0, '#061a30'); q.addColorStop(0.5, '#0e3a58'); q.addColorStop(1, '#051426'); g.fillStyle = q; g.beginPath(); g.arc(0, 0, U * 0.985, 0, TAU); g.arc(0, 0, U * 0.7, 0, TAU, true); g.fill();
-      for (let i = 0; i < 60; i++) { g.save(); g.rotate((i / 60) * TAU); g.fillStyle = i % 5 ? '#e2ac4a' : '#fff0bc'; g.fillRect(-(i % 5 ? 1 : 2.4), -U * 0.955, i % 5 ? 2 : 4.8, i % 5 ? 7 : 12); g.restore(); }
-      g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 38px Cinzel, Georgia, serif';
-      for (let i = 0; i < 12; i++) { g.save(); g.rotate((i / 12) * TAU); g.translate(0, -U * 0.825); g.fillStyle = '#3a1f06'; g.fillText(ROM[i], 1.5, 2.5); const lg = g.createLinearGradient(0, -16, 0, 16); lg.addColorStop(0, '#fffbe4'); lg.addColorStop(0.5, '#f4c65e'); lg.addColorStop(1, '#c07f22'); g.fillStyle = lg; g.fillText(ROM[i], 0, 0); g.restore(); }
-      F.metal(g, ring(0.985), 8); F.metal(g, ring(0.705), 10); F.metal(g, ring(0.915), 2.6);
-    });
-    const SLIM = () => F.canvas('etslim', 420, 420, (g) => { g.translate(210, 210); const U = 206; F.metal(g, (q) => q.arc(0, 0, U * 0.955, 0, TAU), 8); for (let i = 0; i < 24; i++) { const a = (i / 24) * TAU, x = Math.cos(a) * U * 0.955, y = Math.sin(a) * U * 0.955, r = i % 6 ? 3.4 : 8; g.fillStyle = '#4a2a08'; g.beginPath(); g.arc(x, y, r * 1.35, 0, TAU); g.fill(); const q = g.createRadialGradient(x - r * 0.3, y - r * 0.3, 0, x, y, r); q.addColorStop(0, '#ffffff'); q.addColorStop(1, i % 12 === 0 ? '#ffb830' : i % 6 === 0 ? '#5ad8ff' : '#e0a040'); g.fillStyle = q; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); } });
-    const DARK = (im, k) => F.canvas('etdk' + k, im.width, im.height, (g) => { g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#1a0e08'; g.fillRect(0, 0, im.width, im.height); });
-    const T1 = F.tilt(0.31, 0.05), T2 = F.tilt(0.4, -0.22);
-    function rings(ctx, I, h, front) {
-      const st = I.st, c = [h.x, h.y, h.z + VC / C];
-      for (const [im, k, r, T, w] of [[SLIM(), 's', 10.6, T2, -0.2], [DIAL(), 'd', 7.9, T1, 0.14]]) for (const sh of [1, 0]) {
-        ctx.save(); F.plane(ctx, [c[0], c[1], c[2] - sh * 0.42], T[0], T[1]); ctx.beginPath(); ctx.rect(-r - 1, front ? 0 : -r - 1, r * 2 + 2, r + 1); ctx.clip(); ctx.rotate(st.rt * w); ctx.drawImage(sh ? DARK(im, k) : im, -r, -r, r * 2, r * 2); ctx.restore();
+    const FRB = () => frame('etfrb', (g) => cap(g, DN0 - BH, 5.3, 0.8));
+    const FRF = () => frame('etfrf', (g) => { collar(g, UP0, 0.86); collar(g, DN0, 0.86); cap(g, UP0 + BH + 0.55, 5.2, 0.8); F.metal(g, (q) => { for (let i = 0; i <= 60; i++) { const a = (i / 60) * TAU, d = 1 + Math.sin(a) * Math.sin(a), x = (1.15 * Math.cos(a)) / d, y = (1.15 * Math.sin(a) * Math.cos(a)) / d; i ? q.lineTo(x, y - UP0 - BH - 1.9) : q.moveTo(x, y - UP0 - BH - 1.9); } }, 0.2); });
+    // everything of the hourglass is drawn about its neck, at its own size
+    const neck = (ctx, h) => { const y = BY(h.y, h.z) - VC; ctx.translate(h.x, y); ctx.scale(HK, HK); ctx.translate(-h.x, -y); };
+    const TOPZ = (VC + HK * (UP0 + BH - VC)) / C, MIDZ = VC / C; // the top cap and the neck, as heights in the world
+    // ---- light: a clock face, a slim ring of beads, a numeral, a little wheel, and what a hand leaves behind it
+    V.def('dial', (g, c, v, N) => {
+      const m = N / 2, U = m * 0.97; g.translate(m, m); const gl = (f) => { for (const [w, al, h] of [[4, 0.14, 0], [2, 0.3, 0.2], [0.8, 1, 0.6]]) { g.strokeStyle = V.rgba(V.hot(c, h), al); f(w); } };
+      for (const [r, w] of [[0.985, 2.2], [0.93, 0.9], [0.7, 1.8], [0.66, 0.7]]) gl((k) => { g.lineWidth = w * k; g.beginPath(); g.arc(0, 0, U * r, 0, TAU); g.stroke(); });
+      const q = g.createRadialGradient(0, 0, U * 0.68, 0, 0, U); q.addColorStop(0, V.rgba(c, 0.3)); q.addColorStop(0.5, V.rgba(c, 0.08)); q.addColorStop(1, V.rgba(c, 0.26)); g.fillStyle = q; g.beginPath(); g.arc(0, 0, U, 0, TAU); g.arc(0, 0, U * 0.68, 0, TAU, true); g.fill();
+      for (let i = 0; i < 60; i++) { g.save(); g.rotate((i / 60) * TAU); g.fillStyle = V.rgba(V.hot(c, 0.5), i % 5 ? 0.75 : 1); g.fillRect(-(i % 5 ? 1 : 2.4), -U * 0.92, i % 5 ? 2 : 4.8, U * (i % 5 ? 0.03 : 0.055)); g.restore(); }
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${Math.round(U * 0.15)}px Cinzel, Georgia, serif`;
+      for (let i = 0; i < 12; i++) { g.save(); g.rotate((i / 12) * TAU); g.translate(0, -U * 0.8); g.shadowColor = V.rgba(c, 1); g.shadowBlur = 9; g.fillStyle = V.rgba(V.hot(c, 0.7), 1); g.fillText(ROM[i], 0, 0); g.restore(); }
+    }, { size: 480 });
+    V.def('beads', (g, c, v, N) => { const m = N / 2, U = m * 0.94; g.translate(m, m); for (const [w, al, h] of [[9, 0.14, 0], [4, 0.35, 0.2], [1.4, 1, 0.6]]) { g.strokeStyle = V.rgba(V.hot(c, h), al); g.lineWidth = w; g.beginPath(); g.arc(0, 0, U, 0, TAU); g.stroke(); } for (let i = 0; i < 36; i++) { const a = (i / 36) * TAU, r = i % 3 ? 3.4 : 9, x = Math.cos(a) * U, y = Math.sin(a) * U, q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, V.rgba(V.hot(c, 0.9), 1)); q.addColorStop(0.4, V.rgba(c, 0.8)); q.addColorStop(1, V.rgba(c, 0)); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); } }, { size: 360 });
+    V.def('sweep', (g, c, v, N) => { const m = N / 2, U = m * 0.98; g.translate(m, m); const n = 70; for (let i = 0; i < n; i++) { const k = 1 - i / n, a0 = -(i / n) * 2.1, q = g.createRadialGradient(0, 0, U * 0.1, 0, 0, U); q.addColorStop(0, V.rgba(c, 0)); q.addColorStop(0.75, V.rgba(c, 0.55 * k * k)); q.addColorStop(1, V.rgba(c, 0.9 * k * k)); g.fillStyle = q; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, U, a0 - 2.1 / n - 0.004, a0); g.closePath(); g.fill(); } for (const [w, al, h] of [[11, 0.2, 0], [5, 0.5, 0.4], [2, 1, 0.9]]) { g.strokeStyle = V.rgba(V.hot(c, h), al); g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(U * 0.16, 0); g.lineTo(U * 0.97, 0); g.stroke(); } }, { size: 320 });
+    V.def('numeral', (g, c, v, N) => { const m = N / 2; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${Math.round(N * (v % 12 > 5 ? 0.36 : 0.5))}px Cinzel, Georgia, serif`; g.shadowColor = V.rgba(c, 1); g.shadowBlur = N * 0.16; g.fillStyle = V.rgba(V.hot(c, 0.55), 1); g.fillText(ROM[v % 12], m, m); g.fillText(ROM[v % 12], m, m); }, { vars: 12 });
+    V.def('gear', (g, c, v, N) => {
+      const m = N / 2, n = v ? 12 : 9, R1 = m * 0.92, R0 = m * 0.74; g.translate(m, m); g.beginPath(); for (let i = 0; i < n; i++) for (const [d, r] of [[-0.3, R0], [-0.18, R1], [0.18, R1], [0.3, R0]]) { const a = ((i + d) / n) * TAU; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); g.arc(0, 0, m * 0.44, 0, TAU, true); g.closePath();
+      g.fillStyle = V.rgba(c, 0.35); g.fill(); for (const [w, al, h] of [[0.09, 0.3, 0], [0.032, 1, 0.6]]) { g.strokeStyle = V.rgba(V.hot(c, h), al); g.lineWidth = N * w; g.lineJoin = 'round'; g.stroke(); } g.lineWidth = N * 0.05; g.strokeStyle = V.rgba(c, 0.8); g.beginPath(); for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU + 0.4; g.moveTo(Math.cos(a) * m * 0.12, Math.sin(a) * m * 0.12); g.lineTo(Math.cos(a) * m * 0.44, Math.sin(a) * m * 0.44); } g.stroke();
+    }, { vars: 2 });
+    const T1 = F.tilt(0.34, 0.05), T2 = F.tilt(0.46, -0.24), T3 = F.tilt(0.3, 0.42);
+    // the rings go round you: the far half behind, the near half in front, cut exactly where you stand
+    function faces(ctx, I, h, pass) {
+      const st = I.st, f = pass === 'front', c = [h.x, h.y, h.z + MIDZ]; K.add(ctx);
+      for (const [tx, col, r, T, w, al] of [['beads', '#4ad8ff', 9.2, T2, -0.24, 0.95], ['beads', '#ff9a3a', 6.6, T3, 0.4, 0.8], ['dial', '#ffb43a', 8.1, T1, 0.12, 0.95], ['sweep', '#ff9a2a', 7.8, T1, 0.75, 0.8], ['sweep', '#3ac8ff', 5.5, T1, -1.9, 0.6]]) {
+        ctx.save(); F.plane(ctx, c, T[0], T[1]); ctx.beginPath(); ctx.rect(-r - 1, f ? 0 : -r - 1, r * 2 + 2, r + 1); ctx.clip(); ctx.rotate(st.rt * w); if (tx === 'sweep' && st.w < 0) ctx.scale(1, -1); ctx.globalAlpha = al * (f ? 0.8 : 1); ctx.drawImage(V.tex(tx, col), -r, -r, r * 2, r * 2); ctx.restore();
       }
+      ctx.globalAlpha = 1; K.norm(ctx);
     }
     // one bulb and what is in it. up: the one over your head
     function sea(ctx, I) {
@@ -367,37 +408,87 @@
     // where a grain is, at a share u of its way from the bulb above to the heap below
     const fall = (st, i, u) => { const pk = DN0 - BH * (1 - 0.16 - 0.72 * (1 - st.f)), v = UP0 + 0.3 + (pk - UP0 - 0.3) * u, sp = 0.09 + 0.85 * Math.pow(Math.sin(Math.PI * cl((UP0 - v) / (UP0 - DN0))), 2), a = A.hash(i * 3.1) * TAU + u * 9; return [Math.cos(a) * sp, v, Math.sin(a), sp]; };
     function grains(ctx, I, h, front) {
-      const st = I.st, y0 = BY(h.y, h.z), n = Math.round(90 * (I.q || 1)), B1 = V.tex('dust', '#8af0ff'), B2 = V.tex('dust', '#ffcf6a'), B3 = V.tex('glint', '#ffffff'); K.add(ctx);
-      for (let i = 0; i < n; i++) { const u = (((st.lt * (0.3 + 0.12 * A.hash(i)) + A.hash(i * 7.7)) % 1) + 1) % 1, p = fall(st, i, u); if ((p[2] > 0) !== front) continue; const mid = cl((UP0 - p[1]) / (UP0 - DN0)), s = (0.09 + 0.12 * A.hash(i * 5.3)) * (i % 7 ? 1 : 2.6); ctx.globalAlpha = 0.95; ctx.drawImage(i % 7 === 0 ? B3 : mid < 0.5 ? B1 : B2, h.x + p[0] - s, y0 - p[1] - s, s * 2, s * 2); }
+      const st = I.st, y0 = BY(h.y, h.z), n = Math.round(110 * (I.q || 1)), B1 = V.tex('dust', '#8af0ff'), B2 = V.tex('dust', '#ffcf6a'), B3 = V.tex('glint', '#ffffff'); K.add(ctx);
+      for (let i = 0; i < n; i++) { const u = (((st.lt * (0.3 + 0.12 * A.hash(i)) + A.hash(i * 7.7)) % 1) + 1) % 1, p = fall(st, i, u); if ((p[2] > 0) !== front) continue; const mid = cl((UP0 - p[1]) / (UP0 - DN0)), s = (0.13 + 0.17 * A.hash(i * 5.3)) * (i % 7 ? 1 : 2.6); ctx.globalAlpha = 0.95; ctx.drawImage(i % 7 === 0 ? B3 : mid < 0.5 ? B1 : B2, h.x + p[0] - s, y0 - p[1] - s, s * 2, s * 2); }
       ctx.globalAlpha = 1; K.norm(ctx);
     }
+    const B = (z) => (I, h) => [h.x, h.y, h.z + z], NECK = B(MIDZ), GOLD = ['#ffe6a0', '#ffb030', '#f07010', '#8a2a08'], SKY = ['#c8f8ff', '#3ac8ff', '#2a6aff', '#2a1a9a'];
+    // the track with no end: a great figure of eight, you at the crossing, turning about you
+    const eight = (R, w0, lift, dir) => (I, h, i, a) => { const u = a * dir, d = 1 + Math.sin(u) * Math.sin(u), x = (Math.cos(u) / d) * R, y = ((Math.sin(u) * Math.cos(u)) / d) * R * 1.15, w = w0 + I.t * 0.1, X = x * Math.cos(w) - y * Math.sin(w) * 0.7, Y = x * Math.sin(w) + y * Math.cos(w) * 0.7; return [h.x + X, h.y + Y * 0.86, h.z + lift + y * 0.75 + 1.4 * Math.sin(u)]; };
+    const orb = (c1, tx) => (ctx, p, i, I) => { const x = p[0], y = BY(p[1], p[2]), r = 2; K.add(ctx); ctx.save(); ctx.translate(x, y); ctx.rotate(I.t * 0.6); ctx.drawImage(V.tex('flare', c1, tx), -r, -r, r * 2, r * 2); ctx.restore(); ctx.drawImage(V.tex('glow', c1), x - 1.1, y - 1.1, 2.2, 2.2); };
+    const moon = (ctx, p, i, I) => { orb('#3ab0ff', 1)(ctx, p, i, I); };
+    // what holds the hourglass together: threads of light, leaning, going round it
+    const strut = (i) => { const an = (I) => (i / 6) * TAU + I.st.rt * 0.3, p = (z, r, o) => (I, h) => { const a = an(I) + o; return [h.x + Math.cos(a) * r, h.y + Math.sin(a) * r * 0.5, h.z + z]; }; return { kind: 'beam', tex: 'flow', v: i % 2, tile: 5, scroll: i % 2 ? 7 : -7, seg: 14, from: p(-6.4, 3.6, 0), mid: p(MIDZ, 4.8, 0.7), to: p(TOPZ - 0.4, 3.6, 1.4), width: [0.6, 0.9, 0.6], color: ['#ff8a1a', '#ffc050', '#2aa8ff'], alpha: [0.75, 0.8, 0.75] }; };
+    const back = (I) => (I.st.w < -0.6 ? 1 : 0), fwd = (I) => (I.st.w > 0.3 ? 1 : 0);
     const etVfx = () => [
       { kind: 'draw', solid: 1, draw: (ctx, I, h, pass) => {
-        const st = I.st, x = h.x, y = BY(h.y, h.z), f = pass === 'solidFront', W = FW / FP, HH = FH / FP;
+        const x = h.x, y = BY(h.y, h.z), f = pass === 'solidFront', W = FW / FP, HH = FH / FP; ctx.save(); neck(ctx, h);
         const inBulb = (up, fn) => { ctx.save(); ctx.translate(x, y - (up ? UP0 : DN0)); if (up) ctx.scale(1, -1); fn(); ctx.restore(); }, gl = (im) => ctx.drawImage(im, -GW / GP / 2, -0.2, GW / GP, GH / GP);
-        if (!f) { ctx.drawImage(FRB(), x - W / 2, y - FT, W, HH); inBulb(1, () => { gl(GLB()); sea(ctx, I); gl(GLF()); }); inBulb(0, () => { gl(GLB()); dune(ctx, I); gl(GLF()); }); rings(ctx, I, h, false); }
-        else { ctx.drawImage(FRF(), x - W / 2, y - FT, W, HH); rings(ctx, I, h, true); } void st;
+        if (!f) { ctx.drawImage(FRB(), x - W / 2, y - FT, W, HH); inBulb(1, () => { gl(GLB()); sea(ctx, I); gl(GLF()); }); inBulb(0, () => { gl(GLB()); dune(ctx, I); gl(GLF()); }); }
+        else ctx.drawImage(FRF(), x - W / 2, y - FT, W, HH);
+        ctx.restore();
       } },
+      // behind it all: night above, day below
+      { lo: 1, hq: 1, kind: 'glow', side: -1, at: B(14), r: 9, color: '#1a7aff', alpha: 0.32, pulse: [0.05, 1.2] },
+      { lo: 1, hq: 1, kind: 'glow', side: -1, at: B(-1), r: 9, color: '#ff8a1a', alpha: 0.3, pulse: [0.05, 1.5] },
+      { lo: 1, side: -1, local: 1, at: B(12), shape: { k: 'disk', r: 6 }, rate: 5, prewarm: 4, life: [2.6, 4], speed: [0.4, 1.2], dir: 'down', spread: 0.8, tex: 'vapor', size: [2.2, 4.2, 5.4], alpha: [0, 0.22, 0.14, 0], pick: ['#2a8aff', '#1ac0ff', '#5a5aff'], rot: [0, TAU], spin: [0.1, 0.5] },
+      { lo: 1, hq: 1, side: -1, local: 1, at: B(1), shape: { k: 'disk', r: 6 }, rate: 5, prewarm: 4, life: [2.6, 4], speed: [0.3, 1], dir: 'up', spread: 0.8, tex: 'vapor', size: [2, 4, 5.2], alpha: [0, 0.2, 0.12, 0], pick: ['#ff9a2a', '#ff6a14', '#ffc040'], rot: [0, TAU], spin: [-0.5, -0.1] },
+      { lo: 2, kind: 'glow', side: -1, at: B(TOPZ - 3), tex: 'flare', v: 1, r: 7.6, spin: 0.1, color: '#2ab0ff', alpha: 0.6, pulse: [0.1, 2] },
+      // the thread that runs through you, and the shine of what is in the glass
       { kind: 'draw', draw: (ctx, I, h, pass) => {
-        const st = I.st, f = pass === 'front', x = h.x, y = BY(h.y, h.z), pk = DN0 - BH * (1 - 0.16 - 0.72 * (1 - st.f)), fl = Math.min(1, Math.abs(st.w));
-        grains(ctx, I, h, f); if (f) return; K.add(ctx);
-        K.glow(ctx, '#3ad0ff', x, y - UP0 - 3.4, 5.4, 0.42 * (0.35 + 0.65 * st.f)); K.glow(ctx, '#ffb040', x, y - DN0 + 4, 5.4, 0.46 * (1.05 - 0.7 * st.f)); K.glow(ctx, '#e8f8ff', x, y - 2.4, 2.8, 0.3);
-        // the thread that runs through you
-        const g = ctx.createLinearGradient(0, y - UP0, 0, y - pk); g.addColorStop(0, '#5ae0ff'); g.addColorStop(0.36, '#ffffff'); g.addColorStop(0.55, '#ffe6a0'); g.addColorStop(1, '#ffa830'); ctx.fillStyle = g; for (const [w, a] of [[0.5, 0.16], [0.24, 0.3], [0.09, 0.9]]) { ctx.globalAlpha = a * fl; ctx.fillRect(x - w / 2, y - UP0 - 0.4, w, UP0 + 0.4 - pk); } ctx.globalAlpha = 1; K.norm(ctx);
+        const st = I.st, f = pass === 'front', x = h.x, y = BY(h.y, h.z), pk = DN0 - BH * (1 - 0.16 - 0.72 * (1 - st.f)), fl = Math.min(1, Math.abs(st.w)); ctx.save(); neck(ctx, h);
+        grains(ctx, I, h, f); if (f) { ctx.restore(); return; } K.add(ctx);
+        K.glow(ctx, '#3ad0ff', x, y - UP0 - 3.4, 5.4, 0.42 * (0.35 + 0.65 * st.f)); K.glow(ctx, '#ffb040', x, y - DN0 + 4, 5.4, 0.46 * (1.05 - 0.7 * st.f)); K.glow(ctx, '#e8f8ff', x, y - 2.4, 2.8, 0.22);
+        const g = ctx.createLinearGradient(0, y - UP0, 0, y - pk); g.addColorStop(0, '#5ae0ff'); g.addColorStop(0.36, '#ffffff'); g.addColorStop(0.55, '#ffe6a0'); g.addColorStop(1, '#ffa830'); ctx.fillStyle = g; for (const [w, al] of [[0.8, 0.14], [0.4, 0.3], [0.14, 0.9]]) { ctx.globalAlpha = al * fl; ctx.fillRect(x - w / 2, y - UP0 - 0.4, w, UP0 + 0.4 - pk); } ctx.globalAlpha = 1; K.norm(ctx); ctx.restore();
       } },
-      { local: 1, at: (I, h) => [h.x, h.y, h.z + VC / C], shape: { k: 'ring', r: 11.2, r0: 8.4, axis: () => T2 }, rate: 30, prewarm: 4, life: [2.5, 4], tex: 'dust', size: [0.05, 0.1, 0.05], sj: [0.5, 1.6], alpha: [0, 1, 0], pick: ['#8af0ff', '#ffe0a0', '#ffffff'] },
-      { local: 1, at: (I, h) => [h.x, h.y, h.z + 5], shape: { k: 'shell', r: 11, r0: 6, fz: 1.2 }, rate: 12, prewarm: 2, life: [0.9, 1.8], tex: 'glint', size: [0, 0.44, 0], sj: [0.5, 1.4], alpha: [0, 1, 0], pick: ['#ffffff', '#ffe8b0', '#a8f0ff'] },
-      { kind: 'ring', local: 1, at: (I, h) => [h.x, h.y, h.z + VC / C], axis: () => T1, fire: (I) => I.st.now, life: 2, r: [3, 15], alpha: [0.8, 0.35, 0], width: [0.26, 0.1, 0.03], color: ['#ffffff', '#8af0ff', '#ffb040'] },
+      ...[0, 1, 2, 3, 4, 5].map(strut),
+      { kind: 'draw', draw: faces },
+      // nights coming in from above, a slow whirl of them over the glass
+      { lo: 2, local: 1, at: B(TOPZ + 3.4), flat: [0, 0.16], rate: 0.8, prewarm: 5, life: [3, 4.2], tex: 'swirl', size: [7.4, 5.6, 3.2], alpha: [0, 0.8, 0.7, 0], spin: [1.4, 2.4], rot: [0, TAU], pick: ['#3ac0ff', '#5a7aff', '#8aeaff'] },
+      ...[0, 1, 2, 3].map((i) => { const a = (I) => (i / 4) * TAU + I.st.rt * 0.35; return { hq: i % 2, kind: 'beam', tex: 'flow', v: i % 2, tile: 7, scroll: 9, seg: 16, from: (I, h) => [h.x + Math.cos(a(I)) * 8.4, h.y + Math.sin(a(I)) * 7, h.z + 21], mid: (I, h) => [h.x + Math.cos(a(I) + 1.1) * 6, h.y + Math.sin(a(I) + 1.1) * 5, h.z + 20], to: (I, h) => [h.x, h.y, h.z + TOPZ + 0.8], width: [2, 1.5, 0.6], color: ['#2a5aff', '#3ac0ff', '#d0faff'], alpha: [0, 0.75, 0.9] }; }),
+      { local: 1, at: B(TOPZ + 1), shape: { k: 'cyl', r: 8, r0: 4, h: 7 }, rate: 26, when: fwd, life: [0.9, 1.5], speed: [0.5, 2], dir: 'tan', attract: { to: () => [0, 0, 0.6], k: 13, swirl: 6, kill: 0.8 }, tex: 'streak', stretch: 0.16, maxLen: 3, size: [0.07, 0.16, 0.14], alpha: [0, 1, 0.9, 0], pick: ['#ffffff', '#8ae8ff', '#5a9aff'] },
+      // days running out of the bottom, across the floor and up into the air round you
+      { at: B(0.1), shape: { k: 'cyl', r: 8.2, r0: 2, h: 2 }, rate: 56, prewarm: 2, life: [1.4, 2.8], speed: [1.4, 4], dir: 'up', spread: 0.2, orbit: 0.6, twinkle: 6, tex: 'ember', size: [0.14, 0.24, 0.08], sj: [0.5, 2], alpha: [0, 1, 0.9, 0], color: ['#ffe6a0', '#ffb030', '#e06010'] },
+      { local: 1, at: B(0.05), shape: { k: 'ring', r: 7, r0: 6.2 }, rate: 70, life: [0.45, 0.95], speed: [0.6, 1.6], dir: 'up', orbit: 0.8, tex: 'lick', size: [0.35, 0.85, 0.6], sj: [0.6, 1.6], alpha: [0, 0.8, 0.6, 0], color: GOLD, rot: [-0.25, 0.25] },
+      // the sun and the moon, on the track with no end
+      { kind: 'orbit', n: 1, speed: 1.5, path: eight(9.3, 0, 6.6, 1), trail: { ribbon: 1, time: 2.2, width: [0.7, 1.2, 0.85, 0.4, 0], color: ['#ffe0a0', '#ffa020', '#ff5a10', '#8a1a10'], alpha: [0.95, 0.9, 0.65, 0.3, 0] }, draw: orb('#ff9a28', 0) },
+      { kind: 'orbit', n: 1, phase: 0.5, speed: 1.5, path: eight(9.3, 0, 6.6, 1), trail: { ribbon: 1, time: 2.2, width: [0.7, 1.2, 0.85, 0.4, 0], color: ['#d0f8ff', '#3ac0ff', '#2a5aff', '#2a1a9a'], alpha: [0.95, 0.9, 0.65, 0.3, 0] }, draw: moon },
+      { hq: 1, kind: 'orbit', n: 2, speed: -1.25, path: eight(7.6, 1.57, 8.4, 1), trail: { ribbon: 1, time: 1.6, width: [0.3, 0.6, 0.4, 0.2, 0], color: ['#ffffff', '#ffe0a0', '#8ae0ff'], alpha: [0.9, 0.7, 0.4, 0] } },
+      // winds
+      { lo: 1, local: 1, at: B(5), flat: [0.1, 0.9], rate: 0.5, prewarm: 5, life: [3.2, 4.4], tex: 'swirl', size: [6, 8.4, 9.4], alpha: [0, 0.5, 0.36, 0], spin: [0.9, 1.7], rot: [0, TAU], pick: ['#ff9a2a', '#3ab0ff'] },
+      { lo: 2, local: 1, at: B(3), flat: [0.05, 0.7], rate: 1.5, life: [0.55, 0.9], tex: 'slash', size: [3, 6.4, 8.2], alpha: [0, 0.95, 0.6, 0], spin: [5, 8], rot: [0, TAU], pick: ['#ffb63a', '#4ad0ff'] },
+      // the works: numerals and little wheels, let go
+      { local: 1, at: B(1), shape: { k: 'cyl', r: 8.6, r0: 4, h: 14, fy: 0.86 }, rate: 6, prewarm: 3, life: [2, 3.4], speed: [0.5, 1.3], dir: 'up', orbit: 0.25, tex: 'numeral', size: [0.4, 0.9, 0.8], sj: [0.7, 1.3], alpha: [0, 1, 0.8, 0], pick: ['#ffc050', '#6ae0ff'], rot: [-0.3, 0.3] },
+      { hq: 1, local: 1, at: B(1), shape: { k: 'cyl', r: 8.8, r0: 5, h: 14, fy: 0.86 }, rate: 3, prewarm: 3, life: [2.4, 3.8], speed: [0.2, 0.8], dir: 'up', orbit: -0.25, tex: 'gear', size: [0.3, 1, 0.9], sj: [0.6, 1.4], alpha: [0, 0.9, 0.7, 0], pick: ['#ffa83a', '#ffd070'], rot: [0, TAU], spin: [-1.6, 1.6] },
+      { local: 1, at: B(6.5), shape: { k: 'sphere', r: 9.2, fz: 1.15 }, rate: 30, prewarm: 2, life: [1.2, 2.4], speed: [0.2, 0.8], dir: 'up', orbit: 0.12, twinkle: 6, tex: 'glint', size: [0.1, 0.75, 0.1], sj: [0.5, 1.5], alpha: [0, 1, 0], pick: ['#ffffff', '#ffe0a0', '#a0ecff'] },
+      { at: B(0.1), shape: { k: 'cyl', r: 7.8, r0: 1.4, h: 3 }, rate: 26, when: fwd, life: [0.8, 1.4], speed: [7, 13], dir: 'up', tex: 'streak', stretch: 0.17, maxLen: 3.6, size: [0.07, 0.15, 0.05], alpha: [0, 0.9, 0], pick: ['#ffe0a0', '#ffb040', '#8ae8ff'] },
+      { lo: 1, hq: 1, local: 1, at: B(5), shape: { k: 'sphere', r: 8.6, fz: 0.9 }, rate: 6, prewarm: 4, life: [3, 5], speed: [0.2, 0.7], dir: 'up', tex: 'soft', size: [0.4, 0.75, 0.6], sj: [0.5, 1.7], alpha: [0, 0.4, 0], pick: ['#ffb040', '#4ac0ff'] },
+      // on the floor: the hour, and every second of it
+      { lo: 2, kind: 'draw', draw: (ctx, I, h, pass) => { if (pass !== 'back') return; ctx.save(); K.ground(ctx, h.x, h.y, h.z); K.add(ctx); ctx.rotate(-I.st.rt * 0.16); ctx.globalAlpha = 0.5; ctx.drawImage(V.tex('dial', '#ff9a2a'), -9.4, -9.4, 18.8, 18.8); K.norm(ctx); ctx.restore(); } },
+      { kind: 'ring', ground: 1, every: [1, 1], life: 1.9, r: [1, 9.8], alpha: [0.75, 0.35, 0], width: [0.4, 0.14, 0.04], color: ['#fff0c0', '#ffa830', '#3a8aff'] },
+      { kind: 'ring', local: 1, at: NECK, axis: () => T1, fire: (I) => I.st.now, life: 1.6, r: [2, 13], alpha: [1, 0.5, 0], width: [0.6, 0.22, 0.04], color: ['#ffffff', '#5ae0ff', '#ffa030'] },
+      // on you
+      { at: B(3), shape: { k: 'body' }, rate: 18, life: [0.5, 0.95], speed: [0.9, 2.2], dir: 'up', spread: 0.25, tex: 'lick', size: [0.32, 0.7, 0.52], sj: [0.6, 1.4], alpha: [0, 0.6, 0.5, 0], color: SKY, rot: [-0.35, 0.35] },
+      { at: B(1), shape: { k: 'body' }, rate: 14, life: [0.5, 0.95], speed: [0.9, 2.2], dir: 'down', spread: 0.25, tex: 'lick', size: [0.32, 0.7, 0.52], sj: [0.6, 1.4], alpha: [0, 0.6, 0.5, 0], color: GOLD, rot: [Math.PI - 0.35, Math.PI + 0.35] },
+      { at: B(3), shape: { k: 'sphere', r: 1 }, burst: { n: 14, every: [0.5, 0.5] }, life: [0.6, 1.1], speed: [7, 15], drag: 1.8, acc: [0, 0, -7], tex: 'streak', stretch: 0.12, maxLen: 2.2, size: [0.12, 0.1, 0.02], alpha: [1, 1, 0], pick: ['#fff2c0', '#ffb030', '#6ae0ff'] },
+      { at: B(3), shape: { k: 'body' }, rate: 3.4, life: [0.14, 0.26], fps: 26, tex: 'bolt', size: [1, 1.5], sj: [0.7, 1.4], alpha: [1, 0.8, 0], pick: ['#6ad8ff', '#ffd070'], rot: [0, TAU] },
+      ...[-1, 1].map((s) => ({ hq: 1, kind: 'trail', ribbon: 1, at: (I, h) => K.hand(h, s), time: 0.6, width: [0.1, 0.4, 0.2, 0], color: s < 0 ? ['#ffe0a0', '#ff9a20'] : ['#c0f4ff', '#3ab8ff'], alpha: [0.8, 0.5, 0] })),
+      // time going back: it all runs up into the sky again
+      { at: B(0.1), shape: { k: 'cyl', r: 8, r0: 0.6, h: 5 }, rate: 170, when: back, life: [0.7, 1.2], speed: [14, 24], dir: 'up', tex: 'streak', stretch: 0.14, maxLen: 4, size: [0.08, 0.18, 0.06], alpha: [0, 1, 0], pick: ['#ffe0a0', '#ffb030', '#8ae8ff', '#ffffff'] },
+      { lo: 2, local: 1, at: B(3), flat: [0, 0.4], rate: 5, when: back, life: [0.5, 0.8], tex: 'slash', size: [3, 6.6, 8.6], alpha: [0, 1, 0.65, 0], spin: [-12, -8], rot: [0, TAU], pick: ['#8aeaff', '#ffd070'] },
+      { at: B(0.1), shape: { k: 'disk', r: 2.4 }, rate: 40, life: [0.9, 1.8], speed: [0.5, 1.8], dir: 'up', tex: 'lick', size: [0.5, 0.9, 0.5], sj: [0.6, 1.5], alpha: [0, 0.8, 0.6, 0], color: GOLD, rot: [-0.3, 0.3], when: (I) => I.st.mv },
     ];
     SIG.eternity = {
       vfx: etVfx,
       soft: 1,
-      reach: { rx: 13, up: 23, dn: 10.5 },
-      plateZ: 24.4,
-      view: { k: 0.36, y: -1.8 },
-      init(I, st) { st.lt = 3; st.rt = 0; st.w = 1; st.f = 1; st.ph = 'run'; st.pt = 0; },
-      tint() { return { c: [226, 246, 255], k: 0.32, e: 0.04 }; },
-      light() { return { r: 23, c: '#ffe8c0', f: 1, g: 0.5 }; },
+      reach: { rx: 12, up: 25, dn: 10, mv: 4 },
+      plateZ: 23.4,
+      view: { k: 0.38, y: -3.6 },
+      // the gold stands in front of the light behind it
+      occlude(ctx, I, h) { const W = FW / FP, HH = FH / FP, y = BY(h.y, h.z); ctx.save(); neck(ctx, h); ctx.globalAlpha = 0.85; for (const im of [FRB(), FRF()]) ctx.drawImage(im, h.x - W / 2, y - FT, W, HH); ctx.restore(); ctx.globalAlpha = 1; },
+      init(I, st) { st.lt = 3; st.rt = 0; st.w = 1; st.f = 1; st.ph = 'run'; st.pt = 0; st.mv = 0; },
+      tint() { return { c: [226, 240, 255], k: 0.36, e: 0.04 }; },
+      light() { return { r: 21, c: '#ffc880', f: 0.95, g: 0.42 }; },
       // time going back: you lift it up with both hands
       pose(I) {
         const st = I.st, cur = (I.mant && I.mant.cur) || {}, k = K.ease(cl(-st.w / 2)); if (k <= 0.01) return null;
@@ -405,12 +496,12 @@
         return { armL: mix('armL', 2.75), armR: mix('armR', 2.75), armLside: mix('armLside', 0.28), armRside: mix('armRside', -0.28), look: mix('look', 0.55) };
       },
       update(I, dt, h) {
-        const st = I.st; st.pt += dt; st.now = false; const go = (p) => { st.ph = p; st.pt = 0; if (p !== 'stop') st.now = true; };
+        const st = I.st, mv = (h.moving || 0) > 0.12; st.pt += dt; st.now = false; st.mv += ((mv ? 1 : 0) - st.mv) * Math.min(1, dt * 5); const go = (p) => { st.ph = p; st.pt = 0; if (p !== 'stop') st.now = true; };
         if (st.ph === 'run' && st.lt >= RUN) go('stop'); else if (st.ph === 'stop' && st.pt > 1.5) go('back'); else if (st.ph === 'back' && st.lt <= 0) go('rest'); else if (st.ph === 'rest' && st.pt > 0.7) go('run');
-        const to = st.ph === 'run' ? ((h.moving || 0) > 0.12 ? 1.5 : 1) : st.ph === 'back' ? -3.4 : 0; st.w += (to - st.w) * Math.min(1, dt * 4);
+        const to = st.ph === 'run' ? (mv ? 1.5 : 1) : st.ph === 'back' ? -3.4 : 0; st.w += (to - st.w) * Math.min(1, dt * 4);
         st.lt = Math.max(-0.2, Math.min(RUN + 0.2, st.lt + st.w * dt)); st.rt += st.w * dt; st.f = 1 - cl(st.lt / RUN);
       },
-      ground(ctx, I, h) { ctx.save(); K.ground(ctx, h.x, h.y, h.z); K.add(ctx); K.glow(ctx, '#ffc060', 0, 0, 8, 0.32); K.glow(ctx, '#4ad8ff', 0, 0, 5, 0.25); K.norm(ctx); ctx.restore(); },
+      ground(ctx, I, h) { const B0 = A.Biomes, dk = h.preview ? 1 : B0 && B0.darkness ? B0.darkness() : 1; ctx.save(); K.ground(ctx, h.x, h.y - 2, h.z); const g = ctx.createRadialGradient(0, 0, 3, 0, 0, 14); g.addColorStop(0, `rgba(8,10,34,${0.12 + 0.44 * dk})`); g.addColorStop(0.55, `rgba(8,10,36,${0.06 + 0.3 * dk})`); g.addColorStop(1, 'rgba(6,8,28,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 14, 0, TAU); ctx.fill(); ctx.translate(0, 2); K.add(ctx); K.glow(ctx, '#ff9a2a', 0, 0, 8.4, 0.36); K.glow(ctx, '#4ad8ff', 0, 0, 4, 0.2); K.norm(ctx); ctx.restore(); },
       back() {}, front() {},
     };
   }
@@ -683,15 +774,14 @@
   }
 
   // =====================================================================
-  // PRIMORDIAL — you have not been born yet. A cosmic egg is round you: two solid halves of black
-  // shell, thick and gold at the break, and the whole inside of it is sky — clouds of the first
-  // nebula moving over the wall, and the first star burning at the top of it over your head. Gold
-  // runs in the cracks and brightens with a heartbeat. Four new worlds circle it on one tilted
-  // plane, each turning, each lit on the side that faces the egg. Walk and the halves draw in round
-  // you and you curl up; stand still and they swing open like doors and you unfurl.
+  // PRIMORDIAL — you have not been born yet. A cosmic egg stands open round you: two halves of black
+  // shell with the first sky on the inside of them, their broken edges on fire. Over your head burns
+  // the first star, and everything there will ever be is pouring up out of it: it goes over in great
+  // falling arcs, all colours, and lands round you as stars, dust and little living cells of light.
+  // Four new worlds circle it on burning tracks. At every heartbeat it all jumps.
   // =====================================================================
   {
-    const F = K.surf, RH = 3.8, RV = 5.6, NT = 11, NP = 16;
+    const F = K.surf, RH = 3.9, RV = 5.7, NT = 11, NP = 16;
     // the broken edges: the back seam is a hairline crack, the front a big jagged hole
     const ZB = [], ZF = [];
     for (let j = 0; j <= NP; j++) { ZB.push((A.hash(j * 3.7) - 0.5) * 0.22); ZF.push(0.42 + A.hash(j * 5.3) * 0.38 + (j % 2) * 0.16); }
@@ -789,16 +879,13 @@
       }
       K.norm(ctx);
     }
-    // the first star, burning at the top of the egg, and the few long rays that leave it
+    // the first star, burning at the top of the egg
     const FSTAR = F.ramp([[0, '#c8307a'], [0.35, '#ff8a5a'], [0.6, '#ffd890'], [0.82, '#fffbe8'], [1, '#e8ffff']]), FA = F.curve((z) => 1), FU = F.curve((z) => 0.02 + 0.2 * z);
-    const RAYS = [[-1.25, 10, 1.5, '#ff6ab0'], [-0.72, 13, 1.1, '#ffc46a'], [-0.24, 11.5, 0.9, '#7ae8ff'], [0.3, 13.5, 1.2, '#ffd890'], [0.8, 11, 1.4, '#9a7aff'], [1.32, 10, 1.3, '#5ad8ff']];
-    const shaft = () => F.tex('pshaft', 48, 128, (u, v) => { const x = Math.abs(u * 2 - 1) / (0.16 + 0.84 * v); if (x >= 1) return null; return [255, 255, 255, Math.pow(1 - x, 1.4) * Math.min(1, v * 9) * Math.pow(1 - v, 1.3)]; });
-    const TINT = {}; const tinted = (c) => TINT[c] || (TINT[c] = (() => { const cv = document.createElement('canvas'); cv.width = 48; cv.height = 128; const g = cv.getContext('2d'); g.drawImage(shaft(), 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = c; g.fillRect(0, 0, 48, 128); return cv; })());
     function firstStar(ctx, I, h, pass) {
       if (pass !== 'back') return;
       const st = I.st, t = I.t, E = st.E, x = E[0], y = BY(E[1] - 0.2, E[2] + 2.9), op = 0.35 + 0.65 * st.calm, R = 0.98 * (1 + 0.07 * st.beat);
       K.add(ctx);
-      K.glow(ctx, '#ff9a6a', x, y, R * 4.4, (0.42 + 0.25 * st.beat) * op); K.glow(ctx, '#ffe0a0', x, y, R * 2.1, 0.5 * op);
+      K.glow(ctx, '#ff9a6a', x, y, R * 3.6, (0.26 + 0.2 * st.beat) * op); K.glow(ctx, '#ffe0a0', x, y, R * 1.9, 0.3 * op);
       K.norm(ctx);
       const o = st.so || (st.so = F.orb(I.q < 0.6 ? 48 : 72));
       F.paint(o, { t, a: F.map('gran'), b: F.map('veins'), ra: t * 0.5, rb: -t * 0.35, ramp: FSTAR, az: FA, up: FU }); F.put(ctx, o, x, y, R);
@@ -806,10 +893,10 @@
     }
     // the four worlds: small shaded balls, turning, with their night side away from the egg
     const WORLD = [
-      { r: 6.4, w: 0.36, s: 0.62, m: 'veins', n: 'gran', c: [[0, '#1a0806'], [0.45, '#5a1408'], [0.66, '#ff5a14'], [1, '#ffe890']] },
-      { r: 7.9, w: 0.27, s: 1.08, m: 'bands', n: 'bands', ring: 1, c: [[0, '#7a4a8a'], [0.4, '#e0a0b0'], [0.7, '#ffe0b8'], [1, '#fff8ea']] },
-      { r: 9.4, w: 0.21, s: 0.8, m: 'cloud', n: 'gran', c: [[0, '#04184a'], [0.48, '#0c5cb8'], [0.56, '#2aa86a'], [0.7, '#8ad070'], [0.85, '#ffffff'], [1, '#ffffff']] },
-      { r: 10.9, w: 0.16, s: 0.7, m: 'gran', n: 'veins', c: [[0, '#1a5a7a'], [0.5, '#7ad8e8'], [0.8, '#e0fbff'], [1, '#ffffff']] },
+      { r: 6.4, w: 0.86, s: 0.62, m: 'veins', n: 'gran', c: [[0, '#1a0806'], [0.45, '#5a1408'], [0.66, '#ff5a14'], [1, '#ffe890']] },
+      { r: 7.9, w: -0.7, s: 0.98, m: 'bands', n: 'bands', ring: 1, c: [[0, '#7a4a8a'], [0.4, '#e0a0b0'], [0.7, '#ffe0b8'], [1, '#fff8ea']] },
+      { r: 9.4, w: 0.62, s: 0.78, m: 'cloud', n: 'gran', c: [[0, '#04184a'], [0.48, '#0c5cb8'], [0.56, '#2aa86a'], [0.7, '#8ad070'], [0.85, '#ffffff'], [1, '#ffffff']] },
+      { r: 10.9, w: 0.54, s: 0.66, m: 'gran', n: 'veins', c: [[0, '#1a5a7a'], [0.5, '#7ad8e8'], [0.8, '#e0fbff'], [1, '#ffffff']] },
     ];
     const WAZ = F.curve((z) => 1), WLZ = F.curve((z) => 0.55 + 0.45 * z), TLT = [0.2, -0.26];
     const wpos = (I, i) => { const q = WORLD[i], a = I.t * q.w + i * 1.72 + 0.4, x = Math.cos(a) * q.r, y = Math.sin(a) * q.r; return [I.st.E[0] + x, I.st.E[1] + y * 0.93, I.st.E[2] + x * TLT[0] - y * TLT[1] - 0.4]; };
@@ -827,75 +914,70 @@
         ring(true);
       }
     }
-    // the light of the clouds behind it all, and the star's long rays: laid together small, about 25
-    // times a second, then drawn once. The egg and the worlds are cut out of the clouds' light, so it
-    // never veils them; by day the clouds need none.
-    function skyLight(ctx, I, h, pass) {
-      if (pass !== 'back') return;
-      const st = I.st, t = I.t, E = st.E, x = E[0], r = 13.2, yy = BY(E[1] - 1, E[2] + 1.4), N = 200, k = N / (2 * r), dk = h.preview ? 0.7 : A.Biomes && A.Biomes.darkness ? A.Biomes.darkness() : 0;
-      if (!st.skc || !st.sh) return;
-      const lc = st.skl || (st.skl = document.createElement('canvas')); if (lc.width !== N) lc.width = lc.height = N;
-      if (Math.abs(t - (st.sklt || -9)) > 0.036) {
-        st.sklt = t; const g = lc.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, N, N);
-        if (dk > 0.05) { g.globalAlpha = Math.min(1, dk * 1.4) * (0.55 + 0.12 * st.beat); g.drawImage(st.skc, 0, 0, N, N); g.globalAlpha = 1; }
-        g.setTransform(k, 0, 0, k, (r - x) * k, (r - yy) * k);
-        if (dk > 0.05) {
-          g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; g.beginPath();
-          for (const f of st.sh) { const q = f.p, s1 = (q[1][0] - q[0][0]) * (BY(q[2][1], q[2][2]) - BY(q[0][1], q[0][2])) - (q[2][0] - q[0][0]) * (BY(q[1][1], q[1][2]) - BY(q[0][1], q[0][2])); for (let n = 0; n < 4; n++) { const v = q[s1 < 0 ? 3 - n : n], X = v[0], Y = BY(v[1], v[2]); n ? g.lineTo(X, Y) : g.moveTo(X, Y); } g.closePath(); }
-          for (let i = 0; i < WORLD.length; i++) { const p = wpos(I, i), X = p[0], Y = BY(p[1], p[2]); g.moveTo(X + WORLD[i].s, Y); g.arc(X, Y, WORLD[i].s, 0, TAU); }
-          g.fill();
-        }
-        g.globalCompositeOperation = 'lighter'; const sy = BY(E[1] - 0.2, E[2] + 2.9), op = 0.35 + 0.65 * st.calm;
-        for (const [a, L, w, c] of RAYS) { g.save(); g.translate(x, sy); g.rotate(a + Math.PI + 0.06 * Math.sin(t * 0.4 + a * 5)); g.globalAlpha = op * (0.42 + 0.14 * Math.sin(t * 0.7 + a * 9) + 0.25 * st.beat); g.drawImage(tinted(c), -w, 0, w * 2, L); g.restore(); }
-      }
-      K.add(ctx); ctx.drawImage(lc, x - r, yy - r, r * 2, r * 2); K.norm(ctx);
-    }
-    // a round piece of the first night behind it all: clouds and stars, painted once, two sheets of it
-    // turning slowly against each other so it has depth
-    const SKY = (n) => F.tex('psky' + n, 320, 320, (u, v) => {
-      const x = u * 2 - 1, y = v * 2 - 1, r = Math.hypot(x, y), ed = F.fbm(x * 2.6 + 9, y * 2.6 + n * 5, 3, 3), al = K.ease(cl((0.98 - r - (ed - 0.5) * 0.7) / 0.5));
-      if (al < 0.01) return null;
-      const w = F.fbm(x * 2 + 4, y * 2 + n * 7, 1, 3) * 2.2, d = F.fbm(x * 2.6 + w, y * 2.6 - w, n * 3, 4), k = cl((F.fbm(x * 1.5 + 8, y * 1.5, 5 + n, 3) - 0.4) * 4), e = cl((d - 0.36) * 2.3), A1 = F.at(WARM, e * 190), B1 = F.at(COLD, e * 180), st = F.noise(x * 95, y * 95, 3 + n) > 0.965 ? 190 * F.noise(x * 20, y * 20, 9) + 50 : 0;
-      if (n) return [Math.min(255, A1[0] + (B1[0] - A1[0]) * k + st), Math.min(255, A1[1] + (B1[1] - A1[1]) * k + st), Math.min(255, A1[2] + (B1[2] - A1[2]) * k + st), al * cl(e * 1.7 + st / 160) * 0.8];
-      return [Math.min(255, A1[0] * 0.75 + (B1[0] - A1[0]) * 0.75 * k + 8 + st), Math.min(255, A1[1] * 0.75 + (B1[1] - A1[1]) * 0.75 * k + 4 + st), Math.min(255, A1[2] * 0.75 + (B1[2] - A1[2]) * 0.75 * k + 26 + st), al * 0.9];
-    });
-    function sky(ctx, I, h) {
-      const E = I.st.E, x = E[0], y = BY(E[1] - 1, E[2] + 1.4), t = I.t, b = 1 + 0.015 * I.st.beat;
-      const st = I.st; if (!st.skc) { st.skc = document.createElement('canvas'); st.skc.width = st.skc.height = 320; st.skt = -9; }
-      if (Math.abs(t - st.skt) > 0.12) { st.skt = t; const g = st.skc.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 320, 320); for (const [n, r, w] of [[0, 160, 0.016], [1, 148, -0.028]]) { g.setTransform(1, 0, 0, 1, 160, 160); g.rotate(t * w); g.drawImage(SKY(n), -r, -r, r * 2, r * 2); } }
-      const r = 13.2 * b; ctx.drawImage(st.skc, x - r, y - r, r * 2, r * 2);
-    }
-    // the particle layers: stars lighting and being born in the first night, gold dust riding the
-    // worlds' plane, a ring of creation thrown off at every heartbeat, matter drawn up off the floor
-    // into it, comets falling in, and pieces of the shell drifting round it
     const PV = A.FX.V;
-    const PE = (I) => I.st.E, PF = (I, h) => [I.st.E[0], I.st.E[1], h.z];
-    const RB1 = PV.plane([-TLT[0], TLT[1], 1]), RBH = PV.plane([0, -0.32, 1]);
+    // a living cell: a skin of light, and something awake inside it
+    PV.def('cell', (g, c, v, N) => {
+      const m = N / 2, r = m * 0.8; const q = g.createRadialGradient(m, m, r * 0.3, m, m, r); q.addColorStop(0, PV.rgba(c, 0.04)); q.addColorStop(0.72, PV.rgba(c, 0.22)); q.addColorStop(0.9, PV.rgba(PV.hot(c, 0.5), 0.95)); q.addColorStop(1, PV.rgba(c, 0)); g.fillStyle = q; g.fillRect(0, 0, N, N);
+      const n = v + 1; for (let i = 0; i < n; i++) { const a = (i / n) * TAU + v, d = n > 1 ? r * 0.3 : r * 0.12, x = m + Math.cos(a) * d, y = m + Math.sin(a) * d, s = r * (0.46 - 0.07 * n), w = g.createRadialGradient(x, y, 0, x, y, s); w.addColorStop(0, PV.rgba(PV.hot(c, 0.8), 1)); w.addColorStop(0.5, PV.rgba(c, 0.6)); w.addColorStop(1, PV.rgba(c, 0)); g.fillStyle = w; g.fillRect(0, 0, N, N); }
+      g.strokeStyle = PV.rgba([255, 255, 255], 0.8); g.lineWidth = N * 0.03; g.lineCap = 'round'; g.beginPath(); g.arc(m, m, r * 0.72, -2.5, -1.6); g.stroke();
+    }, { vars: 3 });
+    const PE = (I) => I.st.E, SP = (I) => [I.st.E[0], I.st.E[1] - 0.2, I.st.E[2] + 2.9], PB = (z) => (I, h) => [h.x, h.y, h.z + z], RBH = PV.plane([0, -0.32, 1]), RB1 = PV.plane([-TLT[0], TLT[1], 1]);
+    const HUE = ['#ff3a8a', '#ff8a2a', '#ffd04a', '#4ad0ff', '#7a5aff', '#e04aff'], FIRE = ['#ffd890', '#ff7a4a', '#e0208a', '#4a1a9a'];
+    // somewhere along the broken edge of the shell
+    const LIP = (I, h) => { const W = I.st.V[(Math.random() * 2) | 0]; if (!W) return [[0, 0, 4], [0, 0, 1]]; const p = W[(Math.random() * W.length) | 0][NT]; return [[p[0] - h.x, p[1] - h.y, p[2] - h.z], [0, 0, 1]]; };
+    // everything there will ever be, going over and down
+    const plume = (i, n) => { const an = (I) => (i / n) * TAU + I.t * 0.14, r = 8.6 + 1.8 * A.hash(i * 5.1), c = HUE[i % 6], d = HUE[(i + 1) % 6]; return { hq: i % 3 === 2 ? 1 : 0, kind: 'beam', tex: 'flow', v: i % 2, tile: 8, scroll: 11 + i * 0.7, seg: 22, from: SP, mid: (I, h) => { const a = an(I); return [h.x + Math.cos(a) * r * 0.5, h.y + Math.sin(a) * r * 0.42, h.z + 33 + 3 * A.hash(i * 2.3)]; }, to: (I, h) => { const a = an(I); return [h.x + Math.cos(a) * r, h.y + Math.sin(a) * r * 0.84, h.z]; }, width: [0.4, 1.5, 2, 2.1, 2.3], color: [c, c, d], alpha: [0.9, 0.95, 0.75, 0.45, 0] }; };
+    const helix = (o) => (I, h, i, a) => { const w = a * 1.7 + i * Math.PI + o, u = 0.5 + 0.5 * Math.sin(a * 0.42 + o), r = 9.2 - 4.4 * u; return [h.x + Math.cos(w) * r, h.y + Math.sin(w) * r * 0.86, h.z + 0.6 + 21 * u]; };
+    const spark = (col) => (ctx, p) => { const x = p[0], y = BY(p[1], p[2]), r = 1.5; K.add(ctx); ctx.drawImage(PV.tex('glow', col), x - r, y - r, r * 2, r * 2); ctx.drawImage(PV.tex('glint', '#ffffff'), x - r * 0.7, y - r * 0.7, r * 1.4, r * 1.4); };
+    const beatNow = (I) => I.st.bnow;
     const primVfx = () => [
-      { kind: 'draw', solid: 1, draw: (ctx, I, h, pass) => { if (pass === 'solidBack') sky(ctx, I, h); worlds(ctx, I, h, pass === 'solidFront'); } },
-      { kind: 'draw', draw: skyLight },
+      { kind: 'draw', solid: 1, draw: (ctx, I, h, pass) => worlds(ctx, I, h, pass === 'solidFront') },
+      // behind it all: the first clouds, all colours
+      { lo: 1, hq: 1, kind: 'glow', side: -1, at: PE, r: 12, color: '#e0307a', alpha: 0.28, pulse: [0.06, 2.4] },
+      { lo: 1, side: -1, local: 1, at: PB(6), shape: { k: 'disk', r: 7.6 }, rate: 8, prewarm: 4, life: [2.8, 4.2], speed: [0.4, 1.5], dir: 'up', spread: 0.8, tex: 'vapor', size: [2.4, 4.8, 6.2], alpha: [0, 0.26, 0.17, 0], pick: ['#ff3a7a', '#ff8a3a', '#8a3aff', '#2a8aff', '#e03ad0'], rot: [0, TAU], spin: [-0.35, 0.35] },
       { kind: 'draw', draw: firstStar },
-      // clouds of it coming loose and drifting in front of the rest
-      { local: 1, side: -1, at: PF, shape: { k: 'cyl', even: 1, r: 11, r0: 6.5, h: 11, fy: 0.45 }, rate: 1.8, lo: 1, prewarm: 9, life: [7, 10], orbit: 0.08, tex: 'nebula', size: [2.6, 3.6, 4], alpha: [0, 0.3, 0.22, 0], pick: ['#a0188a', '#1a52c0', '#5a28c0', '#10889a'] },
-      { local: 1, at: (I) => { const E = PE(I); return [E[0], E[1], E[2] + 2]; }, shape: { k: 'shell', r: 12, r0: 6 }, rate: 34, prewarm: 2, life: [1, 2.6], tex: 'glint', size: [0, 0.42, 0], sj: [0.5, 1.5], alpha: [0, 1, 0], pick: ['#ffffff', '#ffe0c0', '#d8f0ff', '#ffd0ec'] },
-      { at: (I) => { const E = PE(I); return [E[0], E[1], E[2] + 2]; }, shape: { k: 'shell', r: 11, r0: 7 }, burst: { n: 1, every: [0.6, 1.4] }, life: [0.7, 1.1], tex: 'star', size: [0, 1.5, 0.4, 0], alpha: [0, 1, 0.6, 0], pick: ['#ffc8e8', '#b8ecff', '#ffe8b0'] },
-      // the worlds' paths, and gold dust along them
-      ...WORLD.map((q) => ({ kind: 'band', at: (I) => [PE(I)[0], PE(I)[1], PE(I)[2] - 0.4], axis: () => RB1, r: q.r * 0.985, width: 0.035, glow: 5, color: '#ffd9a0', alpha: 0.32 })),
-      { local: 1, at: (I) => [PE(I)[0], PE(I)[1], PE(I)[2] - 0.4], shape: { k: 'ring', r: 11, r0: 5.8, axis: () => RB1 }, rate: 44, prewarm: 4, life: [2.5, 4], spinAxis: RB1[2], orbit: 0.24, tex: 'dust', size: [0.05, 0.09, 0.05], sj: [0.5, 1.7], alpha: [0, 0.9, 0], pick: ['#fff0b0', '#ffc890', '#ffd0f0', '#c8e8ff'] },
-      // at every heartbeat a ring of creation thrown out round it
-      { kind: 'ring', local: 1, at: PE, axis: () => RBH, fire: (I) => I.st.bnow, life: 2.2, r: [3.8, 13.5], alpha: [0.6, 0.25, 0], width: [0.24, 0.1, 0.03], color: ['#fff0d0', '#ff9ac8', '#6a5aff'] },
-      { kind: 'ring', at: (I) => { const E = PE(I); return [E[0], E[1], 0.1]; }, local: 1, ground: 1, fire: (I) => I.st.bnow, life: 2.4, r: [2, 11], alpha: [0.45, 0.2, 0], width: [0.22, 0.08, 0.03], color: ['#fff0d0', '#ff9ac8', '#6a5aff'] },
-      { at: PF, shape: { k: 'ring', r: 8.5, r0: 4 }, rate: 16, life: [2.5, 3.8], speed: [1, 2], dir: 'up', attract: { to: PE, k: 7, swirl: 8, kill: RH * 0.95 }, tex: 'streak', stretch: 0.12, maxLen: 2, size: [0.05, 0.08, 0.05], alpha: [0, 1, 0.8, 0], pick: ['#ffc890', '#ff9ad0', '#9ae0ff'] },
-      { at: PE, shape: { k: 'shell', r: 16, r0: 15, fz: 0.6 }, rate: 0.5, life: [2.2, 3], speed: [2, 3], dir: 'tan', attract: { to: PE, k: 16, kill: RH * 1.05 }, tex: 'streak', stretch: 0.3, maxLen: 6, size: [0.14, 0.18, 0.08], alpha: [0, 1, 1, 0], color: ['#ffffff', '#b8e4ff'] },
-      { local: 1, at: PF, shape: { k: 'cyl', r: 5.8, r0: 4.4, h: 10 }, rate: 1.8, prewarm: 5, life: [5, 7], orbit: 0.2, speed: [0.05, 0.2], tex: 'shard', solid: 1, add: 0, size: [0.2, 0.36, 0.28], sj: [0.6, 1.5], alpha: [0, 1, 1, 0], pick: ['#2a1c50', '#3a2a6a', '#ffcf80'], rot: [0, TAU], spin: [-1.2, 1.2] },
-      { kind: 'sigil', ground: 1, at: PF, r: 7.4, spin: 0.05, color: '#ffe0b8', alpha: 0.2, seed: 1 },
+      { lo: 2, kind: 'glow', side: -1, at: SP, tex: 'flare', v: 0, r: 8.4, spin: 0.12, color: '#ff5a5a', alpha: 0.6, pulse: [0.14, 2.4] },
+      { lo: 2, hq: 1, kind: 'glow', side: -1, at: SP, tex: 'flare', v: 2, r: 6, spin: -0.2, color: '#ff9a3a', alpha: 0.45 },
+      // the fountain of everything
+      ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => plume(i, 8)),
+      { at: SP, shape: { k: 'sphere', r: 0.6 }, rate: 60, life: [1.5, 2.3], speed: [13, 20], dir: 'up', spread: 0.42, acc: [0, 0, -14], tex: 'streak', stretch: 0.13, maxLen: 2.8, size: [0.1, 0.17, 0.08], sj: [0.6, 1.6], alpha: [0, 1, 0.9, 0], pick: ['#ff8ab8', '#ffd890', '#8ae0ff', '#c0a0ff', '#ffffff'] },
+      { hq: 1, at: SP, shape: { k: 'sphere', r: 0.6 }, rate: 7, life: [1.7, 2.4], speed: [12, 18], dir: 'up', spread: 0.4, acc: [0, 0, -13], tex: 'flare', size: [0.3, 1.1, 0.5], sj: [0.6, 1.4], alpha: [0, 1, 0.9, 0], pick: ['#ff6aa8', '#ffb84a', '#5ad0ff', '#a07aff'], rot: [0, TAU], spin: [-2, 2] },
+      // the broken edges of the shell, alight
+      { shape: { k: 'fn', fn: LIP }, rate: 62, life: [0.5, 1], speed: [0.8, 2.2], dir: 'up', spread: 0.35, tex: 'lick', size: [0.3, 0.72, 0.5], sj: [0.6, 1.5], alpha: [0, 0.85, 0.6, 0], color: FIRE, rot: [-0.3, 0.3] },
+      { shape: { k: 'fn', fn: LIP }, rate: 26, life: [0.9, 1.8], speed: [0.6, 2], dir: 'up', spread: 0.9, twinkle: 8, tex: 'ember', size: [0.14, 0.2, 0.06], sj: [0.6, 1.8], alpha: [1, 1, 0], color: ['#fff0b0', '#ffa040', '#e0308a'] },
+      // the worlds' burning tracks, and dust along them
+      ...WORLD.map((q, i) => ({ kind: 'trail', ribbon: 1, at: (I) => wpos(I, i), time: 1.9, width: [q.s * 0.7, q.s * 1.5, q.s, q.s * 0.45, 0], color: [['#ffc060', '#ff5a1a', '#a01a3a'], ['#ffe0d0', '#ff8ab0', '#8a3ac0'], ['#a0f0ff', '#2a9aff', '#3a3ad0'], ['#ffffff', '#6ae0ff', '#2a6ad0']][i], alpha: [0.95, 0.8, 0.5, 0.25, 0] })),
+      { hq: 1, local: 1, at: (I) => [PE(I)[0], PE(I)[1], PE(I)[2] - 0.4], shape: { k: 'ring', r: 10.8, r0: 5.8, axis: () => RB1 }, rate: 40, prewarm: 3, life: [2, 3.4], spinAxis: RB1[2], orbit: 0.4, twinkle: 4, tex: 'dust', size: [0.06, 0.14, 0.06], sj: [0.5, 1.7], alpha: [0, 1, 0], pick: ['#ffd8a0', '#ffa0c8', '#a0d8ff'] },
+      // two threads climbing round it all, and back down
+      { kind: 'orbit', n: 2, speed: 1.15, path: helix(0), trail: { ribbon: 1, time: 1.5, width: [0.5, 1, 0.7, 0.35, 0], color: ['#ffd0a0', '#ff5a7a', '#c02ad0', '#3a2ac0'], alpha: [0.95, 0.85, 0.6, 0.3, 0] }, draw: spark('#ff8a5a') },
+      { hq: 1, kind: 'orbit', n: 2, speed: -1, path: helix(2.6), trail: { ribbon: 1, time: 1.4, width: [0.4, 0.75, 0.5, 0.25, 0], color: ['#c0f4ff', '#3ab8ff', '#5a4aff', '#a02ae0'], alpha: [0.95, 0.8, 0.55, 0.25, 0] }, draw: spark('#4ac0ff') },
+      // winds
+      { lo: 1, local: 1, at: PB(5.4), flat: [0.1, 1.1], rate: 0.7, prewarm: 5, life: [3.4, 4.6], tex: 'swirl', size: [6.8, 9.8, 11], alpha: [0, 0.55, 0.42, 0], spin: [0.9, 1.7], rot: [0, TAU], pick: ['#ff4a8a', '#ff9a3a', '#4a9aff', '#a04aff'] },
+      { lo: 2, local: 1, at: PB(3), flat: [0.05, 0.8], rate: 1.7, life: [0.6, 0.95], tex: 'slash', size: [3.2, 7, 9.2], alpha: [0, 0.95, 0.6, 0], spin: [5, 8], rot: [0, TAU], pick: ['#ff6a9a', '#ffb04a', '#5ac0ff'] },
+      { lo: 1, hq: 1, local: 1, at: PB(0.3), flat: [0, 0.08], rate: 0.5, prewarm: 4, life: [3, 4], tex: 'swirl', size: [4, 8.8, 10.6], alpha: [0, 0.5, 0], spin: [1.1, 1.9], rot: [0, TAU], pick: ['#ff5a9a', '#5a8aff', '#ffb04a'] },
+      // small lives, and stars being lit
+      { local: 1, at: PB(0.5), shape: { k: 'cyl', r: 9.6, r0: 3, h: 14, fy: 0.86 }, rate: 8, prewarm: 4, life: [2.6, 4.4], speed: [0.5, 1.3], dir: 'up', orbit: 0.18, tex: 'cell', size: [0.1, 0.5, 0.62, 0.8], sj: [0.6, 1.6], alpha: [0, 0.9, 0.8, 0], pick: ['#ff7ab8', '#6ad8ff', '#ffc060', '#b08aff'], rot: [0, TAU], spin: [-0.7, 0.7] },
+      { local: 1, at: PB(7), shape: { k: 'shell', r: 10.6, r0: 6.5, fz: 0.95 }, rate: 2.6, prewarm: 1, life: [0.8, 1.3], tex: 'flare', size: [0, 2.1, 0.6, 0], sj: [0.6, 1.3], alpha: [0, 1, 0.8, 0], pick: ['#ffb060', '#ff7ab0', '#7ac8ff'], rot: [0, TAU], spin: [-1, 1] },
+      { local: 1, at: PB(6), shape: { k: 'sphere', r: 10.4, fz: 0.9 }, rate: 32, prewarm: 2, life: [1.2, 2.4], speed: [0.2, 0.8], dir: 'up', orbit: 0.12, twinkle: 6, tex: 'glint', size: [0.1, 0.8, 0.1], sj: [0.5, 1.5], alpha: [0, 1, 0], pick: ['#ffffff', '#ffd8a0', '#ffb0d8', '#b0e4ff'] },
+      { at: PB(0.1), shape: { k: 'cyl', r: 8.8, r0: 1, h: 3 }, rate: 44, prewarm: 2, life: [1.4, 2.8], speed: [1.4, 3.8], dir: 'up', spread: 0.2, orbit: 0.35, twinkle: 6, tex: 'ember', size: [0.14, 0.23, 0.08], sj: [0.5, 2], alpha: [0, 1, 0.9, 0], pick: ['#ff8ab0', '#ffc060', '#7ad0ff', '#c08aff'] },
+      { lo: 1, hq: 1, local: 1, at: PB(5), shape: { k: 'sphere', r: 9.4, fz: 0.8 }, rate: 7, prewarm: 4, life: [3, 5], speed: [0.2, 0.7], dir: 'up', tex: 'soft', size: [0.4, 0.8, 0.6], sj: [0.5, 1.8], alpha: [0, 0.42, 0], pick: ['#ff6aa0', '#ffa850', '#5ab8ff'] },
+      { local: 1, at: PB(0), shape: { k: 'cyl', r: 6.4, r0: 4.4, h: 11 }, rate: 2.2, prewarm: 4, life: [4, 6], orbit: 0.3, speed: [0.05, 0.2], tex: 'shard', solid: 1, add: 0, size: [0.2, 0.4, 0.3], sj: [0.6, 1.5], alpha: [0, 1, 1, 0], pick: ['#2a1c50', '#3a2a6a', '#ffcf80'], rot: [0, TAU], spin: [-1.2, 1.2] },
+      // every heartbeat
+      { kind: 'ring', local: 1, at: PE, axis: () => RBH, fire: beatNow, life: 2, r: [3.4, 13], alpha: [0, 0.85, 0.4, 0], width: [0.14, 0.28, 0.14, 0.04], color: ['#ffb080', '#ff5aa0', '#6a4aff'] },
+      { kind: 'ring', ground: 1, fire: beatNow, life: 2.2, r: [1.4, 11.5], alpha: [0.85, 0.4, 0], width: [0.45, 0.18, 0.04], color: ['#fff0c0', '#ff8a5a', '#a02ac0'] },
+      { at: SP, shape: { k: 'sphere', r: 0.5 }, rate: 280, when: (I) => (I.st.beat > 0.8 ? 1 : 0), life: [0.7, 1.3], speed: [8, 17], drag: 1.7, tex: 'streak', stretch: 0.12, maxLen: 2.6, size: [0.13, 0.12, 0.02], alpha: [1, 1, 0], pick: ['#fff0c8', '#ff8ab0', '#ffb050', '#8ad8ff'] },
+      // on you
+      { at: PB(3), shape: { k: 'body' }, rate: 32, life: [0.5, 0.95], speed: [0.9, 2.2], dir: 'up', spread: 0.25, tex: 'lick', size: [0.34, 0.72, 0.55], sj: [0.6, 1.4], alpha: [0, 0.6, 0.5, 0], color: FIRE, rot: [-0.35, 0.35] },
+      { at: PB(3), shape: { k: 'body' }, rate: 4, life: [0.14, 0.26], fps: 26, tex: 'bolt', size: [1.1, 1.6], sj: [0.7, 1.4], alpha: [1, 0.8, 0], pick: ['#ffb070', '#ff8ac0'], rot: [0, TAU] },
+      { kind: 'arc', n: 1, every: [0.35, 0.9], life: 0.26, jag: 0.8, seg: 11, ends: (I, h) => { const p = LIP(I, h)[0]; return [SP(I), [h.x + p[0], h.y + p[1], h.z + p[2]]]; }, width: [0.15, 0.06], color: ['#ffffff', '#ff8a6a'], alpha: 1 },
+      { at: PB(0.1), shape: { k: 'disk', r: 2.6 }, rate: 42, life: [0.9, 1.8], speed: [0.5, 1.8], dir: 'up', tex: 'lick', size: [0.5, 0.9, 0.5], sj: [0.6, 1.5], alpha: [0, 0.8, 0.6, 0], color: FIRE, rot: [-0.3, 0.3], when: (I) => I.st.mv },
     ];
     SIG.primordial = {
-      plateZ: 18.4,
+      plateZ: 26.2,
       soft: 1,
-      view: { k: 0.34, y: -5 },
+      view: { k: 0.35, y: -5 },
       vfx: primVfx,
-      reach: { rx: 16, up: 31, dn: 11 },
+      reach: { rx: 13.5, up: 28, dn: 9.5, mv: 4 },
       // the front of the shell hides the light behind it
       occlude(ctx, I) {
         const sh = I.st.sh;
@@ -904,57 +986,29 @@
         for (const F of sh) { if (!F.f || F.kind) continue; const q = F.p; for (let k = 0; k < 4; k++) { const x = q[k][0], y = BY(q[k][1], q[k][2]); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.closePath(); }
         ctx.fill();
       },
-      init(I, st) { st.mote = 0; st.still = 0; st.calm = 1; st.open = 1; st.bt = 0; st.beat = 0; st.rip = []; st.ch = 0; st.E = [0, 0, 3]; st.V = []; },
-      tint(I) { return { c: [255, 226, 214], k: 0.34, e: 0.05 + 0.06 * I.st.beat }; },
-      light(I) { return { r: 13, c: '#ffc0b0', f: 0.75 + 0.2 * I.st.beat }; },
+      init(I, st) { st.still = 0; st.calm = 1; st.open = 1; st.bt = 0; st.beat = 0; st.ch = 0; st.mv = 0; st.E = [0, 0, 3]; st.V = []; },
+      tint(I) { return { c: [255, 214, 200], k: 0.42, e: 0.04 + 0.05 * I.st.beat }; },
+      light(I) { return { r: 20, c: '#ff8a80', f: 0.85, g: 0.34 + 0.16 * I.st.beat }; },
       update(I, dt, h) {
         const st = I.st, mv = (h.moving || 0) > 0.12;
-        st.still = mv ? 0 : st.still + dt;
+        st.still = mv ? 0 : st.still + dt; st.mv += ((mv ? 1 : 0) - st.mv) * Math.min(1, dt * 5);
         st.calm += ((st.still > 0.35 ? 1 : 0) - st.calm) * Math.min(1, dt * (mv ? 2.2 : 1.6));
         st.open = 0.2 + 0.56 * K.ease(st.calm);
         const ch = K.chest(h, -0.2, -0.2); st.E = [ch[0], ch[1], Math.max(ch[2], h.z + RV * 0.98)];
         // a heartbeat: lub, dub
-        st.bt += dt;
-        if (st.bt > 2.6) { st.bt -= 2.6; }
+        st.bt += dt; if (st.bt > 2.6) st.bt -= 2.6;
         st.beat = K.pulse(st.bt, 2.6, 0.22) + 0.7 * K.pulse(st.bt - 0.32, 2.6, 0.22);
-        st.bnow = st.lastB !== undefined && st.bt < st.lastB;
-        if (st.bnow) st.rip.push({ age: 0 });
-        st.lastB = st.bt;
-        for (const r of st.rip) r.age += dt;
-        st.rip = st.rip.filter((r) => r.age < 2.4);
-        st.sea = 1.7 + 1.1 * st.calm;
+        st.bnow = st.lastB !== undefined && st.bt < st.lastB; st.lastB = st.bt;
         // walking, the closing shell sheds chips behind you
         if (mv) {
           st.ch += dt * 5 * I.q;
           while (st.ch > 1) { st.ch -= 1; const d = K.dirs(h), sd = Math.random() < 0.5 ? -1 : 1; I.add({ x: st.E[0] + d.rx * sd * 2.2 - d.fx * 1.2, y: st.E[1] + d.ry * sd * 2.2 - d.fy * 1.2, z: st.E[2] + A.rnd(-2.5, 2.5), vx: A.rnd(-0.6, 0.6), vy: A.rnd(-0.4, 0.4), vz: A.rnd(-0.5, 0.5), g: -3, life: A.rnd(1.2, 2), sz: A.rnd(0.12, 0.22), rot: Math.random() * TAU, vr: A.rnd(-4, 4), draw: chipDraw }); }
         }
-        st.mote += dt * 8 * I.q;
-        while (st.mote > 1) {
-          st.mote -= 1;
-          const a = Math.random() * TAU, r2 = A.rnd(0.6, Math.max(1.2, st.sea * 0.9));
-          I.add({ x: h.x + Math.cos(a) * r2, y: h.y + Math.sin(a) * r2 * 0.8, z: h.z + 0.1, vz: A.rnd(0.6, 1.4), life: A.rnd(2, 3.5), sz: A.rnd(0.07, 0.13), add: 1, hue: Math.random() * 360, draw: moteDraw, upd: moteUpd });
-        }
       },
-      ground(ctx, I, h) {
-        const t = I.t, st = I.st, R = st.sea || 1.7;
-        ctx.save(); K.ground(ctx, h.x, h.y, h.z);
-        // the first sea: a pool of the same sky under you
-        ctx.save(); ctx.rotate(t * 0.05); ctx.globalAlpha = 0.85; ctx.drawImage(SKY(0), -R * 1.7, -R * 1.7, R * 3.4, R * 3.4); ctx.restore();
-        K.add(ctx); K.glow(ctx, '#ffb080', 0, 0, R * 1.3, 0.22 + 0.2 * st.beat);
-        ctx.globalAlpha = 1;
-        for (const rp of st.rip) {
-          const k = rp.age / 2.4, r = 0.6 + k * (R + 1.6);
-          ctx.strokeStyle = A.rgb('#ffffff', (1 - k) * 0.6); ctx.lineWidth = 0.14 * (1 - k) + 0.03;
-          ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
-        }
-        ctx.restore();
-      },
+      ground(ctx, I, h) { const B0 = A.Biomes, dk = h.preview ? 1 : B0 && B0.darkness ? B0.darkness() : 1; ctx.save(); K.ground(ctx, h.x, h.y - 2, h.z); const g = ctx.createRadialGradient(0, 0, 3, 0, 0, 16); g.addColorStop(0, `rgba(24,6,38,${0.14 + 0.5 * dk})`); g.addColorStop(0.55, `rgba(20,6,40,${0.08 + 0.34 * dk})`); g.addColorStop(1, 'rgba(14,6,30,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 16, 0, TAU); ctx.fill(); ctx.translate(0, 2); K.add(ctx); K.glow(ctx, '#ff4a6a', 0, 0, 9, 0.36 + 0.22 * I.st.beat); K.glow(ctx, '#ffb060', 0, 0, 4.4, 0.24); K.norm(ctx); ctx.restore(); },
       back(ctx, I, h) { drawShell(ctx, I, h, false); inner(ctx, I, h, false); },
       front(ctx, I, h) { inner(ctx, I, h, true); drawShell(ctx, I, h, true); },
     };
-    function moteUpd(p, dt) { p.z += p.vz * dt; p.x += Math.sin(p.age * 2 + p.sw) * 0.3 * dt; p.hue += dt * 60; }
-    const MOTE_C = []; for (let i = 0; i < 12; i++) MOTE_C.push(['#ffd08a', '#ff8ab8', '#8ad8ff', '#b48aff'][i % 4]);
-    function moteDraw(ctx, p, bx, by, a) { K.glow(ctx, MOTE_C[Math.floor(((p.hue % 360) + 360) % 360 / 30) % 12], bx, by, p.sz * 4, a * 0.8); }
     function chipDraw(ctx, p, bx, by, a) {
       ctx.save(); ctx.translate(bx, by); ctx.rotate(p.rot); ctx.scale(p.sz * 2, p.sz * 2 * Math.cos(p.age * 5 + p.sw));
       ctx.globalAlpha = a; ctx.beginPath(); ctx.moveTo(-0.6, -0.3); ctx.lineTo(0.5, -0.45); ctx.lineTo(0.7, 0.2); ctx.lineTo(-0.2, 0.5); ctx.closePath();
@@ -1106,243 +1160,134 @@
     };
   }
   // =====================================================================
-  // EMPYREAN — the great window of the highest heaven stands behind you: a pointed arch of carved
-  // marble, a rose of coloured glass over five tall lights, sun behind all of it. Its colours fall
-  // through the air in shafts and lie in pools on a floor of real cloud. Two rows of marble columns
-  // walk out from it to either side of you with fire burning on their heads. It is a place, so it
-  // keeps its face to you whichever way you turn; the light on you does the turning.
+  // EMPYREAN — the highest heaven, where there is nothing left but fire and light. It opens straight
+  // over your head: a great rose of coloured light, turning, and from every petal of it a shaft of its
+  // own colour comes down round you to the ground. Two golden wheels, one inside the other, turn about
+  // you on their own axes, set with stones that throw the light back out. Glass and feathers come down
+  // through it, white flames climb round it, and every so often a bell is struck.
   // =====================================================================
   {
-    const F = K.surf, V = A.FX.V;
-    // the window's own measures, in world units on the screen: half width, height, and the rose
-    const WW = 5.5, WH = 13.6, WY = -3.3, RCY = 8.7, RR = 3.55, PX = 58;
-    const JEWEL = ['#e8203a', '#ffb81c', '#1c5cff', '#12b886', '#ff7a1c', '#8a3cff', '#18b4e8', '#ff3c8c'];
-    const TW = Math.round((WW * 2 + 1.4) * PX), TH = Math.round((WH + 1) * PX);
-    // window space: x across from the middle, y up from the foot; to the picture's pixels
-    const wx = (x) => TW / 2 + x * PX, wy = (y) => TH - 0.4 * PX - y * PX;
-    // a pointed arch, w wide each side of cx, standing from y0, springing at y1
-    function ogive(g, cx, w, y0, y1, lift) {
-      g.moveTo(wx(cx - w), wy(y0)); g.lineTo(wx(cx - w), wy(y1));
-      g.bezierCurveTo(wx(cx - w), wy(y1 + lift * 0.55), wx(cx - w * 0.42), wy(y1 + lift * 0.9), wx(cx), wy(y1 + lift));
-      g.bezierCurveTo(wx(cx + w * 0.42), wy(y1 + lift * 0.9), wx(cx + w), wy(y1 + lift * 0.55), wx(cx + w), wy(y1));
-      g.lineTo(wx(cx + w), wy(y0)); g.closePath();
-    }
-    const FR = [WW, 0, 6.9, 6.5], IN = [WW - 0.75, 0.55, 6.9, 5.55];
-    // marble, painted once: warm white, soft grey clouding, thin gold veins
-    const marble = () => F.tex('marble', 256, 256, (u, v) => {
-      const w = F.fbm(u * 4, v * 4, 1, 3) * 2.4, c = F.fbm(u * 5 + w, v * 3 + w, 4, 4), r = Math.pow(F.ridge(u * 3 + w * 0.8, v * 2.2 - w * 0.6, 7, 3), 5);
-      const g = 0.86 + 0.2 * (c - 0.5), k = Math.min(1, r * 1.7);
-      return [255 * g * (1 - k * 0.12), 250 * g * (1 - k * 0.28), 238 * g * (1 - k * 0.52), 1];
-    });
-    // every pane of glass, as [path, colour]: the rose (an eye, eight petals, sixteen lancets,
-    // sixteen roundels), five tall lights under it, and the small pieces between
-    function panes(g) {
-      const out = [], P = (c, f) => { const q = new Path2D(); f(q); out.push([q, c]); };
-      const cx = wx(0), cy = wy(RCY), U = RR * PX, pt = (r, a) => [cx + Math.sin(a) * r * U, cy - Math.cos(a) * r * U];
-      P('#ffd24a', (q) => q.arc(cx, cy, U * 0.13, 0, TAU));
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * TAU, h = TAU / 16;
-        P(i % 2 ? '#e8203a' : '#1c5cff', (q) => { const [x0, y0] = pt(0.17, a), [x1, y1] = pt(0.36, a - h * 0.82), [x2, y2] = pt(0.5, a), [x3, y3] = pt(0.36, a + h * 0.82); q.moveTo(x0, y0); q.quadraticCurveTo(...pt(0.24, a - h * 0.95), x1, y1); q.quadraticCurveTo(...pt(0.46, a - h * 0.7), x2, y2); q.quadraticCurveTo(...pt(0.46, a + h * 0.7), x3, y3); q.quadraticCurveTo(...pt(0.24, a + h * 0.95), x0, y0); });
-        P('#ffb81c', (q) => { const b = a + h, [x, y] = pt(0.435, b); q.arc(x, y, U * 0.052, 0, TAU); });
-      }
-      for (let i = 0; i < 16; i++) {
-        const a = ((i + 0.5) / 16) * TAU, h = TAU / 32 * 0.86, c = ['#1c5cff', '#8a3cff', '#e8203a', '#ff7a1c'][i % 4];
-        // each tall light of the rose in three pieces, so no big flat colour
-        const arc3 = (r0, r1, cc, tip) => P(cc, (q) => { const [ax, ay] = pt(r0, a - h), [bx, by] = pt(r1, a - h), [dx, dy] = pt(r1, a + h), [ex, ey] = pt(r0, a + h); q.moveTo(ax, ay); q.lineTo(bx, by); if (tip) q.quadraticCurveTo(...pt(r1 + 0.1, a - h * 0.55), ...pt(r1 + 0.115, a)), q.quadraticCurveTo(...pt(r1 + 0.1, a + h * 0.55), dx, dy); else q.lineTo(dx, dy); q.lineTo(ex, ey); q.closePath(); });
-        arc3(0.535, 0.6, '#ffb81c'); arc3(0.615, 0.72, c, 1);
-        P(i % 2 ? '#18b4e8' : '#ff3c8c', (q) => { const b = (i / 16) * TAU, [x, y] = pt(0.905, b); q.arc(x, y, U * 0.072, 0, TAU); });
-        P('#ffd24a', (q) => { const [x0, y0] = pt(0.86, a), [x1, y1] = pt(0.915, a - h * 0.42), [x2, y2] = pt(0.965, a), [x3, y3] = pt(0.915, a + h * 0.42); q.moveTo(x0, y0); q.lineTo(x1, y1); q.lineTo(x2, y2); q.lineTo(x3, y3); q.closePath(); });
-      }
-      // the five tall lights: each a stack of diamonds and borders under its own pointed head
-      for (let k = -2; k <= 2; k++) {
-        const c0 = k * 1.84, w = 0.72, top = k ? (Math.abs(k) === 1 ? 4.35 : 4.7) : 3.95, base = [['#1c5cff', '#18b4e8'], ['#e8203a', '#ff7a1c'], ['#ffb81c', '#ff7a1c'], ['#e8203a', '#ff3c8c'], ['#8a3cff', '#1c5cff']][k + 2];
-        const clipP = new Path2D(); { const gg = { moveTo: (x, y) => clipP.moveTo(x, y), lineTo: (x, y) => clipP.lineTo(x, y), bezierCurveTo: (...q) => clipP.bezierCurveTo(...q), closePath: () => clipP.closePath() }; ogive(gg, c0, w, 0.95, top - 0.7, 1.1); }
-        out.push([clipP, base[0], 1]);
-        for (let j = 0; j < 7; j++) { const y = 1.35 + j * 0.56; if (y > top - 0.35) break; P(j % 2 ? '#ffd24a' : base[1], (q) => { q.moveTo(wx(c0), wy(y + 0.27)); q.lineTo(wx(c0 + 0.36), wy(y)); q.lineTo(wx(c0), wy(y - 0.27)); q.lineTo(wx(c0 - 0.36), wy(y)); q.closePath(); }); }
-      }
-      // the spandrels between the rose and the arch
-      for (const sd of [-1, 1]) {
-        P('#12b886', (q) => { const [x, y] = [wx(sd * 3.75), wy(5.35)]; q.moveTo(x, y - PX * 0.55); q.lineTo(x + PX * 0.42, y); q.lineTo(x, y + PX * 0.55); q.lineTo(x - PX * 0.42, y); q.closePath(); });
-        P('#ffb81c', (q) => q.arc(wx(sd * 4.25), wy(6.35), PX * 0.2, 0, TAU));
-        P('#8a3cff', (q) => q.arc(wx(sd * 0.75), wy(12.05 - 0.55), PX * 0.2, 0, TAU));
-      }
-      P('#18b4e8', (q) => { const x = wx(0), y = wy(12.55 - 0.35); q.moveTo(x, y - PX * 0.42); q.lineTo(x + PX * 0.26, y); q.lineTo(x, y + PX * 0.36); q.lineTo(x - PX * 0.26, y); q.closePath(); });
-      return out;
-    }
-    // the glass on its own (light), in three sets so they can glimmer in turn, and the stone round it
-    const glass = (set) => F.canvas('emglass' + set, TW, TH, (g) => {
-      const L = panes(g), rr = K.rng(5);
-      L.forEach(([q, c, big], i) => {
-        const a = rr(), b = rr();
-        if (set >= 0 && i % 3 !== set) return;
-        g.save(); g.clip(q);
-        // old glass: never one flat colour, brighter to the heart, streaked and seeded
-        g.fillStyle = c; g.fillRect(0, 0, TW, TH);
-        const mx = wx(0), my = wy(RCY), lg = g.createRadialGradient(mx, my, 0, mx, my, PX * 8);
-        lg.addColorStop(0, 'rgba(255,250,225,0.4)'); lg.addColorStop(0.3, 'rgba(255,240,200,0.06)'); lg.addColorStop(1, 'rgba(20,0,50,0.42)'); g.fillStyle = lg; g.fillRect(0, 0, TW, TH);
-        g.globalAlpha = 0.5; g.globalCompositeOperation = 'overlay'; g.drawImage(streaks(), a * -120, b * -120, TW + 240, TH + 240);
-        g.restore();
-        if (big) { g.save(); g.clip(q); g.strokeStyle = 'rgba(255,255,255,0.25)'; g.lineWidth = 5; g.stroke(q); g.restore(); }
+    const F = K.surf, V = A.FX.V, JEWEL = ['#ff2a4a', '#ffa81c', '#2a6aff', '#12c88a', '#ff6a1c', '#8a3cff', '#18b4f8', '#ff3c9c'];
+    // ---- the rose, all of it light: an eye, eight petals, sixteen lancets, a ring of roundels
+    V.def('rose', (g, c, v, N) => {
+      const m = N / 2, U = m * 0.97; g.translate(m, m); g.lineJoin = 'round';
+      const pane = (path, col, a = 1) => { path(); g.fillStyle = V.rgba(A.hex(col), 0.55 * a); g.fill(); for (const [w, al, h] of [[7, 0.16, 0], [3, 0.4, 0.15], [1.1, 1, 0.65]]) { g.strokeStyle = V.rgba(V.hot(A.hex(col), h), al * a); g.lineWidth = w; g.stroke(); } };
+      const petal = (r0, r1, half) => () => { g.beginPath(); g.moveTo(0, -r0 * U); g.bezierCurveTo(-half * U, -(r0 + (r1 - r0) * 0.35) * U, -half * U, -(r0 + (r1 - r0) * 0.8) * U, 0, -r1 * U); g.bezierCurveTo(half * U, -(r0 + (r1 - r0) * 0.8) * U, half * U, -(r0 + (r1 - r0) * 0.35) * U, 0, -r0 * U); g.closePath(); };
+      for (let i = 0; i < 8; i++) { g.save(); g.rotate((i / 8) * TAU); pane(petal(0.17, 0.5, 0.125), JEWEL[i]); pane(petal(0.26, 0.44, 0.05), '#ffe6b0', 0.8); g.restore(); }
+      for (let i = 0; i < 16; i++) { g.save(); g.rotate(((i + 0.5) / 16) * TAU); pane(petal(0.55, 0.83, 0.085), JEWEL[(i * 3 + 2) % 8]); g.restore(); g.save(); g.rotate((i / 16) * TAU); pane(() => { g.beginPath(); g.arc(0, -0.895 * U, 0.052 * U, 0, TAU); }, JEWEL[(i * 5 + 1) % 8]); g.restore(); }
+      for (const [r, w] of [[0.14, 1.6], [0.525, 2], [0.845, 1.4], [0.975, 2.4]]) for (const [k, al, h] of [[5, 0.14, 0], [2.4, 0.35, 0.2], [0.9, 1, 0.7]]) { g.strokeStyle = V.rgba(V.hot([255, 200, 90], h), al); g.lineWidth = w * k; g.beginPath(); g.arc(0, 0, r * U, 0, TAU); g.stroke(); }
+      const q = g.createRadialGradient(0, 0, 0, 0, 0, U * 0.17); q.addColorStop(0, 'rgba(255,240,200,0.9)'); q.addColorStop(0.5, 'rgba(255,190,90,0.55)'); q.addColorStop(1, 'rgba(255,190,90,0)'); g.fillStyle = q; g.fillRect(-U, -U, U * 2, U * 2);
+    }, { size: 460 });
+    // a chip of coloured glass
+    V.def('pane', (g, c, v, N) => { const m = N / 2, P = [[[-0.7, -0.5], [0.6, -0.75], [0.35, 0.8]], [[-0.55, -0.7], [0.7, -0.3], [0.45, 0.6], [-0.6, 0.5]], [[0, -0.85], [0.5, 0], [0, 0.85], [-0.5, 0]]][v]; g.beginPath(); P.forEach((p, i) => (i ? g.lineTo(m + p[0] * m, m + p[1] * m) : g.moveTo(m + p[0] * m, m + p[1] * m))); g.closePath(); g.lineJoin = 'round'; const q = g.createLinearGradient(0, 0, N, N); q.addColorStop(0, V.rgba(V.hot(c, 0.7), 0.95)); q.addColorStop(0.45, V.rgba(c, 0.55)); q.addColorStop(1, V.rgba(c, 0.85)); g.fillStyle = q; g.fill(); for (const [w, al] of [[0.12, 0.25], [0.04, 1]]) { g.strokeStyle = V.rgba(V.hot(c, 0.7), al); g.lineWidth = N * w; g.stroke(); } }, { vars: 3 });
+    // ---- the wheels: two hoops of gold, with an inside and an outside, turning about axes of their own
+    const WHEELS = [{ R: 7.5, w: 0.62, n: 40, sp: 0.5, ax: 0.9, wob: 0.34, js: 5 }, { R: 5.7, w: 0.5, n: 32, sp: -0.72, ax: -0.75, wob: 0.5, js: 4 }];
+    const HZ = 6.4, LT = [-0.4, 0.45, 0.8], ROSEZ = 14.6, RR = 6.3;
+    const norm3 = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+    function wheelsNow(I, h) {
+      const st = I.st; if (st.wt === I.t && st.segs) return st.segs; st.wt = I.t; const out = []; st.jw = [];
+      WHEELS.forEach((q, k) => {
+        // its axis goes slowly round, and the wheel turns about it
+        const a = I.t * q.sp * 0.55 + k * 2.2, tl = q.ax + q.wob * Math.sin(I.t * 0.37 + k * 2), N0 = [Math.sin(tl) * Math.cos(a), Math.sin(tl) * Math.sin(a), Math.cos(tl)], [U, W] = V.plane(N0), O = [h.x, h.y, h.z + HZ], tn = I.t * q.sp;
+        const at = (j, d) => { const b = (j / q.n) * TAU + tn, c = Math.cos(b) * q.R, s = Math.sin(b) * q.R; return [O[0] + U[0] * c + W[0] * s + N0[0] * d, O[1] + U[1] * c + W[1] * s + N0[1] * d, O[2] + U[2] * c + W[2] * s + N0[2] * d]; };
+        for (let j = 0; j < q.n; j++) {
+          const A0 = at(j, -q.w), A1 = at(j, q.w), B0 = at(j + 1, -q.w), B1 = at(j + 1, q.w), m = [(A0[0] + B1[0]) / 2, (A0[1] + B1[1]) / 2, (A0[2] + B1[2]) / 2], ou = norm3([m[0] - O[0], m[1] - O[1], m[2] - O[2]]), vis = ou[1] * C + ou[2] * S;
+          const nn = vis > 0 ? ou : [-ou[0], -ou[1], -ou[2]], l = Math.max(0, nn[0] * LT[0] + nn[1] * LT[1] + nn[2] * LT[2]), sp = Math.pow(l, 9), jw = j % q.js === 0 ? JEWEL[(j / q.js + k * 3) % 8 | 0] : null;
+          out.push({ p: [A0, B0, B1, A1], m, y: m[1], d: m[1] * C + m[2] * S, l: (vis > 0 ? 0.24 : 0.1) + l * 0.75, sp, o: vis > 0, jw });
+          if (jw) st.jw.push([m, jw, ou]);
+        }
       });
-    });
-    const streaks = () => F.tex('emstreak', 256, 256, (u, v) => { const n = F.fbm(u * 5, v * 14, 2, 4), m = F.noise(u * 40, v * 40, 5); const k = Math.max(0, Math.min(255, (n - 0.5) * 520 + 128 + (m > 0.86 ? 60 : 0))); return [k, k, k, 1]; });
-    const stone = () => F.canvas('emstone', TW, TH, (g) => {
-      const M = g.createPattern(marble(), 'repeat');
-      // the whole arch in marble, lit from the upper left, then its openings cut through it
-      g.beginPath(); ogive(g, 0, ...FR); g.fillStyle = M; g.fill();
-      const lg = g.createLinearGradient(wx(-WW), 0, wx(WW), 0); lg.addColorStop(0, 'rgba(255,248,226,0.35)'); lg.addColorStop(0.5, 'rgba(255,255,255,0)'); lg.addColorStop(1, 'rgba(110,80,60,0.38)'); g.fillStyle = lg; g.fill();
-      // mouldings: a deep groove with a gold line inside it, twice
-      for (const [d, w, c] of [[0.2, 0.05, '#8d7350'], [0.27, 0.07, '#e8bb52'], [0.33, 0.03, '#fff0bd'], [0.62, 0.07, '#7a6248'], [0.68, 0.05, '#ffe6a4']]) { g.beginPath(); ogive(g, 0, WW - d, 0, 6.9, 6.5 - d * 1.25); g.strokeStyle = c; g.lineWidth = w * PX; g.stroke(); }
-      // carved studs up the arch
-      for (let i = 0; i < 9; i++) for (const sd of [-1, 1]) { const x = wx(sd * (WW - 0.47)), y = wy(0.6 + i * 0.78); const sg = g.createRadialGradient(x - 2, y - 3, 1, x, y, 8); sg.addColorStop(0, '#fff6d4'); sg.addColorStop(0.5, '#e0ae48'); sg.addColorStop(1, '#6e4a18'); g.fillStyle = sg; g.beginPath(); g.arc(x, y, 7, 0, TAU); g.fill(); }
-      // the dark of the tracery behind the glass
-      g.save(); g.beginPath(); ogive(g, 0, ...IN); g.clip();
-      // night-blue star glass fills the gaps between the big pieces
-      { const cxx = wx(0), cyy = wy(RCY), ng = g.createRadialGradient(cxx, cyy, PX * 2, cxx, cyy, PX * 8.5); ng.addColorStop(0, '#3c56d8'); ng.addColorStop(0.55, '#1f2f96'); ng.addColorStop(1, '#1a1250'); g.fillStyle = ng; g.fillRect(0, 0, TW, TH);
-        g.strokeStyle = 'rgba(14,8,34,0.75)'; g.lineWidth = 2; g.beginPath(); for (let k = -30; k < 60; k++) { g.moveTo(k * 30, 0); g.lineTo(k * 30 + TH * 0.6, TH); g.moveTo(k * 30, 0); g.lineTo(k * 30 - TH * 0.6, TH); } g.stroke();
-        const rr = K.rng(8); for (let k = 0; k < 170; k++) { const x = rr() * TW, y = rr() * TH, r = 1.2 + rr() * 3.4; g.fillStyle = rr() < 0.7 ? '#ffe08a' : '#ffffff'; g.beginPath(); for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU, q = i % 2 ? r * 0.34 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.fill(); } }
-      const cx = wx(0), cy = wy(RCY), U = RR * PX, ring = (r, w, hi) => { g.beginPath(); g.arc(cx, cy, r * U, 0, TAU); g.lineWidth = w * PX; g.strokeStyle = '#6b5a4a'; g.stroke(); g.lineWidth = w * PX * 0.72; g.strokeStyle = M; g.stroke(); g.beginPath(); g.arc(cx - 1, cy - 1.5, r * U, 0, TAU); g.lineWidth = w * PX * 0.18; g.strokeStyle = hi || '#fff8e6'; g.stroke(); };
-      // stone bars: the mullions, the sill, the rose's rings and spokes
-      const bar = (x, y0, y1, w) => { const bg = g.createLinearGradient(wx(x) - w * PX / 2, 0, wx(x) + w * PX / 2, 0); bg.addColorStop(0, '#b9a78c'); bg.addColorStop(0.35, '#fffaf0'); bg.addColorStop(1, '#8b7760'); g.fillStyle = bg; g.fillRect(wx(x) - w * PX / 2, wy(y1), w * PX, (y1 - y0) * PX); };
-      for (const x of [-2.76, -0.92, 0.92, 2.76]) bar(x, 0.5, 5.2, 0.24);
-      g.fillStyle = M; g.fillRect(wx(-WW), wy(0.86), WW * 2 * PX, 0.4 * PX); g.fillStyle = 'rgba(255,255,255,0.7)'; g.fillRect(wx(-WW), wy(0.86), WW * 2 * PX, 3);
-      g.lineCap = 'round'; for (let i = 0; i < 16; i++) { const a = (i / 16) * TAU, dx = Math.sin(a), dy = -Math.cos(a); for (const [w, c] of [[0.17, '#6b5a4a'], [0.12, '#f3e8d2']]) { g.beginPath(); g.moveTo(cx + dx * U * 0.52, cy + dy * U * 0.52); g.lineTo(cx + dx * U * 0.8, cy + dy * U * 0.8); g.lineWidth = w * PX; g.strokeStyle = c; g.stroke(); } }
-      ring(0.52, 0.16); ring(0.155, 0.1, '#ffe6a4'); ring(1.02, 0.34); ring(0.835, 0.13);
-      g.restore();
-      // the glass, and lead round every piece
-      g.drawImage(glass(-1), 0, 0);
-      g.lineJoin = 'round'; for (const [q] of panes(g)) { g.strokeStyle = '#1d1420'; g.lineWidth = 3.4; g.stroke(q); g.strokeStyle = 'rgba(255,230,180,0.3)'; g.lineWidth = 1; g.stroke(q); }
-      // the finial on the point of the arch: a small gold sun
-      const fx = wx(0), fy = wy(13.45) + 2, sg = g.createRadialGradient(fx - 3, fy - 4, 1, fx, fy, 0.34 * PX); sg.addColorStop(0, '#ffffff'); sg.addColorStop(0.5, '#ffd468'); sg.addColorStop(1, '#9a6a1c');
-      g.fillStyle = sg; g.beginPath(); for (let i = 0; i < 24; i++) { const a = (i / 24) * TAU, r = (i % 2 ? 0.2 : 0.4) * PX; g.lineTo(fx + Math.cos(a) * r, fy + Math.sin(a) * r); } g.closePath(); g.fill(); g.beginPath(); g.arc(fx, fy, 0.2 * PX, 0, TAU); g.fill();
-    });
-    // the arch's thickness: its shape in shadowed stone, laid behind it a little further back each time
-    const side = () => F.canvas('emside', TW, TH, (g) => { g.beginPath(); ogive(g, 0, ...FR); g.fillStyle = g.createPattern(marble(), 'repeat'); g.fill(); g.fillStyle = 'rgba(92,66,58,0.52)'; g.fill(); });
-    const DEEP = Math.round(0.72 * PX), arch = () => F.canvas('emarch', TW, TH + DEEP, (g) => { for (let i = 4; i >= 1; i--) g.drawImage(side(), 0, DEEP - i * 0.16 * PX); g.drawImage(stone(), 0, DEEP); });
-    // a column, fluted, gold at its foot and head
-    const CW = 1.9, CH = 6.2, column = () => F.canvas('emcol', Math.round(CW * PX), Math.round(CH * PX), (g, w, h) => {
-      const u = PX, m = w / 2, M = g.createPattern(marble(), 'repeat'), sw = 0.5 * u, shade = (x0, x1, a) => { const q = g.createLinearGradient(x0, 0, x1, 0); q.addColorStop(0, `rgba(120,96,84,${a})`); q.addColorStop(0.28, 'rgba(255,252,240,0.35)'); q.addColorStop(0.55, 'rgba(255,255,255,0)'); q.addColorStop(1, `rgba(74,52,58,${a + 0.12})`); return q; };
-      const gold = (x0, x1) => { const q = g.createLinearGradient(x0, 0, x1, 0); q.addColorStop(0, '#7e5418'); q.addColorStop(0.3, '#fff0b4'); q.addColorStop(0.55, '#eab548'); q.addColorStop(1, '#6a430f'); return q; };
-      const drum = (y0, y1, r, f) => { const ry = r * 0.42; g.fillStyle = f; g.beginPath(); g.moveTo(m - r, y0); g.lineTo(m - r, y1); g.ellipse(m, y1, r, ry, 0, Math.PI, 0, true); g.lineTo(m + r, y0); g.closePath(); g.fill(); };
-      const lid = (y, r, f) => { g.fillStyle = f; g.beginPath(); g.ellipse(m, y, r, r * 0.42, 0, 0, TAU); g.fill(); };
-      const foot = h - 0.4 * u, head = 0.9 * u;
-      for (const [y0, y1, r] of [[foot - 0.26 * u, foot, 0.86 * u], [foot - 0.5 * u, foot - 0.3 * u, 0.7 * u]]) { drum(y0, y1, r, M); drum(y0, y1, r, shade(m - r, m + r, 0.5)); lid(y0, r, '#fff6e2'); }
-      drum(foot - 0.64 * u, foot - 0.5 * u, 0.6 * u, gold(m - 0.6 * u, m + 0.6 * u)); lid(foot - 0.64 * u, 0.6 * u, '#ffe9a8');
-      drum(head, foot - 0.62 * u, sw, M); drum(head, foot - 0.62 * u, sw, shade(m - sw, m + sw, 0.62));
-      for (let i = -3; i <= 3; i++) { const x = m + Math.sin(i * 0.42) * sw * 0.96, a = Math.cos(i * 0.42), dy = a * sw * 0.42; g.strokeStyle = 'rgba(92,70,66,0.4)'; g.lineWidth = 3.2 * a + 0.6; g.beginPath(); g.moveTo(x, head + dy); g.lineTo(x, foot - 0.66 * u + dy); g.stroke(); g.strokeStyle = 'rgba(255,255,255,0.65)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x + 2.4 * a + 0.5, head + dy); g.lineTo(x + 2.4 * a + 0.5, foot - 0.66 * u + dy); g.stroke(); }
-      // the head: a gold ring, a flared bell with leaves, a wide top
-      drum(head - 0.02 * u, head + 0.16 * u, 0.57 * u, gold(m - 0.57 * u, m + 0.57 * u));
-      g.fillStyle = M; g.beginPath(); g.moveTo(m - 0.52 * u, head); g.quadraticCurveTo(m - 0.56 * u, 0.6 * u, m - 0.84 * u, 0.5 * u); g.lineTo(m + 0.84 * u, 0.5 * u); g.quadraticCurveTo(m + 0.56 * u, 0.6 * u, m + 0.52 * u, head); g.ellipse(m, head, 0.52 * u, 0.2 * u, 0, 0, Math.PI); g.closePath(); g.fill(); g.fillStyle = shade(m - 0.84 * u, m + 0.84 * u, 0.5); g.fill();
-      for (let i = -2; i <= 2; i++) { const x = m + i * 0.27 * u; g.fillStyle = i % 2 ? '#f2c860' : '#d99f34'; g.beginPath(); g.moveTo(x - 0.1 * u, head + 0.14 * u); g.quadraticCurveTo(x - 0.16 * u, 0.7 * u, x + i * 0.05 * u, 0.56 * u); g.quadraticCurveTo(x + 0.16 * u, 0.7 * u, x + 0.1 * u, head + 0.14 * u); g.closePath(); g.fill(); g.strokeStyle = '#8a5c18'; g.lineWidth = 1; g.stroke(); }
-      drum(0.38 * u, 0.52 * u, 0.88 * u, M); drum(0.38 * u, 0.52 * u, 0.88 * u, shade(m - 0.88 * u, m + 0.88 * u, 0.5)); lid(0.38 * u, 0.88 * u, '#fffaf0'); lid(0.38 * u, 0.62 * u, '#e9bd58'); lid(0.4 * u, 0.5 * u, '#7a4a14');
-    });
-    // cloud, painted once: heaped balls of vapour, lit warm from the window and cool underneath
-    const cloud = (n) => F.tex('emcloud' + n, 192, 120, (() => {
-      const rr = K.rng(40 + n * 13), B = []; for (let i = 0; i < 17; i++) { const u = rr() * 2 - 1, r = 0.17 + rr() * 0.2 * (1.15 - Math.abs(u)); B.push([0.5 + u * 0.33, 0.7 - r * 0.45 - (1 - Math.abs(u)) * rr() * 0.26, r]); }
-      return (u, v) => {
-        let h = 0, best = null; const y = v * 0.625, nz = (F.fbm(u * 7 + n * 5, v * 4.5, 2, 3) - 0.5) * 0.12;
-        for (const b of B) { const dx = u - b[0], dy = y - b[1] * 0.625, r = b[2] * 0.62 + nz * 0.7, d = dx * dx + dy * dy; if (d < r * r) { const q = Math.sqrt(r * r - d) + (0.625 - Math.abs(b[1])) * 0.02; if (q > h) { h = q; best = [dx / r, dy / r, q / r]; } } }
-        if (!best) return null;
-        const l = Math.max(0, Math.min(1, 0.6 - best[1] * 0.42 - best[0] * 0.14 + nz * 1.6)), al = Math.min(1, best[2] * 2.6) * (v > 0.8 ? Math.max(0, 1 - (v - 0.8) / 0.18) : 1);
-        return [150 + 105 * l, 156 + 95 * l, 204 + 38 * l, al];
-      };
-    })());
-    const DRIFT = []; { const rr = K.rng(19); for (let i = 0; i < 26; i++) { const ring = i % 2; DRIFT.push({ a: (i / 26) * TAU + rr() * 0.16, r: (ring ? 6.1 : 4.3) + rr() * 1.1, s: (ring ? 1.75 : 1.25) + rr() * 0.6, n: i % 4, ph: rr() * TAU, w: 0.03 + rr() * 0.02 }); } }
-    const COLS = [[-6.9, -2.5], [6.9, -2.5], [-8.1, 0.9], [8.1, 0.9]];
-    const ON = (I, h) => [h.x, h.y, h.z], SC = (y) => y / C; // a height on the screen, as a height in the world
-    // where a pane's light starts, and where on the floor it lands
-    const BEAMS = [[-2.4, 9.6, -4.6, 1.9, '#4a7cff'], [-1.3, 11.1, -2.9, 0.4, '#a060ff'], [0.2, 11.4, -0.6, 2.7, '#ffd24a'], [1.5, 10.9, 2.2, 0.6, '#ff4a5e'], [2.5, 9.4, 4.6, 1.7, '#3cc8f0'], [-0.6, 7.6, -1.6, 3.6, '#ff8a3c'], [1.0, 7.5, 2.9, 3.4, '#ff5a9a']];
-    const shaft = (c) => { const q = A.hex(c), m = q.map((v) => v + (255 - v) * 0.25); return F.tex('emshaft' + c, 48, 128, (u, v) => { const x = Math.abs(u * 2 - 1), e = Math.pow(Math.max(0, 1 - x), 1.5) * (0.72 + 0.28 * Math.sin(u * 23 + 1)); return [m[0], m[1], m[2], e * Math.min(1, v * 7) * Math.pow(1 - v, 0.85)]; }); };
-    function beams(ctx, I, h, front) {
-      const t = I.t, bx = h.x, by = BY(h.y + WY, h.z), fl = I.st.fl || 0;
-      K.add(ctx);
-      BEAMS.forEach(([x0, y0, x1, y1, c], i) => {
-        if ((i >= 5) !== front) return;
-        const ax = bx + x0, ay = by - y0, zx = h.x + x1, zy = BY(h.y + y1, h.z), dx = zx - ax, dy = zy - ay, L = Math.hypot(dx, dy), w = 1.35 + (i % 3) * 0.3, br = 0.5 + 0.5 * Math.sin(t * 0.5 + i * 2.1);
-        ctx.save(); ctx.translate(ax, ay); ctx.rotate(Math.atan2(dy, dx) - Math.PI / 2); ctx.globalAlpha = Math.min(1, (front ? 0.5 : 0.85) + 0.15 * br + 0.2 * fl); ctx.drawImage(shaft(c), -w, 0, w * 2, L * 1.06); ctx.restore();
-      });
+      out.sort((a, b) => a.d - b.d); return (st.segs = out);
+    }
+    const GR = F.ramp([[0, '#3a1c08'], [0.25, '#8a5316'], [0.5, '#d89a34'], [0.75, '#ffd272'], [1, '#fff6d2']]);
+    function wheels(ctx, I, h, front) {
+      ctx.lineJoin = 'round'; ctx.lineCap = 'butt';
+      for (const s of wheelsNow(I, h)) {
+        if ((s.y >= h.y) !== front) continue; const P = s.p.map((q) => [q[0], BY(q[1], q[2])]), c = F.at(GR, Math.min(255, s.l * 235 | 0));
+        ctx.fillStyle = `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`; ctx.beginPath(); P.forEach((q, i) => (i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]))); ctx.closePath(); ctx.fill(); ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 0.05; ctx.stroke();
+        // its two bright lips, and a groove inside each
+        const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+        for (const [k, w, col] of [[0.03, 0.13, F.at(GR, Math.min(255, 120 + s.l * 160 | 0))], [0.97, 0.13, F.at(GR, Math.min(255, 120 + s.l * 160 | 0))], [0.2, 0.05, F.at(GR, 40)], [0.8, 0.05, F.at(GR, 40)]]) { const a = mix(P[0], P[3], k), b = mix(P[1], P[2], k); ctx.strokeStyle = `rgb(${col[0] | 0},${col[1] | 0},${col[2] | 0})`; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
+        if (s.sp > 0.05) { ctx.fillStyle = `rgba(255,250,226,${Math.min(0.85, s.sp)})`; ctx.beginPath(); P.forEach((q, i) => (i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]))); ctx.closePath(); ctx.fill(); }
+        if (s.jw) { const cx = (P[0][0] + P[2][0]) / 2, cy = (P[0][1] + P[2][1]) / 2; ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU, u = 0.5 + 0.42 * Math.cos(a), v = 0.5 + 0.3 * Math.sin(a), b = mix(mix(P[0], P[1], u), mix(P[3], P[2], u), v); i ? ctx.lineTo(b[0], b[1]) : ctx.moveTo(b[0], b[1]); } ctx.closePath(); ctx.fillStyle = s.jw; ctx.fill(); ctx.strokeStyle = '#fff2c8'; ctx.lineWidth = 0.05; ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillRect(cx - 0.12, cy - 0.12, 0.13, 0.11); }
+      }
+    }
+    // the stones shine, and light runs along the gold
+    function shine(ctx, I, h, pass) {
+      const f = pass === 'front', st = I.st; wheelsNow(I, h); K.add(ctx);
+      const t = I.t; ctx.lineCap = 'round';
+      for (const s of st.segs) { if ((s.y >= h.y) !== f) continue; const a = 0.1 + 0.4 * s.sp + 0.3 * st.fl; const p = s.p, x0 = (p[0][0] + p[3][0]) / 2, y0 = BY((p[0][1] + p[3][1]) / 2, (p[0][2] + p[3][2]) / 2), x1 = (p[1][0] + p[2][0]) / 2, y1 = BY((p[1][1] + p[2][1]) / 2, (p[1][2] + p[2][2]) / 2); ctx.strokeStyle = A.rgb('#ff9a28', Math.min(0.4, a * 0.45)); ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
+      st.jw.forEach(([m, c], i) => { if ((m[1] >= h.y) !== f) return; const r = 1.25 + 0.3 * Math.sin(t * 3 + i * 1.9) + 0.9 * st.fl, x = m[0], y = BY(m[1], m[2]); ctx.drawImage(V.tex('glow', c), x - r, y - r, r * 2, r * 2); const q = r * 0.62; ctx.drawImage(V.tex('glint', '#ffffff'), x - q, y - q, q * 2, q * 2); });
       K.norm(ctx);
     }
-    const flame = (x, y) => (I, h) => [h.x + x, h.y + y, h.z + SC(CH - 0.75) + 0.35 + Math.sin(I.t * 0.7 + x) * 0.12];
-    const emVfx = () => [
-      { kind: 'draw', draw: (ctx, I, h, pass) => beams(ctx, I, h, pass === 'front') },
-      // fire on the heads of the columns
-      ...COLS.map(([x, y]) => ({ side: -1, local: 1, at: flame(x, y), shape: { k: 'disk', r: 0.26 }, rate: 13, prewarm: 1, life: [0.55, 0.95], speed: [1.5, 2.6], dir: 'up', spread: 0.12, tex: 'flame', size: [0.42, 0.5, 0.12], sj: [0.7, 1.2], alpha: [0, 0.85, 0], color: ['#fff6cc', '#ffc850', '#ff8a2a'] })),
-      ...COLS.map(([x, y]) => ({ kind: 'glow', side: -1, at: flame(x, y), r: 1.9, color: '#ffc460', alpha: 0.4, pulse: [0.07, 6 + x * 0.2] })),
-      // gold leaf and dust hanging in the shafts, feathers coming down through them
-      { local: 1, at: ON, shape: { k: 'cyl', r: 4.8, h: 13 }, rate: 22, prewarm: 3, life: [2.5, 4], speed: [0.1, 0.35], dir: 'down', spread: 0.8, tex: 'dust', size: [0.05, 0.08, 0.05], sj: [0.6, 1.6], alpha: [0, 1, 0], pick: ['#fff0b0', '#ffd878', '#ffffff', '#ffc0d0', '#c0e0ff'] },
-      { local: 1, at: ON, shape: { k: 'cyl', r: 4.6, h: 9 }, rate: 6, life: [0.5, 1], tex: 'glint', size: [0, 0.34, 0], alpha: [0, 1, 0], pick: ['#fff4cc', '#ffe08a'] },
-      { add: 0, solid: 1, local: 1, at: (I, h) => [h.x, h.y, h.z + 15], shape: { k: 'cyl', r: 5, h: 3 }, rate: 2.4, prewarm: 4, life: [6, 8], speed: [1.3, 1.9], dir: 'down', spread: 0.4, tex: 'feather', size: 0.36, sj: [0.7, 1.3], alpha: [0, 1, 1, 0], pick: ['#ffffff', '#fff4dc', '#ffe8b8'], rot: [0, TAU], spin: [-1.3, 1.3] },
-      { solid: 1, kind: 'draw', draw: (ctx, I, h, pass) => clouds(ctx, I, h, pass === 'solidFront') },
-    ];
-    function clouds(ctx, I, h, front) {
-      const t = I.t, up = K.ease(I.st.calm);
-      for (const q of DRIFT) {
-        const a = q.a + t * q.w, y = Math.sin(a) * q.r * 0.72 + 0.3;
-        if ((y >= 0.2) !== front) continue;
-        const x = h.x + Math.cos(a) * q.r * 1.12, by = BY(h.y + y, h.z + 0.25 + Math.sin(t * 0.5 + q.ph) * 0.14), s = q.s * (0.9 + 0.1 * Math.sin(t * 0.35 + q.ph)) * (0.7 + 0.3 * up);
-        ctx.globalAlpha = 0.96; ctx.drawImage(cloud(q.n), x - s * 1.3, by - s * 1.1, s * 2.6, s * 1.62);
-      }
-      ctx.globalAlpha = 1;
+    const B = (z) => (I, h) => [h.x, h.y, h.z + z], ROT = (I) => I.t * 0.16, WHITE = ['#fff8e0', '#ffd880', '#ffa030', '#a04a10'];
+    // the rose overhead, and its colours lying on the ground
+    function rose(ctx, I, h, pass) {
+      if (pass !== 'back') return; const st = I.st, up = K.ease(st.calm), t = I.t; K.add(ctx);
+      ctx.save(); F.plane(ctx, [h.x, h.y - 0.4, h.z + ROSEZ + 0.3 * Math.sin(t * 0.7)], [1, 0, 0], [0, 1, 0]); ctx.rotate(ROT(I)); const r = RR * up * (1 + 0.05 * st.fl); ctx.globalAlpha = Math.min(1, 0.9 + 0.2 * st.fl); ctx.drawImage(V.tex('rose', '#ffffff'), -r, -r, r * 2, r * 2); ctx.restore(); ctx.globalAlpha = 1; K.norm(ctx);
     }
+    const shaft = (i) => { const an = (I) => ((i + 0.5) / 8) * TAU + ROT(I); return { kind: 'beam', tex: 'flow', v: i % 2, tile: 9, scroll: 8 + (i % 3), seg: 16, from: (I, h) => [h.x + Math.cos(an(I)) * RR * 0.68, h.y - 0.4 + Math.sin(an(I)) * RR * 0.68, h.z + ROSEZ], to: (I, h) => [h.x + Math.cos(an(I)) * 7.7, h.y + Math.sin(an(I)) * 6.8, h.z], width: [1.1, 1.8, 2.7], color: [JEWEL[i]], alpha: [0.95, 0.85, 0.6, 0.35, 0] }; };
+    const jewelAt = (I, h) => { const L = I.st.jw; if (!L || !L.length) return [[0, 0, 6], [0, 0, 1]]; const q = L[(Math.random() * L.length) | 0]; return [[q[0][0] - h.x, q[0][1] - h.y, q[0][2] - h.z], q[2]]; };
+    const seraph = (I, h, i, a) => { const w = a * 1.5 + (i / 3) * TAU, u = (((a * 0.13 + i / 3) % 1) + 1) % 1, r = 8.6 - 2.6 * u; return [h.x + Math.cos(w) * r, h.y + Math.sin(w) * r * 0.86, h.z + 0.4 + 18 * (0.5 - 0.5 * Math.cos(u * TAU))]; };
+    const emVfx = () => [
+      { kind: 'draw', solid: 1, draw: (ctx, I, h, pass) => wheels(ctx, I, h, pass === 'solidFront') },
+      // heaven, open
+      { lo: 1, hq: 1, kind: 'glow', side: -1, at: B(12), r: 10, color: '#ff8a2a', alpha: 0.2, pulse: [0.05, 1.1] },
+      { lo: 1, side: -1, local: 1, at: B(ROSEZ + 1), shape: { k: 'disk', r: 6.5 }, rate: 5, prewarm: 4, life: [2.8, 4.2], speed: [0.2, 0.8], spread: 0.6, orbit: 0.2, tex: 'vapor', size: [2.2, 4, 5], alpha: [0, 0.2, 0.13, 0], pick: ['#ffcf90', '#ffb060', '#c0a0ff'], rot: [0, TAU], spin: [-0.3, 0.3] },
+      { kind: 'draw', draw: rose },
+      { lo: 2, kind: 'glow', side: -1, at: (I, h) => [h.x, h.y - 0.4, h.z + ROSEZ], tex: 'flare', v: 1, r: 7, spin: -0.12, color: '#ff8a2a', alpha: 0.36, pulse: [0.12, 2] },
+      ...[0, 1, 2, 3, 4, 5, 6, 7].map(shaft),
+      { kind: 'beam', side: -1, tex: 'flow', tile: 9, scroll: 11, seg: 16, from: (I, h) => [h.x, h.y - 0.6, h.z + 23], to: (I, h) => [h.x, h.y - 0.6, h.z], width: [2.2, 2.8, 2.4], color: ['#ffb040', '#ff8a20'], alpha: [0, 0.34, 0.36, 0.1] },
+      { kind: 'draw', draw: shine },
+      // what the stones throw off
+      { shape: { k: 'fn', fn: jewelAt }, rate: 46, life: [0.7, 1.5], speed: [1, 3.4], dir: 'out', spread: 0.5, twinkle: 8, tex: 'ember', size: [0.17, 0.22, 0.06], sj: [0.6, 1.8], alpha: [1, 1, 0], pick: JEWEL },
+      { hq: 1, shape: { k: 'fn', fn: jewelAt }, rate: 9, life: [0.5, 0.9], speed: [5, 9], dir: 'out', drag: 1.2, tex: 'streak', stretch: 0.2, maxLen: 3.4, size: [0.1, 0.2, 0.05], alpha: [0, 1, 0], pick: JEWEL },
+      // three white flames climbing round it
+      { kind: 'orbit', n: 3, speed: 1.05, path: seraph, trail: { ribbon: 1, time: 1.4, width: [0.5, 1.05, 0.75, 0.35, 0], color: ['#fff4d8', '#ffc860', '#ff8a28', '#c03a20'], alpha: [0.95, 0.85, 0.6, 0.3, 0] }, draw: (ctx, p, i, I) => { const x = p[0], y = BY(p[1], p[2]), r = 1.9; K.add(ctx); ctx.save(); ctx.translate(x, y); ctx.rotate(I.t + i * 2); ctx.drawImage(V.tex('flare', '#ffb84a', i % 3), -r, -r, r * 2, r * 2); ctx.restore(); ctx.drawImage(V.tex('glow', '#ffe0a0'), x - 0.9, y - 0.9, 1.8, 1.8); } },
+      // winds
+      { lo: 1, local: 1, at: B(5.4), flat: [0.1, 0.8], rate: 0.55, prewarm: 5, life: [3.2, 4.4], tex: 'swirl', size: [6, 8.6, 9.6], alpha: [0, 0.4, 0.28, 0], spin: [0.8, 1.5], rot: [0, TAU], pick: ['#ff9a30', '#ff7a40', '#6a7aff'] },
+      { lo: 2, local: 1, at: B(3), flat: [0.05, 0.7], rate: 1.5, life: [0.6, 0.95], tex: 'slash', size: [3, 6.6, 8.4], alpha: [0, 0.85, 0.5, 0], spin: [5, 8], rot: [0, TAU], pick: ['#ffb040', '#ff8a30', '#ffd070'] },
+      // coming down through it: glass, feathers, gold leaf
+      { local: 1, at: B(ROSEZ - 1), shape: { k: 'disk', r: 6 }, rate: 9, prewarm: 3, life: [2, 3.2], speed: [2.4, 4.4], dir: 'down', spread: 0.25, orbit: 0.3, tex: 'pane', size: [0.15, 0.5, 0.45, 0.1], sj: [0.6, 1.5], alpha: [0, 1, 0.9, 0], pick: JEWEL, rot: [0, TAU], spin: [-2.5, 2.5] },
+      { add: 0, solid: 1, local: 1, at: B(ROSEZ - 1), shape: { k: 'disk', r: 6.6 }, rate: 3, prewarm: 4, life: [4.4, 6], speed: [1.8, 2.8], dir: 'down', spread: 0.4, orbit: 0.2, tex: 'feather', size: [0.36, 0.5, 0.44], sj: [0.7, 1.4], alpha: [0, 1, 1, 0], pick: ['#ffffff', '#fff4dc', '#ffe8b8'], rot: [0, TAU], spin: [-1.4, 1.4] },
+      { local: 1, at: B(ROSEZ), shape: { k: 'disk', r: 6.4 }, rate: 34, prewarm: 1, life: [0.8, 1.4], speed: [7, 12], dir: 'down', tex: 'streak', stretch: 0.17, maxLen: 3.4, size: [0.07, 0.15, 0.05], alpha: [0, 0.9, 0], pick: ['#fff4d0', '#ffd070', '#ffb0a0', '#a0c8ff'] },
+      { at: B(0.1), shape: { k: 'cyl', r: 8, r0: 1, h: 3 }, rate: 44, prewarm: 2, life: [1.4, 2.8], speed: [1.4, 3.8], dir: 'up', spread: 0.2, orbit: 0.3, twinkle: 6, tex: 'ember', size: [0.14, 0.22, 0.08], sj: [0.5, 2], alpha: [0, 1, 0.9, 0], color: ['#fff6d0', '#ffc850', '#e07018'] },
+      { local: 1, at: B(6), shape: { k: 'sphere', r: 8.8, fz: 1 }, rate: 30, prewarm: 2, life: [1.2, 2.4], speed: [0.2, 0.8], dir: 'up', orbit: 0.12, twinkle: 6, tex: 'glint', size: [0.1, 0.75, 0.1], sj: [0.5, 1.5], alpha: [0, 1, 0], pick: ['#ffffff', '#ffe6a8', '#ffd0d8', '#c8dcff'] },
+      { lo: 1, hq: 1, local: 1, at: B(5), shape: { k: 'sphere', r: 8.4, fz: 0.8 }, rate: 6, prewarm: 4, life: [3, 5], speed: [0.2, 0.7], dir: 'up', tex: 'soft', size: [0.4, 0.75, 0.6], sj: [0.5, 1.7], alpha: [0, 0.4, 0], pick: JEWEL },
+      // on the ground: its colours, a low white mist, a ring of small flames
+      { lo: 2, kind: 'draw', draw: (ctx, I, h, pass) => { if (pass !== 'back') return; const up = K.ease(I.st.calm); ctx.save(); K.ground(ctx, h.x, h.y, h.z); K.add(ctx); ctx.rotate(ROT(I)); ctx.globalAlpha = (0.42 + 0.3 * I.st.fl) * up; ctx.drawImage(V.tex('rose', '#ffffff'), -9, -9, 18, 18); K.norm(ctx); ctx.restore(); } },
+      { lo: 1, local: 1, at: B(0.5), shape: { k: 'ring', r: 8, r0: 5.5 }, rate: 7, prewarm: 4, life: [2.6, 4], speed: [0.1, 0.5], orbit: 0.2, tex: 'vapor', size: [1.2, 2.4, 3], alpha: [0, 0.24, 0.16, 0], pick: ['#ffe6c0', '#ffd8a0', '#e0d0ff'], rot: [0, TAU], spin: [-0.4, 0.4] },
+      { local: 1, at: B(0.05), shape: { k: 'ring', r: 6.8, r0: 6.1 }, rate: 60, life: [0.45, 0.95], speed: [0.6, 1.6], dir: 'up', tex: 'lick', size: [0.32, 0.8, 0.55], sj: [0.6, 1.6], alpha: [0, 0.75, 0.55, 0], color: WHITE, rot: [-0.25, 0.25] },
+      { kind: 'ring', ground: 1, every: [1.3, 1.9], life: 2, r: [1.2, 9.8], alpha: [0.7, 0.35, 0], width: [0.4, 0.14, 0.04], color: ['#fff4d0', '#ffc050', '#ff8a3a'] },
+      // the bell
+      ...[[0, 0.5], [0.4, 1.1]].map(([d, tl]) => ({ kind: 'ring', local: 1, at: B(HZ), axis: () => V.plane([0, Math.sin(tl), Math.cos(tl)]), fire: (I) => I.st.now, life: 1.8 + d, r: [3, 13], alpha: [0, 0.8, 0.4, 0], width: [0.14, 0.26, 0.14, 0.04], color: ['#ffd070', '#ffb040', '#ff7a20'] })),
+      { shape: { k: 'fn', fn: jewelAt }, rate: 240, when: (I) => (I.st.fl > 0.7 ? 1 : 0), life: [0.7, 1.4], speed: [4, 10], dir: 'out', spread: 0.8, drag: 1.6, tex: 'streak', stretch: 0.1, maxLen: 2, size: [0.13, 0.13, 0.03], sj: [0.6, 1.5], alpha: [1, 1, 0], pick: JEWEL },
+      // on you
+      { at: B(3), shape: { k: 'body' }, rate: 30, life: [0.5, 0.95], speed: [0.9, 2.2], dir: 'up', spread: 0.25, tex: 'lick', size: [0.32, 0.7, 0.52], sj: [0.6, 1.4], alpha: [0, 0.55, 0.45, 0], color: WHITE, rot: [-0.35, 0.35] },
+      { at: B(3), shape: { k: 'sphere', r: 1 }, burst: { n: 14, every: [0.5, 1] }, life: [0.6, 1.1], speed: [7, 15], drag: 1.8, acc: [0, 0, -7], tex: 'streak', stretch: 0.12, maxLen: 2.2, size: [0.12, 0.1, 0.02], alpha: [1, 1, 0], pick: ['#fff6d8', '#ffc850', ...JEWEL] },
+      { at: B(3), shape: { k: 'body' }, rate: 12, life: [0.4, 0.8], tex: 'glint', size: [0, 0.8, 0], sj: [0.5, 1.4], alpha: [0, 1, 0], pick: ['#ffffff', '#ffe6a8'] },
+      { kind: 'arc', n: 1, every: [0.4, 1], life: 0.26, jag: 0.7, seg: 11, ends: (I, h) => { const p = jewelAt(I, h)[0]; return [[h.x, h.y - 0.4, h.z + ROSEZ], [h.x + p[0], h.y + p[1], h.z + p[2]]]; }, width: [0.14, 0.05], color: ['#ffffff', '#ffc050'], alpha: 0.9 },
+      ...[-1, 1].map((s) => ({ hq: 1, kind: 'trail', ribbon: 1, at: (I, h) => K.hand(h, s), time: 0.6, width: [0.1, 0.4, 0.2, 0], color: ['#fff4d0', '#ffb84a'], alpha: [0.8, 0.5, 0] })),
+      { at: B(0.1), shape: { k: 'disk', r: 2.4 }, rate: 40, life: [0.9, 1.8], speed: [0.5, 1.8], dir: 'up', tex: 'lick', size: [0.5, 0.9, 0.5], sj: [0.6, 1.5], alpha: [0, 0.75, 0.55, 0], color: WHITE, rot: [-0.3, 0.3], when: (I) => I.st.mv },
+    ];
     SIG.empyrean = {
       vfx: emVfx,
       soft: 1,
-      reach: { rx: 16, up: 31, dn: 9 },
-      plateZ: 28.4,
-      view: { k: 0.36, y: -8 },
-      init(I, st) { st.calm = 0; st.still = 0; st.toll = 2.5; st.rings = []; st.fl = 0; },
-      tint() { return { c: [255, 246, 226], k: 0.42, e: 0.06 }; },
-      light() { return { r: 15, c: '#ffe2a8', f: 0.9 }; },
+      reach: { rx: 12, up: 25, dn: 9, mv: 4 },
+      plateZ: 23.2,
+      view: { k: 0.38, y: -4.6 },
+      // the wheels are gold, and hide the light behind them
+      occlude(ctx, I) { const L = I.st.segs; if (!L) return; ctx.fillStyle = 'rgba(0,0,0,0.9)'; ctx.beginPath(); for (const s of L) { s.p.forEach((q, i) => (i ? ctx.lineTo(q[0], BY(q[1], q[2])) : ctx.moveTo(q[0], BY(q[1], q[2])))); ctx.closePath(); } ctx.fill('nonzero'); },
+      init(I, st) { st.calm = 0; st.toll = 2.5; st.fl = 0; st.now = false; st.mv = 0; st.segs = null; st.jw = []; },
+      tint() { return { c: [255, 240, 214], k: 0.42, e: 0.05 }; },
+      light(I) { return { r: 21, c: '#ffc070', f: 0.95, g: 0.42 + 0.2 * ((I.st && I.st.fl) || 0) }; },
       update(I, dt, h) {
-        const st = I.st;
-        st.calm = Math.min(1, st.calm + dt * 1.1);
-        // the bell: a ring of gold across the cloud, and the whole window flares
-        st.toll -= dt; st.fl = Math.max(0, st.fl - dt * 0.8);
-        if (st.toll <= 0) { st.toll = 7.5; st.rings.push({ age: 0 }); st.fl = 1; }
-        for (const r of st.rings) r.age += dt;
-        st.rings = st.rings.filter((r) => r.age < 2.2);
+        const st = I.st, mv = (h.moving || 0) > 0.12; st.calm = Math.min(1, st.calm + dt * 1.1); st.mv += ((mv ? 1 : 0) - st.mv) * Math.min(1, dt * 5);
+        // the bell is struck, and every stone flares
+        st.toll -= dt; st.now = false; st.fl = Math.max(0, st.fl - dt * 0.8); if (st.toll <= 0) { st.toll = 6.5; st.fl = 1; st.now = true; }
       },
-      ground(ctx, I, h) {
-        const st = I.st, t = I.t, up = K.ease(st.calm);
-        ctx.save(); K.ground(ctx, h.x, h.y, h.z);
-        // a floor of haze, and the window lying on it in colour
-        ctx.save(); ctx.scale(1.25, 1); K.glow(ctx, '#eef0ff', 0, 0, 7.6, 0.75); K.glow(ctx, '#fffaf0', 0, 0.4, 5.6, 0.6); ctx.restore();
-        ctx.save(); ctx.translate(0, 1.1); ctx.globalAlpha = (0.62 + 0.1 * Math.sin(t * 0.6) + 0.2 * st.fl) * up;
-        const sx = RR * PX, k = 4.6 / RR; ctx.drawImage(glass(-1), wx(0) - sx, wy(RCY) - sx, sx * 2, sx * 2, -4.6 * 1.12, -3.9, 4.6 * 2.24, 4.6 * 1.72); void k;
-        ctx.restore(); ctx.globalAlpha = 1;
-        K.add(ctx);
-        for (const r of st.rings) {
-          const q = r.age / 2.2, rr = 1 + K.ease(q) * 15;
-          ctx.strokeStyle = A.rgb('#ffd890', (1 - q) * 0.5); ctx.lineWidth = 0.4 * (1 - q) + 0.05; ctx.beginPath(); ctx.arc(0, 0, rr, 0, TAU); ctx.stroke();
-          ctx.strokeStyle = A.rgb('#ffffff', (1 - q) * 0.7); ctx.lineWidth = 0.07; ctx.beginPath(); ctx.arc(0, 0, rr - 0.3, 0, TAU); ctx.stroke();
-        }
-        K.norm(ctx); ctx.restore();
-      },
-      // the window and the columns: matter, so drawn outside the bloom
-      solidBack(ctx, I, h) {
-        const st = I.st, up = K.ease(st.calm), t = I.t, bx = h.x, by = BY(h.y + WY, h.z) + (1 - up) * 3 + Math.sin(t * 0.45) * 0.08, w = TW / PX, hh = TH / PX;
-        ctx.globalAlpha = up;
-        // sun behind it all
-        K.add(ctx); K.glow(ctx, '#ffdf9a', bx, by - RCY, 10.5, 0.5 * up + 0.2 * st.fl); K.norm(ctx); ctx.globalAlpha = up;
-        ctx.drawImage(arch(), bx - w / 2, by - hh + 0.4 - DEEP / PX, w, hh + DEEP / PX);
-        ctx.globalAlpha = 1;
-        COLS.forEach(([x, y], i) => { const u = K.ease(cl(st.calm * 1.6 - i * 0.12)), yy = BY(h.y + y, h.z) + 0.45 + (1 - u) * 2.5 + Math.sin(t * 0.5 + i) * 0.06; if (u < 0.02) return; ctx.globalAlpha = u; ctx.drawImage(column(), h.x + x - CW / 2, yy - CH, CW, CH); });
-        ctx.globalAlpha = 1;
-      },
-      back() {},
-      front() {},
-      post(ctx, I, h) {
-        // light coming through the glass: each third of the panes brightens in turn, all of them at the bell
-        const st = I.st, up = K.ease(st.calm), t = I.t, bx = h.x, by = BY(h.y + WY, h.z) + (1 - up) * 3 + Math.sin(t * 0.45) * 0.08, w = TW / PX, hh = TH / PX;
-        ctx.save();
-        // (you, and your title, stand in front of it)
-        if (h.faces && h.faces.length) { ctx.beginPath(); ctx.rect(bx - 12, by - 20, 24, 40); for (const f of h.faces) { const p = f.pts; ctx.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) ctx.lineTo(p[i], p[i + 1]); ctx.closePath(); } ctx.clip('evenodd'); }
-        K.add(ctx);
-        for (let i = 0; i < 3; i++) { ctx.globalAlpha = up * (0.16 + 0.3 * Math.pow(0.5 + 0.5 * Math.sin(t * 0.9 + i * 2.09), 2) + 0.3 * st.fl); ctx.drawImage(glass(i), bx - w / 2, by - hh + 0.4, w, hh); }
-        ctx.globalAlpha = 1; K.glow(ctx, '#fff2cc', bx, by - RCY, 2.1, 0.4 + 0.3 * st.fl);
-        K.norm(ctx); ctx.restore();
-      },
+      ground(ctx, I, h) { const B0 = A.Biomes, dk = h.preview ? 1 : B0 && B0.darkness ? B0.darkness() : 1; ctx.save(); K.ground(ctx, h.x, h.y - 2, h.z); const g = ctx.createRadialGradient(0, 0, 3, 0, 0, 14); g.addColorStop(0, `rgba(26,14,30,${0.1 + 0.42 * dk})`); g.addColorStop(0.55, `rgba(20,12,34,${0.06 + 0.28 * dk})`); g.addColorStop(1, 'rgba(14,8,28,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 14, 0, TAU); ctx.fill(); ctx.translate(0, 2); K.add(ctx); K.glow(ctx, '#ffb04a', 0, 0, 8.4, 0.38 + 0.2 * I.st.fl); K.norm(ctx); ctx.restore(); },
+      back() {}, front() {},
     };
   }
 })();

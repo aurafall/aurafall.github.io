@@ -608,7 +608,8 @@
             it.ph[i] += dt * (o.speed || 1) * (o.speeds ? o.speeds[i] : 1);
             const r = Array.isArray(o.r) ? o.r[i % o.r.length] : o.r || 2, tl = (o.tilt || 0) + (o.tilts ? o.tilts[i % o.tilts.length] : 0), spin = (o.yaw || 0) + (o.yaws ? o.yaws[i % o.yaws.length] : 0);
             const a = it.ph[i], lx = Math.cos(a) * r, ly = Math.sin(a) * r * Math.cos(tl), lz = Math.sin(a) * r * Math.sin(tl);
-            const p = [Cn[0] + lx * Math.cos(spin) - ly * Math.sin(spin), Cn[1] + lx * Math.sin(spin) + ly * Math.cos(spin), Cn[2] + lz + (o.bob || 0) * Math.sin(it.t * 1.7 + i)];
+            // (path: a curve of the layer's own, by how far along it this one is)
+            const p = o.path ? o.path(I, h, i, a) : [Cn[0] + lx * Math.cos(spin) - ly * Math.sin(spin), Cn[1] + lx * Math.sin(spin) + ly * Math.cos(spin), Cn[2] + lz + (o.bob || 0) * Math.sin(it.t * 1.7 + i)];
             it.pos.push(p);
             const tr = it.trails[i]; for (const q of tr) q[3] += dt;
             if (tr.length < 2 || tr[1][3] >= 1 / 30) tr.unshift([p[0], p[1], p[2], 0]); else tr[0] = [p[0], p[1], p[2], 0];
