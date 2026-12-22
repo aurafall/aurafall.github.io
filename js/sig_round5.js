@@ -8,6 +8,7 @@
   const { add, sub, dot, cross, nrm, lerp3, PJ, dep, CAMV, face, limb, paint, shade, curve, dkn, cl, box, B, mul, tick } = A.FX.SOLID;
   // light lying on the ground, that the night does not dim: a picture r wide, turned by q
   const floor = (ctx, h, img, r, al, q = 0, y = 0) => { if (al < 0.01) return; ctx.save(); K.ground(ctx, h.x, h.y + y, h.z + 0.02); ctx.rotate(q); ctx.globalAlpha = Math.min(1, al); ctx.drawImage(img, -r, -r, r * 2, r * 2); ctx.restore(); ctx.globalAlpha = 1; };
+  A.FX.SOLID.floor = floor;
 
   // =====================================================================
   // SANGUINE — the moon bled, and it had a heart. It hangs behind you, black garnet as big as you are,

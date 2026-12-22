@@ -283,6 +283,31 @@
       { lean: -0.05 + 0.02 * sn(t * 0.8), look: 0.2 - 0.38 * b, headYaw: 0.22 * sn(t * 0.5) * (1 - b), roll: 0, legL: 0.14, legR: -0.12, legLside: 0.09, legRside: -0.12, armL: -0.42, armLside: 0.62, armR: 1.35 + 0.3 * (1 - b), armRside: -0.62 + 0.4 * b },
       { lean: 0.08, look: 0.18, headYaw: 0, roll: 0, legLside: 0, legRside: 0, armL: -0.35, armLside: 0.5, armR: 1.2, armRside: -0.5 },
     ]; },
+    // Starweaver: pulling the thread through: one hand drawn high and back, the other held low and out
+    threading: (t) => { const p = sn(t * 1.5); return [
+      { lean: -0.05 + 0.03 * p, look: 0.24, headYaw: 0.22 + 0.1 * p, roll: -0.05 - 0.03 * p, legL: 0.22, legR: -0.18, legLside: 0.12, legRside: -0.14, armL: 0.75 - 0.14 * p, armLside: 0.55, armR: 2.42 + 0.26 * p, armRside: -0.5 - 0.1 * p },
+      { lean: 0.14, look: 0.14, headYaw: 0.1, roll: -0.04, legLside: 0, legRside: 0, armL: 0.6, armLside: 0.5, armR: 2.3 + 0.15 * p, armRside: -0.5 },
+    ]; },
+    // Polaris: one arm straight up with the whole thing balanced on the end of it, up on your toes
+    pivot: (t) => { const w = Math.max(0, 1 - Math.max(0, (t % 8.2) - 0.2) / 2); return [
+      { dz: 0.1 + 0.03 * sn(t * 1.3), bob: 0, lean: -0.03, look: 0.34, headYaw: 0.12 * sn(t * 0.6), roll: 0.035 * sn(t * 1.3) + 0.05 * w * sn(t * 9), legL: 0.05, legR: -0.1, legLside: 0.03, legRside: -0.02, armL: 0.25, armLside: 1 + 0.08 * sn(t * 1.3), armR: 3.1 + 0.03 * sn(t * 1.3), armRside: -0.06 },
+      { lean: 0.1, look: 0.16, headYaw: 0, roll: 0.03 * sn(t * 4), legLside: 0, legRside: 0, armL: 0.1, armLside: 0.8, armR: 3.05, armRside: -0.08 },
+    ]; },
+    // Stardust: stood under it with your hands cupped up and your face to it
+    showered: (t) => [
+      { lean: -0.12, look: 0.42 + 0.04 * sn(t * 0.8), headYaw: 0.16 * sn(t * 0.5), roll: 0.04 * sn(t * 0.7), legL: 0.12, legR: -0.1, legLside: 0.1, legRside: -0.1, armL: 2.35 + 0.05 * sn(t * 1.1), armLside: -0.12, armR: 2.35 + 0.05 * sn(t * 1.1 + 0.4), armRside: 0.12 },
+      { lean: 0.06, look: 0.26, headYaw: 0, roll: 0.03 * sn(t * 4), legLside: 0, legRside: 0, armL: 2.15, armLside: -0.1, armR: 2.15, armRside: 0.1 },
+    ],
+    // Aether: hung in the middle of it, one knee drawn up, something small held between your hands
+    fifth: (t) => [
+      { dz: 1.7 + 0.14 * sn(t * 0.9), bob: 0, lean: 0.05, look: -0.2 + 0.05 * sn(t * 0.7), headYaw: 0.08 * sn(t * 0.4), roll: 0.05 * sn(t * 0.6), legL: 0.75 + 0.06 * sn(t * 0.9), legR: -0.22 + 0.05 * sn(t * 0.9 + 1), legLside: 0.05, legRside: -0.05, armL: 1.2 + 0.05 * sn(t * 0.9), armLside: -0.34, armR: 1.32 + 0.05 * sn(t * 0.9 + 0.5), armRside: 0.34 },
+      { dz: 1.7, bob: 0, lean: 0.24, look: 0.06, headYaw: 0, roll: 0, legL: -0.2, legR: -0.5, legLside: 0.04, legRside: -0.04, armL: 1.1, armLside: -0.3, armR: 1.1, armRside: 0.3 },
+    ],
+    // Sandwraith: the same shape as what is behind you: hunched, arms out and down, fingers spread
+    spite: (t) => { const u = t % 6.6, s = Math.min(1, Math.max(0, (u - 4.7) / 0.25)) * (1 - Math.min(1, Math.max(0, (u - 5.6) / 0.7))); return [
+      { dz: -0.16, bob: 0, lean: 0.3 + 0.1 * s + 0.02 * sn(t * 1.5), look: 0.2 + 0.1 * s, headYaw: 0.14 * sn(t * 0.7), roll: 0.03 * sn(t * 21) * s, legL: 0.42, legR: -0.36, legLside: 0.26, legRside: -0.26, armL: 0.78 + 0.25 * s, armLside: 0.62, armR: 0.78 + 0.25 * s, armRside: -0.62 },
+      { dz: -0.1, bob: 0, lean: 0.36, look: 0.22, headYaw: 0, roll: 0, legLside: 0.08, legRside: -0.08, armL: 0.6, armLside: 0.6, armR: 0.6, armRside: -0.6 },
+    ]; },
     inverted: (t) => [
       { dz: 3.4 + 0.12 * sn(t * 1.1), bob: 0, lean: Math.PI, look: 0.25, roll: 0.06 * sn(t * 0.7), legL: 0.08, legR: -0.08, legLside: 0.05, legRside: -0.05, armL: 0.1, armR: 0.1, armLside: 0.35, armRside: -0.35 },
       { dz: 3.4, bob: 0, lean: Math.PI - 0.4, look: 0.1, roll: 0, legL: 0.3, legR: 0.2, legLside: 0.05, legRside: -0.05, armL: 0.5, armR: 0.5, armLside: 0.3, armRside: -0.3 },
@@ -313,9 +338,9 @@
     lullaby: ['sleep', 'wisp', { w: 1.3, sp: 0.7 }], eventide: ['hover', 'wisp'], lunarveil: ['angel', 'wisp'],
     galedancer: ['spin', 'wisp', { sp: 1.6 }], glacierheart: ['hover', 'frost'], voltaiccrown: ['regal', 'spark'],
     monsoon: ['reach', 'water'], hollowed: ['slump', 'smoke'], phantasm: ['slump', 'wisp', { sp: 0.8 }],
-    permafrost: ['power', 'frost'], sakuradrift: ['drift', 'leaf'], obsidian: ['power', 'smoke'], sandwraith: ['menace', 'sand'],
-    aether: ['lotus', 'wisp'],
-    polaris: ['reach', 'shine', { lift: 0 }], stardust: ['hover', 'shine', { k: 0.45 }], starweaver: ['conduct', 'cosmic', { lift: 0, k: 0.6 }], infernoregent: ['acclaimed', 'flame', { lift: 0, k: 0.4 }],
+    permafrost: ['power', 'frost'], sakuradrift: ['drift', 'leaf'], obsidian: ['power', 'smoke'], sandwraith: ['spite', 'sand', { lift: 0, k: 0.4 }],
+    aether: ['fifth', 'wisp', { lift: 0, k: 0.4 }],
+    polaris: ['pivot', 'shine', { lift: 0, k: 0.4 }], stardust: ['showered', 'shine', { lift: 0, k: 0.4 }], starweaver: ['threading', 'cosmic', { lift: 0, k: 0.4 }], infernoregent: ['acclaimed', 'flame', { lift: 0, k: 0.4 }],
     leviathan: ['wading', 'water', { lift: 0, k: 0.45 }], starfallen: ['caught', 'shine', { lift: 0, k: 0.45 }], tempest: ['helmsman', 'water', { lift: 0, k: 0.4 }], sanguine: ['heartstrung', 'smoke', { lift: 0, k: 0.4 }],
     eclipsewarden: ['guard', 'holy', { lift: 0, k: 0.4 }], chronos: ['punctual', 'wisp', { lift: 0, k: 0.4 }], errorborn: ['dangled', 'glitch', { lift: 0, k: 0.45 }], verdantmonarch: ['courtly', 'leaf', { lift: 0, k: 0.45 }],
     hollowking: ['marionette', 'smoke', { lift: 0, k: 0.45 }], celestine: ['dawn', 'holy', { lift: 0, k: 0.4 }], thunderhead: ['rod', 'spark', { lift: 0, k: 0.4 }],
@@ -334,8 +359,8 @@
   const GS = {
     astralthrone: 0.74,
    
-    starweaver: 0.72,
-    stardust: 0.85, eventhorizon: 0.85, polaris: 0.88,
+   
+    eventhorizon: 0.85,
     voltaiccrown: 0.72, monsoon: 0.8, permafrost: 0.82, obsidian: 0.86,
   };
   FX.GS = GS;

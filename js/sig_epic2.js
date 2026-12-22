@@ -1,6 +1,6 @@
 'use strict';
 /* Aurafall — hand-built Epic signatures, part two:
-   Phantasm, Sakura Drift, Obsidian, Aether, Lunar Veil, Gale Dancer. */
+   Phantasm, Sakura Drift, Obsidian, Lunar Veil, Gale Dancer. */
 (function () {
   const A = window.A, TAU = A.TAU, K = A.FX.K, BY = K.BY, S = K.S, C = K.C;
   const SIG = A.FX.SIG;
@@ -296,99 +296,6 @@
       },
       back(ctx, I, h) { blades(ctx, I, h, false); flakes(ctx, I, h, false); },
       front(ctx, I, h) { blades(ctx, I, h, true); flakes(ctx, I, h, true); },
-    };
-  }
-
-  // =====================================================================
-  // AETHER — you stand inside a bubble of the stuff between the stars: a sphere of thin film
-  // whose surface swirls with oil-on-water colour, with small stars drifting inside it. It
-  // rests on the ground and throws a ring of colour there. Every so often the film ripples
-  // and buds off little bubbles that float away.
-  // =====================================================================
-  {
-    const PER = 8, R = 3.1;
-    const STAR = [];
-    for (let i = 0; i < 16; i++) { const u = A.hash(i * 3) * 2 - 1, a = A.hash(i * 5) * TAU, r = Math.cbrt(A.hash(i * 7)) * 0.8; const q = Math.sqrt(1 - u * u); STAR.push([Math.cos(a) * q * r, Math.sin(a) * q * r, u * r, A.hash(i * 11) * 6]); }
-    const centre = (h) => [h.x, BY(h.y, h.z + R)];
-    function rim(I, k) { const t = I.t, w = I.st.wob; return (a) => R * (1 + 0.04 * w * Math.sin(a * 3 + t * 7) + 0.015 * Math.sin(a * 5 - t * 2)) * k; }
-    function outline(ctx, cx, cy, rf) { ctx.beginPath(); for (let j = 0; j <= 48; j++) { const a = (j / 48) * TAU, r = rf(a); j ? ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r) : ctx.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); } ctx.closePath(); }
-    function film(ctx, I, h, a) {
-      const t = I.t, [cx, cy] = centre(h);
-      ctx.lineCap = 'round';
-      for (let i = 0; i < 6; i++) {
-        const hue = (t * 25 + i * 60) % 360;
-        ctx.strokeStyle = A.toHex(A.hslRgb(hue, 90, 65)); ctx.globalAlpha = a; ctx.lineWidth = 0.55;
-        ctx.beginPath();
-        for (let j = 0; j <= 20; j++) { const u = j / 20, x = cx - R + u * 2 * R, y = cy - R + ((i + 0.5) / 6) * 2 * R + Math.sin(u * 5 + t * 0.8 + i * 1.3) * 0.5; j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
-        ctx.stroke();
-      }
-      ctx.globalAlpha = 1; ctx.lineCap = 'butt';
-    }
-    function stars(ctx, I, h, front) {
-      const t = I.t, rot = t * 0.25;
-      for (const [x, y, z, ph] of STAR) {
-        const c = Math.cos(rot), s = Math.sin(rot), xx = x * c - y * s, yy = x * s + y * c; if ((yy > 0) !== front) continue;
-        const sx = h.x + xx * R, sy = BY(h.y + yy * R, h.z + R + z * R), k = 0.5 + 0.5 * Math.sin(t * 2.5 + ph);
-        K.add(ctx); K.glow(ctx, '#c8fff8', sx, sy, 0.5, 0.5 * k); K.norm(ctx);
-        ctx.fillStyle = A.rgb('#ffffff', 0.6 + 0.4 * k); K.flare(ctx, sx, sy, 0.22 + 0.18 * k, 0.16, 0); ctx.fill();
-      }
-    }
-    function budUpd(p, dt) { p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vx *= 1 - dt * 0.5; p.vy *= 1 - dt * 0.5; }
-    function budDraw(ctx, p, bx, by, a, k, I) { const hue = (I.t * 60 + p.sw * 50) % 360; ctx.strokeStyle = A.rgb(A.hslRgb(hue, 90, 70), 0.8 * a); ctx.lineWidth = 0.05; ctx.beginPath(); ctx.arc(bx, by, p.r, 0, TAU); ctx.stroke(); ctx.fillStyle = A.rgb('#ffffff', 0.7 * a); ctx.beginPath(); ctx.arc(bx - p.r * 0.4, by - p.r * 0.4, p.r * 0.18, 0, TAU); ctx.fill(); }
-    // ---- particle layers: small bubbles budding off the big one and drifting away, colour
-    // sliding across its film, glints of light on it, motes of starlight inside, and a pale glow
-    const AC = (I, h) => [h.x, h.y, h.z + R * 0.92];
-    const IRID = ['#ffb0e8', '#b0e8ff', '#c8ffb0', '#ffe8a0', '#d0b8ff'];
-    const aeVfx = () => [
-      { kind: 'glow', side: -1, at: AC, r: 4.4, sy: 1, color: '#c8d8ff', alpha: 0.1 },
-      { local: 1, at: AC, shape: { k: 'shell', r: R }, rate: 3, life: [2.4, 3.4], speed: [0.3, 0.6], dir: 'out', acc: [0, 0, 0.4], tex: 'bubble', size: [0.1, 0.26, 0.3], sj: [0.6, 1.4], alpha: [0, 0.85, 0], pick: IRID },
-      { local: 1, at: AC, shape: { k: 'shell', r: R * 0.99 }, rate: 12, life: [0.6, 1], speed: [1.2, 1.8], dir: 'tan', tex: 'streak', stretch: 0.2, maxLen: 1, size: [0.05, 0.04, 0], alpha: [0, 0.55, 0], pick: IRID },
-      { local: 1, at: AC, shape: { k: 'shell', r: R }, rate: 9, life: [0.3, 0.6], tex: 'glint', size: [0, 0.26, 0], alpha: [0, 1, 0], pick: ['#ffffff'] },
-      { local: 1, at: AC, shape: { k: 'sphere', r: R * 0.85 }, rate: 10, life: [0.8, 1.6], speed: [0.05, 0.2], tex: 'star', size: [0, 0.18, 0], alpha: [0, 1, 0], pick: IRID },
-    ];
-    SIG.aether = {
-      vfx: aeVfx,
-      reach: { rx: 11, up: 14, dn: 8 },
-      plateZ: 8.8,
-      view: { k: 0.44, y: -3.4 },
-      init(I, st) { st.ct = 0; st.wob = 0; },
-      tint() { return { c: [200, 255, 248], k: 0.18, e: 0.16 }; },
-      light(I) { return { r: 10, c: '#5ad8ff', f: 0.55 }; },
-      update(I, dt, h) {
-        const st = I.st, was = st.wob;
-        st.ct += dt; if (st.ct >= PER) st.ct -= PER;
-        st.wob = K.pulse(st.ct, PER, 2);
-        if (was < 0.5 && st.wob >= 0.5) for (let i = 0; i < 7; i++) { const a = Math.random() * TAU, e = A.rnd(-0.6, 0.9); I.add({ x: h.x + Math.cos(a) * R * Math.cos(e), y: h.y + Math.sin(a) * R * Math.cos(e), z: h.z + R + Math.sin(e) * R, vx: Math.cos(a) * 1.2, vy: Math.sin(a) * 1.2, vz: A.rnd(0.6, 1.4), r: A.rnd(0.18, 0.4), life: 3, upd: budUpd, draw: budDraw }); }
-      },
-      ground(ctx, I, h) {
-        const t = I.t;
-        ctx.save(); K.ground(ctx, h.x, h.y, h.z);
-        ctx.fillStyle = 'rgba(30,60,80,0.25)'; ctx.beginPath(); ctx.arc(0, 0, R * 0.75, 0, TAU); ctx.fill();
-        for (let i = 0; i < 5; i++) { ctx.strokeStyle = A.rgb(A.hslRgb((t * 40 + i * 70) % 360, 90, 62), 0.45); ctx.lineWidth = 0.12; ctx.beginPath(); ctx.arc(0, 0, R * 0.8 + i * 0.13, 0, TAU); ctx.stroke(); }
-        ctx.restore();
-      },
-      back(ctx, I, h) {
-        const [cx, cy] = centre(h), rf = rim(I, 1);
-        ctx.save(); outline(ctx, cx, cy, rf); ctx.clip();
-        ctx.fillStyle = 'rgba(150,230,240,0.1)'; ctx.fillRect(cx - R * 1.2, cy - R * 1.2, R * 2.4, R * 2.4);
-        film(ctx, I, h, 0.26);
-        ctx.restore();
-        stars(ctx, I, h, false);
-      },
-      front(ctx, I, h) {
-        const t = I.t, [cx, cy] = centre(h), rf = rim(I, 1);
-        stars(ctx, I, h, true);
-        ctx.save(); outline(ctx, cx, cy, rf); ctx.clip(); film(ctx, I, h, 0.1);
-        const g = ctx.createRadialGradient(cx, cy, R * 0.72, cx, cy, R * 1.04); g.addColorStop(0, 'rgba(200,255,250,0)'); g.addColorStop(0.75, A.rgb(A.hslRgb((t * 40) % 360, 90, 72), 0.3)); g.addColorStop(1, 'rgba(240,255,255,0.6)');
-        ctx.fillStyle = g; ctx.fillRect(cx - R * 1.2, cy - R * 1.2, R * 2.4, R * 2.4);
-        ctx.restore();
-        ctx.strokeStyle = 'rgba(235,255,255,0.75)'; ctx.lineWidth = 0.05; outline(ctx, cx, cy, rf); ctx.stroke();
-        ctx.strokeStyle = A.rgb(A.hslRgb((t * 40 + 180) % 360, 90, 70), 0.6); ctx.lineWidth = 0.04; outline(ctx, cx, cy, rim(I, 0.97)); ctx.stroke();
-        // window highlight
-        ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 0.16; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(cx, cy, R * 0.84, Math.PI * 1.1, Math.PI * 1.38); ctx.stroke();
-        ctx.lineWidth = 0.1; ctx.beginPath(); ctx.arc(cx, cy, R * 0.84, Math.PI * 1.43, Math.PI * 1.5); ctx.stroke(); ctx.lineCap = 'butt';
-        ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.beginPath(); ctx.ellipse(cx + R * 0.45, cy + R * 0.5, 0.25, 0.12, -0.6, 0, TAU); ctx.fill();
-      },
     };
   }
 
