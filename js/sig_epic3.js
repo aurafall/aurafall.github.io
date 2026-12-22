@@ -202,8 +202,21 @@
       ctx.restore();
       ctx.fillStyle = '#ffffff'; for (let i = 0; i < 3; i++) { const k = Math.max(0, Math.sin(t * 1.7 + i * 2.2)); if (k > 0.6) { K.flare(ctx, h.x + (i - 1) * 0.3, yl + 0.25 + i * 0.2, 0.3 * k, 0.15, 0); ctx.fill(); } }
     }
+    // ---- particle layers: spikes of ice pushing up out of the pond round you and melting back,
+    // snow falling, light frost mist rolling over the ice (matter, outside the glow), glints
+    // across it, and your breath showing in the cold
+    const pfVfx = () => [
+      { kind: 'glow', at: (I, h) => [h.x, h.y, h.z + 1.5], r: 4.6, sy: 0.8, color: '#9ad8ff', alpha: 0.08 },
+      { add: 0, solid: 1, local: 1, at: (I, h) => [h.x, h.y, h.z + 0.5], shape: { k: 'ring', r: IR - 0.2, r0: 2.6 }, rate: 3, prewarm: 3, life: [2.5, 3.5], tex: 'shard', size: [0, 0.6, 0.6, 0], sj: [0.7, 1.4], alpha: [0, 1, 1, 0], pick: ['#e8f8ff', '#b8e4ff', '#d0f0ff'], rot: [-0.25, 0.25] },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z + 9], shape: { k: 'cyl', r: 4.5, h: 1 }, rate: 12, life: [2.5, 3.5], speed: [0.6, 1], dir: 'down', spread: 0.4, tex: 'flake', size: 0.12, sj: [0.6, 1.3], alpha: [0, 1, 1, 0], pick: ['#ffffff', '#e0f4ff'], rot: [0, TAU], spin: [-1, 1] },
+      { add: 0, solid: 1, local: 1, at: (I, h) => [h.x, h.y, h.z + 0.15], shape: { k: 'ring', r: IR, r0: 1.2 }, rate: 4, prewarm: 4, life: [3, 4], orbit: 0.12, speed: [0.04, 0.1], dir: 'up', tex: 'smoke', size: [1.1, 1.7, 2], alpha: [0, 0.3, 0], pick: ['#eef6ff', '#dcecff'] },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z + 0.05], shape: { k: 'disk', r: IR }, rate: 8, life: [0.3, 0.6], tex: 'glint', size: [0, 0.24, 0], alpha: [0, 1, 0], pick: ['#ffffff', '#c8ecff'] },
+      { add: 0, solid: 1, at: (I, h) => K.head(h, -0.1), shape: { k: 'point' }, rate: 1.5, life: [0.8, 1.2], speed: [0.4, 0.7], dir: (I, h) => { const y = yawOf(h); return [Math.cos(y), Math.sin(y), 0.15]; }, tex: 'smoke', size: [0.1, 0.4, 0.6], alpha: [0, 0.4, 0], pick: ['#ffffff'] },
+    ];
     SIG.permafrost = {
-      plateZ: 7.3,
+      vfx: pfVfx,
+      reach: { rx: 11, up: 14, dn: 8 },
+      plateZ: 7.6,
       view: { k: 0.46, y: -2.4 },
       init(I, st) { st.ct = 0; st.heave = 0; st.race = 0; st.ss = 0; },
       tint() { return { c: [200, 232, 250], k: 0.35, e: 0.08 }; },
@@ -341,7 +354,21 @@
     }
     function grainDraw(ctx, p, bx, by, a) { ctx.fillStyle = A.rgb(p.c, a); ctx.fillRect(bx - p.s / 2, by - p.s / 2, p.s, p.s); }
     function grainUp(p, dt, I, host) { p.age2 = (p.age2 || 0) + dt; const k = Math.min(1, dt * 2.5); p.x += (host.x + p.tx - p.x) * k; p.y += (host.y - BK - p.y) * k; p.z += dt * 1.6; }
+    // ---- particle layers: sand pouring off the wraith's cloak and blowing away on the wind
+    // (matter, outside the glow), grit streaking past, two small dust devils wandering round
+    // you, and a warm amber light
+    const devil = (ph) => (I, h) => { const a = I.t * 0.5 + ph; return [h.x + Math.cos(a) * 3.6, h.y + Math.sin(a) * 3.1, h.z]; };
+    const DUN = ['#e2a656', '#c48038', '#d8b078', '#b8864a'];
+    const swVfx = () => [
+      { kind: 'glow', at: (I, h) => [h.x, h.y, h.z + 3], r: 4.6, sy: 1.1, color: '#ffb060', alpha: 0.08 },
+      { add: 0, solid: 1, local: 1, at: (I, h) => [h.x, h.y, h.z + 0.5], shape: { k: 'cyl', r: 1.3, r0: 0.6, h: 6 }, rate: 34, life: [1.2, 1.8], speed: [0.4, 0.9], dir: 'out', acc: [1.6, 0.4, 0.2], tex: 'dust', size: 0.07, sj: [0.6, 1.4], alpha: [0, 1, 0], pick: DUN },
+      { local: 1, at: (I, h) => [h.x - 4, h.y, h.z + 0.3], shape: { k: 'cyl', r: 3, h: 4 }, rate: 14, life: [0.8, 1.2], speed: [6, 8], dir: [1, 0.15, 0], tex: 'streak', stretch: 0.12, maxLen: 1.2, size: [0.04, 0.03], alpha: [0, 0.7, 0], pick: ['#f0c890', '#d8a868'] },
+      { add: 0, solid: 1, local: 1, at: devil(0), shape: { k: 'cyl', r: 0.5, h: 2.6 }, rate: 10, life: [0.8, 1.2], orbit: 5, speed: [0.6, 1], dir: 'up', tex: 'smoke', size: [0.3, 0.6, 0.8], alpha: [0, 0.32, 0], pick: DUN },
+      { add: 0, solid: 1, local: 1, at: devil(Math.PI), shape: { k: 'cyl', r: 0.5, h: 2.2 }, rate: 8, life: [0.8, 1.2], orbit: -5, speed: [0.6, 1], dir: 'up', tex: 'smoke', size: [0.3, 0.55, 0.7], alpha: [0, 0.3, 0], pick: DUN },
+    ];
     SIG.sandwraith = {
+      vfx: swVfx,
+      reach: { rx: 12, up: 16, dn: 8 },
       plateZ: 10.6,
       view: { k: 0.4, y: -3.8 },
       init(I, st) { st.ct = 0; st.scr = 0; st.form = 1; st.gs = 0; st.blast = -1; },

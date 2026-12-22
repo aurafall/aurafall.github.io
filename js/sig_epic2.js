@@ -159,8 +159,22 @@
     }
     function fallDraw(ctx, p, bx, by, a) { ctx.globalAlpha = a; petal(ctx, bx, by, p.rot, p.c, 1.3); ctx.globalAlpha = 1; }
     function drop(I, h) { const c = CLU[(Math.random() * CLU.length) | 0]; return I.add({ x: h.x + c[0] + A.rnd(-0.5, 0.5), y: h.y + c[1] + A.rnd(-0.3, 0.3), z: h.z + c[2] - 0.2, vx: A.rnd(0.1, 0.5), vy: A.rnd(-0.1, 0.4), vz: -A.rnd(0.6, 1.0), sp: A.rnd(-3, 3), rot: Math.random() * TAU, c: PINK[(Math.random() * 4) | 0], life: 12, upd: fallUpd, draw: fallDraw }); }
+    // ---- particle layers: petals in two sizes letting go of the blossom and riding the breeze
+    // (more when the wind shakes the branch), pollen drifting round it, light catching the
+    // flowers, and a soft pink glow behind
+    const fromBloom = () => { const c = CLU[(Math.random() * CLU.length) | 0]; return [[c[0] + (Math.random() - 0.5) * 1.2, c[1] + (Math.random() - 0.5) * 0.6, c[2] + (Math.random() - 0.5) * 0.6], null]; };
+    const gusty = (I) => 1 + 3 * (I.st.gust || 0);
+    const sdVfx = () => [
+      { kind: 'glow', side: -1, at: (I, h) => [h.x + 1.8, h.y - 1, h.z + 5], r: 4.2, sy: 1, color: '#ffb0d0', alpha: 0.12 },
+      { add: 0, solid: 1, local: 1, at: (I, h) => [h.x, h.y, h.z], shape: { k: 'fn', fn: fromBloom }, rate: 5, life: [2.6, 3.6], speed: [0.3, 0.6], dir: 'down', spread: 0.7, acc: [0.7, 0.2, -0.15], tex: 'petal', size: 0.22, sj: [0.8, 1.3], alpha: [0, 1, 1, 0], pick: ['#ffc8dc', '#ffb0cc', '#ffe0ec', '#f898b8'], rot: [0, TAU], spin: [-3, 3], when: gusty },
+      { add: 0, solid: 1, local: 1, at: (I, h) => [h.x, h.y, h.z], shape: { k: 'fn', fn: fromBloom }, rate: 7, life: [2, 3], speed: [0.4, 0.8], dir: 'down', spread: 0.9, acc: [0.9, 0.3, -0.1], tex: 'petal', size: 0.12, sj: [0.7, 1.2], alpha: [0, 1, 1, 0], pick: ['#ffd8e8', '#ffc0d8', '#ffffff'], rot: [0, TAU], spin: [-4, 4], when: gusty },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z], shape: { k: 'fn', fn: fromBloom }, rate: 6, life: [1.6, 2.6], speed: [0.1, 0.3], spread: 1, tex: 'dust', size: 0.06, alpha: [0, 1, 0], pick: ['#fff4c0', '#ffe8f0'] },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z], shape: { k: 'fn', fn: fromBloom }, rate: 6, life: [0.3, 0.6], tex: 'glint', size: [0, 0.22, 0], alpha: [0, 1, 0], pick: ['#ffffff', '#ffe0ee'] },
+    ];
     SIG.sakuradrift = {
-      plateZ: 8.4,
+      vfx: sdVfx,
+      reach: { rx: 12, up: 14, dn: 8 },
+      plateZ: 10.8,
       view: { k: 0.4, y: -4 },
       init(I, st) { st.ct = 0; st.gust = 0; st.ps = 0; st.carpet = []; },
       tint() { return { c: [255, 190, 215], k: 0.2, e: 0.1 }; },
@@ -226,8 +240,20 @@
         const gl = Math.max(0, Math.sin(t * 2 + i * 1.7)); if (gl > 0.9) { K.add(ctx); ctx.fillStyle = '#ffffff'; K.flare(ctx, x, y, 0.4 * (gl - 0.9) * 10, 0.14, 0); ctx.fill(); K.norm(ctx); }
       }
     }
+    // ---- particle layers: shards of black glass floating round you at every depth, sharp glints
+    // off their edges, embers rising off the rim, faint violet heat climbing the air, and a dim
+    // violet glow
+    const obVfx = () => [
+      { kind: 'glow', side: -1, at: (I, h) => [h.x, h.y, h.z + 2], r: 4.6, sy: 1, color: '#8a5aff', alpha: 0.1 },
+      { add: 0, solid: 1, local: 1, at: (I, h) => [h.x, h.y, h.z + 2.6], shape: { k: 'shell', r: 3 }, rate: 5, prewarm: 4, life: [3, 4.5], orbit: 0.4, speed: [0.02, 0.08], tex: 'shard', size: [0, 0.36, 0.36, 0], sj: [0.6, 1.5], alpha: [0, 1, 1, 0], pick: ['#14101c', '#221a30', '#2e2440'], rot: [0, TAU], spin: [-1.2, 1.2] },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z + 2.6], shape: { k: 'shell', r: 3.1 }, rate: 12, life: [0.25, 0.5], tex: 'glint', size: [0, 0.26, 0], alpha: [0, 1, 0], pick: ['#ffffff', '#d8c8ff'] },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z + 0.1], shape: { k: 'ring', r: FR, r0: FR - 0.6 }, rate: 9, life: [1.2, 2], speed: [0.6, 1.2], dir: 'up', spread: 0.4, tex: 'ember', size: [0.08, 0.06, 0], alpha: [0, 1, 0], pick: ['#ff8a3a', '#c87aff', '#ffb05a'] },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z + 0.4], shape: { k: 'ring', r: FR, r0: 1.4 }, rate: 3, life: [1.6, 2.4], speed: [0.5, 0.9], dir: 'up', tex: 'wisp', size: [0.4, 0.8, 1], alpha: [0, 0.22, 0], pick: ['#a87aff', '#7a5ad8'] },
+    ];
     SIG.obsidian = {
-      plateZ: 6.8,
+      vfx: obVfx,
+      reach: { rx: 11, up: 14, dn: 8 },
+      plateZ: 8.2,
       view: { k: 0.48, y: -2.4 },
       init(I, st) { st.ct = 0; st.fl = 0; st.burst = 0; },
       tint() { return { c: [22, 18, 28], k: 0.92, e: 0, ol: 1.9 }; },
@@ -309,7 +335,20 @@
     }
     function budUpd(p, dt) { p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vx *= 1 - dt * 0.5; p.vy *= 1 - dt * 0.5; }
     function budDraw(ctx, p, bx, by, a, k, I) { const hue = (I.t * 60 + p.sw * 50) % 360; ctx.strokeStyle = A.rgb(A.hslRgb(hue, 90, 70), 0.8 * a); ctx.lineWidth = 0.05; ctx.beginPath(); ctx.arc(bx, by, p.r, 0, TAU); ctx.stroke(); ctx.fillStyle = A.rgb('#ffffff', 0.7 * a); ctx.beginPath(); ctx.arc(bx - p.r * 0.4, by - p.r * 0.4, p.r * 0.18, 0, TAU); ctx.fill(); }
+    // ---- particle layers: small bubbles budding off the big one and drifting away, colour
+    // sliding across its film, glints of light on it, motes of starlight inside, and a pale glow
+    const AC = (I, h) => [h.x, h.y, h.z + R * 0.92];
+    const IRID = ['#ffb0e8', '#b0e8ff', '#c8ffb0', '#ffe8a0', '#d0b8ff'];
+    const aeVfx = () => [
+      { kind: 'glow', side: -1, at: AC, r: 4.4, sy: 1, color: '#c8d8ff', alpha: 0.1 },
+      { local: 1, at: AC, shape: { k: 'shell', r: R }, rate: 3, life: [2.4, 3.4], speed: [0.3, 0.6], dir: 'out', acc: [0, 0, 0.4], tex: 'bubble', size: [0.1, 0.26, 0.3], sj: [0.6, 1.4], alpha: [0, 0.85, 0], pick: IRID },
+      { local: 1, at: AC, shape: { k: 'shell', r: R * 0.99 }, rate: 12, life: [0.6, 1], speed: [1.2, 1.8], dir: 'tan', tex: 'streak', stretch: 0.2, maxLen: 1, size: [0.05, 0.04, 0], alpha: [0, 0.55, 0], pick: IRID },
+      { local: 1, at: AC, shape: { k: 'shell', r: R }, rate: 9, life: [0.3, 0.6], tex: 'glint', size: [0, 0.26, 0], alpha: [0, 1, 0], pick: ['#ffffff'] },
+      { local: 1, at: AC, shape: { k: 'sphere', r: R * 0.85 }, rate: 10, life: [0.8, 1.6], speed: [0.05, 0.2], tex: 'star', size: [0, 0.18, 0], alpha: [0, 1, 0], pick: IRID },
+    ];
     SIG.aether = {
+      vfx: aeVfx,
+      reach: { rx: 11, up: 14, dn: 8 },
       plateZ: 8.8,
       view: { k: 0.44, y: -3.4 },
       init(I, st) { st.ct = 0; st.wob = 0; },

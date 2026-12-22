@@ -206,11 +206,24 @@
     }
     function rockUpd(p, dt) { p.vz -= 14 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.z < p.gz) { p.z = p.gz; p.vz *= -0.3; p.vx *= 0.5; p.vy *= 0.5; } }
     function rockDraw(ctx, p, bx, by, a) { ctx.fillStyle = A.rgb('#6a5a4a', a); ctx.fillRect(bx - p.r, by - p.r, p.r * 2, p.r * 2); }
+    // ---- particle layers: stars streaking down out of the sky round you, gold dust lifting off
+    // the burning shards, sparks jumping off the crater floor, a warm glow in the crater, and a
+    // ring going out across the ground when the big one hits you
+    const SFG = ['#fff1a8', '#ffd04a', '#ffffff'];
+    const sfVfx = () => [
+      { kind: 'glow', at: (I, h) => [h.x, h.y, h.z + 0.3], r: CR + 0.8, sy: 0.7, color: '#ffc04a', alpha: 0.12 },
+      { local: 1, at: (I, h) => [h.x + 2, h.y - 2, h.z + 15], shape: { k: 'cyl', r: 5, h: 2 }, rate: 2.2, life: [0.9, 1.1], speed: [13, 16], dir: [-0.15, 0.12, -1], tex: 'streak', stretch: 0.1, maxLen: 3, size: [0.12, 0.1, 0.06], alpha: [0, 1, 0.6], pick: SFG },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z + 0.4], shape: { k: 'ring', r: CR + 0.2, r0: CR - 0.4 }, rate: 10, life: [1.2, 2], speed: [0.4, 0.9], dir: 'up', spread: 0.5, tex: 'dust', size: 0.07, alpha: [0, 1, 0], pick: SFG },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z + 0.1], shape: { k: 'disk', r: CR - 0.5 }, rate: 10, life: [0.4, 0.8], speed: [1.5, 3], dir: 'up', spread: 0.6, acc: [0, 0, -7], tex: 'spark', size: [0.08, 0.06, 0], alpha: [0, 1, 0], pick: ['#ffe080', '#ffb040'] },
+      { kind: 'ring', ground: 1, fire: (I) => { const b = (I.st.big || 0) > 0.7 ? 1 : 0, f = b && !I.st._sh; I.st._sh = b; return f; }, life: 1.4, r: [1, 8], alpha: [0.6, 0.25, 0], width: [0.16, 0.06, 0.02], color: ['#ffffff', '#ffd04a', '#6a3a0a'] },
+    ];
     SIG.starfallen = {
-      plateZ: 7.4,
+      vfx: sfVfx,
+      reach: { rx: 12, up: 18, dn: 8 },
+      plateZ: 7.6,
       view: { k: 0.58, y: -2.6 },
       init(I, st) { st.ct = PER - 1.2; st.fallen = []; st.ft = 0.2; st.big = 0; st.hit = 0; },
-      tint() { return { c: [240, 230, 200], k: 0.18, e: 0.18, ol: 1.1 }; },
+      tint() { return { c: [240, 230, 200], k: 0.18, e: 0.07, ol: 1.1 }; },
       light(I) { return { r: 10, c: '#fff1a8', f: 0.55 + 0.4 * (I.st.big || 0) }; },
       update(I, dt, h) {
         const st = I.st;
@@ -260,7 +273,7 @@
         // the star lodged in your chest
         const st = I.st, t = I.t, y = yawOf(h), fr = Math.sin(y) > -0.2;
         const [x, yy] = bodyPt(h, 0.42, 0, 2.35);
-        K.add(ctx); K.glow(ctx, '#fff1a8', x, yy, 1.1 + st.big * 1.5, fr ? 0.8 : 0.4); K.norm(ctx);
+        K.add(ctx); K.glow(ctx, '#ffd870', x, yy, 0.8 + st.big * 1.3, fr ? 0.45 : 0.25); K.norm(ctx);
         if (fr) { ctx.fillStyle = '#fff6c8'; starPath(ctx, x, yy, 0.3, 0.13, t * 0.5); ctx.fill(); ctx.fillStyle = '#ffffff'; starPath(ctx, x, yy, 0.16, 0.07, t * 0.5); ctx.fill(); }
       },
     };
@@ -273,7 +286,7 @@
   // the star flares, and every needle snaps back to you at once.
   // =====================================================================
   {
-    const PER = 9, CELL = 2.7, CRAD = 6.6, TEAL = '#5affc8';
+    const PER = 9, CELL = 2.7, CRAD = 5.4, TEAL = '#5affc8';
     function rose(ctx, I, h) {
       const st = I.st, t = I.t, R = 3.3;
       ctx.save(); K.ground(ctx, h.x, h.y, h.z);
@@ -294,7 +307,7 @@
       ctx.restore();
     }
     function compass(ctx, I, h, c) {
-      const t = I.t, k = c.k, z = h.z + 0.7 + Math.sin(t * 1.4 + c.ph) * 0.15, x = c.x, y = BY(c.y, z), R = 0.55 * k;
+      const t = I.t, k = c.k, z = h.z + 1.6 + Math.sin(t * 1.4 + c.ph) * 0.15, x = c.x, y = BY(c.y, z), R = 0.55 * k;
       if (k <= 0.12) return;
       ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.beginPath(); ctx.ellipse(x, BY(c.y, h.z), R, R * S, 0, 0, TAU); ctx.fill();
       ctx.fillStyle = '#8a6a30'; ctx.beginPath(); ctx.ellipse(x, y + 0.1, R + 0.06, (R + 0.06) * S, 0, 0, TAU); ctx.fill();
@@ -324,7 +337,19 @@
       // and when it flares, a beam down onto you
       if (f > 0.02) { K.add(ctx); const g = ctx.createLinearGradient(0, y, 0, BY(h.y, h.z)); g.addColorStop(0, A.rgb('#e0fff6', 0.6 * f)); g.addColorStop(1, A.rgb('#5affc8', 0.15 * f)); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - 0.15, y); ctx.lineTo(x + 0.15, y); ctx.lineTo(x + 0.9, BY(h.y, h.z)); ctx.lineTo(x - 0.9, BY(h.y, h.z)); ctx.closePath(); ctx.fill(); K.norm(ctx); }
     }
+    // ---- particle layers: a beam of starlight falling from the north star onto you, a soft teal
+    // aurora haze drifting over your head, stars twinkling round you, and glints on the
+    // compasses' glass
+    const NS = (I, h) => [h.x, h.y - 0.3, h.z + 7.4];
+    const poVfx = () => [
+      { kind: 'beam', side: -1, from: NS, to: (I, h) => [h.x, h.y, h.z + 0.3], width: [0.4, 1.1], color: ['#e8fff8', '#a8ffe0'], alpha: [0.18, 0.06], glow: 1.4, core: 0, seg: 4 },
+      { lo: 1, side: -1, local: 1, at: (I, h) => [h.x, h.y - 1.5, h.z + 8], shape: { k: 'cyl', r: 4.5, r0: 1, h: 1.5 }, rate: 4, prewarm: 3, life: [3, 4], speed: [0.1, 0.3], dir: 'tan', tex: 'wisp', size: [1.2, 2, 2.4], alpha: [0, 0.13, 0], pick: [TEAL, '#78c8ff', '#a8ffd8'] },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z + 1], shape: { k: 'cyl', r: 4.5, r0: 1, h: 8 }, rate: 12, life: [0.6, 1.2], tex: 'star', size: [0, 0.2, 0], alpha: [0, 1, 0], pick: ['#ffffff', '#c8fff0', '#c8e0ff'] },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z + 1.6], shape: { k: 'ring', r: CRAD, r0: 2.6 }, rate: 8, life: [0.3, 0.6], tex: 'glint', size: [0, 0.22, 0], alpha: [0, 1, 0], pick: ['#ffffff'] },
+    ];
     SIG.polaris = {
+      vfx: poVfx,
+      reach: { rx: 12, up: 16, dn: 8 },
       plateZ: 9.6,
       view: { k: 0.52, y: -3.4 },
       init(I, st) { st.ct = PER - 1.5; st.fl = 0; st.cm = new Map(); },
@@ -591,18 +616,27 @@
       const t = I.t, x = h.x, y = BY(h.y - 0.2, h.z + 6.4);
       for (let i = 0; i < 5; i++) { const a = t * 0.15 + i * 1.26; ctx.fillStyle = ['rgba(60,30,120,0.35)', 'rgba(40,80,160,0.3)', 'rgba(120,50,140,0.3)'][i % 3]; ctx.beginPath(); ctx.ellipse(x + Math.cos(a) * 1.1, y + Math.sin(a) * 0.4, 1.5, 0.75, a * 0.3, 0, TAU); ctx.fill(); }
       K.add(ctx);
-      for (let i = 0; i < 6; i++) { const a = t * 0.2 + i * 1.05, r = 0.9 + 0.3 * Math.sin(t * 0.5 + i); K.glow(ctx, COLS[i % 4] === '#ffffff' ? '#e8d8ff' : COLS[i % 4], x + Math.cos(a) * r * 1.4, y + Math.sin(a) * r * 0.6, 1.3, 0.35); }
+      for (let i = 0; i < 6; i++) { const a = t * 0.2 + i * 1.05, r = 0.9 + 0.3 * Math.sin(t * 0.5 + i); K.glow(ctx, COLS[i % 4] === '#ffffff' ? '#e8d8ff' : COLS[i % 4], x + Math.cos(a) * r * 1.4, y + Math.sin(a) * r * 0.6, 1.1, 0.2); }
       for (let i = 0; i < 7; i++) { const a = A.hash(i * 4.1) * TAU, r = A.hash(i * 2.3) * 1.8, k = 0.5 + 0.5 * Math.sin(t * 2.5 + i * 1.9); ctx.fillStyle = A.rgb('#ffffff', k); K.flare(ctx, x + Math.cos(a) * r * 1.3, y + Math.sin(a) * r * 0.6, 0.2 + 0.15 * k, 0.12, 0); ctx.fill(); }
       K.norm(ctx);
     }
     function dustUpd(p, dt) { p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vx *= 1 - dt * 0.6; p.vy *= 1 - dt * 0.6; }
     function dustDraw(ctx, p, bx, by, a) { ctx.fillStyle = A.rgb(p.c, a); ctx.fillRect(bx - p.r, by - p.r, p.r * 2, p.r * 2); }
     function dustDrawN(ctx, p, bx, by, a) { ctx.fillStyle = A.rgb(p.c === '#ffffff' ? '#ffffff' : p.c, a); ctx.fillRect(bx - p.r, by - p.r, p.r * 2, p.r * 2); }
+    // ---- particle layers: dust in three colours streaming off you, sparkles flashing over your
+    // body, a trail of sparkle left behind when you walk, and a slow nebula haze over your head
+    const sdtVfx = () => [
+      { local: 1, at: (I, h) => [h.x, h.y, h.z], shape: { k: 'cyl', r: 0.9, r0: 0.4, h: 4.4 }, rate: 18, life: [1.2, 2], speed: [0.4, 1], dir: 'out', acc: [0, 0, 0.5], tex: 'dust', size: 0.07, sj: [0.6, 1.4], alpha: [0, 1, 0], pick: COLS },
+      { at: (I, h) => [h.x, h.y, h.z + 0.6], shape: { k: 'sphere', r: 0.7 }, rate: 30, life: [0.8, 1.4], speed: [0.1, 0.3], tex: 'spark', size: [0.12, 0.08, 0], alpha: [0, 1, 0], pick: COLS, when: (I, h) => ((h.moving || 0) > 0.12 ? 1 : 0) },
+      { lo: 1, side: -1, local: 1, at: (I, h) => [h.x, h.y, h.z + 6.4], shape: { k: 'sphere', r: 1.4 }, rate: 4, prewarm: 3, life: [2.5, 3.5], speed: [0.05, 0.2], tex: 'nebula', size: [1.2, 1.9, 2.2], alpha: [0, 0.16, 0], pick: ['#b04aff', '#5ad8ff', '#ff8ad8'] },
+    ];
     SIG.stardust = {
+      vfx: sdtVfx,
+      reach: { rx: 11, up: 14, dn: 8 },
       plateZ: 8.8,
       view: { k: 0.58, y: -3 },
       init(I, st) { st.ct = PER - 1.5; st.ex = 0; st.ds = 0; st.burst = 0; },
-      tint() { return { c: [190, 170, 255], k: 0.3, e: 0.28, ol: 1.1 }; },
+      tint() { return { c: [190, 170, 255], k: 0.45, e: 0.06, ol: 1.1 }; },
       light(I) { return { r: 9, c: '#c8b0ff', f: 0.5 + 0.3 * (I.st.ex || 0) }; },
       update(I, dt, h) {
         const st = I.st;

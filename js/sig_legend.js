@@ -86,7 +86,23 @@
       ctx.fillStyle = '#c8a060'; ctx.beginPath(); ctx.ellipse(x, y + 0.42, 0.34, 0.1, 0, 0, TAU); ctx.fill();
       K.add(ctx); K.glow(ctx, '#fff1a8', x, y, 0.9, 0.45); K.norm(ctx);
     }
+    // ---- particle layers: gold dust shaken off the spinning spindle, a loom of light glowing
+    // between your hands with sparks flying off it, stars twinkling in the air round the
+    // figure, and glints running along the thread
+    const SPN = (I, h) => [h.x, h.y, h.z + 5.4];
+    const SWG = ['#ffe890', '#fff4c8', '#ffd04a'];
+    const swvVfx = () => [
+      { kind: 'glow', side: -1, at: (I, h) => [h.x, h.y, h.z + 3.4], r: 4.6, sy: 1, color: '#ffe08a', alpha: 0.09 },
+      { at: SPN, shape: { k: 'ring', r: 0.5, r0: 0.2 }, rate: 10, life: [1.4, 2.2], speed: [0.3, 0.7], dir: 'down', spread: 0.8, orbit: 1, tex: 'dust', size: 0.06, alpha: [0, 1, 0], pick: SWG },
+      { kind: 'glow', at: (I, h) => K.hand(h, 1), r: 0.9, sy: 1, color: '#ffe890', alpha: 0.4 },
+      { kind: 'glow', at: (I, h) => K.hand(h, -1), r: 0.9, sy: 1, color: '#ffe890', alpha: 0.4 },
+      { at: (I, h) => K.hand(h, Math.random() < 0.5 ? -1 : 1), shape: { k: 'sphere', r: 0.15 }, rate: 10, life: [0.4, 0.8], speed: [1, 2.2], dir: 'out', acc: [0, 0, -3], tex: 'spark', size: [0.07, 0.05, 0], alpha: [0, 1, 0], pick: SWG },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z + 3], shape: { k: 'shell', r: 3.4 }, rate: 12, life: [0.6, 1.2], tex: 'star', size: [0, 0.2, 0], alpha: [0, 1, 0], pick: ['#ffffff', '#fff0c0', '#c8d8ff'] },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z + 1], shape: { k: 'cyl', r: 3, r0: 0.6, h: 4.5 }, rate: 8, life: [0.3, 0.6], tex: 'glint', size: [0, 0.2, 0], alpha: [0, 1, 0], pick: SWG },
+    ];
     SIG.starweaver = {
+      vfx: swvVfx,
+      reach: { rx: 11, up: 14, dn: 8 },
       plateZ: 8,
       view: { k: 0.6, y: -2.6 },
       init(I, st) { st.seed = 1; st.fig = figure(1); st.prev = st.fig; st.mix = 1; st.ct = 2.4; st.pins = []; st.lx = null; st.ly = 0; },
@@ -186,8 +202,22 @@
     }
     function emberUpd(p, dt) { p.z += p.vz * dt; p.x += Math.sin(p.age * 3 + p.ph) * dt * 0.5; }
     function emberDraw(ctx, p, bx, by, a) { ctx.fillStyle = A.rgb(p.age < 0.4 ? '#ffe070' : '#ff7a1a', a); ctx.fillRect(bx - 0.05, by - 0.05, 0.1, 0.1); }
+    // ---- particle layers: real fire climbing off the ring of flames, embers flying up off it
+    // and off the crown, flames licking up from the crown, light grey smoke rising above the
+    // ring (matter, outside the glow), and a warm glow
+    const FIRE = ['#fff0a0', '#ffb030', '#ff5a10', '#a02008'];
+    const irVfx = () => [
+      { kind: 'glow', side: -1, at: (I, h) => [h.x, h.y, h.z + 1.5], r: 5, sy: 0.9, color: '#ff6a1a', alpha: 0.1 },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z + 0.4], shape: { k: 'ring', r: FR + 0.15, r0: FR - 0.15 }, rate: 60, life: [0.5, 0.9], speed: [1.6, 2.8], dir: 'up', spread: 0.25, tex: 'flame', size: [0.4, 0.7, 0.15], alpha: [0, 1, 0], color: FIRE, rot: [0, TAU] },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z + 1], shape: { k: 'ring', r: FR + 0.3, r0: FR - 0.3 }, rate: 18, life: [1, 1.8], speed: [1.5, 3], dir: 'up', spread: 0.5, tex: 'ember', size: [0.1, 0.07, 0], alpha: [0, 1, 0], pick: ['#ffd36a', '#ff8a2a', '#ff5a14'] },
+      { at: (I, h) => K.head(h, 0.55), shape: { k: 'ring', r: 0.55, r0: 0.35 }, rate: 22, life: [0.3, 0.5], speed: [1, 1.6], dir: 'up', spread: 0.2, tex: 'flame', size: [0.18, 0.3, 0.06], alpha: [0, 1, 0], color: FIRE, rot: [0, TAU] },
+      { at: (I, h) => K.head(h, 0.55), shape: { k: 'sphere', r: 0.4 }, rate: 6, life: [0.8, 1.4], speed: [1, 2], dir: 'up', spread: 0.6, tex: 'ember', size: [0.08, 0.05, 0], alpha: [0, 1, 0], pick: ['#ffd36a', '#ff8a2a'] },
+      { add: 0, solid: 1, local: 1, at: (I, h) => [h.x, h.y, h.z + 2.6], shape: { k: 'ring', r: FR + 0.3, r0: FR - 0.5 }, rate: 4, life: [1.8, 2.6], speed: [0.6, 1], dir: 'up', spread: 0.3, tex: 'smoke', size: [0.5, 1.2, 1.6], alpha: [0, 0.28, 0], pick: ['#a8a09a', '#b8b0a8'] },
+    ];
     SIG.infernoregent = {
-      plateZ: 7.4,
+      vfx: irVfx,
+      reach: { rx: 11, up: 16, dn: 8 },
+      plateZ: 9,
       view: { k: 0.62, y: -2 },
       init(I, st) { st.ct = PER - 2; st.ev = 0; st.steps = []; st.lx = null; st.ly = 0; st.em = 0; st.ring = -1; },
       tint() { return { c: [60, 22, 12], k: 0.5, e: 0.22, ol: 1.3 }; },
@@ -308,8 +338,22 @@
     }
     function bubUpd(p, dt) { p.z += p.vz * dt; }
     function bubDraw(ctx, p, bx, by, a) { ctx.strokeStyle = A.rgb('#e0faff', 0.8 * a); ctx.lineWidth = 0.03; ctx.beginPath(); ctx.arc(bx, by, p.r, 0, TAU); ctx.stroke(); }
+    // ---- particle layers: a column of water coiling up round you, spray thrown off the arches as
+    // they roll, foam riding the ring (matter, outside the glow), bubbles rising, mist low over
+    // the water, and a deep blue light
+    const WAT = ['#e8f8ff', '#9ad8ff', '#c8ecff'];
+    const lvtVfx = () => [
+      { kind: 'glow', at: (I, h) => [h.x, h.y, h.z + 1.5], r: 5, sy: 0.9, color: '#3a8aff', alpha: 0.1 },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z + 0.2], shape: { k: 'cyl', r: 2.3, r0: 2, h: 0.5 }, rate: 40, life: [1.2, 1.6], orbit: 2.6, speed: [2.4, 3.2], dir: 'up', spread: 0.1, tex: 'streak', stretch: 0.12, maxLen: 1, size: [0.06, 0.05, 0], alpha: [0, 0.75, 0], pick: WAT },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z + 0.3], shape: { k: 'ring', r: RR + 0.3, r0: RR - 0.3 }, rate: 30, life: [0.5, 0.8], speed: [2, 4], dir: 'up', spread: 0.5, acc: [0, 0, -9], tex: 'dust', size: 0.08, alpha: [0, 1, 0], pick: WAT },
+      { add: 0, solid: 1, local: 1, at: (I, h) => [h.x, h.y, h.z + 0.1], shape: { k: 'ring', r: RR + 0.4, r0: RR - 0.4 }, rate: 10, life: [0.8, 1.2], orbit: 0.5, tex: 'puff', size: [0.2, 0.4, 0.45], alpha: [0, 0.85, 0], pick: ['#ffffff', '#e8f6ff'] },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z], shape: { k: 'disk', r: RR }, rate: 6, life: [0.8, 1.2], speed: [0.6, 1], dir: 'up', tex: 'bubble', size: [0.06, 0.14, 0.1], alpha: [0, 0.8, 0], pick: WAT },
+      { add: 0, solid: 1, local: 1, at: (I, h) => [h.x, h.y, h.z + 0.2], shape: { k: 'ring', r: 5.2, r0: 2 }, rate: 3, prewarm: 4, life: [3, 4], orbit: 0.15, speed: [0.04, 0.1], dir: 'up', tex: 'smoke', size: [1.2, 1.8, 2.1], alpha: [0, 0.26, 0], pick: ['#dcecf8', '#c8e0f4'] },
+    ];
     SIG.leviathan = {
-      plateZ: 6.6,
+      vfx: lvtVfx,
+      reach: { rx: 12, up: 18, dn: 8 },
+      plateZ: (I) => 7.6 + 8 * Math.min(1, Math.max(0, I.st.hd || 0)),
       view: { k: 0.55, y: -2.8 },
       init(I, st) { st.ct = 0.3; st.hd = 0; st.bs = 0; st.ph = 0; },
       tint() { return { c: [40, 110, 160], k: 0.28, e: 0.1, ol: 1.15 }; },

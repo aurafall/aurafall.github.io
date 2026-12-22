@@ -262,8 +262,8 @@
     monsoon: ['reach', 'water'], hollowed: ['slump', 'smoke'], phantasm: ['slump', 'wisp', { sp: 0.8 }],
     permafrost: ['power', 'frost'], sakuradrift: ['drift', 'leaf'], obsidian: ['power', 'smoke'], sandwraith: ['menace', 'sand'],
     aether: ['lotus', 'wisp'],
-    polaris: ['reach', 'shine', { lift: 0 }], stardust: ['hover', 'shine', { k: 0.75 }], starweaver: ['conduct', 'cosmic', { lift: 0, k: 0.6 }], infernoregent: ['charge', 'flame', { lift: 0 }],
-    leviathan: ['hover', 'water', { lift: 0 }], starfallen: ['angel', 'shine'], tempest: ['ascend', 'spark'], sanguine: ['menace', 'smoke'],
+    polaris: ['reach', 'shine', { lift: 0 }], stardust: ['hover', 'shine', { k: 0.45 }], starweaver: ['conduct', 'cosmic', { lift: 0, k: 0.6 }], infernoregent: ['charge', 'flame', { lift: 0 }],
+    leviathan: ['hover', 'water', { lift: 0 }], starfallen: ['angel', 'shine', { k: 0.55 }], tempest: ['ascend', 'spark'], sanguine: ['menace', 'smoke'],
     eclipsewarden: ['sovereign', 'holy'], chronos: ['lotus', 'wisp', { lift: 0 }], errorborn: ['tilt', 'glitch'], verdantmonarch: ['sovereign', 'leaf', { lift: 0 }],
     hollowking: ['menace', 'smoke'], celestine: ['dawn', 'holy', { lift: 0, k: 0.4 }], thunderhead: ['rod', 'spark', { lift: 0, k: 0.4 }],
     borealis: ['aurora', 'wisp', { lift: 0, k: 0.4 }], midnightsovereign: ['moonward', 'cosmic', { lift: 0, k: 0.5 }], dragonsoul: ['dragonfist', 'flame', { lift: 0, k: 0.45 }], wintercrown: ['frostheir', 'frost', { lift: 0, k: 0.45 }],
@@ -279,11 +279,11 @@
   FX.WEAR = WEAR;
   // auras whose floor piece took over the picture: how much smaller to draw it
   const GS = {
-    primordial: 0.6, astralthrone: 0.74, infernoregent: 0.75,
-    errorborn: 0.8, sanguine: 0.8, eclipsewarden: 0.8, leviathan: 0.8, empyrean: 0.82,
-    tempest: 0.85, starfallen: 0.85, chronos: 0.85, starweaver: 0.85,
+    primordial: 0.6, astralthrone: 0.74, infernoregent: 0.66,
+    errorborn: 0.8, sanguine: 0.8, eclipsewarden: 0.8, leviathan: 0.7, empyrean: 0.82,
+    tempest: 0.85, starfallen: 0.85, chronos: 0.85, starweaver: 0.72,
     stardust: 0.85, eternity: 0.85, verdantmonarch: 0.85, eventhorizon: 0.85, polaris: 0.88,
-    voltaiccrown: 0.72, monsoon: 0.8,
+    voltaiccrown: 0.72, monsoon: 0.8, permafrost: 0.82, obsidian: 0.86,
   };
   FX.GS = GS;
 
