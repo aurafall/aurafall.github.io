@@ -9,7 +9,8 @@
    smoke, dust, shards. Not everything should glow.
    Layer fields (all optional):
      at(I, h) → [x, y, z]    where it is anchored (default: your feet)
-     shape {k: point|sphere|shell|ring|disk|cyl, r, r0, h, axis(I, h) → [u, v] in-plane unit vectors}
+     shape {k: point|sphere|shell|ring|disk|cyl|fn, r, r0, h, axis(I, h) → [u, v] in-plane unit vectors,
+            fn(I, h) → [offset, outward] for a shape of your own}
      rate, burst {n, every: [a, b]}, life [a, b], prewarm (seconds)
      speed [a, b], dir 'out'|'up'|'down'|'in'|'tan'|[x, y, z], spread (rad), acc [x, y, z], drag
      orbit (rad/s round the anchor's upright axis), pull (inward speed), local (follow the anchor)
@@ -195,6 +196,8 @@
   function shapePoint(o, I, h) {
     const s = o.shape || { k: 'point' }, k = s.k || 'point', r = s.r || 0;
     if (k === 'point') return [[0, 0, 0], null];
+    // a shape of the layer's own: fn(I, h) → [offset, outward direction or null]
+    if (k === 'fn') return s.fn(I, h);
     if (k === 'sphere' || k === 'shell') {
       const u = Math.random() * 2 - 1, a = Math.random() * TAU, q = Math.sqrt(1 - u * u), d = [q * Math.cos(a), q * Math.sin(a), u * (s.fz || 1)];
       const rad = k === 'shell' ? rnd(s.r0 === undefined ? r * 0.85 : s.r0, r) : r * Math.cbrt(Math.random());
