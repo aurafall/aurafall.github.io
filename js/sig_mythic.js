@@ -294,6 +294,7 @@
     // ---- the pieces its effects are made of
     {
       const V = A.FX.V;
+      V.def('weep', (g, c, v, N) => { const m = N / 2, q = g.createLinearGradient(0, 0, N, 0); q.addColorStop(0, V.rgba(c, 0)); q.addColorStop(1, V.rgba(V.hot(c, 0.2), 0.95)); g.fillStyle = q; g.beginPath(); g.moveTo(0, m); g.quadraticCurveTo(N * 0.6, m - N * 0.04, N * 0.74, m - N * 0.15); g.arc(N * 0.82, m, N * 0.17, -2.1, 2.1); g.quadraticCurveTo(N * 0.6, m + N * 0.04, 0, m); g.fill(); g.fillStyle = V.rgba([20, 4, 30], 0.9); g.beginPath(); g.ellipse(N * 0.83, m, N * 0.03, N * 0.1, 0, 0, TAU); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(N * 0.88, m - N * 0.06, N * 0.03, 0, TAU); g.fill(); });
       const lash = (g, s, k, c, w = 0.13) => { for (const [q, al, h] of [[1.9, 0.28, 0], [1, 1, 0.45]]) { g.fillStyle = V.rgba(V.hot(c, h), al * k); g.beginPath(); g.moveTo(-s, -s * w * q); g.quadraticCurveTo(s * 0.3, -s * w * q, s, s * 0.62); g.quadraticCurveTo(s * 0.1, s * w * q, -s, s * w * q); g.closePath(); g.fill(); } };
       // a lid, all lashes
       V.lay('lashes', (g, s, k, c, i) => lash(g, s * (i & 1 ? 0.7 : 1), k, c, 0.09), { n: 40, r0: 0.72, s0: 0.24, sj: 0.3, out: 1, size: 288 });
@@ -317,7 +318,7 @@
       // electricity: over your skin, and jumping from eye to eye
       { kind: 'arc', n: 1, every: [0.25, 0.8], life: 0.24, jag: 0.55, seg: 9, ends: (I) => { const a = Math.floor(Math.random() * NE); return [I.st.P[a], I.st.P[(a + 1 + Math.floor(Math.random() * 3)) % NE]]; }, width: [0.12, 0.05], color: ['#ffffff', '#c070ff'], alpha: 1 },
       // they weep
-      { at: (I) => I.st.P[(Math.random() * NE) | 0], shape: { k: 'point' }, rate: 7, life: [0.8, 1.2], speed: [0, 0.3], dir: 'down', acc: [0, 0, -8], tex: 'streak', stretch: 0.14, maxLen: 0.9, size: [0.08, 0.1, 0.06], alpha: [0, 1, 1, 0], pick: ['#ff70c0', '#c080ff'] },
+      { at: (I) => I.st.P[(Math.random() * NE) | 0], shape: { k: 'point' }, rate: 7, life: [0.8, 1.2], speed: [0, 0.3], dir: 'down', acc: [0, 0, -8], tex: 'weep', stretch: 0.14, maxLen: 0.9, size: [0.08, 0.1, 0.06], alpha: [0, 1, 1, 0], pick: ['#ff70c0', '#c080ff'] },
       // where you walk, they open under you
       { at: B(0.06), shape: { k: 'disk', r: 2.2 }, flat: [0, 0.01], yaw: 0, rate: 6, life: [1.4, 2.2], tex: 'slit', size: [0.8, 0.95, 0.8], sj: [0.6, 1.3], alpha: [1, 1, 1], pick: ['#b05aff', '#ff4a9a'], when: (I) => I.st.mv },
       // one great eye keeps trying to open round you: its lashes, and on the ground its iris
