@@ -304,7 +304,7 @@
   function drawEmitter(ctx, e, I, h, front, O, M) {
     const o = e.o, ps = e.ps;
     if (!ps.length) return;
-    ctx.globalCompositeOperation = e.add ? 'lighter' : 'source-over';
+    ctx.globalCompositeOperation = e.add ? K.ADD : 'source-over';
     const st = o.stretch || 0, al = o.alpha || [0, 1, 1, 0], sz = o.size === undefined ? 0.3 : o.size, ga = o.a === undefined ? 1 : o.a;
     const vis = e.vis === undefined ? 1 : e.vis;
     if (vis <= 0.004) return;
@@ -378,14 +378,47 @@
     }
     ctx.lineCap = 'butt';
   }
+  // one filled ribbon along P, its colour and fade running smoothly from end to end
+  function ribbon(ctx, P, front, h, wf, colf, alf) {
+    const n = P.length - 1, Q = P.map((p) => [p[0], BY(p[1], p[2])]), a = Q[0], b = Q[n];
+    const g = ctx.createLinearGradient(a[0], a[1], b[0], b[1] === a[1] && b[0] === a[0] ? b[1] + 0.01 : b[1]);
+    for (let k = 0; k <= 5; k++) g.addColorStop(k / 5, rgba(colf(k / 5), Math.min(1, Math.max(0, alf(k / 5)))));
+    ctx.fillStyle = g;
+    const side = (i) => (P[i - 1][1] + P[i][1]) / 2 >= h.y;
+    for (let i = 1; i <= n; ) {
+      if (side(i) !== front) { i++; continue; }
+      const i0 = i; while (i <= n && side(i) === front) i++;
+      const L = [], R = [];
+      for (let k = i0 - 1; k < i; k++) {
+        const p = Q[Math.max(0, k - 1)], q = Q[Math.min(n, k + 1)], dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy) || 1, w = wf(k / n) / 2;
+        L.push([Q[k][0] - (dy / l) * w, Q[k][1] + (dx / l) * w]); R.push([Q[k][0] + (dy / l) * w, Q[k][1] - (dx / l) * w]);
+      }
+      ctx.beginPath(); L.forEach((q, k) => (k ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]))); for (let k = R.length - 1; k >= 0; k--) ctx.lineTo(R[k][0], R[k][1]);
+      ctx.closePath(); ctx.fill();
+    }
+  }
   function drawBeam(ctx, it, I, h, front, P) {
     const o = it.o, cols = (o.color || ['#ffffff']).map(toRGB), W = o.width || [0.3, 0.3], al = o.alpha || 1, f = it.fade === undefined ? 1 : it.fade;
     const wf = (u) => seq(W, u), colf = (u) => seqRGB(cols, u), alf = (u) => seq(al, u) * f;
-    ctx.globalCompositeOperation = o.add === 0 ? 'source-over' : 'lighter';
+    ctx.globalCompositeOperation = o.add === 0 ? 'source-over' : K.ADD;
+    // a wide beam is laid as soft-edged ribbons: thick strokes would show their round ends as a
+    // row of discs all the way along it
+    if (!o.jag && Math.max(wf(0), wf(0.5), wf(1)) * (o.glow || 3) > 1.2) {
+      const G = o.glow || 3;
+      for (const k of [1, 0.87, 0.74, 0.61, 0.48, 0.35, 0.22]) ribbon(ctx, P, front, h, (u) => wf(u) * G * k, colf, (u) => alf(u) * 0.055);
+      for (const k of [1, 0.72, 0.46]) ribbon(ctx, P, front, h, (u) => wf(u) * k, colf, (u) => alf(u) * 0.2);
+      if (o.core !== 0) for (const k of [0.34, 0.2]) ribbon(ctx, P, front, h, (u) => wf(u) * k, (u) => hot(colf(u), 0.8), (u) => alf(u) * 0.5);
+      flowAlong(ctx, it, h, front, P, colf, alf);
+      return;
+    }
     strokeStrip(ctx, P, front, h, (u) => wf(u) * (o.glow || 3), colf, (u) => alf(u) * 0.18);
     strokeStrip(ctx, P, front, h, wf, colf, (u) => alf(u) * 0.6);
     if (o.core !== 0) strokeStrip(ctx, P, front, h, (u) => wf(u) * 0.3, (u) => hot(colf(u), 0.8), alf);
-    // pulses running along it
+    flowAlong(ctx, it, h, front, P, colf, alf);
+  }
+  // pulses running along a beam
+  function flowAlong(ctx, it, h, front, P, colf, alf) {
+    const o = it.o;
     if (o.flow) {
       const n = o.flow.n || 3, spd = o.flow.speed || 1, s = o.flow.size || 0.5;
       for (let k = 0; k < n; k++) {
@@ -446,7 +479,7 @@
             if (it.kind === 'ring') it.list.push({ age: 0, O, ax: o.axis ? o.axis(I, h) : [[1, 0, 0], [0, 1, 0]] });
             else for (let k = 0; k < (o.n || 1); k++) { const [a, b] = o.ends(I, h, O); it.list.push({ age: 0, a, b, P: beamPts(o, I, h, a, b, null, o.seg || 9) }); }
           }
-          for (const r of it.list) { r.age += dt; if (it.kind === 'arc' && o.jag && Math.random() < dt * 20) r.P = beamPts(o, I, h, r.a, r.b, null, o.seg || 9); }
+          for (const r of it.list) { r.age += dt; if (o.local && it.kind === 'ring') r.O = anchor(o, h); if (it.kind === 'arc' && o.jag && Math.random() < dt * 20) r.P = beamPts(o, I, h, r.a, r.b, null, o.seg || 9); }
           it.list = it.list.filter((r) => r.age < (o.life || 1));
         }
       }
@@ -518,7 +551,7 @@
       const em = sg.emission !== undefined ? sg.emission : Math.min(1, Math.max(0, (dk - 0.15) / 0.3));
       ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
       if (em < 0.99) { ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1 - em; ctx.drawImage(EM, 0, 0, w, hg, x0, y0, w, hg); }
-      if (em > 0.01) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = em; ctx.drawImage(EM, 0, 0, w, hg, x0, y0, w, hg); }
+      if (em > 0.01) { ctx.globalCompositeOperation = K.ADD; ctx.globalAlpha = em; ctx.drawImage(EM, 0, 0, w, hg, x0, y0, w, hg); }
       ctx.restore();
     }
     // soft layers (lo: 1, big clouds and hazes) are drawn at a quarter of the resolution, your body
@@ -539,7 +572,7 @@
       if (h.faces && h.faces.length && A.R.drawSilhouette) A.R.drawSilhouette(LOX, h.faces, '#000');
       LOX.globalCompositeOperation = 'source-over'; LOX.setTransform(MS);
       for (const it of list) drawItem(LOX, it, h, 'front', true, MS);
-      EMX.save(); EMX.setTransform(1, 0, 0, 1, 0, 0); EMX.globalCompositeOperation = 'lighter'; EMX.globalAlpha = 1;
+      EMX.save(); EMX.setTransform(1, 0, 0, 1, 0, 0); EMX.globalCompositeOperation = K.ADD; EMX.globalAlpha = 1;
       EMX.drawImage(LO, 0, 0, lw - 2, lh - 2, 0, 0, (lw - 2) / LK, (lh - 2) / LK);
       EMX.restore();
     }
@@ -554,7 +587,7 @@
         if (it.kind === 'glow') {
           const O = anchor(o, h);
           if (!isGround && ((O[1] + (o.zb || 0) >= hh.y) !== front)) return;
-          ctx.globalCompositeOperation = o.add === 0 ? 'source-over' : 'lighter';
+          ctx.globalCompositeOperation = o.add === 0 ? 'source-over' : K.ADD;
           const r = seq(o.r || 2, 0) * (1 + (o.pulse ? o.pulse[0] * Math.sin(it.t * o.pulse[1]) : 0));
           ctx.globalAlpha = Math.min(1, (o.alpha === undefined ? 0.5 : o.alpha) * f);
           if (isGround) { ctx.save(); K.ground(ctx, O[0], O[1], O[2]); ctx.drawImage(V.tex(o.tex || 'soft', o.color || '#ffffff'), -r, -r, r * 2, r * 2); ctx.restore(); }
@@ -565,7 +598,7 @@
         } else if (it.kind === 'trail') {
           const pts = it.pts, cols = (o.color || ['#ffffff']).map(toRGB), W = o.width || [0.3, 0];
           if (pts.length > 1) {
-            ctx.globalCompositeOperation = o.add === 0 ? 'source-over' : 'lighter';
+            ctx.globalCompositeOperation = o.add === 0 ? 'source-over' : K.ADD;
             const al = o.alpha || [1, 0];
             strokeStrip(ctx, pts, front, hh, (u) => seq(W, u) * (o.glow || 2.5), (u) => seqRGB(cols, u), (u) => seq(al, u) * 0.2 * f);
             strokeStrip(ctx, pts, front, hh, (u) => seq(W, u), (u) => seqRGB(cols, u), (u) => seq(al, u) * f);
@@ -577,7 +610,7 @@
             if (o.trail) {
               const tr = it.trails[i], tc = (o.trail.color || [bc]).map(toRGB), TW = o.trail.width || [0.25, 0];
               if (tr.length > 1) {
-                ctx.globalCompositeOperation = o.trail.add === 0 ? 'source-over' : 'lighter';
+                ctx.globalCompositeOperation = o.trail.add === 0 ? 'source-over' : K.ADD;
                 const tal = o.trail.alpha || [0.9, 0];
                 strokeStrip(ctx, tr, front, hh, (u) => seq(TW, u) * 3, (u) => seqRGB(tc, u), (u) => seq(tal, u) * 0.18 * f);
                 strokeStrip(ctx, tr, front, hh, (u) => seq(TW, u), (u) => seqRGB(tc, u), (u) => seq(tal, u) * f);
@@ -587,7 +620,7 @@
             if ((p[1] >= hh.y) !== front) continue;
             if (o.body === false) continue;
             if (o.draw) { o.draw(ctx, p, i, I, h, it); continue; }
-            ctx.globalCompositeOperation = b.add === 0 ? 'source-over' : 'lighter';
+            ctx.globalCompositeOperation = b.add === 0 ? 'source-over' : K.ADD;
             const s = b.size || 0.4, img = V.tex(b.tex || 'glow', Array.isArray(bc) && typeof bc[0] !== 'number' ? bc[i % bc.length] : bc);
             ctx.globalAlpha = f; ctx.drawImage(img, p[0] - s, BY(p[1], p[2]) - s, s * 2, s * 2); ctx.globalAlpha = 1;
           }
@@ -596,7 +629,7 @@
             const k = r.age / (o.life || 1), rad = seq(o.r || [0.5, 4], k), a = seq(o.alpha || [0.8, 0], k) * f, w = seq(o.width || [0.2, 0.05], k);
             if (a <= 0.004) continue;
             const [U, W2] = r.ax, col = seqRGB((o.color || ['#ffffff']).map(toRGB), k);
-            ctx.globalCompositeOperation = o.add === 0 ? 'source-over' : 'lighter';
+            ctx.globalCompositeOperation = o.add === 0 ? 'source-over' : K.ADD;
             if (isGround) {
               ctx.save(); K.ground(ctx, r.O[0], r.O[1], r.O[2]);
               ctx.strokeStyle = rgba(col, a * 0.25); ctx.lineWidth = w * 3; ctx.beginPath(); ctx.arc(0, 0, rad, 0, TAU); ctx.stroke();
@@ -617,7 +650,7 @@
         } else if (it.kind === 'sigil') {
           if (!isGround) return;
           const O = anchor(o, h), img = sigilTex(o);
-          ctx.globalCompositeOperation = o.add === 0 ? 'source-over' : 'lighter';
+          ctx.globalCompositeOperation = o.add === 0 ? 'source-over' : K.ADD;
           ctx.save(); K.ground(ctx, O[0], O[1], O[2]); ctx.rotate(it.t * (o.spin || 0.2));
           const r = o.r || 2.5, pa = o.pulse ? 1 + o.pulse[0] * Math.sin(it.t * o.pulse[1]) : 1;
           ctx.globalAlpha = Math.min(1, (o.alpha === undefined ? 0.7 : o.alpha) * f * pa);
@@ -626,7 +659,7 @@
         } else if (it.kind === 'band') {
           // a ring that stays: a halo or a belt of dust, round in 3D, split in front of and behind you
           const O = anchor(o, h), ax = o.axis(I, h), col = toRGB(o.color || '#ffffff'), a = (o.alpha === undefined ? 0.5 : o.alpha) * f;
-          ctx.globalCompositeOperation = o.add === 0 ? 'source-over' : 'lighter';
+          ctx.globalCompositeOperation = o.add === 0 ? 'source-over' : K.ADD;
           for (const [ww, aa, hc] of [[o.glow || 4, 0.16, 0], [1, 0.7, 0.35]]) {
             ctx.strokeStyle = rgba(hot(col, hc), a * aa); ctx.lineWidth = (o.width || 0.1) * ww; ctx.beginPath();
             K.ring3(ctx, O[0], O[1], O[2], seq(o.r || 3, 0), ax[0], ax[1], front, hh.y, 72); ctx.stroke();

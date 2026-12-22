@@ -1639,31 +1639,31 @@
   }
 
   // =====================================================================
-  // PRIMORDIAL — you have not been born yet. A cosmic egg is round you: two solid halves of
-  // dark, oil-slick shell, cracked open at the front, with the first light of everything pouring
-  // out of the split. Walk and it closes round you and you curl up; stand still and the halves
-  // swing open like doors and you unfurl. Whatever is inside has a heartbeat, and the small first
-  // sea under you ripples with it. The shell is a real 3D shell, thick at its broken edges.
+  // PRIMORDIAL — you have not been born yet. A cosmic egg is round you: two solid halves of black
+  // shell, thick and gold at the break, and the whole inside of it is sky — clouds of the first
+  // nebula moving over the wall, and the first star burning at the top of it over your head. Gold
+  // runs in the cracks and brightens with a heartbeat. Four new worlds circle it on one tilted
+  // plane, each turning, each lit on the side that faces the egg. Walk and the halves draw in round
+  // you and you curl up; stand still and they swing open like doors and you unfurl.
   // =====================================================================
   {
-    const RH = 3.5, RV = 5.1, NT = 10, NP = 14;
-    const HUES = ['#ff7af0', '#7af8ff', '#fff0a8', '#b48cff'];
-    const conic = (ctx, a, cols) => {
-      if (!ctx.createConicGradient) return cols[0];
-      const g = ctx.createConicGradient(a, 0, 0);
-      cols.forEach((c, i) => g.addColorStop(i / (cols.length - 1), c));
-      return g;
-    };
+    const F = K.surf, RH = 3.8, RV = 5.6, NT = 11, NP = 16;
     // the broken edges: the back seam is a hairline crack, the front a big jagged hole
     const ZB = [], ZF = [];
     for (let j = 0; j <= NP; j++) { ZB.push((A.hash(j * 3.7) - 0.5) * 0.22); ZF.push(0.42 + A.hash(j * 5.3) * 0.38 + (j % 2) * 0.16); }
-    // stars and first light inside the egg, at real depths round you
+    // stars hung inside the egg, at real depths round you
     const INSIDE = [];
-    for (let k = 0; k < 48; k++) INSIDE.push({ a: A.hash(k * 1.7) * TAU, r: 0.8 + A.hash(k * 2.3) * 2.3, z: (A.hash(k * 3.1) * 2 - 1) * 3.8, s: 0.03 + A.hash(k * 4.9) * 0.04, c: HUES[k % 4], ph: A.hash(k) * TAU });
+    for (let k = 0; k < 40; k++) INSIDE.push({ a: A.hash(k * 1.7) * TAU, r: 1.4 + A.hash(k * 2.3) * 1.9, z: (A.hash(k * 3.1) * 2 - 1) * 4, s: 0.03 + A.hash(k * 4.9) * 0.05, c: ['#ffffff', '#ffe0b0', '#d0e8ff', '#ffc8f0'][k % 4], ph: A.hash(k) * TAU });
+    // cracks run in from the broken edge, from corner to corner of the shell's own facets
+    const CRACK = [];
+    { const rr = K.rng(63); for (let n = 0; n < 6; n++) { let j = 1 + Math.floor((n + rr()) * (NP - 2) / 6), i = NT; const P = [[j, i]], len = 4 + Math.floor(rr() * 7); for (let q = 0; q < len && i > 1; q++) { if (rr() < 0.75) i--; j = Math.max(1, Math.min(NP - 1, j + Math.floor(rr() * 3) - 1)); P.push([j, i]); if (q === 2 && rr() < 0.7) { const B = [[j, i]]; let bj = j, bi = i; for (let w = 0; w < 3 && bi > 1; w++) { bi--; bj = Math.max(1, Math.min(NP - 1, bj + (rr() < 0.5 ? 1 : -1))); B.push([bj, bi]); } CRACK.push(B); } } CRACK.push(P); } }
+    // the sky on the inside wall: a warm nebula and a cold one, mixed by a third cloud
+    const WARM = F.ramp([[0, '#0b0524'], [0.3, '#34106e'], [0.52, '#a01c8c'], [0.7, '#ff4f7a'], [0.86, '#ffb45c'], [1, '#fff3d0']]), COLD = F.ramp([[0, '#060a2a'], [0.35, '#123a96'], [0.6, '#1c8ed8'], [0.82, '#5cf0e0'], [1, '#f0fffa']]);
+    const smp = (m, la, lo) => { const x = ((lo % 1) + 1) % 1 * 256, i = x | 0, f = x - i, r = Math.max(0, Math.min(127, (la * 128) | 0)) * 256; return m[r + i] * (1 - f) + m[r + ((i + 1) & 255)] * f; };
     // one half of the shell (side -1 left, 1 right) as quads in the world, with which way each faces
     function shell(I, h, side, out) {
       const st = I.st, d = K.dirs(h), E = st.E, t = I.t;
-      const psi = st.open, gap = 0.15 + 0.5 * st.calm, sc = 1 + st.beat * 0.025;
+      const psi = st.open, gap = 0.2 + 0.55 * st.calm, sc = 1 + st.beat * 0.02;
       const cps = Math.cos(psi), sps = Math.sin(psi);
       const P = (th, ph, k) => {
         const sp = Math.sin(ph), rh = RH * (1 - 0.12 * Math.cos(ph)) * k * sc;
@@ -1679,175 +1679,179 @@
       const V = [], VI = [];
       for (let j = 0; j <= NP; j++) {
         const ph = 0.06 + (j / NP) * (Math.PI - 0.12), row = [], rowi = [];
-        for (let i = 0; i <= NT; i++) { const th = A.lerp(th0(j), th1(j), i / NT); row.push(P(th, ph, 1)); if (i === NT || i === 0) rowi.push(P(th, ph, 0.9)); }
+        for (let i = 0; i <= NT; i++) { const th = A.lerp(th0(j), th1(j), i / NT); row.push(P(th, ph, 1)); if (i === NT || i === 0) rowi.push(P(th, ph, 0.86)); }
         V.push(row); VI.push(rowi);
       }
+      st.V[side < 0 ? 0 : 1] = V;
       const cx = E[0], cy = E[1], cz = E[2];
-      const face = (a, b, c, e, kind, hue) => {
+      const face = (a, b, c, e, kind, la, lo) => {
         const mx = (a[0] + b[0] + c[0] + e[0]) / 4, my = (a[1] + b[1] + c[1] + e[1]) / 4, mz = (a[2] + b[2] + c[2] + e[2]) / 4;
         // the normal, turned to point out of the egg
         const ux = c[0] - a[0], uy = c[1] - a[1], uz = c[2] - a[2], vx = e[0] - b[0], vy = e[1] - b[1], vz = e[2] - b[2];
         let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
         const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
         if (nx * (mx - cx) + ny * (my - cy) + nz * (mz - cz) < 0) { nx = -nx; ny = -ny; nz = -nz; }
-        out.push({ p: [a, b, c, e], d: my * C + mz * S, f: my >= h.y, vis: ny * C + nz * S, n: [nx, ny, nz], kind, hue });
+        out.push({ p: [a, b, c, e], d: my * C + mz * S, f: my >= h.y, vis: ny * C + nz * S, n: [nx, ny, nz], kind, la, lo });
       };
-      for (let j = 0; j < NP; j++) for (let i = 0; i < NT; i++) face(V[j][i], V[j][i + 1], V[j + 1][i + 1], V[j + 1][i], 0, i * 22 + j * 14 + t * 40 + side * 60);
+      for (let j = 0; j < NP; j++) for (let i = 0; i < NT; i++) face(V[j][i], V[j][i + 1], V[j + 1][i + 1], V[j + 1][i], 0, 0.06 + 0.88 * (j + 0.5) / NP, (side > 0 ? 0.5 : 0) + (i + 0.5) / NT * 0.42);
       // thickness along both broken edges
-      for (let j = 0; j < NP; j++) for (const e of [0, 1]) { const i = e ? NT : 0; face(V[j][i], VI[j][e], VI[j + 1][e], V[j + 1][i], 1, 0); }
+      for (let j = 0; j < NP; j++) for (const e of [0, 1]) { const i = e ? NT : 0; face(V[j][i], VI[j][e], VI[j + 1][e], V[j + 1][i], 1, j / NP, e); }
     }
     function drawShell(ctx, I, h, front) {
       const st = I.st, t = I.t;
       if (!front || st.shT !== I.t) { st.sh = []; shell(I, h, -1, st.sh); shell(I, h, 1, st.sh); st.sh.sort((p, q) => p.d - q.d); st.shT = I.t; }
-      const ga = front ? 0.84 : 1;
+      // (what is in front of you goes thin while it is shut, so you can still be seen in there)
+      const ga = front ? 0.5 + 0.42 * st.calm : 1, W1 = F.soft('cloud', 4), W2 = F.soft('gran', 6), star = [st.E[0], st.E[1] - 0.2, st.E[2] + 2.9];
       ctx.lineJoin = 'round';
-      for (const F of st.sh) {
-        if (F.f !== front) continue;
-        const q = F.p; let col;
-        if (F.kind === 1) col = [255, 226, 255];
-        else if (F.vis > 0) {
-          // outside: dark shell with a slow oil-slick sheen, lit from above
-          const L = 0.45 + 0.55 * Math.max(0, F.n[2] * 0.75 - F.n[0] * 0.3 + F.n[1] * 0.2);
-          const hs = A.hslRgb(F.hue, 80, 62), sh = 0.12 + 0.18 * Math.max(0, Math.sin(F.hue * 0.05 - t * 0.7));
-          col = [(34 + hs[0] * sh) * L, (22 + hs[1] * sh) * L, (70 + hs[2] * sh) * L];
+      if (!front) { ctx.fillStyle = '#1c0f3c'; ctx.beginPath(); for (const f of st.sh) { if (f.f) continue; const q = f.p; for (let k = 0; k < 4; k++) { const x = q[k][0], y = BY(q[k][1], q[k][2]); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.closePath(); } ctx.fill('nonzero'); }
+      for (const f of st.sh) {
+        if (f.f !== front) continue;
+        const q = f.p, m = [(q[0][0] + q[2][0]) / 2, (q[0][1] + q[2][1]) / 2, (q[0][2] + q[2][2]) / 2]; let col;
+        // how near it is to the first star, and so how brightly lit
+        const ds = Math.hypot(m[0] - star[0], m[1] - star[1], m[2] - star[2]), lit = 1 / (1 + ds * ds * 0.045);
+        if (f.kind === 1) { const l = 0.62 + 0.5 * lit + 0.25 * st.beat + 0.2 * Math.sin(f.la * 40); const m = Math.min(1, l), w = Math.max(0, l - 1) * 0.8; col = [255 * m, 160 * m + 70 * w, 84 * m + 130 * w]; }
+        else if (f.vis > 0) {
+          // outside: black shell, a cold sheen where it turns away and a little light from above
+          const L = Math.max(0, f.n[2] * 0.8 - f.n[0] * 0.35 + f.n[1] * 0.15), e = Math.pow(1 - Math.min(1, f.vis), 2), v = smp(W2, f.la, f.lo + 0.02 * t) / 255;
+          col = [22 + 44 * L + 92 * e + 26 * v, 15 + 36 * L + 62 * e + 14 * v, 44 + 70 * L + 150 * e + 40 * v];
         } else {
-          // inside: lit by what is in there, every colour at once
-          const hs = A.hslRgb(F.hue * 1.5, 75, 50 + 16 * st.beat), pe = 0.25 + 0.35 * Math.max(0, -F.n[2]);
-          col = [hs[0] * 0.6 + 70 * pe + 26, hs[1] * 0.6 + 60 * pe + 14, hs[2] * 0.6 + 90 * pe + 60];
+          // inside: sky
+          const v = Math.min(255, smp(W1, f.la, f.lo + t * 0.012) * (0.62 + 0.75 * lit) + 34 * st.beat), k = cl((smp(W2, f.la, f.lo * 0.7 - t * 0.008) / 255 - 0.38) * 3.4), a = F.at(WARM, v), b = F.at(COLD, v);
+          col = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
         }
-        ctx.fillStyle = 'rgba(' + (col[0] | 0) + ',' + (col[1] | 0) + ',' + (col[2] | 0) + ',' + ga + ')';
+        ctx.fillStyle = 'rgba(' + Math.min(255, col[0] | 0) + ',' + Math.min(255, col[1] | 0) + ',' + Math.min(255, col[2] | 0) + ',' + ga + ')';
         ctx.beginPath();
         for (let k = 0; k < 4; k++) { const x = q[k][0], y = BY(q[k][1], q[k][2]); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
         ctx.closePath(); ctx.fill();
-        if (!front) { ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 0.03; ctx.stroke(); }
       }
-      // the broken front edges burn with the light behind them
-      K.add(ctx);
-      for (const F of st.sh) {
-        if (F.f !== front || F.kind !== 1) continue;
-        const a = F.p[0], b = F.p[3];
-        ctx.strokeStyle = A.rgb(HUES[Math.floor(t * 2) % 4], 0.35 + 0.4 * st.calm + 0.3 * st.beat); ctx.lineWidth = 0.14;
-        ctx.beginPath(); ctx.moveTo(a[0], BY(a[1], a[2])); ctx.lineTo(b[0], BY(b[1], b[2])); ctx.stroke();
-      }
-      K.norm(ctx);
+      // gold in the cracks, and along the lip of the break
+      K.add(ctx); ctx.lineCap = 'round';
+      const path = new Path2D();
+      for (const V of st.V) if (V) for (const P of CRACK) { let on = false; for (let k = 1; k < P.length; k++) { const a = V[P[k - 1][0]][P[k - 1][1]], b = V[P[k][0]][P[k][1]]; if (((a[1] + b[1]) / 2 >= h.y) !== front) { on = false; continue; } if (!on) path.moveTo(a[0], BY(a[1], a[2])); path.lineTo(b[0], BY(b[1], b[2])); on = true; } }
+      const g = 0.45 + 0.55 * st.beat;
+      ctx.strokeStyle = A.rgb('#ff9a3c', (0.3 * g + 0.08) * ga); ctx.lineWidth = 0.3; ctx.stroke(path); ctx.strokeStyle = A.rgb('#ffd98a', (0.5 + 0.4 * g) * ga); ctx.lineWidth = 0.06; ctx.stroke(path);
+      ctx.beginPath(); for (const f of st.sh) { if (f.f !== front || f.kind !== 1 || !f.lo) continue; const a = f.p[0], b = f.p[3]; ctx.moveTo(a[0], BY(a[1], a[2])); ctx.lineTo(b[0], BY(b[1], b[2])); }
+      ctx.strokeStyle = A.rgb('#ffe9b8', 0.6 + 0.4 * st.beat); ctx.lineWidth = 0.07; ctx.stroke();
+      ctx.lineCap = 'butt'; K.norm(ctx);
     }
-    // the light inside: soft colour round you, at real depths, and a heart
+    // the stars hung inside it
     function inner(ctx, I, h, front) {
-      const st = I.st, t = I.t, E = st.E, a0 = t * 0.25, op = 0.45 + 0.55 * st.calm;
+      const st = I.st, t = I.t, E = st.E, op = 0.5 + 0.5 * st.calm;
       K.add(ctx);
-      for (let k = 0; k < 5; k++) {
-        const a = a0 + k * 1.26, x = E[0] + Math.cos(a) * 1.9, y = E[1] + Math.sin(a) * 1.6 - 0.6, z = E[2] + Math.sin(t * 0.6 + k * 2) * 2.4;
-        if ((y >= h.y) !== front) continue;
-        K.glow(ctx, HUES[k % 4], x, BY(y, z), 3.2 + st.beat * 1.2, (front ? 0.16 : 0.32) * op);
-      }
       for (const s of INSIDE) {
-        const a = s.a + t * 0.15, x = E[0] + Math.cos(a) * s.r, y = E[1] + Math.sin(a) * s.r * 0.8 - 0.3, z = E[2] + s.z;
+        const a = s.a + t * 0.08, x = E[0] + Math.cos(a) * s.r, y = E[1] + Math.sin(a) * s.r * 0.8 - 0.3, z = E[2] + s.z;
         if ((y >= h.y) !== front) continue;
-        ctx.fillStyle = A.rgb(s.c, (0.5 + 0.5 * Math.sin(t * 3 + s.ph)) * op); const sz = s.s * (1 + st.beat * 0.6);
-        ctx.fillRect(x - sz, BY(y, z) - sz, sz * 2, sz * 2);
+        const k = 0.55 + 0.45 * Math.sin(t * 2.4 + s.ph); ctx.fillStyle = A.rgb(s.c, k * op); K.flare(ctx, x, BY(y, z), s.s * (2.2 + 2 * k), 0.2, 0); ctx.fill();
       }
-      if (!front) { const hc = K.chest(h, -0.6, 0.2); K.glow(ctx, '#ffe8ff', hc[0], BY(hc[1], hc[2]), 1.6 + st.beat * 2.2, 0.28 + 0.35 * st.beat); }
       K.norm(ctx);
     }
-    // when it opens, light pours out of the crack: long beams fanning out through the opening
-    const RAYS = [];
-    for (let k = 0; k < 11; k++) RAYS.push({ yaw: (A.hash(k * 6.1) - 0.5) * 2.1, pit: (A.hash(k * 2.9) - 0.4) * 1.1, L: 8 + A.hash(k * 3.3) * 7, w: 0.5 + A.hash(k * 8.7) * 0.9, c: HUES[k % 4], ph: A.hash(k) * TAU });
-    function rays(ctx, I, h, front) {
-      const st = I.st, t = I.t, E = st.E, d = K.dirs(h), op = K.ease((st.calm - 0.35) / 0.65) * (0.8 + 0.4 * st.beat);
-      if (op <= 0.01) return;
+    // the first star, burning at the top of the egg, and the few long rays that leave it
+    const FSTAR = F.ramp([[0, '#c8307a'], [0.35, '#ff8a5a'], [0.6, '#ffd890'], [0.82, '#fffbe8'], [1, '#e8ffff']]), FA = F.curve((z) => 1), FU = F.curve((z) => 0.02 + 0.2 * z);
+    const RAYS = [[-1.25, 10, 1.5, '#ff6ab0'], [-0.72, 13, 1.1, '#ffc46a'], [-0.24, 11.5, 0.9, '#7ae8ff'], [0.3, 13.5, 1.2, '#ffd890'], [0.8, 11, 1.4, '#9a7aff'], [1.32, 10, 1.3, '#5ad8ff']];
+    const shaft = () => F.tex('pshaft', 48, 128, (u, v) => { const x = Math.abs(u * 2 - 1) / (0.16 + 0.84 * v); if (x >= 1) return null; return [255, 255, 255, Math.pow(1 - x, 1.4) * Math.min(1, v * 9) * Math.pow(1 - v, 1.3)]; });
+    const TINT = {}; const tinted = (c) => TINT[c] || (TINT[c] = (() => { const cv = document.createElement('canvas'); cv.width = 48; cv.height = 128; const g = cv.getContext('2d'); g.drawImage(shaft(), 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = c; g.fillRect(0, 0, 48, 128); return cv; })());
+    function firstStar(ctx, I, h, pass) {
+      if (pass !== 'back') return;
+      const st = I.st, t = I.t, E = st.E, x = E[0], y = BY(E[1] - 0.2, E[2] + 2.9), op = 0.35 + 0.65 * st.calm, R = 0.98 * (1 + 0.07 * st.beat);
       K.add(ctx);
-      for (const r of RAYS) {
-        const cy = Math.cos(r.yaw), sy = Math.sin(r.yaw), cp = Math.cos(r.pit), L = r.L * (0.9 + 0.1 * Math.sin(t * 0.8 + r.ph));
-        const dx = (d.fx * cy + d.rx * sy) * cp, dy = (d.fy * cy + d.ry * sy) * cp, dz = Math.sin(r.pit);
-        const x0 = E[0] + dx * RH * 0.7, y0 = E[1] + dy * RH * 0.7, z0 = E[2] + dz * RV * 0.5, x1 = x0 + dx * L, y1 = y0 + dy * L, z1 = z0 + dz * L;
-        if (((y0 + y1) / 2 >= h.y) !== front) continue;
-        const s0 = [x0, BY(y0, z0)], s1 = [x1, BY(y1, z1)], nx = -(s1[1] - s0[1]), ny = s1[0] - s0[0], nl = Math.hypot(nx, ny) || 1;
-        const w0 = 0.15, w1 = r.w * 1.6, ux = nx / nl, uy = ny / nl;
-        const g = ctx.createLinearGradient(s0[0], s0[1], s1[0], s1[1]);
-        g.addColorStop(0, A.rgb('#ffffff', 0.38 * op)); g.addColorStop(0.25, A.rgb(r.c, 0.22 * op)); g.addColorStop(1, A.rgb(r.c, 0));
-        ctx.fillStyle = g;
-        ctx.beginPath(); ctx.moveTo(s0[0] + ux * w0, s0[1] + uy * w0); ctx.lineTo(s1[0] + ux * w1, s1[1] + uy * w1); ctx.lineTo(s1[0] - ux * w1, s1[1] - uy * w1); ctx.lineTo(s0[0] - ux * w0, s0[1] - uy * w0); ctx.closePath(); ctx.fill();
-      }
+      K.glow(ctx, '#ff9a6a', x, y, R * 4.4, (0.42 + 0.25 * st.beat) * op); K.glow(ctx, '#ffe0a0', x, y, R * 2.1, 0.5 * op);
       K.norm(ctx);
+      const o = st.so || (st.so = F.orb(I.q < 0.6 ? 48 : 72));
+      F.paint(o, { t, a: F.map('gran'), b: F.map('veins'), ra: t * 0.5, rb: -t * 0.35, ramp: FSTAR, az: FA, up: FU }); F.put(ctx, o, x, y, R);
+      K.add(ctx); ctx.fillStyle = A.rgb('#fff6e0', 0.75 * op); K.flare(ctx, x, y, R * (2.5 + 0.5 * st.beat), 0.045, 0); ctx.fill(); K.norm(ctx);
     }
-    // the egg hangs in the first night: clouds of every colour drifting round it, stars lighting
-    // and being born, four young worlds circling on their own tilts, two belts of dust, a pillar of
-    // light out of its crown, a ring of creation thrown off at every heartbeat, comets falling in,
-    // the oldest runes turning round it, and a great sigil on the floor
-    const PV = A.FX.V, HX = HUES.map(A.hex);
+    // the four worlds: small shaded balls, turning, with their night side away from the egg
+    const WORLD = [
+      { r: 6.4, w: 0.36, s: 0.62, m: 'veins', n: 'gran', c: [[0, '#1a0806'], [0.45, '#5a1408'], [0.66, '#ff5a14'], [1, '#ffe890']] },
+      { r: 7.9, w: 0.27, s: 1.08, m: 'bands', n: 'bands', ring: 1, c: [[0, '#7a4a8a'], [0.4, '#e0a0b0'], [0.7, '#ffe0b8'], [1, '#fff8ea']] },
+      { r: 9.4, w: 0.21, s: 0.8, m: 'cloud', n: 'gran', c: [[0, '#04184a'], [0.48, '#0c5cb8'], [0.56, '#2aa86a'], [0.7, '#8ad070'], [0.85, '#ffffff'], [1, '#ffffff']] },
+      { r: 10.9, w: 0.16, s: 0.7, m: 'gran', n: 'veins', c: [[0, '#1a5a7a'], [0.5, '#7ad8e8'], [0.8, '#e0fbff'], [1, '#ffffff']] },
+    ];
+    const WAZ = F.curve((z) => 1), WLZ = F.curve((z) => 0.55 + 0.45 * z), TLT = [0.2, -0.26];
+    const wpos = (I, i) => { const q = WORLD[i], a = I.t * q.w + i * 1.72 + 0.4, x = Math.cos(a) * q.r, y = Math.sin(a) * q.r; return [I.st.E[0] + x, I.st.E[1] + y * 0.93, I.st.E[2] + x * TLT[0] - y * TLT[1] - 0.4]; };
+    const night = () => F.tex('nightside', 64, 64, (u, v) => { const x = u * 2 - 1, y = v * 2 - 1, r = Math.hypot(x, y); if (r > 1) return null; const z = Math.sqrt(1 - r * r), l = -x * 0.86 + z * 0.5; return [6, 3, 26, cl(0.62 - l * 0.95) * 0.94 * cl((1 - r) * 32)]; });
+    function worlds(ctx, I, h, front) {
+      const st = I.st, t = I.t, O = st.wo || (st.wo = WORLD.map(() => F.orb(I.q < 0.6 ? 32 : 48))), L = WORLD.map((q, i) => [i, wpos(I, i)]).sort((a, b) => a[1][1] - b[1][1]), sx = st.E[0], sy = BY(st.E[1], st.E[2]);
+      for (const [i, p] of L) {
+        if ((p[1] >= h.y) !== front) continue;
+        const q = WORLD[i], x = p[0], y = BY(p[1], p[2]), dir = Math.atan2(sy - y, sx - x);
+        const ring = (near) => { if (!q.ring) return; ctx.save(); ctx.translate(x, y); ctx.rotate(-0.36); ctx.scale(1, 0.34); for (const [r, w, c] of [[1.95, 0.34, 'rgba(255,214,170,0.85)'], [1.58, 0.2, 'rgba(190,130,170,0.8)']]) { ctx.strokeStyle = c; ctx.lineWidth = w * q.s; ctx.beginPath(); ctx.arc(0, 0, r * q.s, near ? 0 : Math.PI, near ? Math.PI : TAU); ctx.stroke(); } ctx.restore(); };
+        ring(false);
+        q.rp = q.rp || F.ramp(q.c);
+        F.paint(O[i], { t, a: F.map(q.m), b: F.map(q.n), ra: t * (0.5 - i * 0.06), rb: t * (0.5 - i * 0.06), ramp: q.rp, az: WAZ, lz: WLZ }); F.put(ctx, O[i], x, y, q.s);
+        ctx.save(); ctx.translate(x, y); ctx.rotate(dir + Math.PI); ctx.drawImage(night(), -q.s * 1.02, -q.s * 1.02, q.s * 2.04, q.s * 2.04); ctx.restore();
+        ring(true);
+      }
+    }
+    // the light of the clouds behind it all, and the star's long rays: laid together small, about 25
+    // times a second, then drawn once. The egg and the worlds are cut out of the clouds' light, so it
+    // never veils them; by day the clouds need none.
+    function skyLight(ctx, I, h, pass) {
+      if (pass !== 'back') return;
+      const st = I.st, t = I.t, E = st.E, x = E[0], r = 13.2, yy = BY(E[1] - 1, E[2] + 1.4), N = 200, k = N / (2 * r), dk = h.preview ? 0.7 : A.Biomes && A.Biomes.darkness ? A.Biomes.darkness() : 0;
+      if (!st.skc || !st.sh) return;
+      const lc = st.skl || (st.skl = document.createElement('canvas')); if (lc.width !== N) lc.width = lc.height = N;
+      if (Math.abs(t - (st.sklt || -9)) > 0.036) {
+        st.sklt = t; const g = lc.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, N, N);
+        if (dk > 0.05) { g.globalAlpha = Math.min(1, dk * 1.4) * (0.55 + 0.12 * st.beat); g.drawImage(st.skc, 0, 0, N, N); g.globalAlpha = 1; }
+        g.setTransform(k, 0, 0, k, (r - x) * k, (r - yy) * k);
+        if (dk > 0.05) {
+          g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; g.beginPath();
+          for (const f of st.sh) { const q = f.p, s1 = (q[1][0] - q[0][0]) * (BY(q[2][1], q[2][2]) - BY(q[0][1], q[0][2])) - (q[2][0] - q[0][0]) * (BY(q[1][1], q[1][2]) - BY(q[0][1], q[0][2])); for (let n = 0; n < 4; n++) { const v = q[s1 < 0 ? 3 - n : n], X = v[0], Y = BY(v[1], v[2]); n ? g.lineTo(X, Y) : g.moveTo(X, Y); } g.closePath(); }
+          for (let i = 0; i < WORLD.length; i++) { const p = wpos(I, i), X = p[0], Y = BY(p[1], p[2]); g.moveTo(X + WORLD[i].s, Y); g.arc(X, Y, WORLD[i].s, 0, TAU); }
+          g.fill();
+        }
+        g.globalCompositeOperation = 'lighter'; const sy = BY(E[1] - 0.2, E[2] + 2.9), op = 0.35 + 0.65 * st.calm;
+        for (const [a, L, w, c] of RAYS) { g.save(); g.translate(x, sy); g.rotate(a + Math.PI + 0.06 * Math.sin(t * 0.4 + a * 5)); g.globalAlpha = op * (0.42 + 0.14 * Math.sin(t * 0.7 + a * 9) + 0.25 * st.beat); g.drawImage(tinted(c), -w, 0, w * 2, L); g.restore(); }
+      }
+      K.add(ctx); ctx.drawImage(lc, x - r, yy - r, r * 2, r * 2); K.norm(ctx);
+    }
+    // a round piece of the first night behind it all: clouds and stars, painted once, two sheets of it
+    // turning slowly against each other so it has depth
+    const SKY = (n) => F.tex('psky' + n, 320, 320, (u, v) => {
+      const x = u * 2 - 1, y = v * 2 - 1, r = Math.hypot(x, y), ed = F.fbm(x * 2.6 + 9, y * 2.6 + n * 5, 3, 3), al = K.ease(cl((0.98 - r - (ed - 0.5) * 0.7) / 0.5));
+      if (al < 0.01) return null;
+      const w = F.fbm(x * 2 + 4, y * 2 + n * 7, 1, 3) * 2.2, d = F.fbm(x * 2.6 + w, y * 2.6 - w, n * 3, 4), k = cl((F.fbm(x * 1.5 + 8, y * 1.5, 5 + n, 3) - 0.4) * 4), e = cl((d - 0.36) * 2.3), A1 = F.at(WARM, e * 190), B1 = F.at(COLD, e * 180), st = F.noise(x * 95, y * 95, 3 + n) > 0.965 ? 190 * F.noise(x * 20, y * 20, 9) + 50 : 0;
+      if (n) return [Math.min(255, A1[0] + (B1[0] - A1[0]) * k + st), Math.min(255, A1[1] + (B1[1] - A1[1]) * k + st), Math.min(255, A1[2] + (B1[2] - A1[2]) * k + st), al * cl(e * 1.7 + st / 160) * 0.8];
+      return [Math.min(255, A1[0] * 0.75 + (B1[0] - A1[0]) * 0.75 * k + 8 + st), Math.min(255, A1[1] * 0.75 + (B1[1] - A1[1]) * 0.75 * k + 4 + st), Math.min(255, A1[2] * 0.75 + (B1[2] - A1[2]) * 0.75 * k + 26 + st), al * 0.9];
+    });
+    function sky(ctx, I, h) {
+      const E = I.st.E, x = E[0], y = BY(E[1] - 1, E[2] + 1.4), t = I.t, b = 1 + 0.015 * I.st.beat;
+      const st = I.st; if (!st.skc) { st.skc = document.createElement('canvas'); st.skc.width = st.skc.height = 320; st.skt = -9; }
+      if (Math.abs(t - st.skt) > 0.12) { st.skt = t; const g = st.skc.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 320, 320); for (const [n, r, w] of [[0, 160, 0.016], [1, 148, -0.028]]) { g.setTransform(1, 0, 0, 1, 160, 160); g.rotate(t * w); g.drawImage(SKY(n), -r, -r, r * 2, r * 2); } }
+      const r = 13.2 * b; ctx.drawImage(st.skc, x - r, y - r, r * 2, r * 2);
+    }
+    // the particle layers: stars lighting and being born in the first night, gold dust riding the
+    // worlds' plane, a ring of creation thrown off at every heartbeat, matter drawn up off the floor
+    // into it, comets falling in, and pieces of the shell drifting round it
+    const PV = A.FX.V;
     const PE = (I) => I.st.E, PF = (I, h) => [I.st.E[0], I.st.E[1], h.z];
-    const RB1 = PV.plane([0.22, -0.5, 1]), RB2 = PV.plane([-0.4, 0.28, 1]), RBH = PV.plane([0, -0.32, 1]);
-    const CON = [[-3.2, 0.4, 14.2], [-1.6, -0.6, 15.6], [0.2, 0.2, 16.4], [1.9, -0.4, 15.1], [3.4, 0.6, 13.8], [0.9, 1.0, 13.2], [-0.8, 0.9, 12.8]];
-    const CONL = [[0, 1], [1, 2], [2, 3], [3, 4], [2, 5], [5, 6], [6, 1]];
-    function planet(c) {
-      return (ctx, p, i, I, h) => {
-        const x = p[0], y = BY(p[1], p[2]), r = 0.34;
-        const g = ctx.createRadialGradient(x - r * 0.4, y - r * 0.4, r * 0.1, x, y, r);
-        g.addColorStop(0, '#ffffff'); g.addColorStop(0.35, c); g.addColorStop(1, '#1a1030');
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
-      };
-    }
+    const RB1 = PV.plane([-TLT[0], TLT[1], 1]), RBH = PV.plane([0, -0.32, 1]);
     const primVfx = () => [
-      // a patch of the first night cut out of the world behind it (so the colour reads by day too),
-      // and a field of colour in it, so the whole thing reads as one sky
-      { kind: 'glow', under: 1, side: -1, add: 0, at: (I) => { const E = PE(I); return [E[0], E[1], E[2] + 2.5]; }, r: 12.5, color: '#0a0620', alpha: 0.55 },
-      { kind: 'glow', under: 1, side: -1, at: (I) => { const E = PE(I); return [E[0], E[1], E[2] + 2]; }, r: 13, color: '#7a4aff', alpha: 0.18 },
-      // nebula: big soft clouds of every colour, drifting round, and dark lanes of dust between them
-      { local: 1, at: PF, shape: { k: 'cyl', even: 1, r: 11, r0: 6, h: 11, fy: 0.45 }, rate: 3.5, lo: 1, prewarm: 9, life: [7, 10], orbit: 0.1, tex: 'nebula', size: [2.8, 3.8, 4.2], alpha: [0, 0.45, 0.32, 0], pick: ['#b0189a', '#1a62d0', '#6a28d0', '#b8701a', '#10a088'] },
-      // long threads of gas drawn up through it
-      { local: 1, at: PF, shape: { k: 'cyl', even: 1, r: 10, r0: 5.5, h: 8, fy: 0.5 }, rate: 2.5, lo: 1, prewarm: 6, life: [4, 6], speed: [0.6, 1.1], dir: 'up', orbit: 0.16, tex: 'wisp', size: [1.6, 2.6, 3], alpha: [0, 0.34, 0], pick: ['#e050d0', '#40b8e0', '#9060e0'], rot: [-0.3, 0.3] },
-      { local: 1, at: PF, shape: { k: 'cyl', even: 1, r: 10, r0: 5, h: 11, fy: 0.7 }, rate: 0.45, prewarm: 8, life: [7, 10], orbit: 0.1, tex: 'nebula', add: 0, size: [2, 3, 3.4], alpha: [0, 0.22, 0.16, 0], color: ['#1a0c2a'], rot: [0, TAU], spin: [-0.1, 0.1] },
-      // stars lighting all through it, and now and then one being born
-      { local: 1, at: (I) => { const E = PE(I); return [E[0], E[1], E[2] + 3]; }, shape: { k: 'shell', r: 13, r0: 5.5 }, rate: 60, prewarm: 2, life: [1, 2.6], tex: 'glint', size: [0, 0.42, 0], sj: [0.6, 1.4], alpha: [0, 1, 0], pick: ['#ffffff', '#ffd8f8', '#d8f8ff', '#fff4c8', '#e0d0ff'] },
-      { at: (I) => { const E = PE(I); return [E[0], E[1], E[2] + 3]; }, shape: { k: 'shell', r: 11, r0: 6 }, burst: { n: 1, every: [0.35, 0.9] }, life: [0.7, 1.1], tex: 'star', size: [0, 1.5, 0.4, 0], alpha: [0, 1, 0.6, 0], pick: HUES },
-      // far-off galaxies, newly made, turning slowly as they drift
-      { local: 1, at: (I) => { const E = PE(I); return [E[0], E[1], E[2] + 3]; }, shape: { k: 'shell', r: 13, r0: 7 }, rate: 1.3, prewarm: 6, life: [4, 6], tex: 'galaxy', size: [0, 0.75, 0.75, 0], sj: [0.6, 1.3], alpha: [0, 0.9, 0.9, 0], pick: HUES, rot: [0, TAU], spin: [-0.3, 0.3] },
-      // four young worlds on their own tilted orbits, each with a long tail
-      // (the same orbit twice: once as light, the glow and the tail, once as matter, the world itself)
-      ...[0, 1, 2, 3].map((i) => ({ kind: 'orbit', at: PE, n: 1, phase: i * 0.27, r: [6.2, 7.4, 8.6, 9.8][i], tilt: [0.38, -0.3, 0.62, -0.55][i], yaw: [0.3, 1.9, 3.4, 5][i], speed: [0.78, 0.62, 0.5, 0.42][i], body: { tex: 'glow', size: 1.1, color: HUES[i] }, trail: { time: 1.5, width: [0.26, 0], color: [HUES[i], '#4a2a8a'], alpha: [0.85, 0] } })),
-      ...[0, 1, 2, 3].map((i) => ({ kind: 'orbit', add: 0, at: PE, n: 1, phase: i * 0.27, r: [6.2, 7.4, 8.6, 9.8][i], tilt: [0.38, -0.3, 0.62, -0.55][i], yaw: [0.3, 1.9, 3.4, 5][i], speed: [0.78, 0.62, 0.5, 0.42][i], draw: planet(HUES[i]) })),
-      // two belts of dust round it on their own tilts: a fine line of light, and motes riding it
-      { kind: 'band', at: PE, axis: () => RB1, r: 7.2, width: 0.05, glow: 5, color: '#ffe8a8', alpha: 0.5 },
-      { local: 1, at: PE, shape: { k: 'ring', r: 7.6, r0: 6.8, axis: () => RB1 }, rate: 34, prewarm: 4, life: [2.5, 4], spinAxis: RB1[2], orbit: 0.45, tex: 'dust', size: [0.05, 0.09, 0.05], sj: [0.6, 1.5], alpha: [0, 1, 0], pick: ['#fff0b0', '#ffd0f0', '#ffffff'] },
-      { kind: 'band', at: PE, axis: () => RB2, r: 9, width: 0.04, glow: 6, color: '#a8f0ff', alpha: 0.4 },
-      { local: 1, at: PE, shape: { k: 'ring', r: 9.4, r0: 8.6, axis: () => RB2 }, rate: 30, prewarm: 4, life: [2.5, 4], spinAxis: RB2[2], orbit: -0.35, tex: 'dust', size: [0.05, 0.09, 0.05], sj: [0.6, 1.5], alpha: [0, 1, 0], pick: ['#a8f8ff', '#d8c8ff', '#ffffff'] },
-      // a pillar of light out of its crown, beating with the heart
-      { kind: 'beam', side: -1, when: (I) => 0.55 + 0.45 * (I.st.beat || 0), from: (I) => { const E = PE(I); return [E[0], E[1] - 0.3, E[2] + RV * 0.92]; }, to: (I) => { const E = PE(I); return [E[0], E[1] - 0.3, E[2] + RV + 17]; }, width: [1, 0.6, 0.15], color: ['#ffffff', '#f0d8ff', '#a87aff'], alpha: [0.85, 0.5, 0], glow: 4, flow: { n: 4, speed: 0.8, size: 0.9 }, seg: 8 },
-      { at: (I) => { const E = PE(I); return [E[0], E[1] - 0.3, E[2] + RV]; }, side: -1, shape: { k: 'disk', r: 0.5 }, rate: 22, life: [1.2, 1.8], speed: [6, 9], dir: 'up', spread: 0.03, tex: 'streak', stretch: 0.07, maxLen: 2.4, size: [0.1, 0.14, 0.05], alpha: [0, 1, 0], pick: HUES },
+      { kind: 'draw', solid: 1, draw: (ctx, I, h, pass) => { if (pass === 'solidBack') sky(ctx, I, h); worlds(ctx, I, h, pass === 'solidFront'); } },
+      { kind: 'draw', draw: skyLight },
+      { kind: 'draw', draw: firstStar },
+      // clouds of it coming loose and drifting in front of the rest
+      { local: 1, side: -1, at: PF, shape: { k: 'cyl', even: 1, r: 11, r0: 6.5, h: 11, fy: 0.45 }, rate: 1.8, lo: 1, prewarm: 9, life: [7, 10], orbit: 0.08, tex: 'nebula', size: [2.6, 3.6, 4], alpha: [0, 0.3, 0.22, 0], pick: ['#a0188a', '#1a52c0', '#5a28c0', '#10889a'] },
+      { local: 1, at: (I) => { const E = PE(I); return [E[0], E[1], E[2] + 2]; }, shape: { k: 'shell', r: 12, r0: 6 }, rate: 34, prewarm: 2, life: [1, 2.6], tex: 'glint', size: [0, 0.42, 0], sj: [0.5, 1.5], alpha: [0, 1, 0], pick: ['#ffffff', '#ffe0c0', '#d8f0ff', '#ffd0ec'] },
+      { at: (I) => { const E = PE(I); return [E[0], E[1], E[2] + 2]; }, shape: { k: 'shell', r: 11, r0: 7 }, burst: { n: 1, every: [0.6, 1.4] }, life: [0.7, 1.1], tex: 'star', size: [0, 1.5, 0.4, 0], alpha: [0, 1, 0.6, 0], pick: ['#ffc8e8', '#b8ecff', '#ffe8b0'] },
+      // the worlds' paths, and gold dust along them
+      ...WORLD.map((q) => ({ kind: 'band', at: (I) => [PE(I)[0], PE(I)[1], PE(I)[2] - 0.4], axis: () => RB1, r: q.r * 0.985, width: 0.035, glow: 5, color: '#ffd9a0', alpha: 0.32 })),
+      { local: 1, at: (I) => [PE(I)[0], PE(I)[1], PE(I)[2] - 0.4], shape: { k: 'ring', r: 11, r0: 5.8, axis: () => RB1 }, rate: 44, prewarm: 4, life: [2.5, 4], spinAxis: RB1[2], orbit: 0.24, tex: 'dust', size: [0.05, 0.09, 0.05], sj: [0.5, 1.7], alpha: [0, 0.9, 0], pick: ['#fff0b0', '#ffc890', '#ffd0f0', '#c8e8ff'] },
       // at every heartbeat a ring of creation thrown out round it
-      { kind: 'ring', at: PE, axis: () => RBH, fire: (I) => I.st.bnow, life: 2, r: [3.6, 14], alpha: [0.75, 0.3, 0], width: [0.34, 0.12, 0.04], color: ['#ffffff', '#ffb8f4', '#8a6aff'] },
-      { kind: 'ring', at: (I) => { const E = PE(I); return [E[0], E[1], 0.1]; }, ground: 1, fire: (I) => I.st.bnow, life: 2.4, r: [2, 12], alpha: [0.6, 0.25, 0], width: [0.3, 0.1, 0.04], color: ['#ffffff', '#a8f8ff', '#8a6aff'] },
-      // matter of every colour rising off the floor and wound in toward it
-      { at: PF, shape: { k: 'ring', r: 9, r0: 4 }, rate: 30, life: [2.5, 3.8], speed: [1, 2], dir: 'up', attract: { to: PE, k: 7, swirl: 8, kill: RH * 0.95 }, tex: 'streak', stretch: 0.12, maxLen: 2.2, size: [0.06, 0.1, 0.06], alpha: [0, 1, 0.8, 0], pick: HUES },
-      // comets falling in from far off
-      { at: PE, shape: { k: 'shell', r: 16, r0: 15, fz: 0.6 }, rate: 0.9, life: [2.2, 3], speed: [2, 3], dir: 'tan', attract: { to: PE, k: 16, kill: RH * 1.05 }, tex: 'streak', stretch: 0.3, maxLen: 6, size: [0.16, 0.2, 0.1], alpha: [0, 1, 1, 0], color: ['#ffffff', '#b8f4ff'] },
-      // the oldest runes, turning round the shell
-      { kind: 'orbit', at: (I) => { const E = PE(I); return [E[0], E[1], E[2] - 0.6]; }, n: 7, r: 4.7, tilt: 0.12, speed: 0.22, bob: 0.25, body: { tex: 'rune', size: 0.36, color: '#ffe8b0' } },
-      // pieces of shell, older than anything, drifting round it (solid, not light)
-      { local: 1, at: PF, shape: { k: 'cyl', r: 6.2, r0: 4.2, h: 10 }, rate: 1.6, prewarm: 5, life: [5, 7], orbit: 0.2, speed: [0.05, 0.2], tex: 'shard', add: 0, size: [0.2, 0.32, 0.26], sj: [0.6, 1.4], alpha: [0, 1, 1, 0], color: ['#4a3a8a'], rot: [0, TAU], spin: [-1.2, 1.2] },
-      // a constellation drawn over its crown
-      { kind: 'draw', draw: (ctx, I, h, pass) => {
-        if (pass !== 'back') return;
-        const E = PE(I), t = I.t, a = t * 0.05, ca = Math.cos(a), sa = Math.sin(a);
-        const P = CON.map(([x, y, z]) => { const X = x * ca - y * sa, Y = x * sa + y * ca; return [E[0] + X, BY(E[1] + Y - 0.8, h.z + z)]; });
-        K.add(ctx);
-        ctx.lineWidth = 0.035; ctx.strokeStyle = 'rgba(220,210,255,0.3)';
-        ctx.beginPath(); for (const [i, j] of CONL) { ctx.moveTo(P[i][0], P[i][1]); ctx.lineTo(P[j][0], P[j][1]); } ctx.stroke();
-        P.forEach((q, i) => K.glow(ctx, HUES[i % 4], q[0], q[1], 0.5 + 0.15 * Math.sin(t * 2 + i), 0.7));
-        K.norm(ctx);
-      } },
-      // a sparkle of first light round the crack
-      { at: PE, shape: { k: 'sphere', r: 2.6, fz: 1.5 }, rate: 18, life: [0.5, 1], tex: 'glint', size: [0, 0.2, 0], alpha: [0, 1, 0], pick: HUES, when: (I) => 0.3 + 0.7 * I.st.calm },
-      // on the floor: a great sigil, a second turning the other way, and low clouds of colour
-      { kind: 'sigil', ground: 1, at: PF, r: 8.2, spin: 0.06, color: '#e8d8ff', alpha: 0.34, seed: 1 },
-      { kind: 'sigil', ground: 1, at: PF, r: 5.2, spin: -0.14, color: '#a8f8ff', alpha: 0.26, seed: 4 },
-      { local: 1, ground: 1, at: PF, shape: { k: 'ring', r: 8, r0: 3 }, rate: 3, prewarm: 4, life: [4, 6], orbit: 0.15, tex: 'nebula', size: [1.2, 2, 2.4], alpha: [0, 0.26, 0], pick: ['#a02aa0', '#1a6ab0', '#5a2ac0'] },
+      { kind: 'ring', local: 1, at: PE, axis: () => RBH, fire: (I) => I.st.bnow, life: 2.2, r: [3.8, 13.5], alpha: [0.6, 0.25, 0], width: [0.24, 0.1, 0.03], color: ['#fff0d0', '#ff9ac8', '#6a5aff'] },
+      { kind: 'ring', at: (I) => { const E = PE(I); return [E[0], E[1], 0.1]; }, local: 1, ground: 1, fire: (I) => I.st.bnow, life: 2.4, r: [2, 11], alpha: [0.45, 0.2, 0], width: [0.22, 0.08, 0.03], color: ['#fff0d0', '#ff9ac8', '#6a5aff'] },
+      { at: PF, shape: { k: 'ring', r: 8.5, r0: 4 }, rate: 16, life: [2.5, 3.8], speed: [1, 2], dir: 'up', attract: { to: PE, k: 7, swirl: 8, kill: RH * 0.95 }, tex: 'streak', stretch: 0.12, maxLen: 2, size: [0.05, 0.08, 0.05], alpha: [0, 1, 0.8, 0], pick: ['#ffc890', '#ff9ad0', '#9ae0ff'] },
+      { at: PE, shape: { k: 'shell', r: 16, r0: 15, fz: 0.6 }, rate: 0.5, life: [2.2, 3], speed: [2, 3], dir: 'tan', attract: { to: PE, k: 16, kill: RH * 1.05 }, tex: 'streak', stretch: 0.3, maxLen: 6, size: [0.14, 0.18, 0.08], alpha: [0, 1, 1, 0], color: ['#ffffff', '#b8e4ff'] },
+      { local: 1, at: PF, shape: { k: 'cyl', r: 5.8, r0: 4.4, h: 10 }, rate: 1.8, prewarm: 5, life: [5, 7], orbit: 0.2, speed: [0.05, 0.2], tex: 'shard', solid: 1, add: 0, size: [0.2, 0.36, 0.28], sj: [0.6, 1.5], alpha: [0, 1, 1, 0], pick: ['#2a1c50', '#3a2a6a', '#ffcf80'], rot: [0, TAU], spin: [-1.2, 1.2] },
+      { kind: 'sigil', ground: 1, at: PF, r: 7.4, spin: 0.05, color: '#ffe0b8', alpha: 0.2, seed: 1 },
     ];
     SIG.primordial = {
-      plateZ: 15.5,
-      view: { k: 0.3, y: -8 },
+      plateZ: 18.4,
+      soft: 1,
+      view: { k: 0.34, y: -5 },
       vfx: primVfx,
-      reach: { rx: 16, up: 25, dn: 10.5 },
+      reach: { rx: 16, up: 31, dn: 11 },
       // the front of the shell hides the light behind it
       occlude(ctx, I) {
         const sh = I.st.sh;
@@ -1856,14 +1860,14 @@
         for (const F of sh) { if (!F.f || F.kind) continue; const q = F.p; for (let k = 0; k < 4; k++) { const x = q[k][0], y = BY(q[k][1], q[k][2]); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.closePath(); }
         ctx.fill();
       },
-      init(I, st) { st.mote = 0; st.still = 0; st.calm = 1; st.open = 1; st.bt = 0; st.beat = 0; st.rip = []; st.ch = 0; st.E = [0, 0, 3]; },
-      tint() { return { c: [255, 236, 250], k: 0.3, e: 0.22 }; },
-      light(I) { return { r: 12, c: HUES[Math.floor(I.t / 2) % 4], f: 0.9 }; },
+      init(I, st) { st.mote = 0; st.still = 0; st.calm = 1; st.open = 1; st.bt = 0; st.beat = 0; st.rip = []; st.ch = 0; st.E = [0, 0, 3]; st.V = []; },
+      tint(I) { return { c: [255, 226, 214], k: 0.34, e: 0.05 + 0.06 * I.st.beat }; },
+      light(I) { return { r: 13, c: '#ffc0b0', f: 0.75 + 0.2 * I.st.beat }; },
       update(I, dt, h) {
         const st = I.st, mv = (h.moving || 0) > 0.12;
         st.still = mv ? 0 : st.still + dt;
         st.calm += ((st.still > 0.35 ? 1 : 0) - st.calm) * Math.min(1, dt * (mv ? 2.2 : 1.6));
-        st.open = 0.08 + 0.55 * K.ease(st.calm);
+        st.open = 0.2 + 0.56 * K.ease(st.calm);
         const ch = K.chest(h, -0.2, -0.2); st.E = [ch[0], ch[1], Math.max(ch[2], h.z + RV * 0.98)];
         // a heartbeat: lub, dub
         st.bt += dt;
@@ -1890,17 +1894,9 @@
       ground(ctx, I, h) {
         const t = I.t, st = I.st, R = st.sea || 1.7;
         ctx.save(); K.ground(ctx, h.x, h.y, h.z);
-        // the first sea: a small pool under you, every colour at once
-        const cols = ['#ff2ad8', '#2ae8ff', '#ffe02a', '#3aff9a', '#8a4aff', '#ff2ad8'];
-        ctx.globalCompositeOperation = 'color'; ctx.globalAlpha = 0.6;
-        ctx.fillStyle = conic(ctx, t * 0.2, cols);
-        ctx.beginPath(); for (let k = 0; k <= 40; k++) { const a = (k / 40) * TAU, rr = R + Math.sin(a * 5 + t) * 0.12; k ? ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); } ctx.fill();
-        ctx.globalCompositeOperation = 'lighter';
-        for (let i = 0; i < 3; i++) {
-          const r = R * (0.9 - i * 0.25);
-          ctx.strokeStyle = conic(ctx, t * 0.2 + i * 0.6, cols); ctx.globalAlpha = 0.24; ctx.lineWidth = 0.16;
-          ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
-        }
+        // the first sea: a pool of the same sky under you
+        ctx.save(); ctx.rotate(t * 0.05); ctx.globalAlpha = 0.85; ctx.drawImage(SKY(0), -R * 1.7, -R * 1.7, R * 3.4, R * 3.4); ctx.restore();
+        K.add(ctx); K.glow(ctx, '#ffb080', 0, 0, R * 1.3, 0.22 + 0.2 * st.beat);
         ctx.globalAlpha = 1;
         for (const rp of st.rip) {
           const k = rp.age / 2.4, r = 0.6 + k * (R + 1.6);
@@ -1909,11 +1905,11 @@
         }
         ctx.restore();
       },
-      back(ctx, I, h) { inner(ctx, I, h, false); drawShell(ctx, I, h, false); rays(ctx, I, h, false); },
-      front(ctx, I, h) { inner(ctx, I, h, true); drawShell(ctx, I, h, true); rays(ctx, I, h, true); },
+      back(ctx, I, h) { drawShell(ctx, I, h, false); inner(ctx, I, h, false); },
+      front(ctx, I, h) { inner(ctx, I, h, true); drawShell(ctx, I, h, true); },
     };
     function moteUpd(p, dt) { p.z += p.vz * dt; p.x += Math.sin(p.age * 2 + p.sw) * 0.3 * dt; p.hue += dt * 60; }
-    const MOTE_C = []; for (let i = 0; i < 12; i++) MOTE_C.push(A.toHex(A.hslRgb(i * 30, 90, 72)));
+    const MOTE_C = []; for (let i = 0; i < 12; i++) MOTE_C.push(['#ffd08a', '#ff8ab8', '#8ad8ff', '#b48aff'][i % 4]);
     function moteDraw(ctx, p, bx, by, a) { K.glow(ctx, MOTE_C[Math.floor(((p.hue % 360) + 360) % 360 / 30) % 12], bx, by, p.sz * 4, a * 0.8); }
     function chipDraw(ctx, p, bx, by, a) {
       ctx.save(); ctx.translate(bx, by); ctx.rotate(p.rot); ctx.scale(p.sz * 2, p.sz * 2 * Math.cos(p.age * 5 + p.sw));
@@ -2162,249 +2158,243 @@
     };
   }
   // =====================================================================
-  // EMPYREAN — a rose window of the highest heaven, and a floor of cloud
+  // EMPYREAN — the great window of the highest heaven stands behind you: a pointed arch of carved
+  // marble, a rose of coloured glass over five tall lights, sun behind all of it. Its colours fall
+  // through the air in shafts and lie in pools on a floor of real cloud. Two rows of marble columns
+  // walk out from it to either side of you with fire burning on their heads. It is a place, so it
+  // keeps its face to you whichever way you turn; the light on you does the turning.
   // =====================================================================
   {
-    const WZ = 6.8, WY = -2.8, WR = 4.3, WS = 0.62, LB = [2.0, 1.4, 0.95];
-    const GLASS = ['#ffc040', '#fff0b8', '#ff9a86', '#ffc040', '#96c0ff', '#fff0b8'];
-    // the colours the window throws on the cloud: deeper than the glass looks
-    const JEWEL = ['#ff5a6e', '#ffc848', '#5a86ff', '#ffc848', '#ff8a4a', '#7a6aff'];
-    // a nave of light round you: pillars, and pointed arches between them
-    const NP = 8, PR = 7.4, PH = 6.6, AH = 1.9;
-    const PIL = [];
-    for (let k = 0; k < NP; k++) { const a = Math.PI / NP + (k / NP) * TAU; PIL.push({ x: Math.cos(a) * PR, y: Math.sin(a) * PR * 0.82 }); }
-    const PUFFS = [];
-    { const rr = K.rng(91); for (let i = 0; i < 30; i++) PUFFS.push({ a: (i / 30) * TAU + rr() * 0.2, r: 2.0 + rr() * 2.8, s: 0.55 + rr() * 0.6, z: rr() * 0.3 }); }
-    // ---- particle layers: a floor of real cloud drifting slowly round you (matter, outside the
-    // glow), light catching the cloud tops, feathers drifting down, gold dust hanging in the air,
-    // and flecks of coloured light falling from the glass
-    const ON = (I, h) => [h.x, h.y, h.z];
-    const WIN = (I, h) => { const st = I.st, l = st.L && st.L.find((q) => q.part === 0); if (!l) return [h.x, h.y - 2, h.z + 5]; const hd = K.head(h, 0.15); return [l.x, l.y, hd[2]]; };
+    const F = K.surf, V = A.FX.V;
+    // the window's own measures, in world units on the screen: half width, height, and the rose
+    const WW = 5.5, WH = 13.6, WY = -3.3, RCY = 8.7, RR = 3.55, PX = 58;
+    const JEWEL = ['#e8203a', '#ffb81c', '#1c5cff', '#12b886', '#ff7a1c', '#8a3cff', '#18b4e8', '#ff3c8c'];
+    const TW = Math.round((WW * 2 + 1.4) * PX), TH = Math.round((WH + 1) * PX);
+    // window space: x across from the middle, y up from the foot; to the picture's pixels
+    const wx = (x) => TW / 2 + x * PX, wy = (y) => TH - 0.4 * PX - y * PX;
+    // a pointed arch, w wide each side of cx, standing from y0, springing at y1
+    function ogive(g, cx, w, y0, y1, lift) {
+      g.moveTo(wx(cx - w), wy(y0)); g.lineTo(wx(cx - w), wy(y1));
+      g.bezierCurveTo(wx(cx - w), wy(y1 + lift * 0.55), wx(cx - w * 0.42), wy(y1 + lift * 0.9), wx(cx), wy(y1 + lift));
+      g.bezierCurveTo(wx(cx + w * 0.42), wy(y1 + lift * 0.9), wx(cx + w), wy(y1 + lift * 0.55), wx(cx + w), wy(y1));
+      g.lineTo(wx(cx + w), wy(y0)); g.closePath();
+    }
+    const FR = [WW, 0, 6.9, 6.5], IN = [WW - 0.75, 0.55, 6.9, 5.55];
+    // marble, painted once: warm white, soft grey clouding, thin gold veins
+    const marble = () => F.tex('marble', 256, 256, (u, v) => {
+      const w = F.fbm(u * 4, v * 4, 1, 3) * 2.4, c = F.fbm(u * 5 + w, v * 3 + w, 4, 4), r = Math.pow(F.ridge(u * 3 + w * 0.8, v * 2.2 - w * 0.6, 7, 3), 5);
+      const g = 0.86 + 0.2 * (c - 0.5), k = Math.min(1, r * 1.7);
+      return [255 * g * (1 - k * 0.12), 250 * g * (1 - k * 0.28), 238 * g * (1 - k * 0.52), 1];
+    });
+    // every pane of glass, as [path, colour]: the rose (an eye, eight petals, sixteen lancets,
+    // sixteen roundels), five tall lights under it, and the small pieces between
+    function panes(g) {
+      const out = [], P = (c, f) => { const q = new Path2D(); f(q); out.push([q, c]); };
+      const cx = wx(0), cy = wy(RCY), U = RR * PX, pt = (r, a) => [cx + Math.sin(a) * r * U, cy - Math.cos(a) * r * U];
+      P('#ffd24a', (q) => q.arc(cx, cy, U * 0.13, 0, TAU));
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * TAU, h = TAU / 16;
+        P(i % 2 ? '#e8203a' : '#1c5cff', (q) => { const [x0, y0] = pt(0.17, a), [x1, y1] = pt(0.36, a - h * 0.82), [x2, y2] = pt(0.5, a), [x3, y3] = pt(0.36, a + h * 0.82); q.moveTo(x0, y0); q.quadraticCurveTo(...pt(0.24, a - h * 0.95), x1, y1); q.quadraticCurveTo(...pt(0.46, a - h * 0.7), x2, y2); q.quadraticCurveTo(...pt(0.46, a + h * 0.7), x3, y3); q.quadraticCurveTo(...pt(0.24, a + h * 0.95), x0, y0); });
+        P('#ffb81c', (q) => { const b = a + h, [x, y] = pt(0.435, b); q.arc(x, y, U * 0.052, 0, TAU); });
+      }
+      for (let i = 0; i < 16; i++) {
+        const a = ((i + 0.5) / 16) * TAU, h = TAU / 32 * 0.86, c = ['#1c5cff', '#8a3cff', '#e8203a', '#ff7a1c'][i % 4];
+        // each tall light of the rose in three pieces, so no big flat colour
+        const arc3 = (r0, r1, cc, tip) => P(cc, (q) => { const [ax, ay] = pt(r0, a - h), [bx, by] = pt(r1, a - h), [dx, dy] = pt(r1, a + h), [ex, ey] = pt(r0, a + h); q.moveTo(ax, ay); q.lineTo(bx, by); if (tip) q.quadraticCurveTo(...pt(r1 + 0.1, a - h * 0.55), ...pt(r1 + 0.115, a)), q.quadraticCurveTo(...pt(r1 + 0.1, a + h * 0.55), dx, dy); else q.lineTo(dx, dy); q.lineTo(ex, ey); q.closePath(); });
+        arc3(0.535, 0.6, '#ffb81c'); arc3(0.615, 0.72, c, 1);
+        P(i % 2 ? '#18b4e8' : '#ff3c8c', (q) => { const b = (i / 16) * TAU, [x, y] = pt(0.905, b); q.arc(x, y, U * 0.072, 0, TAU); });
+        P('#ffd24a', (q) => { const [x0, y0] = pt(0.86, a), [x1, y1] = pt(0.915, a - h * 0.42), [x2, y2] = pt(0.965, a), [x3, y3] = pt(0.915, a + h * 0.42); q.moveTo(x0, y0); q.lineTo(x1, y1); q.lineTo(x2, y2); q.lineTo(x3, y3); q.closePath(); });
+      }
+      // the five tall lights: each a stack of diamonds and borders under its own pointed head
+      for (let k = -2; k <= 2; k++) {
+        const c0 = k * 1.84, w = 0.72, top = k ? (Math.abs(k) === 1 ? 4.35 : 4.7) : 3.95, base = [['#1c5cff', '#18b4e8'], ['#e8203a', '#ff7a1c'], ['#ffb81c', '#ff7a1c'], ['#e8203a', '#ff3c8c'], ['#8a3cff', '#1c5cff']][k + 2];
+        const clipP = new Path2D(); { const gg = { moveTo: (x, y) => clipP.moveTo(x, y), lineTo: (x, y) => clipP.lineTo(x, y), bezierCurveTo: (...q) => clipP.bezierCurveTo(...q), closePath: () => clipP.closePath() }; ogive(gg, c0, w, 0.95, top - 0.7, 1.1); }
+        out.push([clipP, base[0], 1]);
+        for (let j = 0; j < 7; j++) { const y = 1.35 + j * 0.56; if (y > top - 0.35) break; P(j % 2 ? '#ffd24a' : base[1], (q) => { q.moveTo(wx(c0), wy(y + 0.27)); q.lineTo(wx(c0 + 0.36), wy(y)); q.lineTo(wx(c0), wy(y - 0.27)); q.lineTo(wx(c0 - 0.36), wy(y)); q.closePath(); }); }
+      }
+      // the spandrels between the rose and the arch
+      for (const sd of [-1, 1]) {
+        P('#12b886', (q) => { const [x, y] = [wx(sd * 3.75), wy(5.35)]; q.moveTo(x, y - PX * 0.55); q.lineTo(x + PX * 0.42, y); q.lineTo(x, y + PX * 0.55); q.lineTo(x - PX * 0.42, y); q.closePath(); });
+        P('#ffb81c', (q) => q.arc(wx(sd * 4.25), wy(6.35), PX * 0.2, 0, TAU));
+        P('#8a3cff', (q) => q.arc(wx(sd * 0.75), wy(12.05 - 0.55), PX * 0.2, 0, TAU));
+      }
+      P('#18b4e8', (q) => { const x = wx(0), y = wy(12.55 - 0.35); q.moveTo(x, y - PX * 0.42); q.lineTo(x + PX * 0.26, y); q.lineTo(x, y + PX * 0.36); q.lineTo(x - PX * 0.26, y); q.closePath(); });
+      return out;
+    }
+    // the glass on its own (light), in three sets so they can glimmer in turn, and the stone round it
+    const glass = (set) => F.canvas('emglass' + set, TW, TH, (g) => {
+      const L = panes(g), rr = K.rng(5);
+      L.forEach(([q, c, big], i) => {
+        const a = rr(), b = rr();
+        if (set >= 0 && i % 3 !== set) return;
+        g.save(); g.clip(q);
+        // old glass: never one flat colour, brighter to the heart, streaked and seeded
+        g.fillStyle = c; g.fillRect(0, 0, TW, TH);
+        const mx = wx(0), my = wy(RCY), lg = g.createRadialGradient(mx, my, 0, mx, my, PX * 8);
+        lg.addColorStop(0, 'rgba(255,250,225,0.4)'); lg.addColorStop(0.3, 'rgba(255,240,200,0.06)'); lg.addColorStop(1, 'rgba(20,0,50,0.42)'); g.fillStyle = lg; g.fillRect(0, 0, TW, TH);
+        g.globalAlpha = 0.5; g.globalCompositeOperation = 'overlay'; g.drawImage(streaks(), a * -120, b * -120, TW + 240, TH + 240);
+        g.restore();
+        if (big) { g.save(); g.clip(q); g.strokeStyle = 'rgba(255,255,255,0.25)'; g.lineWidth = 5; g.stroke(q); g.restore(); }
+      });
+    });
+    const streaks = () => F.tex('emstreak', 256, 256, (u, v) => { const n = F.fbm(u * 5, v * 14, 2, 4), m = F.noise(u * 40, v * 40, 5); const k = Math.max(0, Math.min(255, (n - 0.5) * 520 + 128 + (m > 0.86 ? 60 : 0))); return [k, k, k, 1]; });
+    const stone = () => F.canvas('emstone', TW, TH, (g) => {
+      const M = g.createPattern(marble(), 'repeat');
+      // the whole arch in marble, lit from the upper left, then its openings cut through it
+      g.beginPath(); ogive(g, 0, ...FR); g.fillStyle = M; g.fill();
+      const lg = g.createLinearGradient(wx(-WW), 0, wx(WW), 0); lg.addColorStop(0, 'rgba(255,248,226,0.35)'); lg.addColorStop(0.5, 'rgba(255,255,255,0)'); lg.addColorStop(1, 'rgba(110,80,60,0.38)'); g.fillStyle = lg; g.fill();
+      // mouldings: a deep groove with a gold line inside it, twice
+      for (const [d, w, c] of [[0.2, 0.05, '#8d7350'], [0.27, 0.07, '#e8bb52'], [0.33, 0.03, '#fff0bd'], [0.62, 0.07, '#7a6248'], [0.68, 0.05, '#ffe6a4']]) { g.beginPath(); ogive(g, 0, WW - d, 0, 6.9, 6.5 - d * 1.25); g.strokeStyle = c; g.lineWidth = w * PX; g.stroke(); }
+      // carved studs up the arch
+      for (let i = 0; i < 9; i++) for (const sd of [-1, 1]) { const x = wx(sd * (WW - 0.47)), y = wy(0.6 + i * 0.78); const sg = g.createRadialGradient(x - 2, y - 3, 1, x, y, 8); sg.addColorStop(0, '#fff6d4'); sg.addColorStop(0.5, '#e0ae48'); sg.addColorStop(1, '#6e4a18'); g.fillStyle = sg; g.beginPath(); g.arc(x, y, 7, 0, TAU); g.fill(); }
+      // the dark of the tracery behind the glass
+      g.save(); g.beginPath(); ogive(g, 0, ...IN); g.clip();
+      // night-blue star glass fills the gaps between the big pieces
+      { const cxx = wx(0), cyy = wy(RCY), ng = g.createRadialGradient(cxx, cyy, PX * 2, cxx, cyy, PX * 8.5); ng.addColorStop(0, '#3c56d8'); ng.addColorStop(0.55, '#1f2f96'); ng.addColorStop(1, '#1a1250'); g.fillStyle = ng; g.fillRect(0, 0, TW, TH);
+        g.strokeStyle = 'rgba(14,8,34,0.75)'; g.lineWidth = 2; g.beginPath(); for (let k = -30; k < 60; k++) { g.moveTo(k * 30, 0); g.lineTo(k * 30 + TH * 0.6, TH); g.moveTo(k * 30, 0); g.lineTo(k * 30 - TH * 0.6, TH); } g.stroke();
+        const rr = K.rng(8); for (let k = 0; k < 170; k++) { const x = rr() * TW, y = rr() * TH, r = 1.2 + rr() * 3.4; g.fillStyle = rr() < 0.7 ? '#ffe08a' : '#ffffff'; g.beginPath(); for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU, q = i % 2 ? r * 0.34 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.fill(); } }
+      const cx = wx(0), cy = wy(RCY), U = RR * PX, ring = (r, w, hi) => { g.beginPath(); g.arc(cx, cy, r * U, 0, TAU); g.lineWidth = w * PX; g.strokeStyle = '#6b5a4a'; g.stroke(); g.lineWidth = w * PX * 0.72; g.strokeStyle = M; g.stroke(); g.beginPath(); g.arc(cx - 1, cy - 1.5, r * U, 0, TAU); g.lineWidth = w * PX * 0.18; g.strokeStyle = hi || '#fff8e6'; g.stroke(); };
+      // stone bars: the mullions, the sill, the rose's rings and spokes
+      const bar = (x, y0, y1, w) => { const bg = g.createLinearGradient(wx(x) - w * PX / 2, 0, wx(x) + w * PX / 2, 0); bg.addColorStop(0, '#b9a78c'); bg.addColorStop(0.35, '#fffaf0'); bg.addColorStop(1, '#8b7760'); g.fillStyle = bg; g.fillRect(wx(x) - w * PX / 2, wy(y1), w * PX, (y1 - y0) * PX); };
+      for (const x of [-2.76, -0.92, 0.92, 2.76]) bar(x, 0.5, 5.2, 0.24);
+      g.fillStyle = M; g.fillRect(wx(-WW), wy(0.86), WW * 2 * PX, 0.4 * PX); g.fillStyle = 'rgba(255,255,255,0.7)'; g.fillRect(wx(-WW), wy(0.86), WW * 2 * PX, 3);
+      g.lineCap = 'round'; for (let i = 0; i < 16; i++) { const a = (i / 16) * TAU, dx = Math.sin(a), dy = -Math.cos(a); for (const [w, c] of [[0.17, '#6b5a4a'], [0.12, '#f3e8d2']]) { g.beginPath(); g.moveTo(cx + dx * U * 0.52, cy + dy * U * 0.52); g.lineTo(cx + dx * U * 0.8, cy + dy * U * 0.8); g.lineWidth = w * PX; g.strokeStyle = c; g.stroke(); } }
+      ring(0.52, 0.16); ring(0.155, 0.1, '#ffe6a4'); ring(1.02, 0.34); ring(0.835, 0.13);
+      g.restore();
+      // the glass, and lead round every piece
+      g.drawImage(glass(-1), 0, 0);
+      g.lineJoin = 'round'; for (const [q] of panes(g)) { g.strokeStyle = '#1d1420'; g.lineWidth = 3.4; g.stroke(q); g.strokeStyle = 'rgba(255,230,180,0.3)'; g.lineWidth = 1; g.stroke(q); }
+      // the finial on the point of the arch: a small gold sun
+      const fx = wx(0), fy = wy(13.45) + 2, sg = g.createRadialGradient(fx - 3, fy - 4, 1, fx, fy, 0.34 * PX); sg.addColorStop(0, '#ffffff'); sg.addColorStop(0.5, '#ffd468'); sg.addColorStop(1, '#9a6a1c');
+      g.fillStyle = sg; g.beginPath(); for (let i = 0; i < 24; i++) { const a = (i / 24) * TAU, r = (i % 2 ? 0.2 : 0.4) * PX; g.lineTo(fx + Math.cos(a) * r, fy + Math.sin(a) * r); } g.closePath(); g.fill(); g.beginPath(); g.arc(fx, fy, 0.2 * PX, 0, TAU); g.fill();
+    });
+    // the arch's thickness: its shape in shadowed stone, laid behind it a little further back each time
+    const side = () => F.canvas('emside', TW, TH, (g) => { g.beginPath(); ogive(g, 0, ...FR); g.fillStyle = g.createPattern(marble(), 'repeat'); g.fill(); g.fillStyle = 'rgba(92,66,58,0.52)'; g.fill(); });
+    const DEEP = Math.round(0.72 * PX), arch = () => F.canvas('emarch', TW, TH + DEEP, (g) => { for (let i = 4; i >= 1; i--) g.drawImage(side(), 0, DEEP - i * 0.16 * PX); g.drawImage(stone(), 0, DEEP); });
+    // a column, fluted, gold at its foot and head
+    const CW = 1.9, CH = 6.2, column = () => F.canvas('emcol', Math.round(CW * PX), Math.round(CH * PX), (g, w, h) => {
+      const u = PX, m = w / 2, M = g.createPattern(marble(), 'repeat'), sw = 0.5 * u, shade = (x0, x1, a) => { const q = g.createLinearGradient(x0, 0, x1, 0); q.addColorStop(0, `rgba(120,96,84,${a})`); q.addColorStop(0.28, 'rgba(255,252,240,0.35)'); q.addColorStop(0.55, 'rgba(255,255,255,0)'); q.addColorStop(1, `rgba(74,52,58,${a + 0.12})`); return q; };
+      const gold = (x0, x1) => { const q = g.createLinearGradient(x0, 0, x1, 0); q.addColorStop(0, '#7e5418'); q.addColorStop(0.3, '#fff0b4'); q.addColorStop(0.55, '#eab548'); q.addColorStop(1, '#6a430f'); return q; };
+      const drum = (y0, y1, r, f) => { const ry = r * 0.42; g.fillStyle = f; g.beginPath(); g.moveTo(m - r, y0); g.lineTo(m - r, y1); g.ellipse(m, y1, r, ry, 0, Math.PI, 0, true); g.lineTo(m + r, y0); g.closePath(); g.fill(); };
+      const lid = (y, r, f) => { g.fillStyle = f; g.beginPath(); g.ellipse(m, y, r, r * 0.42, 0, 0, TAU); g.fill(); };
+      const foot = h - 0.4 * u, head = 0.9 * u;
+      for (const [y0, y1, r] of [[foot - 0.26 * u, foot, 0.86 * u], [foot - 0.5 * u, foot - 0.3 * u, 0.7 * u]]) { drum(y0, y1, r, M); drum(y0, y1, r, shade(m - r, m + r, 0.5)); lid(y0, r, '#fff6e2'); }
+      drum(foot - 0.64 * u, foot - 0.5 * u, 0.6 * u, gold(m - 0.6 * u, m + 0.6 * u)); lid(foot - 0.64 * u, 0.6 * u, '#ffe9a8');
+      drum(head, foot - 0.62 * u, sw, M); drum(head, foot - 0.62 * u, sw, shade(m - sw, m + sw, 0.62));
+      for (let i = -3; i <= 3; i++) { const x = m + Math.sin(i * 0.42) * sw * 0.96, a = Math.cos(i * 0.42), dy = a * sw * 0.42; g.strokeStyle = 'rgba(92,70,66,0.4)'; g.lineWidth = 3.2 * a + 0.6; g.beginPath(); g.moveTo(x, head + dy); g.lineTo(x, foot - 0.66 * u + dy); g.stroke(); g.strokeStyle = 'rgba(255,255,255,0.65)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x + 2.4 * a + 0.5, head + dy); g.lineTo(x + 2.4 * a + 0.5, foot - 0.66 * u + dy); g.stroke(); }
+      // the head: a gold ring, a flared bell with leaves, a wide top
+      drum(head - 0.02 * u, head + 0.16 * u, 0.57 * u, gold(m - 0.57 * u, m + 0.57 * u));
+      g.fillStyle = M; g.beginPath(); g.moveTo(m - 0.52 * u, head); g.quadraticCurveTo(m - 0.56 * u, 0.6 * u, m - 0.84 * u, 0.5 * u); g.lineTo(m + 0.84 * u, 0.5 * u); g.quadraticCurveTo(m + 0.56 * u, 0.6 * u, m + 0.52 * u, head); g.ellipse(m, head, 0.52 * u, 0.2 * u, 0, 0, Math.PI); g.closePath(); g.fill(); g.fillStyle = shade(m - 0.84 * u, m + 0.84 * u, 0.5); g.fill();
+      for (let i = -2; i <= 2; i++) { const x = m + i * 0.27 * u; g.fillStyle = i % 2 ? '#f2c860' : '#d99f34'; g.beginPath(); g.moveTo(x - 0.1 * u, head + 0.14 * u); g.quadraticCurveTo(x - 0.16 * u, 0.7 * u, x + i * 0.05 * u, 0.56 * u); g.quadraticCurveTo(x + 0.16 * u, 0.7 * u, x + 0.1 * u, head + 0.14 * u); g.closePath(); g.fill(); g.strokeStyle = '#8a5c18'; g.lineWidth = 1; g.stroke(); }
+      drum(0.38 * u, 0.52 * u, 0.88 * u, M); drum(0.38 * u, 0.52 * u, 0.88 * u, shade(m - 0.88 * u, m + 0.88 * u, 0.5)); lid(0.38 * u, 0.88 * u, '#fffaf0'); lid(0.38 * u, 0.62 * u, '#e9bd58'); lid(0.4 * u, 0.5 * u, '#7a4a14');
+    });
+    // cloud, painted once: heaped balls of vapour, lit warm from the window and cool underneath
+    const cloud = (n) => F.tex('emcloud' + n, 192, 120, (() => {
+      const rr = K.rng(40 + n * 13), B = []; for (let i = 0; i < 17; i++) { const u = rr() * 2 - 1, r = 0.17 + rr() * 0.2 * (1.15 - Math.abs(u)); B.push([0.5 + u * 0.33, 0.7 - r * 0.45 - (1 - Math.abs(u)) * rr() * 0.26, r]); }
+      return (u, v) => {
+        let h = 0, best = null; const y = v * 0.625, nz = (F.fbm(u * 7 + n * 5, v * 4.5, 2, 3) - 0.5) * 0.12;
+        for (const b of B) { const dx = u - b[0], dy = y - b[1] * 0.625, r = b[2] * 0.62 + nz * 0.7, d = dx * dx + dy * dy; if (d < r * r) { const q = Math.sqrt(r * r - d) + (0.625 - Math.abs(b[1])) * 0.02; if (q > h) { h = q; best = [dx / r, dy / r, q / r]; } } }
+        if (!best) return null;
+        const l = Math.max(0, Math.min(1, 0.6 - best[1] * 0.42 - best[0] * 0.14 + nz * 1.6)), al = Math.min(1, best[2] * 2.6) * (v > 0.8 ? Math.max(0, 1 - (v - 0.8) / 0.18) : 1);
+        return [150 + 105 * l, 156 + 95 * l, 204 + 38 * l, al];
+      };
+    })());
+    const DRIFT = []; { const rr = K.rng(19); for (let i = 0; i < 26; i++) { const ring = i % 2; DRIFT.push({ a: (i / 26) * TAU + rr() * 0.16, r: (ring ? 6.1 : 4.3) + rr() * 1.1, s: (ring ? 1.75 : 1.25) + rr() * 0.6, n: i % 4, ph: rr() * TAU, w: 0.03 + rr() * 0.02 }); } }
+    const COLS = [[-6.9, -2.5], [6.9, -2.5], [-8.1, 0.9], [8.1, 0.9]];
+    const ON = (I, h) => [h.x, h.y, h.z], SC = (y) => y / C; // a height on the screen, as a height in the world
+    // where a pane's light starts, and where on the floor it lands
+    const BEAMS = [[-2.4, 9.6, -4.6, 1.9, '#4a7cff'], [-1.3, 11.1, -2.9, 0.4, '#a060ff'], [0.2, 11.4, -0.6, 2.7, '#ffd24a'], [1.5, 10.9, 2.2, 0.6, '#ff4a5e'], [2.5, 9.4, 4.6, 1.7, '#3cc8f0'], [-0.6, 7.6, -1.6, 3.6, '#ff8a3c'], [1.0, 7.5, 2.9, 3.4, '#ff5a9a']];
+    const shaft = (c) => { const q = A.hex(c), m = q.map((v) => v + (255 - v) * 0.25); return F.tex('emshaft' + c, 48, 128, (u, v) => { const x = Math.abs(u * 2 - 1), e = Math.pow(Math.max(0, 1 - x), 1.5) * (0.72 + 0.28 * Math.sin(u * 23 + 1)); return [m[0], m[1], m[2], e * Math.min(1, v * 7) * Math.pow(1 - v, 0.85)]; }); };
+    function beams(ctx, I, h, front) {
+      const t = I.t, bx = h.x, by = BY(h.y + WY, h.z), fl = I.st.fl || 0;
+      K.add(ctx);
+      BEAMS.forEach(([x0, y0, x1, y1, c], i) => {
+        if ((i >= 5) !== front) return;
+        const ax = bx + x0, ay = by - y0, zx = h.x + x1, zy = BY(h.y + y1, h.z), dx = zx - ax, dy = zy - ay, L = Math.hypot(dx, dy), w = 1.35 + (i % 3) * 0.3, br = 0.5 + 0.5 * Math.sin(t * 0.5 + i * 2.1);
+        ctx.save(); ctx.translate(ax, ay); ctx.rotate(Math.atan2(dy, dx) - Math.PI / 2); ctx.globalAlpha = Math.min(1, (front ? 0.5 : 0.85) + 0.15 * br + 0.2 * fl); ctx.drawImage(shaft(c), -w, 0, w * 2, L * 1.06); ctx.restore();
+      });
+      K.norm(ctx);
+    }
+    const flame = (x, y) => (I, h) => [h.x + x, h.y + y, h.z + SC(CH - 0.75) + 0.35 + Math.sin(I.t * 0.7 + x) * 0.12];
     const emVfx = () => [
-      { kind: 'glow', side: -1, at: WIN, r: 6.5, sy: 1, color: '#ffe6a0', alpha: 0.12 },
-      { add: 0, solid: 1, local: 1, at: ON, shape: { k: 'ring', r: 5.4, r0: 2.4 }, rate: 8, prewarm: 6, life: [4, 5.5], orbit: 0.12, speed: [0.02, 0.08], dir: 'up', tex: 'puff', size: [0.6, 0.95, 1.05], sj: [0.7, 1.3], alpha: [0, 0.85, 0.8, 0], pick: ['#f4f6ff', '#e8ecfa', '#fff4e8'] },
-      { add: 0, solid: 1, local: 1, at: ON, shape: { k: 'ring', r: 6, r0: 2.6 }, rate: 5, prewarm: 6, life: [4, 5.5], orbit: 0.1, speed: [0.02, 0.06], dir: 'up', tex: 'smoke', size: [1.4, 2.2, 2.4], alpha: [0, 0.5, 0.42, 0], pick: ['#e4e8f8', '#f4eee4'] },
-      { local: 1, at: ON, shape: { k: 'ring', r: 5, r0: 1.8 }, rate: 8, life: [0.6, 1.2], tex: 'glint', size: [0, 0.26, 0], alpha: [0, 0.9, 0], color: ['#fff0c0'] },
-      { add: 0, solid: 1, local: 1, at: (I, h) => [h.x, h.y, h.z + 8], shape: { k: 'cyl', r: 5, h: 2 }, rate: 2.5, life: [4, 5.5], speed: [0.3, 0.5], dir: 'down', spread: 0.6, tex: 'feather', size: 0.3, sj: [0.7, 1.2], alpha: [0, 1, 1, 0], pick: ['#ffffff', '#fff4dc', '#ffe8b8'], rot: [0, TAU], spin: [-1.5, 1.5] },
-      { local: 1, at: ON, shape: { k: 'cyl', r: 5, r0: 1, h: 8 }, rate: 14, life: [2, 3.5], speed: [0.05, 0.2], dir: 'up', spread: 1, tex: 'dust', size: 0.06, alpha: [0, 1, 0], pick: ['#fff0a0', '#ffe6a0', '#ffffff'] },
-      { side: -1, at: WIN, shape: { k: 'disk', r: WR * WS * 0.9, axis: () => A.FX.V.plane([0, C, S]) }, rate: 10, life: [1.6, 2.4], speed: [0.4, 0.8], dir: 'down', tex: 'spark', size: [0.1, 0.08, 0], alpha: [0, 1, 0], pick: JEWEL },
+      { kind: 'draw', draw: (ctx, I, h, pass) => beams(ctx, I, h, pass === 'front') },
+      // fire on the heads of the columns
+      ...COLS.map(([x, y]) => ({ side: -1, local: 1, at: flame(x, y), shape: { k: 'disk', r: 0.26 }, rate: 13, prewarm: 1, life: [0.55, 0.95], speed: [1.5, 2.6], dir: 'up', spread: 0.12, tex: 'flame', size: [0.42, 0.5, 0.12], sj: [0.7, 1.2], alpha: [0, 0.85, 0], color: ['#fff6cc', '#ffc850', '#ff8a2a'] })),
+      ...COLS.map(([x, y]) => ({ kind: 'glow', side: -1, at: flame(x, y), r: 1.9, color: '#ffc460', alpha: 0.4, pulse: [0.07, 6 + x * 0.2] })),
+      // gold leaf and dust hanging in the shafts, feathers coming down through them
+      { local: 1, at: ON, shape: { k: 'cyl', r: 4.8, h: 13 }, rate: 22, prewarm: 3, life: [2.5, 4], speed: [0.1, 0.35], dir: 'down', spread: 0.8, tex: 'dust', size: [0.05, 0.08, 0.05], sj: [0.6, 1.6], alpha: [0, 1, 0], pick: ['#fff0b0', '#ffd878', '#ffffff', '#ffc0d0', '#c0e0ff'] },
+      { local: 1, at: ON, shape: { k: 'cyl', r: 4.6, h: 9 }, rate: 6, life: [0.5, 1], tex: 'glint', size: [0, 0.34, 0], alpha: [0, 1, 0], pick: ['#fff4cc', '#ffe08a'] },
+      { add: 0, solid: 1, local: 1, at: (I, h) => [h.x, h.y, h.z + 15], shape: { k: 'cyl', r: 5, h: 3 }, rate: 2.4, prewarm: 4, life: [6, 8], speed: [1.3, 1.9], dir: 'down', spread: 0.4, tex: 'feather', size: 0.36, sj: [0.7, 1.3], alpha: [0, 1, 1, 0], pick: ['#ffffff', '#fff4dc', '#ffe8b8'], rot: [0, TAU], spin: [-1.3, 1.3] },
+      { solid: 1, kind: 'draw', draw: (ctx, I, h, pass) => clouds(ctx, I, h, pass === 'solidFront') },
     ];
-    SIG.empyrean = {
-      vfx: emVfx,
-      reach: { rx: 16, up: 22, dn: 10 },
-      plateZ: 16.6,
-      view: { k: 0.48, y: -5.4 },
-      init(I, st) { st.m = 0; st.calm = 0; st.still = 0; st.toll = 2.5; st.rings = []; st.fl = 0; st.L = []; st.c = [0, 0]; },
-      tint() { return { c: [255, 246, 224], k: 0.5, e: 0.42 }; },
-      light() { return { r: 14, c: '#ffe6a0', f: 1 }; },
-      update(I, dt, h) {
-        const st = I.st;
-        // the window's three layers, behind your head, at three depths
-        const hd = K.head(h, 0.15), d = K.dirs(h);
-        st.L = LB.map((b, part) => { const x = hd[0] - d.fx * b, y = hd[1] - d.fy * b; return { part, x, y, sy: BY(y, hd[2]), f: y >= h.y }; }).sort((p, q) => p.y - q.y);
-        st.c = [st.L.find((l) => l.part === 0).x, st.L.find((l) => l.part === 0).sy];
-        st.still = h.moving > 0.12 ? 0 : st.still + dt;
-        st.calm = st.still > 0.1 || st.calm < 0.82 ? Math.min(1, st.calm + dt * 1.6) : Math.max(0.82, st.calm - dt * 1.2);
-        // the bell: a ring of gold across the ground, and the window flares
-        st.toll -= dt; st.fl = Math.max(0, st.fl - dt * 1.4);
-        if (st.toll <= 0) { st.toll = 6.5; st.rings.push({ age: 0 }); st.fl = 1; }
-        for (const r of st.rings) r.age += dt;
-        st.rings = st.rings.filter((r) => r.age < 2.2);
-        st.m += dt * 10 * I.q;
-        while (st.m > 1) {
-          st.m -= 1;
-          const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * 5;
-          I.add({ x: h.x + Math.cos(a) * r, y: h.y + Math.sin(a) * r * 0.7, z: h.z + A.rnd(0.2, 1), vz: A.rnd(0.5, 1.1), life: A.rnd(2.5, 4), sz: A.rnd(0.04, 0.08), add: 1, post: 1, fin: 0.6, draw: moteDraw });
-        }
-      },
-      ground(ctx, I, h) {
-        ctx.save(); K.ground(ctx, h.x, h.y, h.z);
-        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 4.6);
-        g.addColorStop(0, 'rgba(255,255,255,0.5)'); g.addColorStop(0.7, 'rgba(244,246,255,0.34)'); g.addColorStop(1, 'rgba(240,244,255,0)');
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 4.6, 0, TAU); ctx.fill();
-        K.add(ctx); K.glow(ctx, '#ffe6a0', 0, -0.8, 3.4, 0.3); K.norm(ctx);
-        ctx.restore();
-        // the rose window, thrown down on the cloud in coloured light
-        const t = I.t, st = I.st, vis = 0.45 + 0.55 * st.calm;
-        ctx.save(); K.ground(ctx, h.x, h.y + 0.3, h.z); ctx.scale(1.1, 1.1); ctx.rotate(t * 0.03);
-        ctx.globalCompositeOperation = 'multiply';
-        for (let k = 0; k < 12; k++) {
-          ctx.save(); ctx.rotate((k / 12) * TAU); lancet(ctx);
-          ctx.globalAlpha = 0.62 * vis; ctx.fillStyle = JEWEL[k % JEWEL.length]; ctx.fill();
-          ctx.restore();
-        }
-        ctx.rotate(-t * 0.08);
-        for (let k = 0; k < 6; k++) {
-          ctx.save(); ctx.rotate((k / 6) * TAU);
-          ctx.beginPath(); ctx.moveTo(0.98, 0); ctx.bezierCurveTo(1.2, -0.95, 2.05, -0.75, 2.08, 0); ctx.bezierCurveTo(2.05, 0.75, 1.2, 0.95, 0.98, 0); ctx.closePath();
-          ctx.globalAlpha = 0.42 * vis; ctx.fillStyle = k % 2 ? '#ffb030' : '#6a9aff'; ctx.fill();
-          ctx.restore();
-        }
-        ctx.globalAlpha = 1;
-        ctx.globalCompositeOperation = 'lighter';
-        K.glow(ctx, '#fff0c0', 0, 0, 1.6, 0.4 * vis);
-        ctx.restore();
-        // the bell's rings
-        ctx.save(); K.ground(ctx, h.x, h.y, h.z); K.add(ctx);
-        for (const r of st.rings) {
-          const k = r.age / 2.2, rr = 1 + K.ease(k) * 15;
-          ctx.strokeStyle = A.rgb('#ffd890', (1 - k) * 0.6); ctx.lineWidth = 0.5 * (1 - k) + 0.05;
-          ctx.beginPath(); ctx.arc(0, 0, rr, 0, TAU); ctx.stroke();
-          ctx.strokeStyle = A.rgb('#ffffff', (1 - k) * 0.7); ctx.lineWidth = 0.08;
-          ctx.beginPath(); ctx.arc(0, 0, rr - 0.3, 0, TAU); ctx.stroke();
-        }
-        K.norm(ctx); ctx.restore();
-        nave(ctx, I, h, false);
-      },
-      back(ctx, I, h) {
-        for (const l of I.st.L) if (!l.f) drawWindow(ctx, I, [l.x, l.sy], l.part, 1);
-        if (I.st.fl > 0) { K.add(ctx); K.glow(ctx, '#fff4d0', I.st.c[0], I.st.c[1], WR * WS * 2.2, 0.45 * I.st.fl); K.norm(ctx); }
-      },
-      front(ctx, I, h) { for (const l of I.st.L) if (l.f) drawWindow(ctx, I, [l.x, l.sy], l.part, 0.5); nave(ctx, I, h, true); },
-      post(ctx, I, h) {
-        // light falling from the window, through the air, to the cloud floor
-        const [cx, cy] = I.st.c, t = I.t, fy = BY(h.y, h.z);
-        K.add(ctx);
-        for (let k = 0; k < 7; k++) {
-          const a = Math.PI * (0.22 + k * 0.093), ox = Math.cos(a) * WR * WS * 0.55, oy = Math.sin(a) * WR * WS * 0.55;
-          const x0 = cx + ox, y0 = cy + oy, x1 = h.x + (k - 3) * 1.5, y1 = fy + 2.2 + Math.abs(k - 3) * 0.3;
-          const al = 0.1 + 0.06 * Math.sin(t * 0.9 + k * 1.7);
-          const g = ctx.createLinearGradient(x0, y0, x1, y1);
-          g.addColorStop(0, A.rgb('#fff0c0', al * 1.6)); g.addColorStop(1, A.rgb('#fff0c0', 0));
-          ctx.fillStyle = g;
-          const w0 = 0.22, w1 = 0.8;
-          ctx.beginPath(); ctx.moveTo(x0 - w0, y0); ctx.lineTo(x1 - w1, y1); ctx.lineTo(x1 + w1, y1); ctx.lineTo(x0 + w0, y0); ctx.closePath(); ctx.fill();
-        }
-        K.glow(ctx, '#fff6d8', cx, cy, WR * WS * 0.5, 0.3);
-        K.norm(ctx);
-      },
-    };
-    // pillars rise out of the cloud while you stand still; arches spring between them once they're up
-    function nave(ctx, I, h, front) {
-      const st = I.st, t = I.t, z0 = h.z;
-      const hgt = (k) => PH * K.ease(cl(st.calm * 1.6 - (k % 4) * 0.12)) , up = (k) => hgt(k) / PH;
-      for (let k = 0; k < NP; k++) {
-        const p = PIL[k];
-        if ((p.y >= 0) !== front) continue;
-        const u = up(k);
-        if (u < 0.02) continue;
-        const x = h.x + p.x, yb = BY(h.y + p.y, z0), yt = BY(h.y + p.y, z0 + hgt(k)), w = 0.5;
-        const al = front ? 0.42 : 0.82;
-        const g = ctx.createLinearGradient(x - w, 0, x + w, 0);
-        g.addColorStop(0, A.rgb('#c8b088', al)); g.addColorStop(0.4, A.rgb('#fff8e8', al)); g.addColorStop(1, A.rgb('#b89c70', al));
-        ctx.fillStyle = g; ctx.fillRect(x - w, yt, w * 2, yb - yt);
-        ctx.strokeStyle = A.rgb('#8a7040', al * 0.6); ctx.lineWidth = 0.025;
-        for (const fx of [-0.24, -0.08, 0.08, 0.24]) { ctx.beginPath(); ctx.moveTo(x + fx, yt + 0.3); ctx.lineTo(x + fx, yb - 0.25); ctx.stroke(); }
-        ctx.fillStyle = A.rgb('#fff8e8', al); ctx.beginPath(); ctx.ellipse(x, yb, w, w * S, 0, 0, Math.PI); ctx.fill();
-        for (const [yy, ww, hh, top] of [[yb, w + 0.14, 0.26, 0], [yt, w + 0.2, 0.32, 1]]) {
-          const gg = ctx.createLinearGradient(x - ww, 0, x + ww, 0); gg.addColorStop(0, A.rgb('#a87a2a', al + 0.15)); gg.addColorStop(0.4, A.rgb('#ffe9a8', al + 0.15)); gg.addColorStop(1, A.rgb('#8a6420', al + 0.15));
-          ctx.fillStyle = gg; const y0 = top ? yy - hh : yy - hh * 0.6; ctx.fillRect(x - ww, y0, ww * 2, hh);
-          ctx.beginPath(); ctx.ellipse(x, y0 + hh, ww, ww * S * 0.5, 0, 0, Math.PI); ctx.fill();
-          ctx.fillStyle = A.rgb('#fff2c8', al + 0.15); ctx.beginPath(); ctx.ellipse(x, y0, ww, ww * S * 0.5, 0, 0, TAU); ctx.fill();
-        }
-        K.add(ctx); ctx.fillStyle = A.rgb('#ffe6a0', 0.25 * u); ctx.fillRect(x - 0.05, yt, 0.1, yb - yt); K.glow(ctx, '#ffe6a0', x, yt, 0.9, 0.4 * u); K.norm(ctx);
-      }
-      // arches between neighbours, once both are standing
-      ctx.lineCap = 'round';
-      for (let k = 0; k < NP; k++) {
-        const a = PIL[k], b = PIL[(k + 1) % NP], u = Math.min(up(k), up(k + 1));
-        if (u < 0.9 || ((a.y + b.y) / 2 >= 0) !== front) continue;
-        const ka = cl((u - 0.9) / 0.1), za = z0 + PH;
-        const pts = [];
-        for (let i = 0; i <= 16; i++) { const s = i / 16, e = Math.pow(1 - Math.abs(2 * s - 1), 0.55); pts.push([h.x + A.lerp(a.x, b.x, s), BY(h.y + A.lerp(a.y, b.y, s), za + AH * e)]); }
-        const line = () => { ctx.beginPath(); pts.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); };
-        line(); ctx.strokeStyle = A.rgb('#efe2c2', (front ? 0.45 : 0.85) * ka); ctx.lineWidth = 0.42; ctx.stroke();
-        line(); ctx.strokeStyle = A.rgb('#a08850', (front ? 0.3 : 0.6) * ka); ctx.lineWidth = 0.05; ctx.stroke();
-        K.add(ctx); line(); ctx.strokeStyle = A.rgb('#ffd890', 0.6 * ka); ctx.lineWidth = 0.12; ctx.stroke(); K.norm(ctx);
-        // a little light at the keystone
-        const top = pts[8]; K.add(ctx); K.glow(ctx, '#fff0c0', top[0], top[1], 0.6, 0.5 * ka * (0.7 + 0.3 * Math.sin(t * 2 + k))); K.norm(ctx);
-      }
-      ctx.lineCap = 'butt';
-    }
-    function lancet(ctx) {
-      ctx.beginPath(); ctx.moveTo(2.38, -0.5); ctx.lineTo(3.35, -0.74); ctx.quadraticCurveTo(3.72, -0.66, 3.9, 0); ctx.quadraticCurveTo(3.72, 0.66, 3.35, 0.74); ctx.lineTo(2.38, 0.5); ctx.quadraticCurveTo(2.3, 0, 2.38, -0.5); ctx.closePath();
-    }
-    // the window is three layers at different depths behind you: the outer ring of lancets, the
-    // inner rose, the sun at the centre. They slide against each other as you turn.
-    function drawWindow(ctx, I, c, part, al) {
-      const t = I.t, [cx, cy] = c;
-      ctx.save(); ctx.translate(cx, cy); ctx.scale(WS, WS);
-      if (part === 0) { K.add(ctx); K.glow(ctx, '#ffe6a0', 0, 0, WR * 1.5, 0.4 * al); K.norm(ctx); }
-      ctx.globalAlpha = al;
-      if (part === 0) {
-      // stone tracery ring
-      ctx.fillStyle = '#efe2c2'; ctx.strokeStyle = '#8a7040'; ctx.lineWidth = 0.05;
-      ctx.beginPath(); ctx.arc(0, 0, WR, 0, TAU); ctx.arc(0, 0, WR - 0.36, 0, TAU, true); ctx.fill('evenodd'); ctx.stroke();
-      for (let k = 0; k < 24; k++) { const a = (k / 24) * TAU; ctx.beginPath(); ctx.arc(Math.cos(a) * (WR - 0.18), Math.sin(a) * (WR - 0.18), 0.09, 0, TAU); ctx.fillStyle = '#c8a860'; ctx.fill(); }
-      // backing so the glass reads against bright ground
-      ctx.fillStyle = '#3a2a14'; ctx.beginPath(); ctx.arc(0, 0, WR - 0.36, 0, TAU); ctx.fill();
-      // outer lancets
-      const ro = t * 0.03;
-      for (let k = 0; k < 12; k++) {
-        const a = ro + (k / 12) * TAU;
-        ctx.save(); ctx.rotate(a);
-        lancet(ctx);
-        const g = ctx.createLinearGradient(2.3, 0, 3.9, 0);
-        const gc = GLASS[k % GLASS.length];
-        g.addColorStop(0, A.rgb(A.mul(A.hex(gc), 0.75))); g.addColorStop(0.6, gc); g.addColorStop(1, '#fffaf0');
-        ctx.fillStyle = g; ctx.fill();
-        // light wave running outward through the glass
-        const wave = Math.pow(Math.max(0, Math.sin(t * 1.1 - k * 0.52)), 3);
-        if (wave > 0.02) { K.add(ctx); ctx.fillStyle = A.rgb('#ffffff', wave * 0.45); ctx.fill(); K.norm(ctx); }
-        ctx.strokeStyle = '#5a4018'; ctx.lineWidth = 0.07; ctx.stroke();
-        ctx.lineWidth = 0.04;
-        ctx.beginPath(); ctx.moveTo(2.36, 0); ctx.lineTo(3.3, 0); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(2.85, -0.62); ctx.lineTo(2.85, 0.62); ctx.stroke();
-        ctx.beginPath(); ctx.arc(3.52, 0, 0.17, 0, TAU); ctx.fillStyle = '#fff6d8'; ctx.fill(); ctx.stroke();
-        ctx.restore();
-      }
-      }
-      if (part === 1) {
-      // inner stone band
-      ctx.fillStyle = '#efe2c2'; ctx.strokeStyle = '#8a7040'; ctx.lineWidth = 0.04;
-      ctx.beginPath(); ctx.arc(0, 0, 2.32, 0, TAU); ctx.arc(0, 0, 2.12, 0, TAU, true); ctx.fill('evenodd'); ctx.stroke();
-      // inner rose of six petals, turning the other way
-      const ri = -t * 0.05;
-      for (let k = 0; k < 6; k++) {
-        ctx.save(); ctx.rotate(ri + (k / 6) * TAU);
-        ctx.beginPath(); ctx.moveTo(0.98, 0); ctx.bezierCurveTo(1.2, -0.95, 2.05, -0.75, 2.08, 0); ctx.bezierCurveTo(2.05, 0.75, 1.2, 0.95, 0.98, 0); ctx.closePath();
-        const g = ctx.createRadialGradient(1.6, 0, 0.1, 1.6, 0, 0.9);
-        g.addColorStop(0, '#ffffff'); g.addColorStop(0.6, k % 2 ? '#ffe08a' : '#c8e0ff'); g.addColorStop(1, '#c89030');
-        ctx.fillStyle = g; ctx.fill();
-        ctx.strokeStyle = '#5a4018'; ctx.lineWidth = 0.06; ctx.stroke();
-        ctx.restore();
-      }
-      }
-      if (part === 2) {
-      // the centre: a sun of eight points
-      ctx.fillStyle = '#efe2c2'; ctx.beginPath(); ctx.arc(0, 0, 0.95, 0, TAU); ctx.fill(); ctx.strokeStyle = '#8a7040'; ctx.stroke();
-      const cg = ctx.createRadialGradient(0, 0, 0, 0, 0, 0.8);
-      cg.addColorStop(0, '#ffffff'); cg.addColorStop(1, '#ffd06a');
-      ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(0, 0, 0.8, 0, TAU); ctx.fill();
-      ctx.fillStyle = '#c88a20';
-      ctx.beginPath();
-      for (let k = 0; k < 16; k++) { const a = (k / 16) * TAU + t * 0.1, r = k % 2 ? 0.3 : 0.74; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
-      ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(0, 0, 0.22, 0, TAU); ctx.fill();
+    function clouds(ctx, I, h, front) {
+      const t = I.t, up = K.ease(I.st.calm);
+      for (const q of DRIFT) {
+        const a = q.a + t * q.w, y = Math.sin(a) * q.r * 0.72 + 0.3;
+        if ((y >= 0.2) !== front) continue;
+        const x = h.x + Math.cos(a) * q.r * 1.12, by = BY(h.y + y, h.z + 0.25 + Math.sin(t * 0.5 + q.ph) * 0.14), s = q.s * (0.9 + 0.1 * Math.sin(t * 0.35 + q.ph)) * (0.7 + 0.3 * up);
+        ctx.globalAlpha = 0.96; ctx.drawImage(cloud(q.n), x - s * 1.3, by - s * 1.1, s * 2.6, s * 1.62);
       }
       ctx.globalAlpha = 1;
-      ctx.restore();
     }
-    function clouds(ctx, I, h, front) {
-      const t = I.t;
-      for (const p of PUFFS) {
-        const a = p.a + t * 0.04, pr = p.r * 0.9, y = Math.sin(a) * pr * 0.8;
-        if ((y >= 0) !== front) continue;
-        const x = h.x + Math.cos(a) * pr, by = BY(h.y + y, h.z + p.z + 0.25);
-        const s = p.s * 0.62;
-        ctx.fillStyle = 'rgba(200,208,232,0.9)';
-        ctx.beginPath(); ctx.ellipse(x, by + s * 0.25, s * 1.25, s * 0.35, 0, 0, TAU); ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,255,0.96)';
-        ctx.beginPath(); ctx.arc(x - s * 0.55, by, s * 0.55, 0, TAU); ctx.arc(x + s * 0.5, by + s * 0.05, s * 0.5, 0, TAU); ctx.fill();
-        ctx.beginPath(); ctx.arc(x, by - s * 0.25, s * 0.68, 0, TAU); ctx.fill();
-        K.add(ctx); K.glow(ctx, '#ffe6a0', x, by - s * 0.3, s * 1.1, 0.18); K.norm(ctx);
-      }
-    }
-    function moteDraw(ctx, p, bx, by, a) { K.glow(ctx, '#ffe6a0', bx, by, p.sz * 6, a * 0.7); ctx.fillStyle = A.rgb('#ffffff', a); ctx.fillRect(bx - p.sz * 0.5, by - p.sz * 0.5, p.sz, p.sz); }
+    SIG.empyrean = {
+      vfx: emVfx,
+      soft: 1,
+      reach: { rx: 16, up: 31, dn: 9 },
+      plateZ: 28.4,
+      view: { k: 0.36, y: -8 },
+      init(I, st) { st.calm = 0; st.still = 0; st.toll = 2.5; st.rings = []; st.fl = 0; },
+      tint() { return { c: [255, 246, 226], k: 0.42, e: 0.06 }; },
+      light() { return { r: 15, c: '#ffe2a8', f: 0.9 }; },
+      update(I, dt, h) {
+        const st = I.st;
+        st.calm = Math.min(1, st.calm + dt * 1.1);
+        // the bell: a ring of gold across the cloud, and the whole window flares
+        st.toll -= dt; st.fl = Math.max(0, st.fl - dt * 0.8);
+        if (st.toll <= 0) { st.toll = 7.5; st.rings.push({ age: 0 }); st.fl = 1; }
+        for (const r of st.rings) r.age += dt;
+        st.rings = st.rings.filter((r) => r.age < 2.2);
+      },
+      ground(ctx, I, h) {
+        const st = I.st, t = I.t, up = K.ease(st.calm);
+        ctx.save(); K.ground(ctx, h.x, h.y, h.z);
+        // a floor of haze, and the window lying on it in colour
+        ctx.save(); ctx.scale(1.25, 1); K.glow(ctx, '#eef0ff', 0, 0, 7.6, 0.75); K.glow(ctx, '#fffaf0', 0, 0.4, 5.6, 0.6); ctx.restore();
+        ctx.save(); ctx.translate(0, 1.1); ctx.globalAlpha = (0.62 + 0.1 * Math.sin(t * 0.6) + 0.2 * st.fl) * up;
+        const sx = RR * PX, k = 4.6 / RR; ctx.drawImage(glass(-1), wx(0) - sx, wy(RCY) - sx, sx * 2, sx * 2, -4.6 * 1.12, -3.9, 4.6 * 2.24, 4.6 * 1.72); void k;
+        ctx.restore(); ctx.globalAlpha = 1;
+        K.add(ctx);
+        for (const r of st.rings) {
+          const q = r.age / 2.2, rr = 1 + K.ease(q) * 15;
+          ctx.strokeStyle = A.rgb('#ffd890', (1 - q) * 0.5); ctx.lineWidth = 0.4 * (1 - q) + 0.05; ctx.beginPath(); ctx.arc(0, 0, rr, 0, TAU); ctx.stroke();
+          ctx.strokeStyle = A.rgb('#ffffff', (1 - q) * 0.7); ctx.lineWidth = 0.07; ctx.beginPath(); ctx.arc(0, 0, rr - 0.3, 0, TAU); ctx.stroke();
+        }
+        K.norm(ctx); ctx.restore();
+      },
+      // the window and the columns: matter, so drawn outside the bloom
+      solidBack(ctx, I, h) {
+        const st = I.st, up = K.ease(st.calm), t = I.t, bx = h.x, by = BY(h.y + WY, h.z) + (1 - up) * 3 + Math.sin(t * 0.45) * 0.08, w = TW / PX, hh = TH / PX;
+        ctx.globalAlpha = up;
+        // sun behind it all
+        K.add(ctx); K.glow(ctx, '#ffdf9a', bx, by - RCY, 10.5, 0.5 * up + 0.2 * st.fl); K.norm(ctx); ctx.globalAlpha = up;
+        ctx.drawImage(arch(), bx - w / 2, by - hh + 0.4 - DEEP / PX, w, hh + DEEP / PX);
+        ctx.globalAlpha = 1;
+        COLS.forEach(([x, y], i) => { const u = K.ease(cl(st.calm * 1.6 - i * 0.12)), yy = BY(h.y + y, h.z) + 0.45 + (1 - u) * 2.5 + Math.sin(t * 0.5 + i) * 0.06; if (u < 0.02) return; ctx.globalAlpha = u; ctx.drawImage(column(), h.x + x - CW / 2, yy - CH, CW, CH); });
+        ctx.globalAlpha = 1;
+      },
+      back() {},
+      front() {},
+      post(ctx, I, h) {
+        // light coming through the glass: each third of the panes brightens in turn, all of them at the bell
+        const st = I.st, up = K.ease(st.calm), t = I.t, bx = h.x, by = BY(h.y + WY, h.z) + (1 - up) * 3 + Math.sin(t * 0.45) * 0.08, w = TW / PX, hh = TH / PX;
+        ctx.save();
+        // (you, and your title, stand in front of it)
+        if (h.faces && h.faces.length) { ctx.beginPath(); ctx.rect(bx - 12, by - 20, 24, 40); for (const f of h.faces) { const p = f.pts; ctx.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) ctx.lineTo(p[i], p[i + 1]); ctx.closePath(); } ctx.clip('evenodd'); }
+        K.add(ctx);
+        for (let i = 0; i < 3; i++) { ctx.globalAlpha = up * (0.16 + 0.3 * Math.pow(0.5 + 0.5 * Math.sin(t * 0.9 + i * 2.09), 2) + 0.3 * st.fl); ctx.drawImage(glass(i), bx - w / 2, by - hh + 0.4, w, hh); }
+        ctx.globalAlpha = 1; K.glow(ctx, '#fff2cc', bx, by - RCY, 2.1, 0.4 + 0.3 * st.fl);
+        K.norm(ctx); ctx.restore();
+      },
+    };
   }
 })();

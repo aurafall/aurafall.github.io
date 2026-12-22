@@ -9,7 +9,11 @@
   const K = (A.FX.K = {});
   K.BY = (y, z) => y * S - z * C;
   K.S = S; K.C = C;
-  K.add = (ctx) => (ctx.globalCompositeOperation = 'lighter');
+  // how light is laid on: 'lighter' adds until it clips to white; 'screen' rolls off, so stacked
+  // colours keep their hue. An aura whose light piles up asks for the second with soft: 1 (set for
+  // the time it draws by aura_body's P.draw).
+  K.ADD = 'lighter';
+  K.add = (ctx) => (ctx.globalCompositeOperation = K.ADD);
   K.norm = (ctx) => (ctx.globalCompositeOperation = 'source-over');
   // soft light sprite centred on (x, y) of radius r
   K.glow = (ctx, col, x, y, r, a = 1, hard = 0) => {

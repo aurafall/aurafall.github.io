@@ -6,7 +6,7 @@
      air, slumped, conducting — and gliding instead of walking when you float.
    Every aura picks a pose and a mantle style below; the hand-built signatures draw on top. */
 (function () {
-  const A = window.A, R = A.R, TAU = A.TAU, FX = A.FX;
+  const A = window.A, R = A.R, TAU = A.TAU, FX = A.FX, K = FX.K;
   const S = R.S, C = R.C, BY = (y, z) => y * S - z * C;
   const sn = Math.sin, cs = Math.cos;
   const lerp = (a, b, k) => a + (b - a) * k;
@@ -272,15 +272,15 @@
     umbralchoir: ['maestro', 'smoke', { lift: 0, k: 0.5 }], helios: ['sunward', 'flame', { lift: 0, k: 0.45 }], thousandeyes: ['seer', 'smoke', { lift: 0, k: 0.5 }],
     supernova: ['core', 'flame', { lift: 0, k: 0.6 }], genesis: ['bless', 'holy', { lift: 0, k: 0.32 }], nullborn: ['hollow', 'smoke', { lift: 0 }], astralthrone: ['sovereign', 'cosmic'],
     fragmented: ['tilt', 'glitch'], paradiselost: ['fallen', 'holy'], shatterpoint: ['impact', 'shine'],
-    eventhorizon: ['slump', 'cosmic'], cosmogenesis: ['creator', 'cosmic', { lift: 0 }], empyrean: ['ascend', 'holy', { lift: 0, k: 0.75 }], eternity: ['lotus', 'wisp', { lift: 0, k: 0.5 }],
+    eventhorizon: ['slump', 'cosmic'], cosmogenesis: ['creator', 'cosmic', { lift: 0 }], empyrean: ['ascend', 'holy', { lift: 0, k: 0.35 }], eternity: ['lotus', 'wisp', { lift: 0, k: 0.5 }],
     primordial: ['unborn', 'cosmic', { rainbow: 1, lift: 0 }],
     paradox: ['inverted', 'glitch', { lift: 0 }], lastlight: ['ascend', 'holy', { mantle: 1, lift: 0, k: 0.26, c: ['#ffe0a8', '#fff8e8', '#ffc060'] }],
   };
   FX.WEAR = WEAR;
   // auras whose floor piece took over the picture: how much smaller to draw it
   const GS = {
-    primordial: 0.6, astralthrone: 0.74, infernoregent: 0.66,
-    errorborn: 0.8, sanguine: 0.8, eclipsewarden: 0.8, leviathan: 0.7, empyrean: 0.82,
+    astralthrone: 0.74, infernoregent: 0.66,
+    errorborn: 0.8, sanguine: 0.8, eclipsewarden: 0.8, leviathan: 0.7,
     tempest: 0.85, starfallen: 0.85, chronos: 0.85, starweaver: 0.72,
     stardust: 0.85, eternity: 0.85, verdantmonarch: 0.85, eventhorizon: 0.85, polaris: 0.88,
     voltaiccrown: 0.72, monsoon: 0.8, permafrost: 0.82, obsidian: 0.86,
@@ -443,7 +443,7 @@
     // reach of the light: the envelope round the body, and the pool it throws on the floor
     if (pass === 'ground') {
       ctx.save(); ctx.translate(h.x, BY(h.y, h.z)); ctx.scale(1, S);
-      ctx.globalCompositeOperation = dark ? 'source-over' : 'lighter';
+      ctx.globalCompositeOperation = dark ? 'source-over' : K.ADD;
       const pr = (1.5 + T * 0.24) * m.w * (1 - Math.min(0.35, (I.lift || 0) * 0.12));
       const glow = A.glowSprite(dark || col(0, 0));
       ctx.globalAlpha = Math.min(1, (dark ? 0.32 : 0.22) * k * (1 + 0.08 * sn(t * 2.3)));
@@ -462,11 +462,11 @@
       if (dark) {
         ctx.globalAlpha = Math.min(0.85, 0.42 * k);
         ctx.drawImage(A.glowSprite(dark), -er * 1.1, -er * 1.1, er * 2.2, er * 2.2);
-        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalCompositeOperation = K.ADD;
         ctx.globalAlpha = 0.12 * k;
         ctx.drawImage(A.glowSprite(col(0, 0)), -er * 0.8, -er * 0.8, er * 1.6, er * 1.6);
       } else {
-        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalCompositeOperation = K.ADD;
         ctx.globalAlpha = Math.min(1, 0.42 * k * (1 + 0.06 * sn(t * 3.1)));
         ctx.drawImage(A.glowSprite(col(0, 0)), -er, -er, er * 2, er * 2);
         ctx.globalAlpha = Math.min(1, 0.26 * k);
@@ -510,11 +510,11 @@
         ctx.globalAlpha = Math.min(1, al * 0.75);
         ctx.drawImage(tongueSprite('smoke', dark, dark), -wd, -sl, wd * 2, sl * 1.12);
         if (g.alt === 0) {
-          ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = al * 0.5;
+          ctx.globalCompositeOperation = K.ADD; ctx.globalAlpha = al * 0.5;
           ctx.drawImage(tongueSprite('flame', col(i, 0), col(i, 1)), -wd * 0.35, -sl * 0.8, wd * 0.7, sl * 0.9);
         }
       } else {
-        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalCompositeOperation = K.ADD;
         ctx.globalAlpha = Math.min(1, al);
         const c0 = col(i, g.alt === 2 ? 2 : 0), c1 = col(i, 1);
         ctx.drawImage(tongueSprite(sty.spr, c0, c1), -wd, -sl, wd * 2, sl * 1.12);
@@ -526,7 +526,7 @@
     drawMotes(ctx, I, h, m, bz, front, col);
     // static: bolts crawling over you
     if (m.style === 'spark' && m.bolts.length) {
-      ctx.globalCompositeOperation = 'lighter'; ctx.lineJoin = 'round';
+      ctx.globalCompositeOperation = K.ADD; ctx.lineJoin = 'round';
       for (const pts of m.bolts) {
         const p0 = pts[0];
         const wy0 = h.y + ry * p0[0] + fy * p0[1];
@@ -546,7 +546,7 @@
     // the light falling on you from inside: a faint wash over the front of the body
     if (front && !dark) {
       ctx.save(); ctx.translate(h.x, BY(h.y, cz)); ctx.scale(1, 1.6);
-      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalCompositeOperation = K.ADD;
       const er = (1.0 + T * 0.08) * m.w;
       ctx.globalAlpha = Math.min(0.5, 0.14 * k * (1 + 0.1 * sn(t * 2.7)));
       ctx.drawImage(A.glowSprite(col(0, 1)), -er, -er, er * 2, er * 2);
@@ -608,7 +608,7 @@
     GX.globalAlpha = Math.min(1, (dark ? 0.7 : 0.75) * k);
     GX.drawImage(B1, 0, 0, u1, v1, cx - bw * 0.56, fy - bh * 1.06, bw * 1.12, bh * 1.06);
     ctx.imageSmoothingEnabled = true;
-    ctx.globalCompositeOperation = dark ? 'source-over' : 'lighter';
+    ctx.globalCompositeOperation = dark ? 'source-over' : K.ADD;
     ctx.globalAlpha = 1;
     ctx.drawImage(GLO, 0, 0, Math.min(GLO.width, gw * gs), Math.min(GLO.height, gh * gs), gx0, gy0, Math.min(GLO.width, gw * gs) / gs, Math.min(GLO.height, gh * gs) / gs);
     // rim: the sharp silhouette nudged round in a circle, so only a bright edge shows past the body
@@ -623,7 +623,7 @@
       const a = (i / 6) * TAU;
       RX.drawImage(SIL, cs(a) * rw, sn(a) * rw - rw * 0.5);
     }
-    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalCompositeOperation = K.ADD;
     ctx.globalAlpha = Math.min(1, (dark ? 0.55 : 0.8) * Math.min(1.2, k) * 1.6);
     ctx.drawImage(RIM, 0, 0, pw, ph, x0, y0, bw, bh);
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
@@ -647,12 +647,12 @@
       const s = 0.09 + 0.06 * hash(j, 13);
       switch (kind) {
         case 'ember': case 'mote': case 'spark':
-          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalCompositeOperation = K.ADD;
           ctx.globalAlpha = a * (kind === 'ember' ? 0.7 + 0.3 * sn(t * 18 + j) : 0.8);
           ctx.drawImage(A.glowSprite(c, 1), sx - s * 3, sy - s * 3, s * 6, s * 6);
           break;
         case 'glint': case 'star': {
-          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalCompositeOperation = K.ADD;
           const tw = kind === 'star' ? 0.4 + 0.6 * Math.abs(sn(t * 3 + j * 1.3)) : 1;
           ctx.globalAlpha = a * 0.6 * tw;
           ctx.drawImage(A.glowSprite(c), sx - s * 3.5, sy - s * 3.5, s * 7, s * 7);
@@ -671,7 +671,7 @@
           ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fillRect(sx - s * 0.5, sy - s * 0.6, s * 0.3, s * 0.3);
           break;
         case 'crystal': {
-          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalCompositeOperation = K.ADD;
           ctx.globalAlpha = a * 0.9; ctx.strokeStyle = A.rgb(A.mix(c, '#ffffff', 0.5)); ctx.lineWidth = 0.025;
           const r = s * 1.6, rot = t * 0.6 + j;
           ctx.beginPath();
@@ -816,7 +816,7 @@
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.imageSmoothingEnabled = true;
-    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalCompositeOperation = K.ADD;
     ctx.globalAlpha = Math.min(1, k);
     ctx.drawImage(BW, 0, 0, sw, sh, b.x0, b.y0, b.pw, b.ph);
     ctx.globalAlpha = Math.min(1, k);
@@ -843,6 +843,10 @@
     } else draw0.call(I, ctx, host, pass);
   }
   P.draw = function (ctx, host, pass) {
+    K.ADD = this.sig && this.sig.soft ? 'screen' : 'lighter';
+    try { drawAura.call(this, ctx, host, pass); } finally { K.ADD = 'lighter'; }
+  };
+  function drawAura(ctx, host, pass) {
     if (!this.mant) setup(this);
     host.bz = host.z + (this.lift || 0);
     // solid pieces behind you (a tree, ink) that should not glow: drawn before the back pass is
@@ -867,5 +871,5 @@
     // front pass was measured for bloom, so they cast none
     if (pass === 'front' && this.sig && this.sig.solidFront) { ctx.save(); try { this.sig.solidFront(ctx, this, host); } catch (e) { console.error('sig', this.aura.id, 'solidFront', e); } ctx.restore(); }
     if (pass === 'front' && this.vfx) { try { this.vfx.draw(ctx, host, 'solidFront'); } catch (e) { console.error('vfx', e); } }
-  };
+  }
 })();
