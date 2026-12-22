@@ -352,7 +352,26 @@
     K.norm(ctx);
   }
 
+  // ---- particle layers: the breath as real flame pouring from its jaws to the ground ahead and
+  // bursting up where it lands, embers swirling round the coils, ash drifting down, a flame
+  // licking at the tail tip, heat behind it all, and a ring of fire when it starts to breathe
+  const MOUTH = (I, h) => I.st.mouth || [h.x, h.y, h.z + 5];
+  const GT = (I, h) => I.st.G || [h.x + 6, h.y + 2, h.z];
+  const TAIL = (I, h) => (I.st.sp ? I.st.sp[0].p : [h.x - 2, h.y, h.z]);
+  const breathDir = (I, h) => { const m = MOUTH(I, h), g = GT(I, h), d = [g[0] - m[0], g[1] - m[1], g[2] - m[2]], l = Math.hypot(d[0], d[1], d[2]) || 1; return [d[0] / l, d[1] / l, d[2] / l]; };
+  const dsVfx = () => [
+    { kind: 'glow', side: -1, at: (I, h) => [h.x, h.y - 0.5, h.z + 3], r: 6.5, sy: 1, color: '#ff6a1a', alpha: 0.1 },
+    { at: MOUTH, shape: { k: 'sphere', r: 0.15 }, rate: 90, life: [0.45, 0.7], speed: [8, 11], dir: (I, h) => breathDir(I, h), spread: 0.14, drag: 0.4, tex: 'flame', size: [0.25, 0.8, 1.4], alpha: [0, 1, 0.7, 0], color: ['#fff0a0', '#ffb030', '#ff5a10', '#a0200a'], rot: [0, TAU], spin: [-3, 3], when: (I) => I.st.fire },
+    { at: GT, shape: { k: 'disk', r: 1.3 }, rate: 45, life: [0.5, 0.9], speed: [2, 4], dir: 'up', spread: 0.4, tex: 'flame', size: [0.4, 0.9, 0.3], alpha: [0, 1, 0], color: ['#ffe080', '#ff8a20', '#c0300a'], when: (I) => I.st.fire },
+    { add: 0, solid: 1, at: GT, shape: { k: 'disk', r: 1.4 }, rate: 8, life: [1.5, 2.2], speed: [0.8, 1.4], dir: 'up', tex: 'smoke', size: [0.6, 1.4, 2], alpha: [0, 0.35, 0], pick: ['#8a7a70', '#a09088'], when: (I) => I.st.fire },
+    { local: 1, at: (I, h) => [h.x, h.y, h.z], shape: { k: 'cyl', r: 3.6, r0: 1, h: 4 }, rate: 14, life: [1.5, 2.5], orbit: 0.9, speed: [0.4, 0.9], dir: 'up', tex: 'ember', size: [0.1, 0.07, 0], alpha: [0, 1, 0], pick: ['#ffb040', '#ff7a1a', '#ffd070'] },
+    { add: 0, solid: 1, local: 1, at: (I, h) => [h.x, h.y, h.z + 6.5], shape: { k: 'cyl', r: 5, h: 2 }, rate: 7, life: [3, 4], speed: [0.3, 0.6], dir: 'down', spread: 0.5, tex: 'dust', size: 0.07, alpha: [0, 0.8, 0.8, 0], pick: ['#4a3e3a', '#6a5a52', '#2e2624'] },
+    { at: TAIL, shape: { k: 'sphere', r: 0.1 }, rate: 22, life: [0.35, 0.6], speed: [0.8, 1.6], dir: 'up', spread: 0.3, tex: 'flame', size: [0.3, 0.45, 0.1], alpha: [0, 1, 0], color: ['#fff0a0', '#ff9a2a', '#d0400a'], rot: [0, TAU] },
+    { kind: 'ring', ground: 1, fire: (I) => { const b = I.st.ph === 'breathe'; const f = b && !I.st._rb; I.st._rb = b; return f; }, at: GT, life: 1.2, r: [0.8, 4.5], alpha: [0.6, 0.25, 0], width: [0.14, 0.06, 0.03], color: ['#ffe080', '#ff6a1a', '#6a1a0a'] },
+  ];
   const sig = {
+    vfx: dsVfx,
+    reach: { rx: 15, up: 20, dn: 10 },
     plateZ: 14,
     view: { k: 0.52, y: -4.6 },
     init(I, st) { st.ph = 'idle'; st.pt = 0; st.next = 3.2; st.jaw = 0.05; st.fire = 0; st.rear = 0; st.emb = 0; st.smoke = 0; st.yw = null; st.sp = null; },

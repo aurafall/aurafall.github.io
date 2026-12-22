@@ -97,7 +97,8 @@
         const cx = lerp(h.x, st.lx, m * s.lag), cy = lerp(h.y, st.ly, m * s.lag);
         const a = s.ph + oa, hx = s.ctr[0], hy = s.ctr[1], hz = s.ctr[2];
         // out in the air the dome is still there, only blown wider, every piece turning on its own
-        const hr = Math.hypot(hx, hy) * s.ro, oz = Math.max(0.7 - CZ, hz * s.ro * 0.9 + s.zo);
+        // pieces right in front of you hang further out, so you can be seen through the gap
+        const fr0 = Math.max(0, Math.sin(a)), hr = Math.hypot(hx, hy) * s.ro * (1 + 0.5 * fr0 * fr0 * (1 - 0.6 * Math.abs(Math.cos(a)))), oz = Math.max(0.7 - CZ, hz * s.ro * 0.9 + s.zo);
         const px = lerp(hx, Math.cos(a) * hr, m), py = lerp(hy, Math.sin(a) * hr, m), pz = lerp(hz, oz + Math.sin(t * 0.8 + s.bob) * 0.3, m);
         const f = s.F.map((v) => rz(rot(v, s.ax, ta), oa));
         const c = [cx + px, cy + py, cz + pz];
@@ -114,8 +115,11 @@
       for (const p of s.w) { F.push([p[0] + ox, BY(p[1] + oy, p[2] + oz)]); B.push([p[0] - ox, BY(p[1] - oy, p[2] - oz)]); }
       const fl = st.fl ? st.fl[s.i] : 0, m = st.m;
       // the edge: the slab seen through its thickness, green-white like real glass
-      K.poly(ctx, hull(F.concat(B)));
+      const HU = hull(F.concat(B));
+      K.poly(ctx, HU);
       ctx.fillStyle = `rgba(150,232,222,${0.42 + (1 - af) * 0.3})`; ctx.fill();
+      // light split into colours along the cut edge, shifting as it turns
+      ctx.strokeStyle = `hsla(${((s.i * 47 + I.t * 50 + af * 160) % 360) | 0},100%,78%,${0.35 + 0.3 * (1 - af)})`; ctx.lineWidth = 0.035; ctx.stroke();
       // the face: the world behind it, bent
       const nx = n[0] * sg, ny = (n[1] * S - n[2] * C) * sg;
       ctx.save(); K.poly(ctx, F); ctx.clip();
@@ -159,7 +163,28 @@
       for (const s of list) drawShard(ctx, I, s, sn);
       ctx.globalAlpha = 1;
     }
+    // ---- particle layers: cracks of light running through the air round the dome, loose glass
+    // dust glittering, small splinters turning slowly further out, glints off the slabs, the
+    // flash where your fist lands with a spray of sparks, and the shock going out through the air
+    // and over the ground
+    const DC = (I, h) => [h.x, h.y, h.z + CZ];
+    const crackEnds = (I, h) => { let a = Math.random() * TAU; if (Math.sin(a) > 0.4) a += Math.PI; const z = (Math.random() - 0.3) * 2.6, r = RS * (1.05 + Math.random() * 0.5), b = a + (Math.random() - 0.5) * 0.9; return [[h.x + Math.cos(a) * r, h.y + Math.sin(a) * r * 0.9, h.z + CZ + z], [h.x + Math.cos(b) * r * 1.1, h.y + Math.sin(b) * r, h.z + CZ + z + (Math.random() - 0.5) * 2]]; };
+    const HITP = (I, h) => (I.st.hit ? I.st.hit.p : DC(I, h));
+    const struck = (I) => (I.st.hit && I.st.hit.t < 0.15 ? 1 : 0);
+    const spVfx = () => [
+      { kind: 'glow', side: -1, at: DC, r: 6.5, sy: 1, color: '#8af0ff', alpha: 0.08 },
+      { kind: 'arc', every: [0.25, 0.6], life: 0.5, ends: crackEnds, jag: 0.45, seg: 8, width: [0.05, 0.03], color: ['#ffffff', '#9aeaff'], alpha: [0.85, 0.85], glow: 1.6, core: 1 },
+      { local: 1, at: DC, shape: { k: 'shell', r: RS * 1.3 }, rate: 16, life: [0.8, 1.6], speed: [0.05, 0.2], tex: 'dust', size: 0.06, alpha: [0, 1, 0], pick: ['#ffffff', '#c8f8ff', '#ffd0f8'] },
+      { local: 1, at: DC, shape: { k: 'shell', r: RS * 1.05 }, rate: 10, life: [0.3, 0.6], tex: 'glint', size: [0, 0.26, 0], alpha: [0, 1, 0], color: ['#ffffff'] },
+      { add: 0, solid: 1, local: 1, at: DC, shape: { k: 'shell', r: RS * 1.75 }, rate: 4, prewarm: 4, life: [3, 4.5], orbit: 0.2, speed: [0.05, 0.15], tex: 'shard', size: [0, 0.34, 0.34, 0], sj: [0.6, 1.6], alpha: [0, 0.9, 0.9, 0], pick: ['#c8f4ff', '#a8e8f0', '#e8fcff'], rot: [0, TAU], spin: [-1.5, 1.5] },
+      { kind: 'glow', at: HITP, r: 3, sy: 1, color: '#e8fcff', alpha: 0.7, when: (I) => I.st.fx || 0 },
+      { at: HITP, shape: { k: 'sphere', r: 0.2 }, rate: 500, life: [0.4, 0.8], speed: [4, 10], drag: 1.5, tex: 'spark', size: [0.16, 0.1, 0], alpha: [0, 1, 0], pick: ['#ffffff', '#9aeaff', '#ffb0f0'], when: struck },
+      { kind: 'ring', at: DC, fire: (I) => { const b = struck(I), f = b && !I.st._sh; I.st._sh = b; return f; }, life: 1.1, r: [RS, 11], alpha: [0.6, 0.2, 0], width: [0.16, 0.06, 0.02], color: ['#ffffff', '#9aeaff', '#3a8aaa'] },
+      { kind: 'ring', ground: 1, fire: (I) => { const b = struck(I), f = b && !I.st._sg; I.st._sg = b; return f; }, life: 1.6, r: [1.5, 10], alpha: [0.5, 0.2, 0], width: [0.14, 0.05, 0.02], color: ['#ffffff', '#9aeaff', '#2a5a7a'] },
+    ];
     SIG.shatterpoint = {
+      vfx: spVfx,
+      reach: { rx: 15, up: 20, dn: 10 },
       plateZ: 13.5,
       view: { k: 0.5, y: -3.8 },
       init(I, st) { st.u = BU; st.oc = BU; st.fa = []; st.fd = []; st.fl = SHD.map(() => 0); st.m = 1; st.fx = 0; st.hit = null; },
@@ -404,11 +429,31 @@
         K.norm(ctx);
       }
     }
+    // ---- particle layers, one set for each part of its life: while it burns, a wind of fire
+    // streaming off the surface and embers circling it; when it goes, a blinding burst of sparks,
+    // a ring tearing out across the sky and another over the ground; afterwards, clouds of nebula
+    // drifting round you; and as the new star forms, matter streaming in to it
+    const SV = A.FX.V, SPL = SV.plane([0, C, S]), CORE = (I, h) => (I.st.C || K.chest(h, 0, 0.3));
+    const onStar = (k) => (I) => { const R = (I.st.ph && I.st.ph.R) || 0.1, z = Math.random() * 2 - 1, a = Math.random() * TAU, q = Math.sqrt(1 - z * z), d = [Math.cos(a) * q, Math.sin(a) * q, z]; return [[d[0] * R * k, d[1] * R * k, d[2] * R * k], d]; };
+    const burning = (I) => { const ct = I.st.ct; return ct < COLL ? 1 : 0; };
+    const blast = (I) => { const ct = I.st.ct; return ct >= TB && ct < TB + 0.35 ? 1 : 0; };
+    const snVfx = () => [
+      { kind: 'glow', side: -1, at: CORE, r: 8, sy: 1, color: '#ff8a3a', alpha: 0.1, when: burning },
+      { at: CORE, shape: { k: 'fn', fn: onStar(1.02) }, rate: 50, life: [0.5, 0.9], speed: [2, 3.5], dir: 'out', drag: 0.3, tex: 'streak', stretch: 0.22, maxLen: 1.1, size: [0.06, 0.05, 0], alpha: [0, 0.8, 0], pick: ['#ffe0a0', '#ffb04a', '#ff7a2a'], when: burning },
+      { at: CORE, shape: { k: 'fn', fn: onStar(1.25) }, rate: 14, life: [1.2, 2], orbit: 0.7, speed: [0.1, 0.3], tex: 'ember', size: [0.1, 0.08, 0], alpha: [0, 1, 0], pick: ['#ffd070', '#ff8a3a'], when: burning },
+      { at: CORE, shape: { k: 'sphere', r: 0.3 }, rate: 700, life: [0.6, 1.3], speed: [8, 16], drag: 1.4, tex: 'star', size: [0.3, 0.2, 0], alpha: [0, 1, 0], pick: ['#ffffff', '#ffd090', '#8ad0ff', '#ff8ac8'], when: blast },
+      { kind: 'ring', at: CORE, axis: () => SPL, fire: (I) => { const b = blast(I), f = b && !I.st._bl; I.st._bl = b; return f; }, life: 1.8, r: [1, 14], alpha: [0.8, 0.3, 0], width: [0.3, 0.1, 0.02], color: ['#ffffff', '#ffd090', '#5ab8ff'] },
+      { kind: 'ring', ground: 1, fire: (I) => { const b = blast(I), f = b && !I.st._bg; I.st._bg = b; return f; }, life: 2.2, r: [1, 13], alpha: [0.6, 0.25, 0], width: [0.2, 0.08, 0.02], color: ['#ffffff', '#ffb04a', '#3a6aff'] },
+      { lo: 1, at: CORE, shape: { k: 'ring', r: 5, r0: 2.5 }, rate: 7, life: [2.5, 3.5], orbit: 0.3, speed: [0.1, 0.3], tex: 'nebula', size: [1.5, 2.6, 3], alpha: [0, 0.4, 0], pick: ['#ff5ab8', '#5ad8ff', '#b48cff', '#ffb84a'], when: (I) => (I.st.ph && I.st.ph.rem ? 1 : 0) },
+      { at: CORE, shape: { k: 'shell', r: 5 }, rate: 40, life: [0.8, 1.2], speed: [4, 6], dir: 'in', tex: 'spark', size: [0.05, 0.12], alpha: [0, 1, 0], pick: ['#ffffff', '#ffe0a0'], when: (I) => (I.st.ph && I.st.ph.born !== undefined ? 1 : 0) },
+    ];
     SIG.supernova = {
-      plateZ: 12.5,
+      vfx: snVfx,
+      reach: { rx: 16, up: 22, dn: 12 },
+      plateZ: 13.3,
       view: { k: 0.5, y: -3.4 },
       init(I, st) { st.ct = 0.3; st.boom = false; st.pl = 0; st.ph = phase(0.3); st.C = [0, 0, 4]; st.la = LOOP.map(() => 1); st.ei = -1; st.ek = 0; st.et = 3; },
-      tint(I) { const ph = phase(I.st.ct); return ph.rem ? { c: [200, 225, 255], k: 0.35, e: 0.35 } : { c: [40, 14, 8], k: 0.86, e: 0.06 }; },
+      tint(I) { const ph = phase(I.st.ct); return ph.rem ? { c: [200, 225, 255], k: 0.35, e: 0.35 } : { c: [70, 26, 12], k: 0.6, e: 0.1 }; },
       light(I) {
         const ct = I.st.ct, fl = ct > TB ? Math.max(0, 1 - (ct - TB) / 1.4) : 0;
         if (fl > 0) return { r: 12 + fl * 30, c: '#ffffff', f: 1 };

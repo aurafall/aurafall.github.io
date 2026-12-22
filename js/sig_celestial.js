@@ -933,15 +933,37 @@
     const iri = (u) => { const k = (((u % 1) + 1) % 1) * 4, i = Math.floor(k); return A.mix(IRI[i], IRI[(i + 1) % 4], k - i); };
     const iriN = (u) => IRI[Math.floor((((u % 1) + 1) % 1) * 4)];
     const feet = (h) => BY(h.y, h.z);
+    // ---- particle layers, all in opal pastels: sand pouring down inside the upper bulb, grains
+    // bouncing off the heap at your feet, opal dust drifting round the glass, glints running over
+    // the glass and the gold, thin ribbons of light circling the neck, and when time runs back the
+    // sand rising through the air into the glass and a ring of colour going out across the sky.
+    // While time is stopped nothing new is born, so the air goes still.
+    const OPAL = ['#ffe8f4', '#d8f4ff', '#fff4d8', '#e8dcff', '#d8fff0', '#ffffff'];
+    const NECK = (I, h) => [h.x, h.y, h.z + ZN];
+    const running = (I) => (I.st.ph === 'run' ? 1 : 0), flowing = (I) => (I.st.flowing ? 1 : 0);
+    const inTop = () => { const v = Math.random() * HZ * 0.9 + 0.3, a = Math.random() * TAU, r = Math.sqrt(Math.random()) * RAD(v) * 0.85; return [[Math.cos(a) * r, Math.sin(a) * r, ZN + v], null]; };
+    const onGlass = () => { const v = (Math.random() * 2 - 1) * HZ * 0.95, a = Math.random() * TAU, r = RAD(v); return [[Math.cos(a) * r, Math.sin(a) * r, ZN + v], [Math.cos(a), Math.sin(a), 0]]; };
+    const etVfx = () => [
+      { kind: 'glow', side: -1, at: NECK, r: 7, sy: 1.25, color: '#c8b8ff', alpha: 0.09 },
+      { at: (I, h) => [h.x, h.y, h.z], shape: { k: 'fn', fn: inTop }, rate: 40, life: [0.5, 0.9], speed: [1, 2], dir: 'in', acc: [0, 0, -6], tex: 'dust', size: 0.07, alpha: [0, 1, 0.6], pick: OPAL, when: flowing },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z + 0.25 + (I.st.pile || 0) * 0.8], shape: { k: 'disk', r: 0.8 }, rate: 18, life: [0.4, 0.7], speed: [1.5, 3], dir: 'up', spread: 0.8, acc: [0, 0, -9], tex: 'dust', size: 0.07, alpha: [0, 1, 0], pick: OPAL, when: flowing },
+      { local: 1, at: NECK, shape: { k: 'cyl', r: 5.5, r0: 2.4, h: 12 }, rate: 16, life: [2, 3.5], speed: [0.1, 0.3], dir: 'up', spread: 1, tex: 'spark', size: [0, 0.12, 0], alpha: [0, 1, 0], pick: OPAL, when: running },
+      { at: (I, h) => [h.x, h.y, h.z], shape: { k: 'fn', fn: onGlass }, rate: 14, life: [0.3, 0.6], tex: 'glint', size: [0, 0.3, 0], alpha: [0, 1, 0], pick: ['#ffffff', '#ffe8f8', '#d8f8ff'] },
+      { at: NECK, shape: { k: 'ring', r: 4.4, r0: 4 }, rate: 22, life: [1, 1.6], speed: [2.4, 3], dir: 'tan', tex: 'streak', stretch: 0.25, maxLen: 1.4, size: [0.06, 0.05, 0], alpha: [0, 0.8, 0], pick: ['#ffd8f4', '#d8f4ff', '#e8dcff'], when: running },
+      { at: (I, h) => [h.x, h.y, h.z + 0.6], shape: { k: 'disk', r: 2.2 }, rate: 70, life: [0.6, 1], speed: [5, 7], dir: (I, h, off) => { const x = -off[0] * 0.18, y = -off[1] * 0.18, l = Math.hypot(x, y, 1); return [x / l, y / l, 1 / l]; }, tex: 'dust', size: 0.08, alpha: [0, 1, 0.4], pick: OPAL, when: (I) => (I.st.ph === 'flip' ? 1 : 0) },
+      { kind: 'ring', at: NECK, axis: () => A.FX.V.plane([0, C, S]), fire: (I) => { const b = I.st.ph === 'flip' ? 1 : 0, f = b && !I.st._wv; I.st._wv = b; return f; }, life: 2, r: [1, 16], alpha: [0.6, 0.25, 0], width: [0.3, 0.1, 0.02], color: ['#ffe8f8', '#c8f0ff', '#c8b0ff'] },
+    ];
     SIG.eternity = {
-      plateZ: 19.5,
+      vfx: etVfx,
+      reach: { rx: 16, up: 24, dn: 10 },
+      plateZ: 16.6,
       view: { k: 0.52, y: -4.6 },
       init(I, st) {
         st.ph = 'run'; st.pt = 0; st.sand = 0.85; st.gray = 0; st.wave = -1; st.flip = 0; st.flips = 0; st.lt = 0;
         st.heads = [0, 1, 2].map((i) => ({ u: (i / 3) * TAU, sp: 0.9 + i * 0.12 }));
         st.gr = []; st.mo = []; st.sp = 0; st.ms = 0; st.ticks = []; st.tk = 0;
       },
-      tint() { return { c: [230, 250, 255], k: 0.25, e: 0.22 }; },
+      tint() { return { c: [230, 250, 255], k: 0.25, e: 0.12 }; },
       light(I) { return { r: 11, c: I.st.gray > 0.5 ? '#ffffff' : '#9af8ff', f: 0.9 }; },
       // you reach up and turn the glass over yourself
       pose(I) {
@@ -1028,9 +1050,9 @@
       back(ctx, I, h) {
         const ny = feet(h) - NV, t = I.st.lt;
         K.add(ctx);
-        K.glow(ctx, '#3ae8ff', h.x, ny, 6.2, 0.2);
-        K.glow(ctx, '#ff7ae0', h.x + Math.sin(t * 0.7) * 0.8, ny - 2.2, 4, 0.12);
-        K.glow(ctx, '#9a7aff', h.x - Math.sin(t * 0.7) * 0.8, ny + 2.2, 4, 0.12);
+        K.glow(ctx, '#3ae8ff', h.x, ny, 6.2, 0.13);
+        K.glow(ctx, '#ff7ae0', h.x + Math.sin(t * 0.7) * 0.8, ny - 2.2, 4, 0.1);
+        K.glow(ctx, '#9a7aff', h.x - Math.sin(t * 0.7) * 0.8, ny + 2.2, 4, 0.1);
         K.norm(ctx);
         drawFrame(ctx, I, h, 'back'); drawLem(ctx, I, h, false);
       },
@@ -1066,10 +1088,10 @@
             ctx.beginPath(); ctx.arc(0, 0, Math.max(0.1, rw - i * 0.45), 0, TAU); ctx.stroke();
           }
           ctx.restore();
-          if (st.wave < 0.5) K.glow(ctx, '#ffffff', h.x, ny, 6 * (1 - st.wave * 2), 0.8 * (1 - st.wave * 2));
+          if (st.wave < 0.5) K.glow(ctx, '#ffe8f8', h.x, ny, 5 * (1 - st.wave * 2), 0.4 * (1 - st.wave * 2));
         }
         // light at the neck, and the thread of sand falling onto the wearer's head
-        K.glow(ctx, '#cafcff', h.x, ny, 1.6, 0.5 + 0.2 * Math.sin(I.t * 3));
+        K.glow(ctx, '#cafcff', h.x, ny, 1.3, 0.3 + 0.1 * Math.sin(I.t * 3));
         const hy = BY(h.y, h.z + 4.35);
         if (st.flowing || st.ph === 'freeze') {
           const fz = st.ph === 'freeze';
@@ -1080,7 +1102,7 @@
             ctx.beginPath(); ctx.moveTo(h.x, ny); ctx.lineTo(h.x, hy); ctx.stroke();
             ctx.strokeStyle = 'rgba(154,248,255,0.25)'; ctx.lineWidth = 0.35;
             ctx.beginPath(); ctx.moveTo(h.x, ny); ctx.lineTo(h.x, hy); ctx.stroke();
-            K.glow(ctx, '#9af8ff', h.x, hy, 0.6, 0.8);
+            K.glow(ctx, '#9af8ff', h.x, hy, 0.5, 0.45);
           }
           // grains along the thread: moving, or held still in the air
           for (let i = 0; i < 16; i++) {
@@ -1282,7 +1304,7 @@
         ctx.strokeStyle = A.rgb(iri(t * 0.08 + 0.4), 0.5); ctx.lineWidth = 0.16; path(L); ctx.stroke(); path(Rr); ctx.stroke();
         // the glass itself: a faint body of light between its edges
         ctx.beginPath(); L.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); for (let i = Rr.length - 1; i >= 0; i--) ctx.lineTo(Rr[i][0], Rr[i][1]); ctx.closePath();
-        ctx.fillStyle = A.rgb(iri(t * 0.05), 0.07); ctx.fill();
+        ctx.fillStyle = A.rgb(iri(t * 0.05), 0.11); ctx.fill();
         K.norm(ctx);
         ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 0.035; path(L); ctx.stroke(); path(Rr); ctx.stroke();
         // neck collar
@@ -2047,7 +2069,26 @@
       }
     }
     function moteDraw(ctx, p, bx, by, a) { K.glow(ctx, p.col, bx, by, p.sz * 4, a * 0.7); ctx.fillStyle = A.rgb('#ffffff', a); ctx.fillRect(bx - p.sz * 0.4, by - p.sz * 0.4, p.sz * 0.8, p.sz * 0.8); }
+    // ---- particle layers: stars twinkling on across the disc, nebula haze drifting through the
+    // arms, a soft glow round the core (never a white blot), comets crossing round you, matter
+    // streaming into your hands as it falls, and when it bangs, a burst of stars and rings flying
+    // out through the sky and over the ground
+    const GPL = (I, h) => { const pl = plane(I, h); return [pl.u, pl.v]; }, GC = (I, h) => plane(I, h).c;
+    const opened = (I) => (I.st.open || 0) * (I.st.fall > 0 ? 0 : 1);
+    const banging = (I) => (I.st.ct >= TB && I.st.ct < TB + 0.3 ? 1 : 0);
+    const cgVfx = () => [
+      { kind: 'glow', side: -1, at: GC, r: 3.2, sy: 1, color: '#d8a0ff', alpha: 0.16, when: opened },
+      { side: -1, at: GC, shape: { k: 'disk', r: RP * 0.95, axis: GPL }, rate: 34, life: [0.6, 1.4], tex: 'star', size: [0, 0.24, 0], sj: [0.5, 1.5], alpha: [0, 1, 0], pick: ['#ffffff', '#c8b0ff', '#8ad0ff', '#ffc8e8'], when: opened },
+      { lo: 1, side: -1, at: GC, shape: { k: 'ring', r: RP * 0.85, r0: RP * 0.25, axis: GPL }, rate: 6, prewarm: 3, life: [3, 4], speed: [0.05, 0.2], tex: 'nebula', size: [1.6, 2.6, 3], alpha: [0, 0.3, 0], pick: ['#b04aff', '#ff5ab8', '#4a8aff'], when: opened },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z + 3.5], shape: { k: 'ring', r: 7.5, r0: 6 }, rate: 0.9, life: [1.2, 1.6], speed: [7, 9], dir: 'tan', tex: 'streak', stretch: 0.2, maxLen: 3.2, size: [0.1, 0.08, 0], alpha: [0, 1, 0], pick: ['#ffffff', '#c8e0ff'] },
+      { at: (I, h) => I.st.cup || [h.x, h.y, h.z + 3], shape: { k: 'shell', r: 6 }, rate: 90, life: [0.5, 0.8], speed: [8, 12], dir: 'in', tex: 'streak', stretch: 0.12, maxLen: 1.6, size: [0.05, 0.04], alpha: [0, 1, 0.5], pick: ['#ffffff', '#c8b0ff', '#ff8ad8'], when: (I) => (I.st.fall > 0 && I.st.fall < 1 ? 1 : 0) },
+      { at: (I, h) => I.st.cup || [h.x, h.y, h.z + 3], shape: { k: 'sphere', r: 0.2 }, rate: 900, life: [0.7, 1.4], speed: [6, 16], drag: 1.2, tex: 'star', size: [0.3, 0.2, 0], alpha: [0, 1, 0], pick: ['#ffffff', '#c8b0ff', '#8ad0ff', '#ffb0e0', '#ffe8a0'], when: banging },
+      { kind: 'ring', at: (I, h) => I.st.cup || [h.x, h.y, h.z + 3], axis: () => A.FX.V.plane([0, C, S]), fire: (I) => { const b = banging(I), f = b && !I.st._bb; I.st._bb = b; return f; }, life: 1.8, r: [0.5, 14], alpha: [0.8, 0.3, 0], width: [0.3, 0.1, 0.02], color: ['#ffffff', '#d8a0ff', '#4a2aff'] },
+      { kind: 'ring', ground: 1, fire: (I) => { const b = banging(I), f = b && !I.st._bg; I.st._bg = b; return f; }, life: 2.2, r: [1, 12], alpha: [0.6, 0.25, 0], width: [0.2, 0.08, 0.02], color: ['#ffffff', '#b48cff', '#2a1a6a'] },
+    ];
     SIG.cosmogenesis = {
+      vfx: cgVfx,
+      reach: { rx: 16, up: 24, dn: 12 },
       plateZ: 15.5,
       view: { k: 0.36, y: -5.5 },
       init(I, st) { st.ct = TB + 6; st.fall = 0; st.open = 1; st.life = 6; st.nb = 1; st.cup = null; },
@@ -2129,13 +2170,29 @@
     // the colours the window throws on the cloud: deeper than the glass looks
     const JEWEL = ['#ff5a6e', '#ffc848', '#5a86ff', '#ffc848', '#ff8a4a', '#7a6aff'];
     // a nave of light round you: pillars, and pointed arches between them
-    const NP = 8, PR = 7.4, PH = 8.2, AH = 2.4;
+    const NP = 8, PR = 7.4, PH = 6.6, AH = 1.9;
     const PIL = [];
     for (let k = 0; k < NP; k++) { const a = Math.PI / NP + (k / NP) * TAU; PIL.push({ x: Math.cos(a) * PR, y: Math.sin(a) * PR * 0.82 }); }
     const PUFFS = [];
     { const rr = K.rng(91); for (let i = 0; i < 30; i++) PUFFS.push({ a: (i / 30) * TAU + rr() * 0.2, r: 2.0 + rr() * 2.8, s: 0.55 + rr() * 0.6, z: rr() * 0.3 }); }
+    // ---- particle layers: a floor of real cloud drifting slowly round you (matter, outside the
+    // glow), light catching the cloud tops, feathers drifting down, gold dust hanging in the air,
+    // and flecks of coloured light falling from the glass
+    const ON = (I, h) => [h.x, h.y, h.z];
+    const WIN = (I, h) => { const st = I.st, l = st.L && st.L.find((q) => q.part === 0); if (!l) return [h.x, h.y - 2, h.z + 5]; const hd = K.head(h, 0.15); return [l.x, l.y, hd[2]]; };
+    const emVfx = () => [
+      { kind: 'glow', side: -1, at: WIN, r: 6.5, sy: 1, color: '#ffe6a0', alpha: 0.12 },
+      { add: 0, solid: 1, local: 1, at: ON, shape: { k: 'ring', r: 5.4, r0: 2.4 }, rate: 8, prewarm: 6, life: [4, 5.5], orbit: 0.12, speed: [0.02, 0.08], dir: 'up', tex: 'puff', size: [0.6, 0.95, 1.05], sj: [0.7, 1.3], alpha: [0, 0.85, 0.8, 0], pick: ['#f4f6ff', '#e8ecfa', '#fff4e8'] },
+      { add: 0, solid: 1, local: 1, at: ON, shape: { k: 'ring', r: 6, r0: 2.6 }, rate: 5, prewarm: 6, life: [4, 5.5], orbit: 0.1, speed: [0.02, 0.06], dir: 'up', tex: 'smoke', size: [1.4, 2.2, 2.4], alpha: [0, 0.5, 0.42, 0], pick: ['#e4e8f8', '#f4eee4'] },
+      { local: 1, at: ON, shape: { k: 'ring', r: 5, r0: 1.8 }, rate: 8, life: [0.6, 1.2], tex: 'glint', size: [0, 0.26, 0], alpha: [0, 0.9, 0], color: ['#fff0c0'] },
+      { add: 0, solid: 1, local: 1, at: (I, h) => [h.x, h.y, h.z + 8], shape: { k: 'cyl', r: 5, h: 2 }, rate: 2.5, life: [4, 5.5], speed: [0.3, 0.5], dir: 'down', spread: 0.6, tex: 'feather', size: 0.3, sj: [0.7, 1.2], alpha: [0, 1, 1, 0], pick: ['#ffffff', '#fff4dc', '#ffe8b8'], rot: [0, TAU], spin: [-1.5, 1.5] },
+      { local: 1, at: ON, shape: { k: 'cyl', r: 5, r0: 1, h: 8 }, rate: 14, life: [2, 3.5], speed: [0.05, 0.2], dir: 'up', spread: 1, tex: 'dust', size: 0.06, alpha: [0, 1, 0], pick: ['#fff0a0', '#ffe6a0', '#ffffff'] },
+      { side: -1, at: WIN, shape: { k: 'disk', r: WR * WS * 0.9, axis: () => A.FX.V.plane([0, C, S]) }, rate: 10, life: [1.6, 2.4], speed: [0.4, 0.8], dir: 'down', tex: 'spark', size: [0.1, 0.08, 0], alpha: [0, 1, 0], pick: JEWEL },
+    ];
     SIG.empyrean = {
-      plateZ: 19,
+      vfx: emVfx,
+      reach: { rx: 16, up: 22, dn: 10 },
+      plateZ: 16.6,
       view: { k: 0.48, y: -5.4 },
       init(I, st) { st.m = 0; st.calm = 0; st.still = 0; st.toll = 2.5; st.rings = []; st.fl = 0; st.L = []; st.c = [0, 0]; },
       tint() { return { c: [255, 246, 224], k: 0.5, e: 0.42 }; },
@@ -2163,7 +2220,7 @@
       ground(ctx, I, h) {
         ctx.save(); K.ground(ctx, h.x, h.y, h.z);
         const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 4.6);
-        g.addColorStop(0, 'rgba(255,255,255,0.8)'); g.addColorStop(0.7, 'rgba(244,246,255,0.6)'); g.addColorStop(1, 'rgba(240,244,255,0)');
+        g.addColorStop(0, 'rgba(255,255,255,0.5)'); g.addColorStop(0.7, 'rgba(244,246,255,0.34)'); g.addColorStop(1, 'rgba(240,244,255,0)');
         ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 4.6, 0, TAU); ctx.fill();
         K.add(ctx); K.glow(ctx, '#ffe6a0', 0, -0.8, 3.4, 0.3); K.norm(ctx);
         ctx.restore();
@@ -2197,13 +2254,13 @@
           ctx.beginPath(); ctx.arc(0, 0, rr - 0.3, 0, TAU); ctx.stroke();
         }
         K.norm(ctx); ctx.restore();
-        nave(ctx, I, h, false); clouds(ctx, I, h, false);
+        nave(ctx, I, h, false);
       },
       back(ctx, I, h) {
         for (const l of I.st.L) if (!l.f) drawWindow(ctx, I, [l.x, l.sy], l.part, 1);
         if (I.st.fl > 0) { K.add(ctx); K.glow(ctx, '#fff4d0', I.st.c[0], I.st.c[1], WR * WS * 2.2, 0.45 * I.st.fl); K.norm(ctx); }
       },
-      front(ctx, I, h) { clouds(ctx, I, h, true); for (const l of I.st.L) if (l.f) drawWindow(ctx, I, [l.x, l.sy], l.part, 0.5); nave(ctx, I, h, true); },
+      front(ctx, I, h) { for (const l of I.st.L) if (l.f) drawWindow(ctx, I, [l.x, l.sy], l.part, 0.5); nave(ctx, I, h, true); },
       post(ctx, I, h) {
         // light falling from the window, through the air, to the cloud floor
         const [cx, cy] = I.st.c, t = I.t, fy = BY(h.y, h.z);
@@ -2238,7 +2295,13 @@
         ctx.fillStyle = g; ctx.fillRect(x - w, yt, w * 2, yb - yt);
         ctx.strokeStyle = A.rgb('#8a7040', al * 0.6); ctx.lineWidth = 0.025;
         for (const fx of [-0.24, -0.08, 0.08, 0.24]) { ctx.beginPath(); ctx.moveTo(x + fx, yt + 0.3); ctx.lineTo(x + fx, yb - 0.25); ctx.stroke(); }
-        ctx.fillStyle = A.rgb('#e8cf8a', al + 0.2); ctx.fillRect(x - w - 0.1, yt - 0.14, w * 2 + 0.2, 0.22); ctx.fillRect(x - w - 0.08, yb - 0.2, w * 2 + 0.16, 0.2);
+        ctx.fillStyle = A.rgb('#fff8e8', al); ctx.beginPath(); ctx.ellipse(x, yb, w, w * S, 0, 0, Math.PI); ctx.fill();
+        for (const [yy, ww, hh, top] of [[yb, w + 0.14, 0.26, 0], [yt, w + 0.2, 0.32, 1]]) {
+          const gg = ctx.createLinearGradient(x - ww, 0, x + ww, 0); gg.addColorStop(0, A.rgb('#a87a2a', al + 0.15)); gg.addColorStop(0.4, A.rgb('#ffe9a8', al + 0.15)); gg.addColorStop(1, A.rgb('#8a6420', al + 0.15));
+          ctx.fillStyle = gg; const y0 = top ? yy - hh : yy - hh * 0.6; ctx.fillRect(x - ww, y0, ww * 2, hh);
+          ctx.beginPath(); ctx.ellipse(x, y0 + hh, ww, ww * S * 0.5, 0, 0, Math.PI); ctx.fill();
+          ctx.fillStyle = A.rgb('#fff2c8', al + 0.15); ctx.beginPath(); ctx.ellipse(x, y0, ww, ww * S * 0.5, 0, 0, TAU); ctx.fill();
+        }
         K.add(ctx); ctx.fillStyle = A.rgb('#ffe6a0', 0.25 * u); ctx.fillRect(x - 0.05, yt, 0.1, yb - yt); K.glow(ctx, '#ffe6a0', x, yt, 0.9, 0.4 * u); K.norm(ctx);
       }
       // arches between neighbours, once both are standing

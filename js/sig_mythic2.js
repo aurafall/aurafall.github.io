@@ -540,7 +540,7 @@
   // Under you, every gap in the light on the ground is a little crescent.
   // =====================================================================
   {
-    const RED = '#ff2a3a', SUN = '#fff0d8', PER = 12, SR = 1.42, MR = 1.5, CAMV = [0, C, S];
+    const RED = '#ff2a3a', SUN = '#fff0d8', PER = 12, SR = 1.42, MR = 1.5, CAMV = [0, C, S], CSC = 1.32;
     const nrm = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
     const off = (c) => (c < 4 ? -4.2 * Math.pow(1 - c / 4, 1.5) : c < 7 ? 0.06 * ((c - 4) / 3 - 0.5) : c < 11 ? 0.03 + 4.2 * Math.pow((c - 7) / 4, 1.5) : 4.23 + (c - 11));
     // streamers: mostly across your view, some leaning toward you or away
@@ -554,11 +554,12 @@
     for (let i = 0; i < 7; i++) { const a = A.hash(i * 4.4) * TAU, z = A.hash(i * 2.6) * 1.6 - 0.8, r = Math.sqrt(1 - z * z); MAR.push({ v: [Math.cos(a) * r, Math.sin(a) * r, z], s: 0.16 + A.hash(i * 6.2) * 0.22 }); }
     const DAP = [];
     for (let i = 0; i < 22; i++) { const a = A.hash(i * 4.7) * TAU, r = 0.9 + Math.sqrt(A.hash(i * 1.9)) * 1.45; DAP.push({ x: Math.cos(a) * r, y: Math.sin(a) * r, s: 0.1 + A.hash(i * 7.3) * 0.09 }); }
-    const sunAt = (I, h) => [h.x, h.y - 1.0, h.bz + 8.5 + Math.sin(I.t * 0.6) * 0.08];
+    const sunAt = (I, h) => [h.x, h.y - 1.0, h.bz + 8.9 + Math.sin(I.t * 0.6) * 0.08];
     // the sun and the moon: solid, unbloomed, drawn behind you
     function bodies(ctx, I, h) {
       const st = I.st, t = I.t, o = st.o, cor = st.cor, c = st.S, x = c[0], y = BY(c[1], c[2]);
       const mx = x + o, my = y, ma = cl((4.0 - Math.abs(o)) / 0.8), bare = cl(Math.abs(o) / 1.8);
+      ctx.translate(x, y); ctx.scale(CSC, CSC); ctx.translate(-x, -y);
       K.add(ctx);
       K.glow(ctx, '#ffd8a0', x, y, 4.2 + 2.4 * bare, 0.25 + 0.45 * bare);
       if (cor > 0.02) { K.glow(ctx, RED, x, y, 6, 0.5 * cor); K.glow(ctx, '#ffc8d0', x, y, SR * 2.1, 0.4 * cor); }
@@ -597,7 +598,7 @@
     // the corona, the beads and the diamond ring: light, so they bloom
     function corona(ctx, I, h) {
       const st = I.st, t = I.t, o = st.o, cor = st.cor, c = st.S, x = c[0], y = BY(c[1], c[2]), mx = x + o;
-      ctx.save();
+      ctx.save(); ctx.translate(x, y); ctx.scale(CSC, CSC); ctx.translate(-x, -y);
       // nothing of the light shows through the moon
       ctx.beginPath(); ctx.rect(x - 30, y - 30, 60, 60); ctx.arc(mx, y, MR * 0.99, 0, TAU, true); ctx.clip();
       K.add(ctx);
@@ -647,8 +648,21 @@
       ctx.restore();
     }
     function emberUpd(p, dt) { p.vz += dt * 0.4; p.x += Math.sin(p.age * 2 + p.ph) * dt * 0.4; }
+    // ---- particle layers: the sun's light behind it all, the corona streaming outward in long red
+    // threads at totality, red light raining slowly down from the corona, a ring flying out across
+    // the sky at the diamond ring, and a ring on the ground as totality begins
+    const CV = A.FX.V, CPL = CV.plane([0, C, S]), SUNC = (I, h) => I.st.S || sunAt(I, h);
+    const ceVfx = () => [
+      { kind: 'glow', side: -1, at: SUNC, r: 8, sy: 1, color: '#ff5a50', alpha: 0.1 },
+      { side: -1, at: SUNC, shape: { k: 'ring', r: MR * CSC * 1.05, r0: MR * CSC * 0.98, axis: () => CPL }, rate: 60, life: [0.8, 1.5], speed: [2, 3.6], drag: 0.5, tex: 'streak', stretch: 0.32, maxLen: 1.6, size: [0.05, 0.04, 0], alpha: [0, 0.9, 0], pick: ['#ff3a4a', '#ff8090', '#ffd0d8'], when: (I) => I.st.cor },
+      { side: -1, at: SUNC, shape: { k: 'ring', r: SR * CSC * 2.6, r0: SR * CSC * 1.2, axis: () => CPL }, rate: 10, life: [2, 3], speed: [0.3, 0.6], dir: 'down', tex: 'spark', size: [0, 0.14, 0], alpha: [0, 0.9, 0], pick: ['#ff4a5a', '#ffb0b8'], when: (I) => 0.2 + 0.8 * I.st.cor },
+      { kind: 'ring', side: -1, at: SUNC, axis: () => CPL, fire: (I) => { const d = I.st.dr > 0.15, f = d && !I.st._dd; I.st._dd = d; return f; }, life: 1.4, r: [SR * CSC, 10], alpha: [0.7, 0.3, 0], width: [0.16, 0.06, 0.02], color: ['#ffffff', '#ffb0c0', '#ff2a3a'] },
+      { kind: 'ring', ground: 1, fire: (I) => { const c = I.st.cor > 0.5, f = c && !I.st._cc; I.st._cc = c; return f; }, life: 2, r: [1.5, 8], alpha: [0.55, 0.2, 0], width: [0.14, 0.06, 0.03], color: ['#ffd0d8', '#ff2a3a', '#4a0010'] },
+    ];
     SIG.crimsoneclipse = {
-      plateZ: 13.9,
+      vfx: ceVfx,
+      reach: { rx: 15, up: 22, dn: 10 },
+      plateZ: 14.6,
       view: { k: 0.5, y: -4 },
       init(I, st) { st.ct = 2.4; st.o = off(st.ct); st.cor = 0; st.em = 0; st.dr = 0; st.S = [0, 0, 0]; st.awe = 0; st.fl = 0; },
       tint(I) { const c = (I.st && I.st.cor) || 0; return { c: [255 - 195 * c, 214 - 208 * c, 196 - 182 * c], k: 0.2 + 0.58 * c, e: 0.02, ol: 1.5 }; },
@@ -683,8 +697,11 @@
         const st = I.st, o = st.o, cor = st.cor;
         ctx.save(); K.ground(ctx, h.x, h.y, h.z);
         const ug = ctx.createRadialGradient(0, 0, 0, 0, 0, 2.7);
-        ug.addColorStop(0, 'rgba(14,2,12,' + (0.4 + 0.4 * cor) + ')'); ug.addColorStop(0.7, 'rgba(26,2,14,' + (0.25 + 0.35 * cor) + ')'); ug.addColorStop(1, 'rgba(26,2,14,0)');
+        ug.addColorStop(0, 'rgba(40,2,14,' + (0.14 + 0.5 * cor) + ')'); ug.addColorStop(0.7, 'rgba(50,2,18,' + (0.08 + 0.4 * cor) + ')'); ug.addColorStop(1, 'rgba(50,2,18,0)');
         ctx.fillStyle = ug; ctx.beginPath(); ctx.arc(0, 0, 2.7, 0, TAU); ctx.fill();
+        // the moon's shadow sliding across the ground, the opposite way to the moon
+        const sk = cl(1 - Math.abs(o) / 4.2);
+        if (sk > 0.01) { const sx = -o * 1.2, sgr = ctx.createRadialGradient(sx, 0, 0, sx, 0, 3.4); sgr.addColorStop(0, 'rgba(70,0,20,' + 0.3 * sk + ')'); sgr.addColorStop(1, 'rgba(70,0,20,0)'); ctx.fillStyle = sgr; ctx.beginPath(); ctx.arc(sx, 0, 3.4, 0, TAU); ctx.fill(); }
         K.add(ctx);
         if (cor > 0.02) { ctx.strokeStyle = A.rgb(RED, 0.55 * cor); ctx.lineWidth = 0.06; ctx.beginPath(); ctx.arc(0, 0, 2.45, 0, TAU); ctx.stroke(); }
         // pinhole crescents: the eclipse, upside down on the ground

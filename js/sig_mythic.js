@@ -395,10 +395,10 @@
       ctx.strokeStyle = A.rgb(VIO, 0.55); ctx.lineWidth = r * 0.06; ctx.beginPath(); ctx.arc(x, y, r * 0.97, Math.PI * 0.05, Math.PI * 0.95); ctx.stroke();
     }
     // ---------- the swarm ----------
-    const NE = 9, SW = [];
+    const NE = 12, SW = [];
     for (let i = 0; i < NE; i++) {
       const u = (i + 0.5) / NE;
-      SW.push({ a: Math.PI / 2 + 1.0 + u * (TAU - 2.0), d: 2.6 + A.hash(i * 3.1) * 0.9, z: 1.5 + ((i * 4) % NE) / NE * 4.9, r: 0.44 + A.hash(i * 5.7) * 0.24, ph: A.hash(i * 9.3) * TAU, sp: 0.18 + A.hash(i * 2.9) * 0.14, i });
+      SW.push({ a: Math.PI / 2 + 1.0 + u * (TAU - 2.0), d: 2.6 + A.hash(i * 3.1) * 1.5, z: 1.3 + ((i * 5) % NE) / NE * 5.6, r: 0.44 + A.hash(i * 5.7) * 0.24, ph: A.hash(i * 9.3) * TAU, sp: 0.18 + A.hash(i * 2.9) * 0.14, i });
     }
     // where an eye's nerve leaves your back
     const root = (h) => { const d = K.dirs(h); const c = K.chest(h, 0, 0.9); return [c[0] - d.fx * 0.55, c[1] - d.fy * 0.55, c[2]]; };
@@ -557,8 +557,35 @@
       const k = p.age / p.life, r = p.r * Math.sin(Math.PI * Math.min(1, k * 1.4));
       ctx.fillStyle = A.rgb(k < 0.3 ? '#ffffff' : '#e0a8ff', 0.95 * a); K.flare(ctx, bx, by, r, 0.14, 0); ctx.fill();
     }
+    // ---- particle layers: a violet haze of light hanging behind you, small loose eyes drifting at
+    // every depth, glittering tears of light falling from the great eye, motes rising off the veins,
+    // the great eye blazing during the stare, and a ring over the veins when the stare begins
+    const EV = A.FX.V;
+    EV.def('eyelet', (g, c, v, N) => {
+      const m = N / 2, w = N * 0.42, hh = N * (0.2 + 0.06 * v);
+      g.fillStyle = EV.rgba([42, 12, 58], 1); g.beginPath(); g.ellipse(m, m, w + N * 0.05, hh + N * 0.05, 0, 0, TAU); g.fill();
+      g.fillStyle = '#f4eaf4'; g.beginPath(); g.ellipse(m, m, w, hh, 0, 0, TAU); g.fill();
+      g.save(); g.beginPath(); g.ellipse(m, m, w, hh, 0, 0, TAU); g.clip();
+      const ox = (v - 1) * N * 0.08, ir = g.createRadialGradient(m + ox, m, 0, m + ox, m, hh * 1.05); ir.addColorStop(0, EV.rgba(EV.hot(c, 0.4), 1)); ir.addColorStop(0.7, EV.rgba(c, 1)); ir.addColorStop(1, EV.rgba([60, 10, 90], 1));
+      g.fillStyle = ir; g.beginPath(); g.arc(m + ox, m, hh * 1.05, 0, TAU); g.fill();
+      g.fillStyle = '#08000c'; g.beginPath(); g.arc(m + ox, m, hh * 0.45, 0, TAU); g.fill();
+      g.fillStyle = 'rgba(255,255,255,0.9)'; g.beginPath(); g.arc(m + ox - hh * 0.3, m - hh * 0.35, hh * 0.18, 0, TAU); g.fill();
+      g.restore();
+    }, { vars: 3, size: 64 });
+    const GEYE = (I, h) => (I.st.G && I.st.G[2] ? I.st.G : great(I, h));
+    const teVfx = () => [
+      { kind: 'glow', side: -1, at: (I, h) => [h.x, h.y - 0.8, h.bz + 4], r: 7, sy: 1.2, color: '#9a4aff', alpha: 0.12 },
+      { lo: 1, side: -1, local: 1, at: (I, h) => [h.x, h.y - 1.2, h.bz + 1], shape: { k: 'cyl', r: 4, r0: 1.5, h: 6 }, rate: 5, prewarm: 4, life: [3, 4.5], speed: [0.1, 0.25], dir: 'up', tex: 'smoke', size: [1.4, 2.4, 2.8], alpha: [0, 0.2, 0], color: ['#a04aff', '#6a1aaa'] },
+      { add: 0, solid: 1, local: 1, at: (I, h) => [h.x, h.y, h.bz], shape: { k: 'cyl', r: 5, r0: 2.5, h: 6.5 }, rate: 3, prewarm: 4, life: [3, 4.5], orbit: 0.25, speed: [0.05, 0.2], dir: 'up', spread: 1, tex: 'eyelet', size: [0, 0.34, 0.34, 0], sj: [0.6, 1.2], alpha: [0, 1, 1, 0], pick: ['#b04aff', '#d070ff', '#8a3aff'] },
+      { at: GEYE, shape: { k: 'sphere', r: GR * 0.7 }, rate: 7, life: [0.9, 1.4], speed: [0.2, 0.5], dir: 'down', acc: [0, 0, -3], tex: 'spark', size: [0.12, 0.08, 0], alpha: [0, 1, 0], pick: ['#e0b0ff', '#b04aff', '#ffffff'] },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z], shape: { k: 'disk', r: ER - 0.5 }, rate: 8, life: [1.5, 2.5], speed: [0.3, 0.7], dir: 'up', tex: 'ember', size: [0.08, 0.06, 0], alpha: [0, 0.9, 0], pick: ['#b04aff', '#e080ff'] },
+      { kind: 'glow', at: GEYE, r: 2.4, sy: 1, color: '#d070ff', alpha: 0.5, when: (I) => (I.st.g && I.st.g.wide) || 0 },
+      { kind: 'ring', ground: 1, fire: (I) => { const w = I.st.g && I.st.g.wide > 0.3, f = w && !I.st._sw; I.st._sw = w; return f; }, life: 1.6, r: [1, ER + 2], alpha: [0.55, 0.2, 0], width: [0.12, 0.05, 0.02], color: ['#f0c8ff', '#b04aff', '#3a0a5a'] },
+    ];
     SIG.thousandeyes = {
-      plateZ: 11.2,
+      vfx: teVfx,
+      reach: { rx: 14, up: 20, dn: 10 },
+      plateZ: 11.4,
       view: { k: 0.5, y: -3.6 },
       init(I, st) { st.ct = PER - 2.6; st.age = 0; st.g = {}; st.tears = 0.6; st.n = NE; st.G = [0, 0, 0]; st.gv = [0, C, S]; st.gd = 0; st.gx = 0; st.gy = 0; st.hand = 0; st.E = SW.map((D) => ({ D, c: null, v: [0, C, S], dart: 0, dx: 0, dy: 0 })); gaze(st); },
       tint() { return { c: [190, 120, 255], k: 0.34, e: 0.05, ol: 1.5 }; },
@@ -623,7 +650,7 @@
   // the corona leaps out, a shock ring flies off, and your arms fly open.
   // =====================================================================
   {
-    const GOLD = '#ffd23a', ORG = '#ff8a1a', WHITE = '#fffbe0', PER = 9, CR = 1.15;
+    const GOLD = '#ffd23a', ORG = '#ff8a1a', WHITE = '#fffbe0', PER = 9, CR = 1.9;
     const CAMV = [0, C, S];
     const ROMAN = ['XII', 'I', 'II', 'III', 'IIII', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
     const flareAt = (c) => (c < 0.22 ? K.ease(c / 0.22) : c < 1.9 ? 1 - K.ease((c - 0.22) / 1.68) : 0);
@@ -645,7 +672,8 @@
       { a: nrm([-0.3, -0.42, 0.86]), b: nrm([0.06, -0.58, 0.81]), h: 0.4 },
       { a: nrm([0.95, -0.1, -0.28]), b: nrm([0.8, 0.1, -0.58]), h: 0.36 },
     ];
-    function centre(h) { const d = K.dirs(h); return [h.x - d.fx * 1.15, h.y - d.fy * 1.15, h.bz + 6.0]; }
+    // high behind your head, and always behind you in depth whichever way you face
+    function centre(h) { const d = K.dirs(h); return [h.x - d.fx * 1.3, h.y - 0.9 - 0.7 * Math.max(0, d.fy), h.bz + 7.2]; }
     function turn(v, a) {
       const ca = Math.cos(a), sa = Math.sin(a), x = v[0] * ca - v[1] * sa, y = v[0] * sa + v[1] * ca, z = v[2];
       const tc = Math.cos(0.38), ts = Math.sin(0.38);
@@ -682,7 +710,7 @@
       if ((c[1] >= h.y) !== front) return;
       const x = c[0], y = BY(c[1], c[2]), R = st.R, rot = t * 0.33, er = st.er;
       const g = ctx.createRadialGradient(x, y, 0, x, y, R);
-      g.addColorStop(0, '#fffef4'); g.addColorStop(0.42, '#fff2a8'); g.addColorStop(0.74, '#ffcc40'); g.addColorStop(0.92, '#ff9818'); g.addColorStop(1, '#ee6410');
+      g.addColorStop(0, '#fff8d0'); g.addColorStop(0.42, '#ffe680'); g.addColorStop(0.74, '#ffc236'); g.addColorStop(0.92, '#ff9818'); g.addColorStop(1, '#ee6410');
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R, 0, TAU); ctx.fill();
       ctx.save(); ctx.beginPath(); ctx.arc(x, y, R, 0, TAU); ctx.clip();
       // granules: flattened toward the rim as the ball turns them away
@@ -727,15 +755,15 @@
     function corona(ctx, I, h, front) {
       const st = I.st, t = I.t, f = st.f, c = st.c;
       if ((c[1] >= h.y) !== front) return;
-      const x = c[0], y = BY(c[1], c[2]), R = st.R, lo = I.q < 0.7;
+      const x = c[0], y = BY(c[1], c[2]), R = st.R, lo = I.q < 0.7, Rh = R + 0.9;
       K.add(ctx);
       // the halo: a ring of light outside the rim, never over the face
-      const HR = R * (4.2 + 1.6 * f), hg = ctx.createRadialGradient(x, y, R * 0.97, x, y, HR);
-      hg.addColorStop(0, A.rgb('#ffd860', 0.4 + 0.25 * f)); hg.addColorStop(0.16, A.rgb(GOLD, 0.26 + 0.2 * f)); hg.addColorStop(0.42, A.rgb(ORG, 0.12 + 0.1 * f)); hg.addColorStop(1, A.rgb(ORG, 0));
+      const HR = Rh * (2.4 + 0.8 * f), hg = ctx.createRadialGradient(x, y, R * 0.97, x, y, HR);
+      hg.addColorStop(0, A.rgb('#ffd860', 0.34 + 0.16 * f)); hg.addColorStop(0.16, A.rgb(GOLD, 0.22 + 0.12 * f)); hg.addColorStop(0.42, A.rgb(ORG, 0.12 + 0.1 * f)); hg.addColorStop(1, A.rgb(ORG, 0));
       ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(x, y, HR, 0, TAU); ctx.arc(x, y, R * 0.97, 0, TAU, true); ctx.fill();
       // long soft rays, turning slowly
-      const RL = R * (3.6 + 1.8 * f), rg = ctx.createRadialGradient(x, y, R, x, y, RL);
-      rg.addColorStop(0, A.rgb(WHITE, 0.3 + 0.3 * f)); rg.addColorStop(0.3, A.rgb(GOLD, 0.14 + 0.14 * f)); rg.addColorStop(1, A.rgb(GOLD, 0));
+      const RL = Rh * (2.3 + 0.9 * f), rg = ctx.createRadialGradient(x, y, R, x, y, RL);
+      rg.addColorStop(0, A.rgb(WHITE, 0.26 + 0.18 * f)); rg.addColorStop(0.3, A.rgb(GOLD, 0.14 + 0.14 * f)); rg.addColorStop(1, A.rgb(GOLD, 0));
       ctx.fillStyle = rg; ctx.beginPath();
       for (let i = 0; i < 18; i++) {
         const a = (i / 18) * TAU - t * 0.07, L = (i % 2 ? 0.62 : 1) * RL * (0.9 + 0.1 * Math.sin(t * 1.3 + i)), w = i % 2 ? 0.045 : 0.07;
@@ -747,8 +775,8 @@
       tongues(ctx, x, y, R, t, f, 0.6, A.rgb('#ffd650', 0.5 + 0.25 * f), 1, lo ? 16 : 22);
       // the flare: a shock ring flies off the sun
       if (st.ct < 1.6) {
-        const e = st.ct / 1.6, r = R * (1.1 + 4.5 * K.ease(e));
-        ctx.strokeStyle = A.rgb('#fff2b0', 0.55 * (1 - e)); ctx.lineWidth = 0.35 * (1 - e) + 0.04; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke();
+        const e = st.ct / 1.6, r = R * (1.1 + 2.4 * K.ease(e));
+        ctx.strokeStyle = A.rgb('#fff2b0', 0.45 * (1 - e)); ctx.lineWidth = 0.35 * (1 - e) + 0.04; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke();
         ctx.strokeStyle = A.rgb(ORG, 0.4 * (1 - e)); ctx.lineWidth = 0.9 * (1 - e); ctx.stroke();
       }
       K.norm(ctx);
@@ -785,13 +813,13 @@
       K.norm(ctx);
     }
     // sunflowers, fixed to the ground where they sprang up
-    const FC = 1.25, FR = 4.4;
+    const FC = 1.2, FR = 5;
     function flowers(st, h, dt) {
       const M = st.fl, x0 = Math.floor((h.x - FR) / FC), x1 = Math.floor((h.x + FR) / FC), y0 = Math.floor((h.y - FR) / FC), y1 = Math.floor((h.y + FR) / FC);
       for (const v of M.values()) v.seen = 0;
       for (let gy = y0; gy <= y1; gy++) for (let gx = x0; gx <= x1; gx++) {
         const hs = A.hash(gx * 41.3 + gy * 17.9);
-        if (hs > 0.42) continue;
+        if (hs > 0.55) continue;
         const fx = (gx + 0.2 + 0.6 * A.hash(gx * 2.3 + gy * 5.1)) * FC, fy = (gy + 0.2 + 0.6 * A.hash(gx * 8.9 + gy * 3.7)) * FC;
         const d = Math.hypot(fx - h.x, fy - h.y);
         if (d > FR || d < 1.7 || fy - h.y > 0.9 + Math.abs(fx - h.x) * 0.3) continue;
@@ -866,8 +894,22 @@
       for (const v of L) flower(ctx, I, h, v);
     }
     function emberUpd(p, dt) { p.vz += dt * 0.6; p.x += Math.sin(p.ph + p.age * 3) * dt * 0.3; }
+    // ---- particle layers: the sun's light filling the sky behind it, the solar wind streaming off
+    // its rim, a burst of sparks and a ring flying out across the sky when it flares, golden pollen
+    // hanging in the light round you, and petals shaken loose from the sunflowers
+    const HV = A.FX.V, HPL = HV.plane([0, C, S]), SC = (I, h) => (I.st.c && I.st.c[2] ? I.st.c : centre(h));
+    const heVfx = () => [
+      { kind: 'glow', side: -1, at: SC, r: 8, sy: 1, color: '#ffb030', alpha: 0.12 },
+      { side: -1, at: SC, shape: { k: 'ring', r: CR * 1.15, r0: CR * 0.95, axis: () => HPL }, rate: 34, life: [0.8, 1.4], speed: [2.5, 4], drag: 0.4, tex: 'streak', stretch: 0.25, maxLen: 1.4, size: [0.06, 0.05, 0], alpha: [0, 0.8, 0], pick: ['#fff0a0', '#ffc840', '#ff9a2a'] },
+      { side: -1, at: SC, shape: { k: 'ring', r: CR * 1.1, r0: CR * 0.9, axis: () => HPL }, rate: 80, life: [0.6, 1.1], speed: [3.5, 6], drag: 1.2, tex: 'spark', size: [0.15, 0.1, 0], alpha: [0, 1, 0], pick: ['#ffffff', '#fff0a0', '#ffb030'], when: (I) => (I.st.ct < 0.5 ? 1 : 0) },
+      { kind: 'ring', side: -1, at: SC, axis: () => HPL, fire: (I) => { const f = I.st.ct < 0.3 && !I.st._fr; I.st._fr = I.st.ct < 0.3; return f; }, life: 1.4, r: [CR * 1.2, 7.5], alpha: [0.4, 0.15, 0], width: [0.14, 0.06, 0.02], color: ['#fff0b0', '#ffd23a', '#ff6a10'] },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z], shape: { k: 'cyl', r: 4.5, r0: 1, h: 5 }, rate: 12, life: [2, 3.5], speed: [0.1, 0.3], dir: 'up', spread: 0.8, tex: 'dust', size: 0.06, alpha: [0, 0.9, 0], pick: ['#fff0a0', '#ffd23a'] },
+      { add: 0, solid: 1, local: 1, at: (I, h) => [h.x, h.y, h.z + 2], shape: { k: 'cyl', r: 4.5, r0: 2, h: 2 }, rate: 3, life: [2.5, 3.5], orbit: 0.5, speed: [0.3, 0.6], dir: 'down', spread: 0.6, tex: 'petal', size: 0.16, sj: [0.7, 1.2], alpha: [0, 1, 1, 0], pick: ['#ffd23a', '#f0b020'], rot: [0, TAU], spin: [-4, 4] },
+    ];
     SIG.helios = {
-      plateZ: 11.3,
+      vfx: heVfx,
+      reach: { rx: 14, up: 20, dn: 10 },
+      plateZ: 14.8,
       view: { k: 0.6, y: -3.4 },
       init(I, st) { st.ct = PER - 2.2; st.f = 0; st.fl = new Map(); st.sun = -2.2; st.em = 0; st.c = [0, 0, 0]; st.fa = 0; st.R = CR; st.er = 0; },
       tint(I) { const f = (I.st && I.st.f) || 0; return { c: [255, 214, 140], k: 0.3 + 0.1 * f, e: 0.12 + 0.2 * f, ol: 1.2 }; },
@@ -905,7 +947,7 @@
       post(ctx, I, h) {
         const st = I.st, f = st.f, c = st.c;
         if (h.faces && h.faces.length) { K.add(ctx); facesPath(ctx, h.faces); ctx.fillStyle = A.rgb(GOLD, 0.08 + 0.26 * f); ctx.fill(); K.norm(ctx); }
-        if (f > 0.02) { K.add(ctx); K.glow(ctx, '#ffffff', c[0], BY(c[1], c[2]), st.R * 1.6, 0.42 * f); K.norm(ctx); }
+        if (f > 0.02) { K.add(ctx); K.glow(ctx, '#fff4c0', c[0], BY(c[1], c[2]), st.R * 1.4, 0.22 * f); K.norm(ctx); }
       },
     };
   }
@@ -917,12 +959,12 @@
   // throws everything outward, and lets it fall back in.
   // =====================================================================
   {
-    const TEAL = '#1ad8ff', FOAM = '#e8ffff', RW = 2.6, PER = 7.5, H = 11.5, R0 = 1.15, R1 = 3.8;
+    const TEAL = '#1ad8ff', FOAM = '#e8ffff', RW = 2.6, PER = 7.5, H = 10.5, R0 = 1.15, R1 = 3.8;
     // the surge: 0 calm → 1 at its tightest, then it lets go
     const surgeAt = (c) => (c < 5 ? 0 : c < 6.1 ? K.ease((c - 5) / 1.1) : c < 6.6 ? 1 - K.ease((c - 6.1) / 0.5) : 0);
     // the funnel's radius at height u (0 feet → 1 top); it pinches as it surges
     const rad = (st, u) => (R0 + (R1 - R0) * Math.pow(u, 1.4)) * (1 - 0.2 * st.sg) + 0.12 * Math.sin(u * 9 - st.rot * 1.3);
-    const top = (st) => H * (1 + 0.16 * st.sg);
+    const top = (st) => H * (1 + 0.12 * st.sg);
     // the column's middle line bends and wanders, more the higher up
     const bend = (st, u) => [Math.sin(st.t * 0.7 + u * 2.4) * 0.75 * u * u, Math.cos(st.t * 0.55 + u * 2.0) * 0.5 * u * u];
     // the whirlpool is a real funnel: the further in, the deeper
@@ -1012,8 +1054,9 @@
     const KIND = ['plank', 'barrel', 'crate', 'plank', 'bottle', 'barrel', 'plank', 'crate'];
     function piece(ctx, kind, bx, by, dir, spin, al, sc) {
       ctx.save(); ctx.globalAlpha = al; ctx.translate(bx, by); ctx.scale(sc, sc);
+      const tb = 0.35 + 0.65 * Math.abs(Math.cos(spin * 0.8));
       if (kind === 'plank') {
-        ctx.rotate(dir + spin);
+        ctx.rotate(dir + spin); ctx.scale(1, tb);
         ctx.fillStyle = '#7a4a22'; ctx.fillRect(-0.55, -0.12, 1.1, 0.24);
         ctx.strokeStyle = '#3a2010'; ctx.lineWidth = 0.04; ctx.strokeRect(-0.55, -0.12, 1.1, 0.24);
         ctx.beginPath(); ctx.moveTo(-0.5, 0); ctx.lineTo(0.5, 0); ctx.stroke();
@@ -1026,7 +1069,7 @@
         ctx.fillStyle = '#a8703a'; ctx.beginPath(); ctx.ellipse(0, -hg, r, r * S, 0, 0, TAU); ctx.fill();
         ctx.strokeStyle = '#3a2010'; ctx.lineWidth = 0.03; ctx.stroke(); ctx.strokeRect(-r, -hg, r * 2, hg * 2);
       } else if (kind === 'crate') {
-        ctx.rotate(spin * 0.7);
+        ctx.rotate(spin * 0.7); ctx.scale(1, 0.6 + 0.4 * tb);
         const s = 0.26;
         ctx.fillStyle = '#9a6a30'; ctx.fillRect(-s, -s, s * 2, s * 2);
         ctx.strokeStyle = '#4a2a10'; ctx.lineWidth = 0.035; ctx.strokeRect(-s, -s, s * 2, s * 2);
@@ -1066,8 +1109,23 @@
         I.add({ x: h.x + b[0] + Math.cos(a) * r, y: h.y + b[1] + Math.sin(a) * r, z: h.z + u * Ht, gz: h.z, vx: (tx * 0.8 + Math.cos(a) * 0.6) * sp, vy: (ty * 0.8 + Math.sin(a) * 0.6) * sp, vz: A.rnd(0, 3), life: 3, r: A.rnd(0.07, 0.17), c: Math.random() < 0.6 ? FOAM : TEAL, upd: dropUpd, draw: dropDraw });
       }
     }
+    // ---- particle layers: streaks of water racing up and round the funnel, mist torn off its rim,
+    // foam churning round its foot, bubbles rising inside the water, light off the sea behind, and
+    // a ring of spray flying off the top when it lets go
+    const onFunnel = (u0, u1, k) => (I, h) => { const st = I.st, u = u0 + Math.random() * (u1 - u0), a = Math.random() * TAU, r = rad(st, u) * k, b = bend(st, u); return [[b[0] + Math.cos(a) * r, b[1] + Math.sin(a) * r, u * top(st)], [Math.cos(a), Math.sin(a), 0]]; };
+    const FT = (I, h) => [h.x, h.y, h.z];
+    const mlVfx = () => [
+      { kind: 'glow', side: -1, at: (I, h) => [h.x, h.y - 1, h.z + 5], r: 7, sy: 1.3, color: '#1ab8ff', alpha: 0.1 },
+      { local: 1, at: FT, shape: { k: 'fn', fn: onFunnel(0.05, 1, 1.02) }, rate: 70, life: [0.35, 0.6], speed: [4, 6.5], dir: 'tan', acc: [0, 0, 3], tex: 'streak', stretch: 0.14, maxLen: 1.3, size: [0.05, 0.04, 0.02], alpha: [0, 0.85, 0], pick: ['#e8ffff', '#8aeaff', '#4ad0ff'] },
+      { add: 0, solid: 1, local: 1, at: FT, shape: { k: 'fn', fn: onFunnel(0.85, 1, 1) }, rate: 10, life: [1.2, 1.8], speed: [1, 2], dir: 'out', acc: [0, 0, -0.8], tex: 'smoke', size: [0.6, 1.5, 2], alpha: [0, 0.45, 0], pick: ['#e8f8ff', '#c8ecff'], orbit: 1.2 },
+      { add: 0, solid: 1, local: 1, at: FT, shape: { k: 'ring', r: RW + 0.2, r0: RW - 0.3 }, rate: 14, prewarm: 2, life: [0.8, 1.3], orbit: 2, speed: [0.2, 0.5], dir: 'up', tex: 'puff', size: [0.3, 0.55, 0.2], alpha: [0, 0.9, 0], pick: ['#ffffff', '#e0f8ff'] },
+      { add: 0, solid: 1, local: 1, at: FT, shape: { k: 'fn', fn: onFunnel(0.05, 0.7, 0.85) }, rate: 10, life: [1, 1.6], orbit: 2.4, speed: [1.2, 2], dir: 'up', tex: 'bubble', size: [0.08, 0.14], alpha: [0, 0.9, 0], pick: ['#c8f4ff', '#ffffff'] },
+      { kind: 'ring', at: (I, h) => [h.x, h.y, h.z + top(I.st)], fire: (I) => { const f = I.st.thrown && !I.st._th; I.st._th = I.st.thrown; return f; }, life: 1.2, r: [R1, 9], alpha: [0.6, 0.25, 0], width: [0.16, 0.06, 0.02], color: ['#ffffff', '#8aeaff', '#1a78c0'] },
+    ];
     SIG.maelstrom = {
-      plateZ: 17.5,
+      vfx: mlVfx,
+      reach: { rx: 15, up: 22, dn: 10 },
+      plateZ: 17.8,
       view: { k: 0.42, y: -4.6 },
       init(I, st) {
         st.t = 0; st.ct = 1; st.sg = 0; st.rot = 0; st.sp = 0; st.ring = -1; st.thrown = 0;
