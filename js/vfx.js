@@ -129,6 +129,9 @@
   // a strip that repeats along its length, for ribbons and beams: shape(g, w, N, c, i, v) draws one
   // cell, w wide, with 0,0 in the middle of it (it is drawn over the ends too, so nothing is cut)
   V.band = (name, n, shape, o = {}) => V.def(name, (g, c, v, N) => { g.lineCap = 'round'; g.lineJoin = 'round'; const w = N / n; for (let i = -1; i <= n; i++) { g.save(); g.translate((i + 0.5) * w, N / 2); shape(g, w, N, c, (i + n) % n, v); g.restore(); } }, { vars: o.vars || 0, size: o.size || 128 });
+  // a petal and a leaf, plain ones, that more than one aura lets fall
+  V.def('petal', (g, c, v, N) => { g.fillStyle = V.rgba(V.hot(c, 0.2), 1); g.beginPath(); g.moveTo(N * 0.5, N * 0.9); g.bezierCurveTo(N * 0.05, N * 0.6, N * 0.2, N * 0.1, N * 0.42, N * 0.16); g.lineTo(N * 0.5, N * 0.24); g.lineTo(N * 0.58, N * 0.16); g.bezierCurveTo(N * 0.8, N * 0.1, N * 0.95, N * 0.6, N * 0.5, N * 0.9); g.fill(); g.fillStyle = V.rgba(V.hot(c, 0.6), 0.6); g.beginPath(); g.ellipse(N * 0.5, N * 0.45, N * 0.1, N * 0.22, 0, 0, TAU); g.fill(); });
+  V.def('leaf', (g, c, v, N) => { g.fillStyle = V.rgba(c, 1); g.beginPath(); g.moveTo(N * 0.5, N * 0.05); g.quadraticCurveTo(N * 0.95, N * 0.5, N * 0.5, N * 0.95); g.quadraticCurveTo(N * 0.05, N * 0.5, N * 0.5, N * 0.05); g.fill(); g.strokeStyle = V.rgba([c[0] * 0.5, c[1] * 0.55, c[2] * 0.5], 1); g.lineWidth = N * 0.04; g.beginPath(); g.moveTo(N * 0.5, N * 0.1); g.lineTo(N * 0.5, N * 0.92); g.stroke(); });
   // pictures built out of one small shape, laid along arms, an arc or a whole ring, so that every
   // aura's wind, blades and rings are made of its own thing. shape(g, s, k, c, i, v) draws it at 0,0
   // pointing along +x (the way it runs), about s to each side, k bright.

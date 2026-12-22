@@ -230,6 +230,32 @@
       { dz: 1.0 + 0.12 * sn(t * 1.15), bob: 0, lean: -0.12, look: 0.3 + 0.03 * sn(t * 0.6), legL: -0.12, legR: 0.1 + 0.04 * sn(t * 1.15), legLside: 0.02, legRside: -0.02, armL: -0.55 + 0.05 * sn(t * 1.15), armR: -0.55 + 0.05 * sn(t * 1.15), armLside: 0.42, armRside: -0.42 },
       { dz: 1.05, bob: 0, lean: 0.32, look: 0.25, legL: -0.5, legR: -0.35, legLside: 0.03, legRside: -0.03, armL: -0.8, armR: -0.8, armLside: 0.35, armRside: -0.35 },
     ],
+    // Hollow King: hung inside the armour like a puppet, chin down, first one hand and then the
+    // other drawn up by its strings
+    marionette: (t) => [
+      { dz: 0.55 + 0.08 * sn(t * 0.9), bob: 0, lean: 0.06, look: -0.42 + 0.05 * sn(t * 0.6), roll: 0.05 * sn(t * 0.45), headYaw: 0.12 * sn(t * 0.45), legL: 0.05 + 0.06 * sn(t * 0.9), legR: -0.08 - 0.05 * sn(t * 0.9), legLside: 0.02, legRside: -0.02, armL: 0.72 + 0.22 * sn(t * 0.9), armLside: 0.55, armR: 0.3 - 0.16 * sn(t * 0.9), armRside: -0.3 },
+      { dz: 0.6, bob: 0, lean: 0.24, look: -0.15, roll: 0, headYaw: 0, legL: -0.3, legR: -0.18, legLside: 0.02, legRside: -0.02, armL: 0.4, armLside: 0.5, armR: -0.2, armRside: -0.35 },
+    ],
+    // Verdant Monarch: receiving the forest: one arm laid across your chest, the other held out low
+    courtly: (t) => [
+      { lean: 0.02 + 0.03 * sn(t * 0.7), look: 0.24, headYaw: 0.16 * sn(t * 0.4), roll: 0.02 * sn(t * 0.7), legL: 0.12, legR: -0.1, legLside: 0.03, legRside: -0.05, armR: 0.98 + 0.03 * sn(t * 1.1), armRside: 0.88, armL: 0.16, armLside: 1.12 + 0.07 * sn(t * 0.9) },
+      { lean: 0.12, look: 0.16, headYaw: 0, roll: 0, legLside: 0, legRside: 0, armR: 0.7, armRside: 0.6, armL: -0.3, armLside: 0.75 },
+    ],
+    // Errorborn: picked up by the collar, everything hanging, swinging a little
+    dangled: (t) => [
+      { dz: 1.5 + 0.14 * sn(t * 1.5), bob: 0, lean: 0.3 + 0.05 * sn(t * 1.5), look: -0.3, roll: 0.17 * sn(t * 1.15), headYaw: 0.14 * sn(t * 0.8), legL: 0.05 + 0.2 * sn(t * 1.5 + 0.8), legR: 0.02 + 0.2 * sn(t * 1.5 + 2.2), legLside: 0.05, legRside: -0.05, armL: 0.38 + 0.12 * sn(t * 1.5), armR: 0.38 + 0.12 * sn(t * 1.5 + 0.6), armLside: 0.24, armRside: -0.24 },
+      { dz: 1.55, bob: 0, lean: 0.42, look: -0.1, roll: 0.1 * sn(t * 3), headYaw: 0, legL: -0.6, legR: -0.5, legLside: 0.05, legRside: -0.05, armL: -0.5, armR: -0.5, armLside: 0.26, armRside: -0.26 },
+    ],
+    // Chronos: looking at your watch, one hand behind your back, one foot tapping
+    punctual: (t) => [
+      { lean: 0.03, look: -0.3 + 0.04 * sn(t * 0.7), headYaw: 0.24, roll: 0, legL: 0.03, legR: 0.13 * Math.max(0, sn(t * 4.33)), legLside: 0.05, legRside: -0.08, armL: 1.5 + 0.03 * sn(t * 1.2), armLside: -0.5, armR: -0.42, armRside: 0.26 },
+      { lean: 0.14, look: -0.12, headYaw: 0.15, roll: 0, legLside: 0, legRside: 0, armL: 1.35, armLside: -0.45, armR: -0.4, armRside: 0.15 },
+    ],
+    // Eclipse Warden: on guard: feet wide, the shield arm forward, the other holding the glaive upright
+    guard: (t) => [
+      { lean: 0.05, look: 0.05 + 0.03 * sn(t * 0.6), headYaw: 0.14 * sn(t * 0.35), legL: 0.2, legR: -0.16, legLside: 0.16, legRside: -0.16, armL: 1.12 + 0.03 * sn(t * 1.1), armLside: 0.42, armR: 0.78, armRside: -0.62 },
+      { lean: 0.16, look: 0.05, headYaw: 0, legLside: 0, legRside: 0, armL: 1.2, armLside: 0.35, armR: 0.6, armRside: -0.55 },
+    ],
     inverted: (t) => [
       { dz: 3.4 + 0.12 * sn(t * 1.1), bob: 0, lean: Math.PI, look: 0.25, roll: 0.06 * sn(t * 0.7), legL: 0.08, legR: -0.08, legLside: 0.05, legRside: -0.05, armL: 0.1, armR: 0.1, armLside: 0.35, armRside: -0.35 },
       { dz: 3.4, bob: 0, lean: Math.PI - 0.4, look: 0.1, roll: 0, legL: 0.3, legR: 0.2, legLside: 0.05, legRside: -0.05, armL: 0.5, armR: 0.5, armLside: 0.3, armRside: -0.3 },
@@ -264,8 +290,8 @@
     aether: ['lotus', 'wisp'],
     polaris: ['reach', 'shine', { lift: 0 }], stardust: ['hover', 'shine', { k: 0.45 }], starweaver: ['conduct', 'cosmic', { lift: 0, k: 0.6 }], infernoregent: ['charge', 'flame', { lift: 0 }],
     leviathan: ['hover', 'water', { lift: 0 }], starfallen: ['angel', 'shine', { k: 0.55 }], tempest: ['ascend', 'spark'], sanguine: ['menace', 'smoke'],
-    eclipsewarden: ['sovereign', 'holy'], chronos: ['lotus', 'wisp', { lift: 0 }], errorborn: ['tilt', 'glitch'], verdantmonarch: ['sovereign', 'leaf', { lift: 0 }],
-    hollowking: ['menace', 'smoke'], celestine: ['dawn', 'holy', { lift: 0, k: 0.4 }], thunderhead: ['rod', 'spark', { lift: 0, k: 0.4 }],
+    eclipsewarden: ['guard', 'holy', { lift: 0, k: 0.4 }], chronos: ['punctual', 'wisp', { lift: 0, k: 0.4 }], errorborn: ['dangled', 'glitch', { lift: 0, k: 0.45 }], verdantmonarch: ['courtly', 'leaf', { lift: 0, k: 0.45 }],
+    hollowking: ['marionette', 'smoke', { lift: 0, k: 0.45 }], celestine: ['dawn', 'holy', { lift: 0, k: 0.4 }], thunderhead: ['rod', 'spark', { lift: 0, k: 0.4 }],
     borealis: ['aurora', 'wisp', { lift: 0, k: 0.4 }], midnightsovereign: ['moonward', 'cosmic', { lift: 0, k: 0.5 }], dragonsoul: ['dragonfist', 'flame', { lift: 0, k: 0.45 }], wintercrown: ['frostheir', 'frost', { lift: 0, k: 0.45 }],
     mirage: ['heatgaze', 'sand', { lift: 0, k: 0.45 }], singularity: ['crush', 'cosmic', { lift: 0, k: 0.55 }], daydream: ['dream', 'wisp', { lift: 0, k: 0.4, w: 1.2 }], requiem: ['vigil', 'wisp', { lift: 0, k: 0.5 }],
     prismsovereign: ['prism', 'shine', { rainbow: 1, lift: 0, k: 0.5 }], crimsoneclipse: ['visor', 'smoke', { lift: 0, k: 0.45 }], maelstrom: ['vortex', 'water', { lift: 0 }],
@@ -280,9 +306,9 @@
   // auras whose floor piece took over the picture: how much smaller to draw it
   const GS = {
     astralthrone: 0.74, infernoregent: 0.66,
-    errorborn: 0.8, sanguine: 0.8, eclipsewarden: 0.8, leviathan: 0.7,
-    tempest: 0.85, starfallen: 0.85, chronos: 0.85, starweaver: 0.72,
-    stardust: 0.85, verdantmonarch: 0.85, eventhorizon: 0.85, polaris: 0.88,
+    sanguine: 0.8, leviathan: 0.7,
+    tempest: 0.85, starfallen: 0.85, starweaver: 0.72,
+    stardust: 0.85, eventhorizon: 0.85, polaris: 0.88,
     voltaiccrown: 0.72, monsoon: 0.8, permafrost: 0.82, obsidian: 0.86,
   };
   FX.GS = GS;

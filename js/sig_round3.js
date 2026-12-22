@@ -65,6 +65,8 @@
   const dkn = (h) => (h.preview ? 0.8 : A.Biomes && A.Biomes.darkness ? A.Biomes.darkness() : 0), cl = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
   // anywhere in a box round the anchor
   const box = (x0, x1, y0, y1, z0, z1) => ({ k: 'fn', fn: () => [[A.rnd(x0, x1), A.rnd(y0, y1), A.rnd(z0, z1)], null] });
+  // for the files after this one
+  A.FX.SOLID = { add, sub, dot, cross, nrm, lerp3, PJ, dep, CAMV, LT, part, face, limb, paint, shade, curve, dkn, cl, box };
 
   // =====================================================================
   // WINTER'S CROWN — the long winter chose its heir, and what it put on your head was alive once.
