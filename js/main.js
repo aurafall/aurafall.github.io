@@ -938,7 +938,7 @@
     if (spirePulse === 0) lights.push(spireLight);
     const nStatic = lights.length;
     const al = G.inst.light();
-    lights.push({ x: player.x, y: player.y, z: player.z + 2.4, r: al.r, c: al.c, f: al.f });
+    lights.push({ x: player.x, y: player.y, z: player.z + 2.4, r: al.r, c: al.c, f: al.f, g: al.g });
     for (const p of G.pickups) lights.push({ x: p.x, y: p.y, z: 1, r: 3.4, c: A.MAT[p.id].c, f: 0.55 });
     if (spirePulse !== 0) lights.push({ x: sp.x, y: sp.y, z: sp.z, r: 7 + spirePulse * 12, c: '#bcd2ff', f: 0.5 + spirePulse * 0.5 });
     B.drawLighting(ctx, Wd, Hd, dpr, lights, t, nStatic);

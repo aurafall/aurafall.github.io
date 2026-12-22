@@ -500,7 +500,7 @@
         const r = L.r * R.cam.zoom * dpr * 0.75;
         const x = sx * dpr, y = sy * dpr;
         if (x < -r || y < -r || x > cw + r || y > ch + r) continue;
-        ctx.globalAlpha = dark * 0.42 * (L.f === undefined ? 1 : L.f);
+        ctx.globalAlpha = dark * 0.42 * (L.g === undefined ? (L.f === undefined ? 1 : L.f) : L.g);
         ctx.drawImage(A.glowSprite(L.c), x - r, y - r, r * 2, r * 2);
       }
       ctx.globalAlpha = 1;
@@ -537,7 +537,7 @@
         const r = L.r * R.cam.zoom * dpr * 0.75;
         const x = sx * dpr, y = sy * dpr;
         if (x < -r || y < -r || x > cw + r || y > ch + r) continue;
-        ctx.globalAlpha = dark * 0.42 * (L.f === undefined ? 1 : L.f);
+        ctx.globalAlpha = dark * 0.42 * (L.g === undefined ? (L.f === undefined ? 1 : L.f) : L.g);
         ctx.drawImage(A.glowSprite(L.c), x - r, y - r, r * 2, r * 2);
       }
       ctx.globalAlpha = 1;

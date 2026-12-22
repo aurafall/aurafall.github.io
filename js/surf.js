@@ -114,6 +114,19 @@
     g.putImageData(im, 0, 0);
     return (TEX[key] = cv);
   };
+  // the shadowed side of a ball: laid over it, dark away from the direction `dir` its light comes from
+  F.shade = (ctx, x, y, r, dir, k = 1) => {
+    const n = F.tex('nightside', 64, 64, (u, v) => { const x = u * 2 - 1, y = v * 2 - 1, q = Math.hypot(x, y); if (q > 1) return null; const z = Math.sqrt(1 - q * q), l = -x * 0.86 + z * 0.5; return [6, 3, 26, cl(0.62 - l * 0.95) * 0.94 * cl((1 - q) * 32)]; });
+    ctx.save(); ctx.translate(x, y); ctx.rotate(dir + Math.PI); ctx.globalAlpha = k; ctx.drawImage(n, -r * 1.02, -r * 1.02, r * 2.04, r * 2.04); ctx.restore();
+  };
+  // draw in a plane in the world: centre c, spanned by the unit vectors u and v
+  F.plane = (ctx, c, u, v) => ctx.transform(u[0], K.BY(u[1], u[2]), v[0], K.BY(v[1], v[2]), c[0], K.BY(c[1], c[2]));
+  // two directions that span a plane which looks `sq` as tall as it is wide from the camera, leaning
+  // up at the front, rolled by `roll`
+  F.tilt = (sq, roll = 0, dn = 0) => { const f = (dn ? -1 : 1) * Math.acos(sq) - Math.atan2(C, S), v = [0, Math.cos(f), Math.sin(f)], c = Math.cos(roll), n = Math.sin(roll); void n; const u = [1, 0, 0]; return [[u[0] * c + v[0] * n, u[1] * c + v[1] * n, u[2] * c + v[2] * n], [v[0] * c - u[0] * n, v[1] * c - u[1] * n, v[2] * c - u[2] * n]]; };
+  // a line worked in metal: dark edge, body, lit face, a thin bright line
+  F.GOLD = ['#3a1f08', '#b8781f', '#f2c560', '#fff6d8'];
+  F.metal = (g, path, w, pal = F.GOLD) => { g.lineJoin = 'round'; for (const [k, c] of [[1.5, pal[0]], [1, pal[1]], [0.62, pal[2]], [0.17, pal[3]]]) { g.lineWidth = w * k; g.strokeStyle = c; g.beginPath(); path(g); g.stroke(); } };
   F.canvas = (key, w, h, draw) => { if (TEX[key]) return TEX[key]; const cv = document.createElement('canvas'); cv.width = w; cv.height = h; draw(cv.getContext('2d'), w, h); return (TEX[key] = cv); };
   const unpack = (r, v) => { const c = r[Math.max(0, Math.min(255, v | 0))]; return [c & 255, (c >> 8) & 255, (c >> 16) & 255]; };
   F.at = unpack;
