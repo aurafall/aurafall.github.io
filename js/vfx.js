@@ -110,6 +110,8 @@
   V.rgba = rgba; V.hot = hot;
   const blob = (g, x, y, r, col, a) => { const rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, rgba(col, a)); rg.addColorStop(0.5, rgba(col, a * 0.45)); rg.addColorStop(1, rgba(col, 0)); g.fillStyle = rg; g.fillRect(x - r, y - r, r * 2, r * 2); };
   const edgeFade = (g, N, k = 0.5) => { g.globalCompositeOperation = 'destination-in'; const rg = g.createRadialGradient(N / 2, N / 2, 0, N / 2, N / 2, N / 2); rg.addColorStop(0, 'rgba(0,0,0,1)'); rg.addColorStop(k, 'rgba(0,0,0,0.85)'); rg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = rg; g.fillRect(0, 0, N, N); g.globalCompositeOperation = 'source-over'; };
+  // a tongue of real fire (it keeps its own colours)
+  V.def('blaze', (g, c, v, N) => { const w = (N * 64) / 104; g.drawImage(K.surf.fire(v * 3), (N - w) / 2, 0, w, N); }, { vars: 6, size: 104 });
   // one hard square, as if a screen had lost it
   V.def('pixel', (g, c, v, N) => { g.fillStyle = V.rgba(c, 0.35); g.fillRect(N * 0.1, N * 0.1, N * 0.8, N * 0.8); g.fillStyle = V.rgba(V.hot(c, 0.5), 1); g.fillRect(N * 0.3, N * 0.3, N * 0.4, N * 0.4); });
   // a cloud of gas with knots of light and dark gaps torn through it

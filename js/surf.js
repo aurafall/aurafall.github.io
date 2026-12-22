@@ -127,6 +127,16 @@
   // a line worked in metal: dark edge, body, lit face, a thin bright line
   F.GOLD = ['#3a1f08', '#b8781f', '#f2c560', '#fff6d8'];
   F.metal = (g, path, w, pal = F.GOLD) => { g.lineJoin = 'round'; for (const [k, c] of [[1.5, pal[0]], [1, pal[1]], [0.62, pal[2]], [0.17, pal[3]]]) { g.lineWidth = w * k; g.strokeStyle = c; g.beginPath(); path(g); g.stroke(); } };
+  // fire: a tongue of flame, worked out from noise that climbs, in 20 frames that loop
+  const FIRE = 20, FR = { hot: [[0, '#5a0c02'], [0.25, '#c22c06'], [0.5, '#ff7a14'], [0.75, '#ffc445'], [1, '#fff2c0']] };
+  F.fire = (i, pal = 'hot') => F.tex('fire' + pal + i, 64, 104, (u, v0) => {
+    const v = 1 - v0, x = u * 2 - 1, ph = i / FIRE, n = (yy) => F.fbm(x * 1.7 + 5, yy, 3.5, 3), y = v * 2.6 - ph * 3, a = n(y) * (1 - ph) + n(y + 3) * ph, m = F.noise(x * 0.4 + 2, y + (ph > 0.5 ? 3 : 0), 8), sw = (a - 0.5) * 1.5 * v;
+    void m; const w = 0.2 + 0.66 * Math.pow(1 - v, 0.55) * Math.min(1, 0.45 + v * 4), d = Math.abs(x + sw) / w, q = (1 - d * d) * (1.12 - v * 0.95) + (a - 0.5) * 2.1 * (0.25 + v) - 0.05; if (q <= 0.02) return null;
+    const c = F.at(F.fireRamp[pal] || (F.fireRamp[pal] = F.ramp(FR[pal])), Math.round(cl(q * 1.15) * 255)); return [c[0], c[1], c[2], cl(q * 4.5) * cl(v * 4.2) * cl(v * 4.2)];
+  });
+  F.fireRamp = {};
+  // one flame standing at x, y (its foot), w wide and h tall; seed keeps neighbours out of step
+  F.flame = (ctx, x, y, w, h, t, seed = 0, rot = 0) => { const i = Math.floor(t * 16 + seed * 37) % FIRE, im = F.fire((i + FIRE) % FIRE); ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot); ctx.scale((seed * 10) % 1 < 0.5 ? -1 : 1, 1); ctx.drawImage(im, -w / 2, -h * 0.94, w, h); ctx.restore(); };
   F.canvas = (key, w, h, draw) => { if (TEX[key]) return TEX[key]; const cv = document.createElement('canvas'); cv.width = w; cv.height = h; draw(cv.getContext('2d'), w, h); return (TEX[key] = cv); };
   const unpack = (r, v) => { const c = r[Math.max(0, Math.min(255, v | 0))]; return [c & 255, (c >> 8) & 255, (c >> 16) & 255]; };
   F.at = unpack;

@@ -461,25 +461,27 @@
   {
     const HZ = 7.4, HY = -3.6, RS = 2.7;
     const DISK = ['#fffbe8', '#fff0b0', '#ffd27a', '#ffb84a', '#ff8a2a', '#e8581a', '#b8360e', '#7a1e08'];
-    // light from behind the hole is bent round it: rings of the world, twisted and magnified
-    function lens(ctx, I, cx, cy) {
-      const t = I.t, R1 = RS * 3.9, sn = K.snap(ctx, cx - R1, cy - R1, cx + R1, cy + R1);
-      if (!sn) return;
-      const m = sn.m, scx = m.a * cx + m.c * cy + m.e, scy = m.b * cx + m.d * cy + m.f, N = 6;
-      for (let i = 0; i < N; i++) {
-        const r0 = RS * (1 + (i / N) * 2.9), r1 = RS * (1 + ((i + 1) / N) * 2.9) + 0.02, q = (RS / ((r0 + r1) / 2)) ** 2;
-        const tw = q * (1.25 + 0.3 * Math.sin(t * 0.5)), sc = 1 + 0.7 * q;
-        ctx.save();
-        ctx.beginPath(); ctx.arc(cx, cy, r1, 0, TAU); ctx.arc(cx, cy, r0, 0, TAU, true); ctx.clip();
-        ctx.setTransform(1, 0, 0, 1, scx, scy); ctx.rotate(tw); ctx.scale(sc, sc);
-        ctx.drawImage(sn.cv, 0, 0, sn.w, sn.h, sn.x - scx, sn.y - scy, sn.w, sn.h);
-        ctx.restore();
-      }
-      // a thin bright Einstein ring where the bending is strongest
-      K.add(ctx);
-      ctx.strokeStyle = 'rgba(255,236,200,0.28)'; ctx.lineWidth = 0.3; ctx.beginPath(); ctx.arc(cx, cy, RS * 1.5, 0, TAU); ctx.stroke();
-      K.norm(ctx);
-    }
+    // the sky behind it: every star there is smeared into an arc, the nearer the hole the longer
+    const EF = K.surf;
+    const EHSKY = () => EF.canvas('ehsky', 380, 380, (g) => {
+      g.drawImage(EF.tex('ehsky0', 380, 380, (u, v) => {
+        const x = u * 2 - 1, y = v * 2 - 1, r = Math.hypot(x, y); if (r >= 1) return null;
+        const a = Math.atan2(y, x) + 1.1 / (r + 0.12), cx = Math.cos(a), cy = Math.sin(a), ed = EF.fbm(x * 3.4 + 4, y * 3.4, 5, 3), al = K.ease(cl((0.97 - r - (ed - 0.5) * 0.36) / 0.42)); if (al < 0.01) return null;
+        const d = EF.fbm(cx * 2.1 * (0.5 + r) + 6, cy * 2.1 * (0.5 + r) + 6, r * 5, 4), e = cl((d - 0.44) * 3.6), w = cl(1.25 - r * 1.3);
+        return [8 + e * (40 + 92 * w), 6 + e * (18 + 34 * w), 18 + e * (62 - 40 * w), al * 0.95];
+      }), 0, 0);
+      const rr = K.rng(19); g.translate(190, 190); g.lineCap = 'round';
+      for (let i = 0; i < 330; i++) { const r = 44 + Math.pow(rr(), 0.8) * 128, a = rr() * TAU, l = Math.min(1.5, 15 * Math.pow(r / 44, -2.2) * (0.05 + 0.13 * rr())) + 0.006, k = 1 - Math.pow(r / 176, 4); g.strokeStyle = A.rgb(['#ffffff', '#cfe0ff', '#ffe2b0', '#ffc890'][i % 4], (0.25 + 0.7 * rr()) * k); g.lineWidth = 0.6 + rr() * 1.1; g.beginPath(); g.arc(0, 0, r, a, a + l); g.stroke(); }
+    });
+    // hot matter, painted: threads of it drawn out along the way it turns. q0: the hole in its middle
+    const HOTR = EF.ramp([[0, '#fff0c4'], [0.16, '#ffd883'], [0.36, '#ffac40'], [0.6, '#f0691c'], [0.82, '#a82e0c'], [1, '#4a0f06']]);
+    const MATTER = (key, q0, fr, thin) => EF.tex('eh' + key, 360, 360, (u, v) => {
+      const x = u * 2 - 1, y = v * 2 - 1, r = Math.hypot(x, y); if (r >= 1 || r <= q0) return null;
+      const q = (r - q0) / (1 - q0), a = Math.atan2(y, x) + q * 1.5, cx = Math.cos(a) * 1.7 + 4, cy = Math.sin(a) * 1.7 + 4, n = EF.fbm(cx, cy, r * fr, 4), m = EF.fbm(cx * 0.7 + 3, cy * 0.7, r * fr * 0.3 + 7, 2), b = cl((n - 0.3) * 2.3) * (0.45 + 1.1 * m), c = EF.at(HOTR, Math.round(cl(q * thin + 0.12 - 0.1 * b) * 255)), l = 0.3 + 1.05 * b;
+      return [Math.min(255, c[0] * l), Math.min(255, c[1] * l), Math.min(255, c[2] * l), cl(q * 14) * cl((1 - q) * 3.2) * cl(0.12 + b * 1.7)];
+    });
+    // the side that comes toward you burns brighter, the side that leaves is red and dim
+    const beamed = (g, w, h) => { g.globalCompositeOperation = 'source-atop'; const q = g.createLinearGradient(0, 0, w, 0); q.addColorStop(0, 'rgba(255,226,150,0.3)'); q.addColorStop(0.3, 'rgba(255,190,90,0.1)'); q.addColorStop(0.5, 'rgba(60,8,0,0.05)'); q.addColorStop(1, 'rgba(58,6,2,0.68)'); g.fillStyle = q; g.fillRect(0, 0, w, h); };
     // the layers that fill the space round it: a corona of plasma licking off the rim, a jet of
     // light thrown out of its pole, a thread of you drawn up into it, matter spiralling in from all
     // round you, starlight dragged into arcs, ripples falling inward, and a swirl on the floor
@@ -489,11 +491,11 @@
     const along = (P, d, k) => [P[0] + d[0] * k, P[1] + d[1] * k, P[2] + d[2] * k];
     const ehVfx = () => [
       // a warm field behind the whole thing, so it reads as one body of light
-      { kind: 'glow', under: 1, side: -1, at: HW, r: 13, color: '#ff7a2a', alpha: 0.17 },
+      { kind: 'glow', under: 1, side: -1, at: HW, r: 13, color: '#ff7a2a', alpha: 0.08 },
       // corona: hot tongues licking off the rim, deep red ones further out, smoke of plasma
-      { at: HW, side: -1, shape: { k: 'ring', r: RS * 1.12, r0: RS * 1.02, axis: SCR }, rate: 50, life: [0.35, 0.7], speed: [1.3, 2.8], drag: 1.4, tex: 'tongue', stretch: 0.6, maxLen: 2.6, size: [0.2, 0.36, 0.14], sj: [0.7, 1.3], alpha: [0, 0.55, 0.3, 0], color: ['#ffd890', '#ff9a3a', '#d8501a'] },
-      { at: HW, side: -1, shape: { k: 'ring', r: RS * 1.3, r0: RS * 1.05, axis: SCR }, rate: 36, life: [0.6, 1.2], speed: [1.6, 3.2], drag: 0.5, tex: 'tongue', stretch: 1.4, maxLen: 5, size: [0.34, 0.6, 0.24], sj: [0.7, 1.3], alpha: [0, 0.6, 0.35, 0], color: ['#ff9a3a', '#e0481a', '#801808'] },
-      { local: 1, at: HW, side: -1, shape: { k: 'ring', r: RS * 1.7, r0: RS * 1.1, axis: SCR }, rate: 16, life: [1.4, 2.4], speed: [0.3, 0.8], spinAxis: DEPTH, orbit: 0.35, tex: 'wisp', size: [0.8, 1.5, 2.1], alpha: [0, 0.42, 0.24, 0], color: ['#ff9a40', '#c0401a', '#5a1008'], rot: [0, TAU], spin: [-0.4, 0.4] },
+      { at: HW, side: -1, shape: { k: 'ring', r: RS * 1.12, r0: RS * 1.02, axis: SCR }, rate: 26, life: [0.35, 0.7], speed: [1.3, 2.8], drag: 1.4, tex: 'tongue', stretch: 0.6, maxLen: 2.6, size: [0.2, 0.36, 0.14], sj: [0.7, 1.3], alpha: [0, 0.3, 0.2, 0], color: ['#ffd890', '#ff9a3a', '#d8501a'] },
+      { at: HW, side: -1, shape: { k: 'ring', r: RS * 1.3, r0: RS * 1.05, axis: SCR }, rate: 20, life: [0.6, 1.2], speed: [1.6, 3.2], drag: 0.5, tex: 'tongue', stretch: 1.4, maxLen: 5, size: [0.34, 0.6, 0.24], sj: [0.7, 1.3], alpha: [0, 0.32, 0.2, 0], color: ['#ff9a3a', '#e0481a', '#801808'] },
+      { local: 1, at: HW, side: -1, shape: { k: 'ring', r: RS * 1.7, r0: RS * 1.1, axis: SCR }, rate: 16, life: [1.4, 2.4], speed: [0.3, 0.8], spinAxis: DEPTH, orbit: 0.35, tex: 'wisp', size: [0.8, 1.5, 2.1], alpha: [0, 0.2, 0.12, 0], color: ['#ff9a40', '#c0401a', '#5a1008'], rot: [0, TAU], spin: [-0.4, 0.4] },
       // flashes on the photon ring
       { at: HW, side: -1, shape: { k: 'ring', r: RS * 1.05, r0: RS, axis: SCR }, burst: { n: 2, every: [0.15, 0.45] }, life: [0.18, 0.32], tex: 'star', size: [0.2, 0.85, 0], alpha: [1, 1, 0], color: ['#ffffff'] },
       // the jet: a narrow beam out of the pole, sparks racing up it, a soft sheath, a bloom at its tip
@@ -530,15 +532,16 @@
       { local: 1, ground: 1, at: (I, h) => [h.x, h.y + HY * 0.6, h.z + 0.05], shape: { k: 'ring', r: 7, r0: 2.5 }, rate: 30, life: [2.5, 3.5], orbit: -0.9, pull: 1.3, tex: 'dust', size: [0.06, 0.1, 0.04], alpha: [0, 0.8, 0], color: ['#ffd28a', '#ff8a2a'] },
     ];
     SIG.eventhorizon = {
-      plateZ: 21.5,
-      view: { k: 0.44, y: -6 },
+      plateZ: 24.2,
+      soft: 1,
+      view: { k: 0.4, y: -6.4 },
       vfx: ehVfx,
       reach: { rx: 14, up: 30, dn: 6 },
       // nothing shines through the shadow
       occlude(ctx, I) { const c = I.st.c; if (!c) return; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(c[0], c[1], RS * 0.99, 0, TAU); ctx.fill(); },
       init(I, st) { st.deb = 0; st.hist = []; st.ht = 0; st.spots = [0, 1, 2, 3, 4].map((i) => ({ a: i * 1.3, r: 1.5 + i * 0.32, w: 1.6 / (1 + i * 0.4) })); },
-      tint() { return { c: [28, 20, 14], k: 0.78, e: 0 }; },
-      light() { return { r: 11, c: '#ffb84a', f: 0.85 }; },
+      tint() { return { c: [255, 214, 160], k: 0.45, e: 0.03 }; },
+      light() { return { r: 22, c: '#ffb84a', f: 1, g: 0.4 }; },
       // the hole pulls on you: you lean toward it, and every few seconds an arm is dragged up into it
       pose(I) {
         const st = I.st, cur = (I.mant && I.mant.cur) || {}, k = st.pull || 0, rel = st.rel || 0;
@@ -611,18 +614,16 @@
         }
         K.norm(ctx);
       },
-      back(ctx, I, h) {
-        const st = I.st, t = I.t, [cx, cy] = st.c;
-        if (!h.preview) lens(ctx, I, cx, cy);
-        // deep dark round it, so the light of the disk stands out like it would in space
-        const g = ctx.createRadialGradient(cx, cy, RS, cx, cy, RS * 5.2);
-        g.addColorStop(0, 'rgba(4,2,6,0.9)'); g.addColorStop(0.4, 'rgba(4,2,6,0.55)'); g.addColorStop(1, 'rgba(4,2,6,0)');
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, RS * 5.2, 0, TAU); ctx.fill();
+      solidBack(ctx, I) {
+        const st = I.st, t = I.t; if (!st.c) return; const [cx, cy] = st.c;
+        // the sky it has bent, turning slowly round it
+        { const r = 14.5; ctx.save(); ctx.translate(cx, cy); ctx.rotate(t * 0.025); ctx.drawImage(EHSKY(), -r, -r, r * 2, r * 2); ctx.restore(); }
+        matter(I);
         // far half of the disk, behind the hole
         disk(ctx, cx, cy, t, st, false);
         // the far side of the disk, bent by gravity up over the top of the hole and under the
         // bottom: a thick smooth arch of light, brighter on the side coming toward you
-        halo(ctx, cx, cy, t);
+        halo(ctx, cx, cy, t, st);
         // the shadow, and the thin ring of light that has gone round it
         ctx.fillStyle = '#000000'; ctx.beginPath(); ctx.arc(cx, cy, RS, 0, TAU); ctx.fill();
         K.add(ctx);
@@ -631,6 +632,9 @@
         K.norm(ctx);
         // near half of the disk, crossing in front of the shadow
         disk(ctx, cx, cy, t, st, true);
+      },
+      back(ctx, I) {
+        const st = I.st, [cx, cy] = st.c;
         // you, spaghettified
         if (st.hist.length) {
           K.add(ctx);
@@ -651,9 +655,11 @@
       post(ctx, I) {
         const [cx, cy] = I.st.c;
         K.add(ctx);
-        // the light of the disk smeared along its plane, like a camera sees it
+        // the disk's own light, so it burns in the dark
+        { const B = A.Biomes, dk = B && B.darkness ? B.darkness() : 0, w = RS * DR, hh = (w * DH) / DW, q = RS * HR2; if (I.st.mc) { ctx.save(); ctx.translate(cx, cy); ctx.rotate(TILT); ctx.globalAlpha = 0.12 + 0.42 * dk; ctx.beginPath(); ctx.rect(-q, -q, q * 2, q); ctx.clip(); ctx.drawImage(I.st.hc, -q, -q, q * 2, q * 2); ctx.restore(); ctx.save(); ctx.translate(cx, cy); ctx.rotate(TILT); ctx.globalAlpha = 0.12 + 0.42 * dk; ctx.drawImage(I.st.mc, 0, DH / 2, DW, DH / 2, -w, 0, w * 2, hh); ctx.restore(); } }
+        // and smeared along its plane, like a camera sees it
         ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.1); ctx.scale(4.2, 0.32);
-        K.glow(ctx, '#ffe2b8', 0, 0, RS * 1.4, 0.32); K.glow(ctx, '#ffffff', -RS * 0.35, 0, RS * 0.6, 0.35);
+        K.glow(ctx, '#ff9a40', 0, 0, RS * 1.4, 0.16);
         ctx.restore();
         K.norm(ctx);
       },
@@ -666,58 +672,38 @@
     { const rr = K.rng(41), gs = () => (rr() + rr() + rr() - 1.5) / 1.5;
       for (let i = 0; i < 300; i++) { const u = Math.pow(rr(), 1.1), r = RS * (1.2 + u * 3.0); DP.push({ r, th: rr() * TAU, w: 1.5 * Math.pow(RS / r, 1.5), z: gs() * (0.04 + 0.14 * u), col: HOT[Math.min(7, Math.floor(u * 8))], s: 0.03 + rr() * 0.06, len: 0.35 + rr() * 0.5 }); } }
     const FL = 0.15, TILT = -0.1;
+    const DR = 4.7, DW = 660, DH = 128, HW2 = 400, HR2 = 2.05;
+    // the disk and the bent image of its far side, worked out about thirty times a second
+    function matter(I) {
+      const st = I.st, t = I.t; if (st.mc && Math.abs(t - st.mt) < 0.032) return; st.mt = t;
+      if (!st.mc) { const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }; st.mc = mk(DW, DH); st.hc = mk(HW2, HW2); }
+      let g = st.mc.getContext('2d'), k = DW / 2 / DR; g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, DW, DH);
+      for (const [key, q0, fr, r, w, off, a] of [['c', 0.5, 13, 4.7, 0.3, 0.06, 1], ['b', 0.46, 12, 3.7, 0.55, 0.03, 0.95], ['a', 0.46, 10, 2.6, 1.05, 0, 1]]) for (const lay of [1, 0]) { g.setTransform(k * r, 0, 0, k * r * FL, DW / 2, DH / 2 + (lay ? 7 : 0) + off * k); g.rotate(t * w + lay * 0.3); g.globalAlpha = lay ? 0.45 : a; g.drawImage(MATTER(key, q0, fr, key === 'a' ? 0.45 : key === 'b' ? 0.75 : 1), -1, -1, 2, 2); }
+      g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; beamed(g, DW, DH);
+      g = st.hc.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, HW2, HW2); k = HW2 / 2;
+      for (const [y0, key, q0, r] of [[0, 'h', 1.03 / HR2, 1], [k, 'l', 1.03 / 1.5, 1.5 / HR2]]) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.beginPath(); g.rect(0, y0, HW2, k); g.clip(); g.translate(k, k); g.scale(k * r, k * r); g.rotate((y0 ? 1 : -1) * t * 0.5); g.drawImage(MATTER(key, q0, y0 ? 16 : 11, 0.8), -1, -1, 2, 2); g.restore(); }
+      beamed(g, HW2, HW2);
+    }
     function disk(ctx, cx, cy, t, st, near) {
-      const ct = Math.cos(TILT), sn = Math.sin(TILT);
+      const ct = Math.cos(TILT), sn = Math.sin(TILT), w = RS * DR, hh = (w * DH) / DW;
       const P = (r, th, z) => { const x = r * Math.cos(th), y = r * Math.sin(th) * FL - z; return [cx + x * ct - y * sn, cy + x * sn + y * ct]; };
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(TILT); ctx.drawImage(st.mc, 0, near ? DH / 2 : 0, DW, DH / 2, -w, near ? 0 : -hh, w * 2, hh); ctx.restore();
       K.add(ctx);
-      // smooth body of the disk: soft bands, brightest toward the middle
-      ctx.save(); ctx.translate(cx, cy); ctx.rotate(TILT);
-      for (let k = 0; k < 9; k++) {
-        const r = RS * (1.3 + k * 0.33), a = 0.22 * (1 - k / 10);
-        for (let q = 0; q < 6; q++) {
-          const a0 = (near ? 0 : Math.PI) + (q / 6) * Math.PI, a1 = a0 + Math.PI / 6 + 0.02, beam = 0.55 - 0.45 * Math.cos((a0 + a1) / 2);
-          ctx.strokeStyle = A.rgb(HOT[Math.min(7, k)], a * beam); ctx.lineWidth = 0.42;
-          ctx.beginPath(); ctx.ellipse(0, 0, r, r * FL, 0, a0, a1); ctx.stroke();
-        }
-      }
-      ctx.restore();
-      // and the fine streaks of matter in it: long, thin, at their own heights
-      for (const d of DP) {
-        const th = d.th + t * d.w, s = Math.sin(th);
+      // sparks in it: fine threads at their own heights
+      for (let i = 0; i < DP.length; i += 3) {
+        const d = DP[i], th = d.th + t * d.w, s = Math.sin(th);
         if ((s > 0) !== near) continue;
         const beam = 0.5 - 0.45 * Math.cos(th);
-        ctx.strokeStyle = A.rgb(d.col, Math.min(1, 0.75 * beam + 0.08)); ctx.lineWidth = d.s * (0.7 + 0.6 * beam);
+        ctx.strokeStyle = A.rgb(d.col, Math.min(1, 0.6 * beam + 0.06)); ctx.lineWidth = d.s * (0.6 + 0.5 * beam);
         ctx.beginPath();
-        for (let k = 0; k <= 4; k++) { const q = P(d.r, th - d.len * (k / 4), d.z); k ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }
+        for (let k = 0; k <= 4; k++) { const q = P(d.r, th - d.len * (k / 4), d.z * 1.6); k ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }
         ctx.stroke();
       }
-      // hot spots riding the disk
-      for (const sp of st.spots) {
-        const a = ((sp.a % TAU) + TAU) % TAU, front = a < Math.PI;
-        if (front !== near) continue;
-        const q = P(RS * sp.r, a, 0);
-        K.glow(ctx, '#fff4d0', q[0], q[1], 0.45, 0.6);
-      }
+      for (const sp of st.spots) { const a = ((sp.a % TAU) + TAU) % TAU; if (a < Math.PI !== near) continue; const q = P(RS * sp.r, a, 0); K.glow(ctx, '#ffe2a0', q[0], q[1], 0.45, 0.5); }
       K.norm(ctx);
     }
-    // the bent image of the far disk: fine arcs over the top (thick) and under the bottom (thin)
-    const HALO = [];
-    { const rr = K.rng(57); for (let i = 0; i < 26; i++) { const u = i / 25; HALO.push({ u, a: (0.35 + 0.65 * Math.pow(1 - u, 1.6)) * (0.7 + 0.3 * rr()), col: HOT[Math.min(7, Math.floor(u * 7))], w: 0.05 + rr() * 0.06, ph: rr() * TAU }); } }
-    function halo(ctx, cx, cy, t) {
-      K.add(ctx);
-      for (const [top, r0, r1, k] of [[1, 1.06, 1.9, 1.15], [0, 1.05, 1.34, 0.6]]) {
-        for (const H of HALO) {
-          const r = RS * A.lerp(r0, r1, H.u), al = Math.min(1, H.a * k * (0.85 + 0.15 * Math.sin(t * 1.3 + H.ph)));
-          // one smooth arc each, brighter on the side the disk comes toward you
-          const g = ctx.createLinearGradient(cx - r, 0, cx + r, 0);
-          g.addColorStop(0, A.rgb(H.col, al)); g.addColorStop(0.5, A.rgb(H.col, al * 0.55)); g.addColorStop(1, A.rgb(H.col, al * 0.22));
-          ctx.strokeStyle = g; ctx.lineWidth = (H.w + 0.05) * (top ? 1.3 : 0.7);
-          ctx.beginPath(); ctx.arc(cx, cy, r, top ? Math.PI - 0.02 : -0.02, top ? TAU + 0.02 : Math.PI + 0.02); ctx.stroke();
-        }
-      }
-      K.glow(ctx, '#ffd8a8', cx - RS * 0.4, cy - RS * 1.3, RS * 1.3, 0.14);
-      K.norm(ctx);
-    }
+    // the far side of the disk, seen bent over the top of the hole and under the bottom
+    function halo(ctx, cx, cy, t, st) { const w = RS * HR2; ctx.save(); ctx.translate(cx, cy); ctx.rotate(TILT); ctx.drawImage(st.hc, -w, -w, w * 2, w * 2); ctx.restore(); K.add(ctx); K.glow(ctx, '#ff9a40', cx, cy, RS * 2.4, 0.16); K.norm(ctx); }
     function debUpd(p, dt, I) {
       const dx = p.tx - p.x, dy = p.ty - p.y, dz = p.tz - p.z, d = Math.hypot(dx, dy, dz);
       if (d < 0.9) { p.age = p.life; return; }
