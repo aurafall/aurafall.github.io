@@ -283,6 +283,7 @@
     errorborn: 0.8, sanguine: 0.8, eclipsewarden: 0.8, leviathan: 0.8, empyrean: 0.82,
     tempest: 0.85, starfallen: 0.85, chronos: 0.85, starweaver: 0.85,
     stardust: 0.85, eternity: 0.85, verdantmonarch: 0.85, eventhorizon: 0.85, polaris: 0.88,
+    voltaiccrown: 0.72, monsoon: 0.8,
   };
   FX.GS = GS;
 

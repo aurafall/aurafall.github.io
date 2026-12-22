@@ -69,8 +69,24 @@
       ghost(ctx, gx, gy, s, t, gx < h.x ? 1 : -1, (t % 3.7) < 0.12, st.joy);
     }
     function heartDraw(ctx, p, bx, by, a) { const s = p.s; ctx.fillStyle = A.rgb('#ff8ac8', a); ctx.beginPath(); ctx.moveTo(bx, by + s * 0.35); ctx.bezierCurveTo(bx - s * 0.9, by - s * 0.2, bx - s * 0.35, by - s * 0.8, bx, by - s * 0.3); ctx.bezierCurveTo(bx + s * 0.35, by - s * 0.8, bx + s * 0.9, by - s * 0.2, bx, by + s * 0.35); ctx.fill(); }
+    // ---- particle layers: three small ghosts of its own circling you at different depths (it
+    // brought friends), wisps trailing off the big one, will-o'-wisp flames bobbing round you,
+    // and a low lavender mist (matter, outside the glow)
+    const KID = [{ r: 3, sp: 0.55, z: 3.4, s: 0.66, ph: 0 }, { r: 3.5, sp: -0.4, z: 4.6, s: 0.56, ph: 2.1 }, { r: 2.6, sp: 0.75, z: 2.6, s: 0.5, ph: 4.2 }];
+    const kidAt = (I, h, k) => { const a = I.t * k.sp + k.ph; return [h.x + Math.cos(a) * k.r, h.y + Math.sin(a) * k.r * 0.85, h.z + k.z + Math.sin(I.t * 1.7 + k.ph) * 0.25]; };
+    const phVfx = () => [
+      { kind: 'draw', solid: 1, draw: (ctx, I, h, pass) => {
+        const front = pass === 'solidFront';
+        for (const k of KID) { const p = kidAt(I, h, k); if ((p[1] >= h.y) !== front) continue; ghost(ctx, p[0], BY(p[1], p[2]), k.s, I.t + k.ph, p[0] < h.x ? 1 : -1, ((I.t + k.ph) % 4.1) < 0.12, 0.4); }
+      } },
+      { at: (I, h) => (I.st.g ? [I.st.g.x, I.st.g.y, I.st.g.z] : [h.x, h.y, h.z + 3]), shape: { k: 'sphere', r: 0.6 }, rate: 6, life: [1, 1.6], speed: [0.2, 0.5], dir: 'down', tex: 'wisp', size: [0.3, 0.6, 0.2], alpha: [0, 0.6, 0], pick: ['#d8ccff', '#b8a8ff'] },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z + 0.6], shape: { k: 'ring', r: 3.6, r0: 3 }, rate: 10, life: [0.6, 1], speed: [0.4, 0.9], dir: 'up', tex: 'flame', size: [0.16, 0.26, 0.06], alpha: [0, 0.9, 0], color: ['#e8f0ff', '#8ab0ff', '#5a5aff'], rot: [0, TAU] },
+      { add: 0, solid: 1, local: 1, at: (I, h) => [h.x, h.y, h.z + 0.15], shape: { k: 'ring', r: 3, r0: 0.8 }, rate: 4, prewarm: 4, life: [3, 4], orbit: 0.2, speed: [0.05, 0.12], dir: 'up', tex: 'smoke', size: [1, 1.5, 1.8], alpha: [0, 0.26, 0], pick: ['#e8e0ff', '#d8d0f4'] },
+    ];
     SIG.phantasm = {
-      plateZ: 6.6,
+      vfx: phVfx,
+      reach: { rx: 11, up: 14, dn: 8 },
+      plateZ: 7.4,
       view: { k: 0.46, y: -2.4 },
       init(I, st) { st.ct = 0; st.loop = -1; st.joy = 0; st.hs = 0; },
       tint() { return { c: [140, 120, 220], k: 0.3, e: 0.12 }; },
@@ -350,7 +366,7 @@
     function vp(h, I, u, v) {
       const st = I.st, t = I.t, y = yawOf(h), fx = Math.cos(y), fy = Math.sin(y), rx = Math.sin(y), ry = -Math.cos(y), lift = st.lift;
       const d = 0.38 + 0.7 * u + (2.6 + st.tr * 2.2) * u * u * u + lift * u * 1.2;
-      const s = v * (0.6 + u * 1.25) + Math.sin(t * 1.8 + u * 5 + v) * 0.14 * u;
+      const s = v * (0.75 + u * 1.9) + Math.sin(t * 1.8 + u * 5 + v) * 0.14 * u;
       let z = 4.35 * (1 - u) + Math.sin(t * 2.1 + u * 6 + v * 3) * 0.14 * u + lift * Math.sin(u * Math.PI) * 1.8;
       if (z < 0.03) z = 0.03;
       return [h.x - fx * d + rx * s, BY(h.y - fy * d + ry * s, h.z + z)];
@@ -385,7 +401,21 @@
       ctx.fillStyle = '#ffffff'; K.flare(ctx, x + 0.03, cy - 0.12, 0.32 + Math.sin(t * 3) * 0.06, 0.15, 0); ctx.fill();
     }
     function moteDraw(ctx, p, bx, by, a) { ctx.fillStyle = A.rgb('#eef2ff', a); ctx.fillRect(bx - 0.04, by - 0.04, 0.08, 0.08); }
+    // ---- particle layers: a soft moonbeam falling on you, embroidered stars glinting all over
+    // the veil, motes of moonlight drifting off its edges, silver sparkle rising round you,
+    // and a pale light behind the crescent
+    const vw = (h, I, u, v) => { const st = I.st, y = yawOf(h), fx = Math.cos(y), fy = Math.sin(y), rx = Math.sin(y), ry = -Math.cos(y); const d = 0.38 + 0.7 * u + (2.6 + st.tr * 2.2) * u * u * u + st.lift * u * 1.2, s = v * (0.75 + u * 1.9), z = Math.max(0.05, 4.35 * (1 - u) + st.lift * Math.sin(u * Math.PI) * 1.8); return [h.x - fx * d + rx * s, h.y - fy * d + ry * s, h.z + z]; };
+    const onVeil = (edge) => (I, h) => { const p = vw(h, I, Math.random(), edge ? (Math.random() < 0.5 ? -1 : 1) : Math.random() * 2 - 1); return [[p[0] - h.x, p[1] - h.y, p[2] - h.z], null]; };
+    const lvVfx = () => [
+      { kind: 'glow', side: -1, at: (I, h) => K.head(h, 0.5), r: 3.4, sy: 1, color: '#d8e0ff', alpha: 0.14 },
+      { kind: 'beam', side: -1, from: (I, h) => [h.x - 0.8, h.y - 1, h.z + 14], to: (I, h) => [h.x, h.y, h.z + 0.2], width: [0.9, 1.8], color: ['#e8eeff', '#c8d4ff'], alpha: [0.02, 0.1], glow: 1.3, core: 0, seg: 4 },
+      { at: (I, h) => [h.x, h.y, h.z], shape: { k: 'fn', fn: onVeil(0) }, rate: 16, life: [0.5, 1], tex: 'star', size: [0, 0.2, 0], alpha: [0, 1, 0], pick: ['#ffffff', '#e0e8ff', '#c8d4ff'] },
+      { at: (I, h) => [h.x, h.y, h.z], shape: { k: 'fn', fn: onVeil(1) }, rate: 8, life: [1.6, 2.4], speed: [0.1, 0.3], dir: 'down', spread: 0.8, tex: 'dust', size: 0.07, alpha: [0, 1, 0], pick: ['#eef2ff', '#c8d4ff'] },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z], shape: { k: 'cyl', r: 2.2, r0: 0.6, h: 3 }, rate: 7, life: [1.4, 2.2], speed: [0.3, 0.6], dir: 'up', tex: 'spark', size: [0, 0.1, 0], alpha: [0, 1, 0], pick: ['#ffffff', '#d8e0ff'] },
+    ];
     SIG.lunarveil = {
+      vfx: lvVfx,
+      reach: { rx: 10, up: 16, dn: 8 },
       plateZ: 7.2,
       view: { k: 0.46, y: -2.6 },
       init(I, st) { st.ct = 0; st.lift = 0; st.tr = 0; st.ms = 0; },
@@ -418,11 +448,11 @@
   // spiral round you like a small whirlwind.
   // =====================================================================
   {
-    const PER = 8, N = 56, DT = 1 / 30;
+    const PER = 8, N = 76, DT = 1 / 30;
     // each ribbon's leading end follows a looping path (a big circle with a smaller, faster
     // counter-loop on it); its recent positions, kept relative to you, are the ribbon
     function sample(st, r) {
-      const g = st.gust, o = r * Math.PI, R1 = 2.35 * (1 - 0.38 * g), R2 = 0.95 * (1 - 0.85 * g);
+      const g = st.gust, o = r * Math.PI, R1 = 2.7 * (1 - 0.38 * g), R2 = 0.95 * (1 - 0.85 * g);
       const a1 = st.p1 + o, a2 = st.p2 + o * 1.3;
       const zn = 2.6 + 1.3 * Math.sin(st.pz + r * 1.5), zg = 0.9 + 4.2 * (0.5 + 0.5 * Math.sin(st.pz * 0.55 + o));
       return [Math.cos(a1) * R1 + Math.cos(a2) * R2, (Math.sin(a1) * R1 + Math.sin(a2) * R2) * 0.85, zn + (zg - zn) * g, st.pt + r * 2];
@@ -448,8 +478,18 @@
     }
     function leafUpd(p, dt, I, host) { p.ang += p.w * dt * (1 + I.st.gust * 2); p.r += (p.r0 * (1 - I.st.gust * 0.4) - p.r) * dt; p.z += (p.vz + I.st.gust * 1.5) * dt; p.x = host.x + Math.cos(p.ang) * p.r; p.y = host.y + Math.sin(p.ang) * p.r * 0.85; p.rot += dt * 4; }
     function leafDraw(ctx, p, bx, by, a) { ctx.save(); ctx.translate(bx, by); ctx.rotate(p.rot); ctx.fillStyle = A.rgb(p.c, a); ctx.beginPath(); ctx.moveTo(-0.16, 0); ctx.quadraticCurveTo(0, -0.12, 0.16, 0); ctx.quadraticCurveTo(0, 0.12, -0.16, 0); ctx.fill(); ctx.strokeStyle = A.rgb('#1a6a4a', a); ctx.lineWidth = 0.02; ctx.beginPath(); ctx.moveTo(-0.14, 0); ctx.lineTo(0.14, 0); ctx.stroke(); ctx.restore(); }
+    // ---- particle layers: wind streaking round you, leaves tumbling on the draught, dust kicked
+    // up at your feet as you move, and a soft green light
+    const gdVfx = () => [
+      { kind: 'glow', at: (I, h) => [h.x, h.y, h.z + 2.5], r: 4, sy: 1, color: '#78e8b8', alpha: 0.09 },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z + 0.4], shape: { k: 'cyl', r: 3.6, r0: 2, h: 4.5 }, rate: 22, life: [0.5, 0.9], speed: [5, 7], dir: 'tan', tex: 'streak', stretch: 0.16, maxLen: 1.8, size: [0.06, 0.05, 0], alpha: [0, 0.8, 0], pick: ['#ffffff', '#c8ffe8', '#9af0d0'] },
+      { add: 0, solid: 1, local: 1, at: (I, h) => [h.x, h.y, h.z + 0.5], shape: { k: 'cyl', r: 3, r0: 1.4, h: 4 }, rate: 4, prewarm: 2, life: [2, 3], orbit: 1.8, speed: [0.2, 0.6], dir: 'up', tex: 'leaf', size: 0.2, sj: [0.7, 1.3], alpha: [0, 1, 1, 0], pick: ['#5ab86a', '#8ad05a', '#d8c04a', '#3a9a5a'], rot: [0, TAU], spin: [-4, 4] },
+      { add: 0, solid: 1, at: (I, h) => [h.x, h.y, h.z + 0.1], shape: { k: 'disk', r: 0.8 }, rate: 18, life: [0.5, 0.9], speed: [0.8, 1.8], dir: 'out', spread: 0.6, acc: [0, 0, 0.5], tex: 'smoke', size: [0.2, 0.5, 0.7], alpha: [0, 0.35, 0], pick: ['#d8ccb0', '#c8bca0'], when: (I, h) => ((h.moving || 0) > 0.12 ? 1 : 0) },
+    ];
     SIG.galedancer = {
-      plateZ: 7.6,
+      vfx: gdVfx,
+      reach: { rx: 11, up: 14, dn: 8 },
+      plateZ: 7.8,
       view: { k: 0.46, y: -2.8 },
       init(I, st) { st.ct = 0; st.gust = 0; st.ls = 0; st.p1 = 0; st.p2 = 0; st.pz = 0; st.pt = 0; st.acc = 0; st.hist = [[], []]; for (let i = 0; i <= N; i++) step(st, DT); },
       tint() { return { c: [190, 255, 225], k: 0.2, e: 0.1 }; },

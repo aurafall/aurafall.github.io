@@ -63,8 +63,21 @@
       }
       ctx.lineCap = 'butt';
     }
+    // ---- particle layers: coloured haze drifting up through the pillars, newborn stars
+    // twinkling inside them, dust rising round you, and sparks riding the band of gas
+    const NBC = ['#ff5ab8', '#5ad8ff', '#b45aff'];
+    const inPillar = (k) => () => { const p = PIL[(Math.random() * PIL.length) | 0], u = Math.random(); return [[p.x + (Math.random() - 0.5) * p.w * k, p.y + 0.25, u * p.H], null]; };
+    const nbVfx = () => [
+      { kind: 'glow', side: -1, at: (I, h) => [h.x + 0.2, h.y - 2.8, h.z + 5], r: 6, sy: 1.3, color: '#b45aff', alpha: 0.1 },
+      { lo: 1, side: -1, local: 1, at: (I, h) => [h.x, h.y, h.z], shape: { k: 'fn', fn: inPillar(1.6) }, rate: 5, prewarm: 3, life: [3, 4], speed: [0.05, 0.2], dir: 'up', tex: 'nebula', size: [1.2, 2, 2.4], alpha: [0, 0.26, 0], pick: NBC },
+      { side: -1, local: 1, at: (I, h) => [h.x, h.y, h.z], shape: { k: 'fn', fn: inPillar(1) }, rate: 12, life: [0.6, 1.4], tex: 'star', size: [0, 0.22, 0], alpha: [0, 1, 0], pick: ['#ffffff', '#ffc8f0', '#c8f0ff'] },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z], shape: { k: 'cyl', r: 3.2, r0: 0.8, h: 2 }, rate: 10, life: [2, 3], speed: [0.4, 0.9], dir: 'up', tex: 'dust', size: 0.07, alpha: [0, 1, 0], pick: NBC },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z + 1.5], shape: { k: 'ring', r: 2.9, r0: 2.3 }, rate: 14, life: [1, 1.6], speed: [1.2, 1.8], dir: 'tan', tex: 'spark', size: [0, 0.1, 0], alpha: [0, 0.9, 0], pick: NBC },
+    ];
     SIG.nebulite = {
-      plateZ: 6.6,
+      vfx: nbVfx,
+      reach: { rx: 12, up: 18, dn: 8 },
+      plateZ: 16.9,
       view: { k: 0.38, y: -5.2 },
       init(I, st) { st.ct = 3; st.ig = -1; st.igk = 0; },
       tint() { return { c: [190, 150, 255], k: 0.22, e: 0.12 }; },
@@ -156,7 +169,20 @@
     function runeUpd(p, dt, I, host) { const k = p.age / p.life; p.x = host.x + p.ox + (p.tx - p.ox) * K.ease(k); p.y = host.y + p.oy + (p.ty - p.oy) * K.ease(k); p.z = host.z + p.oz + (p.tz - p.oz) * k + Math.sin(k * Math.PI) * 1.2; }
     function runeDraw(ctx, p, bx, by, a) { K.add(ctx); K.glow(ctx, '#5affd8', bx, by, 0.6, a * 0.7); K.norm(ctx); glyph(ctx, bx, by, 0.21, p.g, '#0e4a44', a * 0.7); glyph(ctx, bx, by, 0.18, p.g, '#d8fff4', a); }
     const bookFront = (h) => Math.sin(yawOf(h)) > 0;
+    // ---- particle layers: two rings of runes turning in the air round you at different tilts,
+    // glyphs lifting off the open pages and circling up, and teal dust rising
+    const RWC = ['#5affd8', '#9affea', '#ffffff'];
+    const tiltRing = (sp, tilt, ph) => (I) => { const a = I.t * sp + ph, ct = Math.cos(tilt), sn = Math.sin(tilt); return [[Math.cos(a), Math.sin(a), 0], [-Math.sin(a) * ct, Math.cos(a) * ct, sn]]; };
+    const rwVfx = () => [
+      { kind: 'glow', at: (I, h) => [h.x, h.y, h.z + 2.8], r: 4.5, sy: 1, color: '#5affd8', alpha: 0.1 },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z + 2.7], shape: { k: 'ring', r: 2.55, r0: 2.5, axis: tiltRing(0.5, 0.45, 0) }, rate: 46, life: [0.7, 0.9], tex: 'rune', size: [0, 0.28, 0.28, 0], alpha: [0, 1, 1, 0], pick: RWC },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z + 3.5], shape: { k: 'ring', r: 1.95, r0: 1.9, axis: tiltRing(-0.7, -0.65, 1) }, rate: 34, life: [0.7, 0.9], tex: 'glyph', size: [0, 0.22, 0.22, 0], alpha: [0, 1, 1, 0], pick: RWC },
+      { at: (I, h) => K.chest(h, 0.75, -0.3), shape: { k: 'sphere', r: 0.25 }, rate: 7, life: [1.6, 2.4], speed: [0.6, 1.1], dir: 'up', spread: 0.7, orbit: 1.4, tex: 'glyph', size: [0.1, 0.2, 0], alpha: [0, 1, 0], pick: RWC },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z], shape: { k: 'cyl', r: 2.6, r0: 0.6, h: 4 }, rate: 10, life: [1.5, 2.5], speed: [0.2, 0.5], dir: 'up', tex: 'dust', size: 0.06, alpha: [0, 1, 0], pick: RWC },
+    ];
     SIG.runeweaver = {
+      vfx: rwVfx,
+      reach: { rx: 10, up: 14, dn: 8 },
       plateZ: 7.6,
       view: { k: 0.46, y: -2.8 },
       init(I, st) { st.ct = 0; st.pg = 0; st.pgs = 0; st.riff = 0; st.align = 0; st.rs = 0; },
@@ -227,8 +253,19 @@
     }
     function petUpd(p, dt) { p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vx *= 1 - dt * 0.5; p.vy *= 1 - dt * 0.5; p.vz += (-0.4 - p.vz) * dt; p.rot += dt * p.sp; }
     function petDraw(ctx, p, bx, by, a) { ctx.save(); ctx.translate(bx, by); ctx.rotate(p.rot); ctx.fillStyle = A.rgb(p.c, a); ctx.beginPath(); ctx.ellipse(0, 0, 0.2, 0.1 * Math.abs(Math.cos(p.rot * 1.3)) + 0.03, 0, 0, TAU); ctx.fill(); ctx.restore(); }
+    // ---- particle layers: petals letting go of the rose and falling, glossy drops of red
+    // running off its petals, red pollen rising, a dark red glow behind, and a ring when it opens
+    const btVfx = () => [
+      { kind: 'glow', side: -1, at: (I, h) => [h.x, h.y, h.z + 2], r: 4.6, sy: 1, color: '#ff2a4a', alpha: 0.1 },
+      { add: 0, solid: 1, local: 1, at: (I, h) => [h.x, h.y, h.z + 3.2], shape: { k: 'cyl', r: 3, r0: 1.2, h: 1.6 }, rate: 4, life: [2.2, 3], speed: [0.3, 0.6], dir: 'down', spread: 0.6, tex: 'petal', size: 0.24, sj: [0.7, 1.3], alpha: [0, 1, 1, 0], pick: ['#a8102a', '#c8142e', '#e01a36', '#7a0818'], rot: [0, TAU], spin: [-2, 2] },
+      { add: 0, solid: 1, local: 1, at: (I, h) => [h.x, h.y, h.z + 1.6], shape: { k: 'ring', r: 2.6, r0: 1.6 }, rate: 3, life: [0.8, 1.1], speed: [0.2, 0.5], dir: 'down', acc: [0, 0, -6], tex: 'inkdrop', size: 0.14, alpha: [1, 1, 0], pick: ['#c8142e', '#a8102a'], when: (I) => 0.3 + 0.7 * (I.st.open || 0) },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z], shape: { k: 'cyl', r: 3.4, r0: 1, h: 3 }, rate: 9, life: [2, 3], speed: [0.2, 0.5], dir: 'up', spread: 0.8, tex: 'dust', size: 0.07, alpha: [0, 1, 0], pick: ['#ff5a6a', '#ff9aa6', '#ffc8a0'] },
+      { kind: 'ring', ground: 1, fire: (I) => { const o = (I.st.open || 0) > 0.9 ? 1 : 0, f = o && !I.st._bo; I.st._bo = o; return f; }, life: 1.4, r: [1.5, 6.5], alpha: [0.5, 0.2, 0], width: [0.14, 0.05, 0.02], color: ['#ff9aa6', '#e01a36', '#3a020c'] },
+    ];
     SIG.bloodthorn = {
-      plateZ: 6.8,
+      vfx: btVfx,
+      reach: { rx: 11, up: 14, dn: 8 },
+      plateZ: 8.4,
       view: { k: 0.46, y: -2.6 },
       init(I, st) { st.ct = 2; st.open = 0; st.ps = 0; },
       tint() { return { c: [120, 20, 40], k: 0.35, e: 0.06, ol: 1.3 }; },
@@ -270,11 +307,11 @@
   // Every so often a whole ring of them is let go at once.
   // =====================================================================
   {
-    const PER = 9, TOP = 10.5;
+    const PER = 9, TOP = 7.6;
     function lantern(ctx, x, y, s, a, t, ph) {
       s *= 1.6; const sw = Math.sin(t * 1.3 + ph) * 0.06, w0 = 0.3 * s, w1 = 0.22 * s, hh = 0.62 * s;
       ctx.save(); ctx.translate(x, y); ctx.rotate(sw); ctx.globalAlpha = a;
-      K.add(ctx); K.glow(ctx, '#ffb04a', 0, -hh * 0.4, 1.4 * s, 0.75); K.norm(ctx);
+      K.add(ctx); K.glow(ctx, '#ffb04a', 0, -hh * 0.4, 1.1 * s, 0.42); K.norm(ctx);
       const g = ctx.createLinearGradient(0, -hh, 0, 0); g.addColorStop(0, '#ff7a4a'); g.addColorStop(0.6, '#ffb860'); g.addColorStop(1, '#fff0b0');
       ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-w0, -hh); ctx.quadraticCurveTo(-w0 * 1.25, -hh * 0.5, -w1, 0); ctx.lineTo(w1, 0); ctx.quadraticCurveTo(w0 * 1.25, -hh * 0.5, w0, -hh); ctx.quadraticCurveTo(0, -hh - 0.08 * s, -w0, -hh); ctx.fill();
       ctx.strokeStyle = 'rgba(170,60,30,0.8)'; ctx.lineWidth = 0.03 * s; ctx.stroke();
@@ -288,8 +325,18 @@
     function release(I, h, a, r, z, vz, big) {
       I.add({ x: h.x + Math.cos(a) * r, y: h.y + Math.sin(a) * r * 0.85, z: h.z + z, vz, vx: big ? Math.cos(a) * 0.8 : 0, vy: big ? Math.sin(a) * 0.8 : 0, s: A.rnd(0.85, 1.25) * (big ? 1.1 : 1), top: h.z + TOP + A.rnd(-1, 1), life: 30, upd: lanUpd, draw: lanDraw });
     }
+    // ---- particle layers: a warm dusk haze, sparks drifting up off the lanterns, light motes
+    // catching the air between them, and a soft glow low round you
+    const evVfx = () => [
+      { kind: 'glow', side: -1, at: (I, h) => [h.x, h.y, h.z + 1], r: 5, sy: 0.8, color: '#ff8a5a', alpha: 0.1 },
+      { lo: 1, side: -1, local: 1, at: (I, h) => [h.x, h.y, h.z + 3], shape: { k: 'cyl', r: 4.5, r0: 1.5, h: 5 }, rate: 3, prewarm: 4, life: [3.5, 4.5], speed: [0.05, 0.15], dir: 'up', tex: 'smoke', size: [2, 3, 3.4], alpha: [0, 0.14, 0], pick: ['#ffb070', '#c878b8', '#ff9a6a'] },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z + 2], shape: { k: 'cyl', r: 4, r0: 1, h: 7 }, rate: 14, life: [1.5, 2.5], speed: [0.4, 0.9], dir: 'up', spread: 0.5, tex: 'ember', size: [0.08, 0.06, 0], alpha: [0, 1, 0], pick: ['#ffd36a', '#ffb04a', '#ff7a3a'] },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z + 2], shape: { k: 'cyl', r: 4.5, r0: 1, h: 8 }, rate: 8, life: [0.5, 1], tex: 'glint', size: [0, 0.2, 0], alpha: [0, 0.9, 0], pick: ['#fff0c0', '#ffd8a0'] },
+    ];
     SIG.eventide = {
-      plateZ: 6.6,
+      vfx: evVfx,
+      reach: { rx: 12, up: 16, dn: 8 },
+      plateZ: 12.6,
       view: { k: 0.42, y: -4.4 },
       init(I, st) { st.ct = 0; st.ls = 0; st.seeded = 0; },
       tint() { return { c: [255, 170, 130], k: 0.22, e: 0.1 }; },
@@ -360,7 +407,20 @@
       for (const s of list) serac(ctx, h.x + Math.cos(s.a) * s.r, BY(h.y + Math.sin(s.a) * s.r * 0.88, h.z), s, I.st.flash);
     }
     function mistDraw(ctx, p, bx, by, a, k) { ctx.fillStyle = A.rgb('#e8f8ff', 0.3 * a); ctx.beginPath(); ctx.arc(bx, by, 0.3 + k * 0.9, 0, TAU); ctx.fill(); }
+    // ---- particle layers: shards of ice circling the heart, snow sparkling down, light frost
+    // mist rolling round your feet (matter, outside the glow), glints off the crystals, and
+    // your breath showing in the cold
+    const ghVfx = () => [
+      { kind: 'glow', side: -1, at: (I, h) => [h.x, h.y, h.z + HZ], r: 4.5, sy: 1, color: '#5ab8ff', alpha: 0.1 },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z + HZ], shape: { k: 'ring', r: 2.1, r0: 1.6 }, rate: 8, prewarm: 2, life: [1.6, 2.4], orbit: 1.3, tex: 'shard', size: [0, 0.22, 0.22, 0], sj: [0.6, 1.4], alpha: [0, 1, 1, 0], pick: ['#e8f8ff', '#9ad8ff', '#c8ecff'], rot: [0, TAU], spin: [-2, 2] },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z + 9], shape: { k: 'cyl', r: 4, h: 1 }, rate: 10, life: [2.5, 3.5], speed: [0.6, 1], dir: 'down', spread: 0.4, tex: 'flake', size: 0.12, sj: [0.6, 1.3], alpha: [0, 1, 1, 0], pick: ['#ffffff', '#e0f4ff'], rot: [0, TAU], spin: [-1, 1] },
+      { add: 0, solid: 1, local: 1, at: (I, h) => [h.x, h.y, h.z + 0.2], shape: { k: 'ring', r: 3.2, r0: 1.4 }, rate: 4, prewarm: 4, life: [3, 4], orbit: 0.15, speed: [0.05, 0.15], dir: 'up', tex: 'smoke', size: [1, 1.6, 1.9], alpha: [0, 0.3, 0], pick: ['#e8f4ff', '#d8ecff'] },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z], shape: { k: 'shell', r: 2.8 }, rate: 7, life: [0.3, 0.6], tex: 'glint', size: [0, 0.24, 0], alpha: [0, 1, 0], pick: ['#ffffff', '#c8ecff'] },
+      { add: 0, solid: 1, at: (I, h) => K.head(h, -0.1), shape: { k: 'point' }, rate: 1.5, life: [0.8, 1.2], speed: [0.4, 0.7], dir: (I, h) => { const d = K.dirs(h); return [d.fx, d.fy, 0.15]; }, tex: 'smoke', size: [0.1, 0.4, 0.6], alpha: [0, 0.4, 0], pick: ['#ffffff'] },
+    ];
     SIG.glacierheart = {
+      vfx: ghVfx,
+      reach: { rx: 11, up: 16, dn: 8 },
       plateZ: 9.9,
       view: { k: 0.44, y: -3.6 },
       init(I, st) { st.ct = 0; st.bt = 0; st.beat = 0; st.crack = 0; st.flash = 0; st.ms = 0; },
@@ -441,8 +501,21 @@
       if (st.over > 0) for (let i = 0; i < NSP; i++) { const s = spireTop(h, i, t), tr = TR[(i * 3 + st.n) % TR.length], e = tr.P[2]; arc(ctx, s.x, s.y, h.x + e[0], BY(h.y + e[1], h.z), seed * 7 + i * 13, 0.05 * st.over, '#5ad0ff'); }
       K.norm(ctx);
     }
+    // ---- particle layers: arcs leaping off the crown's spires out to points in the air round
+    // you, small arcs crackling between the spires, sparks falling off the crown, and a blue
+    // light at your head
+    const crownAt = (h) => K.head(h, 0.55);
+    const vcVfx = () => [
+      { kind: 'glow', at: (I, h) => crownAt(h), r: 3, sy: 1, color: '#8ab8ff', alpha: 0.16 },
+      { kind: 'arc', every: [0.18, 0.45], life: 0.22, ends: (I, h) => { const c = crownAt(h), a = Math.random() * TAU, b = Math.random() * TAU, r = 2.4 + Math.random() * 1.4; return [[c[0] + Math.cos(a) * 0.5, c[1] + Math.sin(a) * 0.5, c[2] + 0.4], [h.x + Math.cos(b) * r, h.y + Math.sin(b) * r * 0.9, h.z + 1.5 + Math.random() * 3.5]]; }, jag: 0.6, seg: 8, width: [0.07, 0.04], color: ['#ffffff', '#8ab8ff'], alpha: [0.95, 0.95], glow: 1.5, core: 1 },
+      { kind: 'arc', every: [0.08, 0.2], life: 0.12, ends: (I, h) => { const c = crownAt(h), a = Math.random() * TAU, b = a + 1.2 + Math.random(); return [[c[0] + Math.cos(a) * 0.55, c[1] + Math.sin(a) * 0.55, c[2] + 0.45], [c[0] + Math.cos(b) * 0.55, c[1] + Math.sin(b) * 0.55, c[2] + 0.45]]; }, jag: 0.25, seg: 5, width: [0.04, 0.03], color: ['#ffffff', '#c8dcff'], alpha: [0.9, 0.9], glow: 1.2, core: 1 },
+      { at: (I, h) => crownAt(h), shape: { k: 'sphere', r: 0.5 }, rate: 16, life: [0.4, 0.8], speed: [1.5, 3.5], dir: 'out', acc: [0, 0, -8], tex: 'spark', size: [0.08, 0.06, 0], alpha: [0, 1, 0], pick: ['#ffffff', '#c8dcff', '#8ab8ff'] },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z], shape: { k: 'cyl', r: 3, r0: 1.4, h: 5 }, rate: 8, life: [0.3, 0.6], tex: 'glint', size: [0, 0.18, 0], alpha: [0, 1, 0], pick: ['#ffffff', '#a8c8ff'] },
+    ];
     SIG.voltaiccrown = {
-      plateZ: 7.4,
+      vfx: vcVfx,
+      reach: { rx: 11, up: 14, dn: 8 },
+      plateZ: 7.6,
       view: { k: 0.5, y: -2.6 },
       init(I, st) { st.ct = 0; st.over = 0; st.n = 0; },
       tint() { return { c: [160, 200, 255], k: 0.2, e: 0.14 }; },

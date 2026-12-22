@@ -75,8 +75,19 @@
       ctx.beginPath(); ctx.moveTo(0.02, -0.72); ctx.lineTo(0.02, -0.2); ctx.stroke();
       ctx.restore();
     }
+    // ---- particle layers: rain falling all round the umbrella (never over the screen),
+    // splashes jumping off the ground, light mist rolling low (matter, outside the glow), and
+    // a cool blue light under the canopy
+    const msVfx = () => [
+      { kind: 'glow', at: (I, h) => [h.x, h.y, h.z + 3], r: 4.2, sy: 1, color: '#78a8ff', alpha: 0.08 },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z + 9], shape: { k: 'cyl', r: 4.6, r0: 2.3, h: 3 }, rate: 70, life: [0.6, 0.8], speed: [12, 15], dir: 'down', tex: 'streak', stretch: 0.05, maxLen: 1.1, size: [0.035, 0.03], alpha: [0.7, 0.7, 0.3], pick: ['#c8dcff', '#a8c4f0', '#e8f0ff'] },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z + 0.05], shape: { k: 'ring', r: 4.6, r0: 2.2 }, rate: 26, life: [0.25, 0.4], speed: [1, 2], dir: 'up', spread: 0.8, acc: [0, 0, -10], tex: 'dust', size: 0.06, alpha: [0, 1, 0], pick: ['#e8f0ff', '#c8dcff'] },
+      { add: 0, solid: 1, local: 1, at: (I, h) => [h.x, h.y, h.z + 0.1], shape: { k: 'ring', r: 4.4, r0: 1.5 }, rate: 4, prewarm: 4, life: [3, 4], orbit: 0.12, speed: [0.05, 0.12], dir: 'up', tex: 'smoke', size: [1.2, 1.8, 2.1], alpha: [0, 0.28, 0], pick: ['#dce6f4', '#c8d6ea'] },
+    ];
     SIG.monsoon = {
-      plateZ: 9.8,
+      vfx: msVfx,
+      reach: { rx: 11, up: 16, dn: 8 },
+      plateZ: 10.8,
       view: { k: 0.42, y: -3.6 },
       init(I, st) { st.ct = 0; st.dp = 0; st.rot = 0; st.boat = 1.2; },
       tint() { return { c: [120, 170, 235], k: 0.22, e: 0.05 }; },
@@ -453,7 +464,20 @@
     }
     function moteDraw(ctx, p, bx, by, a) { ctx.fillStyle = A.rgb(A.mix(A.hex(p.c), [154, 150, 168], p.age / p.life), a); ctx.beginPath(); ctx.arc(bx, by, 0.08, 0, TAU); ctx.fill(); }
     function moteUpd(p, dt, I, host) { const st = I.st, tx = host.x + 1.4, ty = host.y - 1.2, tz = host.z + 6.6, k = Math.min(1, dt * (1.2 + st.pull * 3)); p.x += (tx - p.x) * k; p.y += (ty - p.y) * k; p.z += (tz - p.z) * k; }
+    // ---- particle layers: thick drops running off the arm back into the pool, splashes out of
+    // it, grey flakes of you lifting away, specks of colour being pulled into the hole in its
+    // palm, and a dim violet light behind
+    const HOLE = (I, h) => [h.x + 1.4, h.y - 1.2, h.z + 6.6];
+    const hwVfx = () => [
+      { kind: 'glow', side: -1, at: HOLE, r: 3, sy: 1, color: '#7a4aff', alpha: 0.12 },
+      { add: 0, solid: 1, at: (I, h) => [h.x + HX, h.y + HY, h.z + 3.2], shape: { k: 'cyl', r: 0.5, h: 3 }, rate: 4, life: [0.6, 0.9], speed: [0.1, 0.3], dir: 'down', acc: [0, 0, -9], tex: 'inkdrop', size: 0.13, alpha: [1, 1, 0.6], pick: ['#1a0c2a', '#2a1240'] },
+      { add: 0, solid: 1, at: (I, h) => [h.x + HX, h.y + HY, h.z + 0.1], shape: { k: 'ring', r: 1.4, r0: 0.6 }, rate: 3, life: [0.5, 0.8], speed: [2, 3.2], dir: 'up', spread: 0.5, acc: [0, 0, -10], tex: 'inkdrop', size: 0.11, alpha: [1, 1, 0], pick: ['#1a0c2a', '#3a1a5a'] },
+      { add: 0, solid: 1, local: 1, at: (I, h) => [h.x, h.y, h.z], shape: { k: 'cyl', r: 0.9, h: 4 }, rate: 6, life: [1.6, 2.4], speed: [0.4, 0.8], dir: 'up', spread: 0.6, tex: 'flake', size: 0.1, sj: [0.6, 1.3], alpha: [0, 1, 0], pick: ['#9a96a8', '#7a7688', '#b8b4c4'], rot: [0, TAU], spin: [-2, 2] },
+      { at: HOLE, shape: { k: 'shell', r: 3.2 }, rate: 14, life: [0.6, 0.9], speed: [3.5, 4.5], dir: 'in', tex: 'spark', size: [0.08, 0.06, 0], alpha: [0, 1, 0.4], pick: ['#ff5a6a', '#ffd04a', '#5ae87a', '#5ab8ff', '#c87aff'] },
+    ];
     SIG.hollowed = {
+      vfx: hwVfx,
+      reach: { rx: 11, up: 14, dn: 8 },
       plateZ: 9.4,
       view: { k: 0.44, y: -3.2 },
       init(I, st) { st.ct = 0; st.pull = 0; st.ms = 0; },
@@ -564,8 +588,20 @@
     function numDraw(ctx, p, bx, by, a) { ctx.save(); ctx.translate(bx, by); ctx.scale(0.03, 0.03); ctx.globalAlpha = a; ctx.font = '700 22px Fredoka, Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 5; ctx.strokeStyle = '#5a4a8a'; ctx.strokeText(p.txt, 0, 0); ctx.fillStyle = '#fff0b8'; ctx.fillText(p.txt, 0, 0); ctx.restore(); }
     function zUpd(p, dt) { p.x += dt * 0.35; p.z += dt * 0.6; p.sc = (p.sc || 0.7) + dt * 0.25; }
     function zDraw(ctx, p, bx, by, a) { ctx.save(); ctx.translate(bx, by + Math.sin(p.age * 3) * 0.1); ctx.scale(0.022 * p.sc, 0.022 * p.sc); ctx.globalAlpha = a; ctx.font = 'italic 700 26px Fredoka, Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 5; ctx.strokeStyle = '#6a5aa8'; ctx.strokeText('z', 0, 0); ctx.fillStyle = '#e8f0ff'; ctx.fillText('z', 0, 0); ctx.restore(); }
+    // ---- particle layers: notes floating up off the music box, dream bubbles drifting up round
+    // you, stars twinkling round the mobile, small soft clouds low about your feet (matter,
+    // outside the glow), and a warm pink light
+    const lbVfx = () => [
+      { kind: 'glow', at: (I, h) => [h.x, h.y, h.z + 4.5], r: 4.4, sy: 1.1, color: '#ffc8ec', alpha: 0.1 },
+      { at: (I, h) => [h.x + FX, h.y + FY, h.z + 1], shape: { k: 'sphere', r: 0.3 }, rate: 2.5, life: [2, 2.8], speed: [0.6, 1], dir: 'up', spread: 0.5, orbit: 0.6, tex: 'note', size: [0.1, 0.26, 0.2], alpha: [0, 1, 0], pick: ['#ffb8e6', '#c8b8ff', '#fff0a8'], rot: [-0.3, 0.3] },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z], shape: { k: 'cyl', r: 3, r0: 1, h: 3 }, rate: 3, life: [2.4, 3.4], speed: [0.3, 0.6], dir: 'up', spread: 0.4, tex: 'bubble', size: [0.1, 0.24, 0.28], alpha: [0, 0.8, 0], pick: ['#ffe0f4', '#e0e8ff', '#fff4d8'] },
+      { local: 1, at: (I, h) => [h.x, h.y, h.z + HZ - 1.2], shape: { k: 'ring', r: AR + 0.9, r0: AR - 0.4 }, rate: 10, life: [0.6, 1.2], tex: 'star', size: [0, 0.2, 0], alpha: [0, 1, 0], pick: ['#ffffff', '#fff0a8', '#ffd0f0'] },
+      { add: 0, solid: 1, local: 1, at: (I, h) => [h.x, h.y, h.z + 0.25], shape: { k: 'ring', r: 3.2, r0: 1.6 }, rate: 3, prewarm: 4, life: [3.5, 4.5], orbit: 0.15, speed: [0.02, 0.06], dir: 'up', tex: 'puff', size: [0.45, 0.7, 0.75], sj: [0.7, 1.3], alpha: [0, 0.9, 0.9, 0], pick: ['#ffffff', '#f4ecff', '#ffeef8'] },
+    ];
     SIG.lullaby = {
-      plateZ: 8.4,
+      vfx: lbVfx,
+      reach: { rx: 11, up: 14, dn: 8 },
+      plateZ: 10.9,
       view: { k: 0.44, y: -3.0 },
       init(I, st) { st.ct = 0; st.wind = 0; st.rot = 0; st.prot = 0; st.key = 0; st.sheep = [{ u: 0.3 }, { u: 0.92 }]; st.next = 1.4; st.count = 0; st.zs = 0; },
       tint() { return { c: [255, 220, 240], k: 0.2, e: 0.1 }; },
