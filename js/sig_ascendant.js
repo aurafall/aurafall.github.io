@@ -98,89 +98,92 @@
   }
 
   // =====================================================================
-  // NULLBORN — colour is not allowed near you. You are a figure in an ink painting: behind you, inside
-  // one great stroke of the brush, pale hills go back into mist under a black sun. You stand in a
-  // pool of the ink you are made of, and out of it rise two hands, each taller than you, black and
-  // wet, and close slowly round you, and open. You will never be sure whether they hold you or serve you.
+  // NULLBORN — colour is not allowed near you. You are ink, and you will not keep your shape: it pours
+  // off your shoulders and runs from your fingers, it flies round you in black ribbons with the wet
+  // light on their edges, and it splashes up again where it falls. Two hands stand up out of it
+  // behind you, black, each as tall as you are, and close slowly round you, and open.
   // =====================================================================
   {
     const F = K.surf, V = A.FX.V;
     V.def('inkdrop', (g, c, v, N) => { const m = N / 2; g.fillStyle = V.rgba(c, 1); g.beginPath(); g.moveTo(m, N * 0.08); g.bezierCurveTo(m + N * 0.08, N * 0.4, m + N * 0.27, N * 0.5, m + N * 0.27, N * 0.67); g.arc(m, N * 0.67, N * 0.27, 0, Math.PI); g.bezierCurveTo(m - N * 0.27, N * 0.5, m - N * 0.08, N * 0.4, m, N * 0.08); g.fill(); g.fillStyle = 'rgba(255,255,255,0.75)'; g.beginPath(); g.ellipse(m - N * 0.1, N * 0.62, N * 0.045, N * 0.1, 0.3, 0, TAU); g.fill(); });
-    const SCENE = () => F.canvas('nbscene', 400, 400, (g) => {
-      const hill = (x, k) => { const q = x * (1.1 + k * 0.35) + k * 7.3; return F.fbm(q * 1.5 + 3, k * 3.1 + 2, 1.5, 4) * 0.9 + 0.45 * Math.pow(F.ridge(q * 0.9 + 8, k + 4, 2.5, 3), 1.3); };
-      g.drawImage(F.tex('nbscene0', 400, 400, (u, v) => {
-        const x = u * 2 - 1, y = v * 2 - 1, r = Math.hypot(x, y); if (r > 1) return null; const a = Math.atan2(y, x), fb = F.fbm(x * 5 + 6, y * 5 + 6, 3, 4); let L = 236 + 16 * fb - 16 * cl(y + 0.4), al = cl((0.9 - r) * 26);
-        const sr = Math.hypot(x + 0.02, y + 0.46) / 0.23, sun = cl((1 - sr - (fb - 0.5) * 0.14) * 16); L += (14 - L) * sun;
-        // washes of hill behind hill, each dark along its top and gone to mist at its foot
-        for (let k = 0; k < 4; k++) { const top = 0.04 + k * 0.2 - hill(x, k) * (0.62 - k * 0.07) + 0.12, d = y - top; if (d > 0) { const ink = [96, 136, 168, 190][k] * Math.exp(-d * (4.2 - k * 0.2)) * (0.72 + 0.5 * fb) + 8; L = 244 - cl(ink / 214) * 206; } }
-        // and mist round where you stand, so that you are black on white
-        L += (248 - L) * 0.9 * Math.exp(-(Math.pow(x / 0.5, 2) + Math.pow((y - 0.72) / 0.36, 2)));
-        // the stroke: one turn of a loaded brush, wet where it lands and dry where it leaves
-        const q = ((a + 2.2 + TAU) % TAU) / TAU, w = 0.15 * (1 - q * 0.55) * (0.85 + 0.3 * F.noise(q * 9, 3, 2)), c = 0.885 + 0.012 * Math.sin(a * 3 + 1), dr = (r - c) / w, dry = F.noise(dr * 9 + 20, q * 5 + (1 - q) * 0.4, 6), st = cl((0.5 - Math.abs(dr) + (F.noise(a * 9 + 20, r * 14, 4) - 0.5) * 0.16) * 14) * cl((dry - (q * 1.35 - 0.72)) * 7) * cl((0.985 - q) * 30);
-        if (st > 0.02) { const l2 = 10 + 26 * dry; L = L * (1 - st) + l2 * st; al = Math.max(al, st); } return [L, L, L * 1.005, al];
-      }), 0, 0);
-      // birds, far off, and flecks thrown off the brush
-      g.strokeStyle = '#1a1a1c'; g.lineWidth = 1.5; for (const [x, y, q] of [[262, 104, 7], [280, 92, 5], [248, 88, 4.5], [296, 112, 4]]) { g.beginPath(); g.moveTo(x - q, y - q * 0.3); g.quadraticCurveTo(x - q * 0.4, y - q * 0.6, x, y); g.quadraticCurveTo(x + q * 0.4, y - q * 0.6, x + q, y - q * 0.3); g.stroke(); }
-      const r = K.rng(8); g.fillStyle = '#0c0c0e'; for (let i = 0; i < 46; i++) { const a = r() * TAU, d = 172 + r() * 26, q = 0.6 + Math.pow(r(), 3) * 4.6; g.beginPath(); g.ellipse(200 + Math.cos(a) * d, 200 + Math.sin(a) * d, q, q * (0.6 + 0.4 * r()), a, 0, TAU); g.fill(); }
-    });
     // the pool: gloss on black
     const POOL = () => F.tex('nbpool', 240, 240, (u, v) => { const x = u * 2 - 1, y = v * 2 - 1, r = Math.hypot(x, y), a = Math.atan2(y, x), e = 0.74 + 0.3 * (F.fbm(Math.cos(a) * 2.2 + 4, Math.sin(a) * 2.2 + 4, 5.5, 3) - 0.4), al = cl((e - r) * 40); if (al <= 0) return null; const w = F.fbm(x * 2.4 + 5, y * 2.4, 3.3, 3), g = Math.pow(F.ridge(x * 1.8 + w * 1.6 + 6, y * 2.8 + w, 2.4, 3), 5), l = 9 + 130 * g * cl((e - r) * 5) + 150 * cl(1 - Math.abs(e - r - 0.035) * 60) * cl(0.35 - y * 0.8); return [l, l, l * 1.03, al]; });
     // ---- the hands. Each is an arm, a palm, four fingers spread and a thumb; c closes it
     const FB = [[-1.3, 0.75, 2.2, 0.95], [-0.5, 1.3, 1.84, 1.12], [0.42, 1.3, 1.48, 1.06], [1.22, 0.75, 1.1, 0.84]];
     function hand(I, h, side) {
-      const st = I.st, t = I.t, o = st.O, c = cl(st.c + 0.05 * Math.sin(t * 0.8 + side)), up = st.up, sw = 0.14 * Math.sin(t * 0.7 + side * 1.3), gx = o[0], gy = BY(o[1] - 0.4, o[2]), pt = (x, u) => [gx + side * x, gy - u * up];
+      const st = I.st, t = I.t, o = st.O, c = cl(st.c + 0.05 * Math.sin(t * 0.8 + side)), up = st.up, sw = 0.14 * Math.sin(t * 0.7 + side * 1.3), HK = 0.72, gx = o[0], gy = BY(o[1] - 0.4, o[2]), pt = (x, u) => [gx + side * x * HK, gy - u * up * HK];
       const px = 5.5 - 0.7 * c + sw, pu = 4.9 + 0.12 * Math.sin(t * 0.9 + side), P = [{ p: [[3.7, -2.7], [3.8, -1.7], [4.5, 0.4], [5.2 + sw * 0.5, 2.5], [px, pu - 0.7]].map((q) => pt(...q)), w: [0.5, 1.75, 1.1, 0.9, 1.25] }, { p: [[px + 0.1, pu - 1.2], [px, pu], [px - 0.05, pu + 1.0]].map((q) => pt(...q)), w: [1.15, 1.72, 1.45] }];
       FB.forEach(([dx, du, a0, k], i) => { let a = a0 - 0.12 + c * 0.16, x = px + dx, u = pu + du; const L = [[px + dx * 0.55, pu + du * 0.25], [x, u]], b = 0.05 + c * 0.86 + 0.06 * Math.sin(t * 1.1 + i * 0.9 + side); [1.9, 1.45, 1.25].forEach((l, j) => { a += b * (j ? 1 : 0.5); x += Math.cos(a) * l * k; u += Math.sin(a) * l * k; L.push([x, u]); }); P.push({ p: L.map((q) => pt(...q)), w: [0.6, 0.58, 0.5, 0.4, 0.03], i }); });
       { let a = 2.75 - c * 0.1, x = px - 1.25, u = pu - 0.75; const L = [[px - 0.4, pu - 1.2], [x, u]]; for (const l of [1.5, 1.35]) { x += Math.cos(a) * l; u += Math.sin(a) * l; L.push([x, u]); a -= 0.5 + c * 0.35; } P.push({ p: L.map((q) => pt(...q)), w: [0.75, 0.66, 0.48, 0.03], i: 4 }); }
       return P;
     }
     // a limb of ink: a smooth skin over its joints. grow: how much bigger all round
-    function skin(ctx, q, grow) { const n = q.p.length, N = (n - 1) * 5, A1 = [], B1 = []; const at = (u) => { const i = Math.min(n - 2, Math.floor(u)), f = u - i, p = [q.p[Math.max(0, i - 1)], q.p[i], q.p[i + 1], q.p[Math.min(n - 1, i + 2)]]; return [0, 1].map((k) => 0.5 * (2 * p[1][k] + (p[2][k] - p[0][k]) * f + (2 * p[0][k] - 5 * p[1][k] + 4 * p[2][k] - p[3][k]) * f * f + (3 * p[1][k] - p[0][k] - 3 * p[2][k] + p[3][k]) * f * f * f)); }; let pr = at(0); for (let k = 0; k <= N; k++) { const u = (k / N) * (n - 1), i = Math.min(n - 2, Math.floor(u)), f = K.ease(u - i), w = q.w[i] + (q.w[i + 1] - q.w[i]) * f + grow, p = at(u), nx = at(Math.min(n - 1, u + 0.05)), dx = nx[0] - (k === N ? pr[0] : p[0]), dy = nx[1] - (k === N ? pr[1] : p[1]), l = Math.hypot(dx, dy) || 1; A1.push([p[0] - (dy / l) * w, p[1] + (dx / l) * w]); B1.unshift([p[0] + (dy / l) * w, p[1] - (dx / l) * w]); pr = p; } ctx.beginPath(); [...A1, ...B1].forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath(); return A1; }
+    function skin(ctx, q, grow, sc = 0.72) { const n = q.p.length, N = (n - 1) * 5, A1 = [], B1 = []; const at = (u) => { const i = Math.min(n - 2, Math.floor(u)), f = u - i, p = [q.p[Math.max(0, i - 1)], q.p[i], q.p[i + 1], q.p[Math.min(n - 1, i + 2)]]; return [0, 1].map((k) => 0.5 * (2 * p[1][k] + (p[2][k] - p[0][k]) * f + (2 * p[0][k] - 5 * p[1][k] + 4 * p[2][k] - p[3][k]) * f * f + (3 * p[1][k] - p[0][k] - 3 * p[2][k] + p[3][k]) * f * f * f)); }; let pr = at(0); for (let k = 0; k <= N; k++) { const u = (k / N) * (n - 1), i = Math.min(n - 2, Math.floor(u)), f = K.ease(u - i), w = (q.w[i] + (q.w[i + 1] - q.w[i]) * f) * sc + grow, p = at(u), nx = at(Math.min(n - 1, u + 0.05)), dx = nx[0] - (k === N ? pr[0] : p[0]), dy = nx[1] - (k === N ? pr[1] : p[1]), l = Math.hypot(dx, dy) || 1; A1.push([p[0] - (dy / l) * w, p[1] + (dx / l) * w]); B1.unshift([p[0] + (dy / l) * w, p[1] - (dx / l) * w]); pr = p; } ctx.beginPath(); [...A1, ...B1].forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath(); return A1; }
     function hands(ctx, I, h, front) {
       for (const side of [-1, 1]) {
         const P = I.st.H && I.st.H[side > 0 ? 1 : 0]; if (!P) continue; const L = P.filter((q) => (q.i === 0 || q.i === 1 || q.i === 4) === front); ctx.lineJoin = 'round'; if (!front) L.sort((a, b) => (b.i === undefined ? -1 : b.i) - (a.i === undefined ? -1 : a.i));
-        for (const [g, c] of [[0.24, '#101013'], [0.15, '#ffffff'], [0.02, '#0a0a0c']]) for (const q of L) { ctx.fillStyle = c; skin(ctx, q, g); ctx.fill(); }
+        for (const [g, c] of [[0.045, 'rgba(206,210,226,0.6)'], [0, '#08080a']]) for (const q of L) { if (g && q.i === undefined && q.p.length > 3) continue; ctx.fillStyle = c; skin(ctx, q, g); ctx.fill(); }
         // wet: a light along each bone of it, and a crease at each knuckle
         for (const q of L) {
-          if (q.i !== undefined) { ctx.strokeStyle = 'rgba(236,236,242,0.5)'; ctx.lineWidth = 0.09; skin(ctx, q, 0); ctx.save(); ctx.clip(); ctx.stroke(); ctx.restore(); }
-          for (let k = q.i === undefined ? 0 : 1; k < q.p.length - 1; k++) { const p = q.p[k], n = q.p[k + 1], dx = n[0] - p[0], dy = n[1] - p[1], l = Math.hypot(dx, dy) || 1, w = (q.w[k] + q.w[k + 1]) / 2, nx = -dy / l, ny = dx / l, sg = -nx * 0.7 - ny > 0 ? 1 : -1, x = (p[0] + n[0]) / 2 + nx * w * 0.48 * sg, y = (p[1] + n[1]) / 2 + ny * w * 0.48 * sg; for (const [wd, a] of [[0.34, 0.16], [0.13, 0.85]]) { ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.beginPath(); ctx.ellipse(x, y, l * 0.34, w * wd, Math.atan2(dy, dx), 0, TAU); ctx.fill(); } if (q.i !== undefined && k > 1) { ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 0.06; ctx.beginPath(); ctx.arc(p[0], p[1], q.w[k] * 0.55, Math.atan2(dy, dx) - 0.9, Math.atan2(dy, dx) + 0.9); ctx.stroke(); } }
+          if (q.i !== undefined) { ctx.strokeStyle = 'rgba(236,236,242,0.28)'; ctx.lineWidth = 0.07; skin(ctx, q, 0); ctx.save(); ctx.clip(); ctx.stroke(); ctx.restore(); }
+          for (let k = q.i === undefined ? 0 : 1; k < q.p.length - 1; k++) { const p = q.p[k], n = q.p[k + 1], dx = n[0] - p[0], dy = n[1] - p[1], l = Math.hypot(dx, dy) || 1, w = (q.w[k] + q.w[k + 1]) * 0.36, nx = -dy / l, ny = dx / l, sg = -nx * 0.7 - ny > 0 ? 1 : -1, x = (p[0] + n[0]) / 2 + nx * w * 0.48 * sg, y = (p[1] + n[1]) / 2 + ny * w * 0.48 * sg; for (const [wd, a] of [[0.4, 0.1], [0.24, 0.14], [0.09, 0.5]]) { ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.beginPath(); ctx.ellipse(x, y, l * 0.34, w * wd, Math.atan2(dy, dx), 0, TAU); ctx.fill(); } if (q.i !== undefined && k > 1) { ctx.strokeStyle = 'rgba(255,255,255,0.2)'; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.arc(p[0], p[1], q.w[k] * 0.4, Math.atan2(dy, dx) - 0.9, Math.atan2(dy, dx) + 0.9); ctx.stroke(); } }
         }
       }
     }
-    // the picture stands behind you; ART places it
-    const AR = 9.7, ART = (ctx, I, a) => { const o = I.st.O; ctx.save(); ctx.translate(o[0], BY(o[1] - 1.2, o[2] + 10.7)); ctx.globalAlpha *= a; ctx.drawImage(SCENE(), -AR, -AR, AR * 2, AR * 2); ctx.restore(); };
-    // and near you, nothing has a colour
-    const BLOT = (ctx, t, R) => { ctx.beginPath(); for (let i = 0; i <= 140; i++) { const a = (i / 140) * TAU, r = R * (1 + 0.045 * Math.sin(a * 5 + t * 1.3) + 0.03 * Math.sin(a * 9 - t * 2.1) + 0.02 * Math.sin(a * 14 + t * 0.7)); ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); };
-    const DRAIN = (ctx) => { ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = '#808080'; ctx.fill(); ctx.globalCompositeOperation = 'source-over'; };
+    const B = (z, y = 0) => (I, h) => [h.x, h.y + y, h.z + z], INK = ['#08080a'];
+    // five ribbons, each on a track of its own
+    const RB = [{ r: 5.0, tl: 0.3, yw: 0.2, z: 2.2, w: 2.8, b: 0.6 }, { r: 5.6, tl: -0.6, yw: 1.3, z: 4.4, w: -2.4, b: 0.8 }, { r: 5.1, tl: 0.85, yw: -0.6, z: 5, w: 2.5, b: 0.7 }, { r: 6.3, tl: 0.12, yw: 0.9, z: 1.2, w: 1.9, b: 0.8 }];
+    const RP = (k, i) => (I, h) => { const a = I.t * k.w + i * 1.9, R = k.r * (1 + 0.16 * Math.sin(I.t * 1.3 + i * 2)) * (0.3 + 0.7 * I.st.up), x = Math.cos(a) * R, y = Math.sin(a) * R * Math.cos(k.tl) * 0.9, z = Math.sin(a) * R * Math.sin(k.tl), c = Math.cos(k.yw), s = Math.sin(k.yw); return [h.x + x * c - y * s, h.y + (x * s + y * c) * 0.95, Math.max(h.z + 0.4, h.z + k.z + z + k.b * Math.sin(I.t * 2.3 + i))]; };
     const TIPQ = (s, i) => (I) => { const H = I.st.H; if (!H) return [0, 0, 0]; const q = H[s][i + 2].p, p = q[q.length - 1]; return [p[0], I.st.O[1], (I.st.O[1] * S - p[1]) / C]; };
+    const DRAIN = (ctx, R) => { const g = ctx.createRadialGradient(0, 0, R * 0.55, 0, 0, R); g.addColorStop(0, 'rgba(128,128,128,1)'); g.addColorStop(1, 'rgba(128,128,128,0)'); ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.fill(); ctx.globalCompositeOperation = 'source-over'; };
     const nbVfx = () => [
-      { kind: 'draw', solid: 1, draw: (ctx, I, h, pass) => { const f = pass === 'solidFront'; if (!f) ART(ctx, I, I.st.up); hands(ctx, I, h, f); if (f) { ctx.beginPath(); ctx.ellipse(h.x, BY(h.y, h.z + 2.4), 2.9, 2.7, 0, 0, TAU); DRAIN(ctx); } } },
-      // it keeps its own light, white, so it never sinks into the night
-      { kind: 'draw', draw: (ctx, I, h, pass) => { if (pass !== 'back') return; const B = A.Biomes, dk = h.preview ? 0.6 : B && B.darkness ? B.darkness() : 0; if (dk < 0.02) return; ctx.save(); ctx.globalCompositeOperation = K.ADD; ART(ctx, I, 0.28 * dk * I.st.up); ctx.restore(); } },
-      ...[0, 1].flatMap((s) => [0, 1, 2, 3].map((i) => ({ solid: 1, add: 0, at: TIPQ(s, i), shape: { k: 'point' }, rate: 0.8, life: [1.1, 1.5], speed: [0.2, 0.5], dir: 'down', acc: [0, 0, -9], tex: 'inkdrop', size: [0.1, 0.24, 0.2], alpha: [1, 1, 1, 0], pick: ['#0a0a0c'] }))),
-      { solid: 1, add: 0, at: (I) => I.st.O, shape: { k: 'ring', r: 5.6, r0: 1.5 }, rate: 13, life: [1.6, 2.8], speed: [1.2, 3], dir: 'up', tex: 'inkdrop', size: [0.08, 0.2, 0.05], sj: [0.6, 1.7], alpha: [0, 1, 1, 0], pick: ['#0a0a0c', '#0a0a0c', '#3a3a40'] },
-      { local: 1, at: (I) => [I.st.O[0], I.st.O[1], I.st.O[2] + 7], shape: { k: 'shell', r: 10.5, r0: 5 }, rate: 14, prewarm: 3, life: [2.4, 4], speed: [0.1, 0.4], dir: 'up', tex: 'dust', size: [0.06, 0.12, 0.04], alpha: [0, 0.9, 0], pick: ['#ffffff', '#d8d8de'] },
-      { kind: 'ring', ground: 1, every: [1.5, 2.2], life: 2.6, r: [1.2, 6.4], alpha: [0.75, 0.3, 0], width: [0.12, 0.06, 0.02], color: ['#ffffff', '#c8c8d0', '#8a8a92'] },
+      // pale mist behind, for you to be black against
+      { lo: 1, side: -1, local: 1, at: B(3.8), shape: { k: 'disk', r: 3 }, rate: 8, prewarm: 3, life: [2, 3.2], speed: [0.4, 1.2], dir: 'up', spread: 0.6, tex: 'vapor', size: [1.8, 3.2, 4.2], alpha: [0, 0.26, 0.18, 0], pick: ['#c8ccd8', '#9aa0b4', '#787e94'], rot: [0, TAU], spin: [-0.5, 0.5] },
+      { lo: 1, kind: 'glow', side: -1, at: B(3.8), r: 6, color: '#b8c0d8', alpha: 0.3, pulse: [0.05, 1.4] },
+      // the hands
+      { kind: 'draw', solid: 1, draw: (ctx, I, h, pass) => { const f = pass === 'solidFront'; hands(ctx, I, h, f); if (f) { ctx.save(); ctx.translate(h.x, BY(h.y, h.z + 2.4)); DRAIN(ctx, 3); ctx.restore(); } } },
+      // ink: off your back, down from your arms, up from the floor
+      { solid: 1, add: 0, side: -1, at: B(3), shape: { k: 'body', parts: ['torso', 'armL', 'armR', 'head'] }, rate: 15, prewarm: 2, life: [1.1, 1.9], speed: [0.6, 1.7], dir: 'up', spread: 0.9, tex: 'ink', size: [0.45, 1.15, 1.6], sj: [0.6, 1.3], alpha: [1, 1, 1], color: INK, rot: [0, TAU], spin: [-1, 1] },
+      { solid: 1, add: 0, at: B(3), shape: { k: 'body', parts: ['armL', 'armR', 'legL', 'legR'] }, rate: 15, life: [0.7, 1.1], speed: [0.2, 0.7], dir: 'out', acc: [0, 0, -5], tex: 'ink', size: [0.22, 0.5, 0.62], sj: [0.6, 1.3], alpha: [1, 1, 1], color: INK, rot: [0, TAU], spin: [-1, 1] },
+      { solid: 1, add: 0, at: B(0.2), shape: { k: 'ring', r: 4.6, r0: 2 }, rate: 12, life: [0.9, 1.5], speed: [1, 2.4], dir: 'up', spread: 0.35, orbit: 0.9, tex: 'ink', size: [0.4, 0.95, 1.2], sj: [0.6, 1.3], alpha: [1, 1, 1], color: INK, rot: [0, TAU], spin: [-1.4, 1.4] },
+      { solid: 1, add: 0, side: -1, at: B(4), shape: { k: 'disk', r: 1.9 }, rate: 11, prewarm: 2, life: [1.4, 2.1], speed: [2, 3.8], dir: 'up', spread: 0.3, orbit: 0.8, tex: 'ink', size: [0.6, 1.5, 2.1], sj: [0.6, 1.25], alpha: [1, 1, 1], color: INK, rot: [0, TAU], spin: [-0.9, 0.9] },
+      ...[-1, 1].map((s) => ({ solid: 1, add: 0, at: (I, h) => K.hand(h, s), shape: { k: 'sphere', r: 0.25 }, rate: 16, life: [0.5, 0.75], speed: [0, 0.4], dir: 'down', acc: [0, 0, -11], tex: 'inkdrop', size: [0.12, 0.26, 0.2], sj: [0.6, 1.3], alpha: [1, 1, 1, 0], pick: INK })),
+      ...[0, 1].flatMap((s) => [0, 1, 2, 3].map((i) => ({ solid: 1, add: 0, at: TIPQ(s, i), shape: { k: 'point' }, rate: 1.6, life: [0.9, 1.3], speed: [0, 0.4], dir: 'down', acc: [0, 0, -9], tex: 'inkdrop', size: [0.1, 0.24, 0.2], alpha: [1, 1, 1, 0], pick: INK }))),
+      // ribbons of it, and the light along them
+      ...RB.map((k, i) => ({ kind: 'trail', solid: 1, add: 0, ribbon: 1, at: RP(k, i), time: 1.05, width: [0.12, 0.66, 0.5, 0.3, 0], color: INK, edge: '#aab0c4', edgeW: 0.07, edgeA: 0.75, alpha: [1, 1, 1, 0.9] })),
+      ...RB.map((k, i) => ({ kind: 'trail', ribbon: 1, at: RP(k, i), time: 0.45, width: [0.16, 0.08, 0], color: ['#e8ecff', '#a8b0c8'], alpha: [0.7, 0] })),
+      // tendrils out of your back
+      ...[[-3.4, 7.4], [3.6, 6.6], [-4.7, 4.6], [4.6, 4.2]].map((q, i) => ({ kind: 'beam', solid: 1, add: 0, tex: 'inkflow', v: i % 2, tile: 3, scroll: 2.4, seg: 14, from: (I, h) => K.chest(h, -0.4, 0.3), to: (I, h) => [h.x + (q[0] + 0.9 * Math.sin(I.t * 1.5 + i * 2)) * I.st.up, h.y - 0.6 + 1.6 * Math.sin(I.t * 1.1 + i * 1.7), h.z + 3 + (q[1] - 3 + 1.1 * Math.sin(I.t * 1.9 + i)) * I.st.up], mid: (I, h, a) => [h.x + q[0] * 0.75, h.y - 1.2, h.z + 2 + 0.9 * Math.sin(I.t * 2.4 + i * 1.3)], width: [0.95, 0.7, 0.4, 0.1], color: INK, alpha: 1 })),
+      // black blades, white blades
+      { solid: 1, add: 0, local: 1, at: B(2.6), flat: [0.05, 0.6], rate: 1.6, life: [0.6, 0.85], tex: 'inkslash', size: [2.2, 3.9, 4.6], alpha: [0, 1, 1, 0], spin: [6, 9], rot: [0, TAU], pick: INK },
+      { lo: 2, local: 1, at: B(2.4), flat: [0.05, 0.7], rate: 1.1, life: [0.5, 0.75], tex: 'slash', size: [2.4, 4.4, 5.2], alpha: [0, 0.75, 0.5, 0], spin: [7, 10], rot: [0, TAU], pick: ['#ffffff', '#b8c0d8'] },
+      { lo: 2, local: 1, at: B(0.4), flat: [0, 0.14], rate: 0.6, prewarm: 3, life: [2.2, 3], tex: 'swirl', size: [2.6, 5.2, 6], alpha: [0, 0.55, 0], spin: [1.5, 2.4], rot: [0, TAU], pick: ['#ffffff', '#b8c0d8'] },
+      // it splashes: crowns of drops thrown up off the floor
+      ...[0, 1, 2].map((n) => ({ solid: 1, add: 0, at: (I, h) => { const q = I.st.spl[n]; return [h.x + q[0], h.y + q[1], h.z + 0.1]; }, shape: { k: 'ring', r: 0.4 }, burst: { n: 11, every: [0.9, 1.5] }, life: [0.55, 0.8], speed: [3.4, 5.6], dir: 'up', spread: 0.42, acc: [0, 0, -14], tex: 'inkdrop', size: [0.16, 0.24, 0.1], sj: [0.6, 1.5], alpha: [1, 1, 1], pick: INK })),
+      { solid: 1, add: 0, at: B(0.1), shape: { k: 'cyl', r: 6, r0: 1, h: 1 }, rate: 24, life: [0.8, 1.4], speed: [3.5, 8], dir: 'up', tex: 'streak', stretch: 0.15, maxLen: 1.6, size: [0.07, 0.12, 0.04], alpha: [0, 1, 0], pick: ['#000000'] },
+      { local: 1, at: B(4), shape: { k: 'sphere', r: 6, fz: 0.9 }, rate: 24, prewarm: 2, life: [1.2, 2.2], speed: [0.3, 1], dir: 'up', twinkle: 6, tex: 'glint', size: [0.08, 0.34, 0.08], sj: [0.5, 1.5], alpha: [0, 1, 0], pick: ['#ffffff', '#d0d8f0'] },
+      { at: B(3), shape: { k: 'body' }, rate: 5, life: [0.12, 0.24], fps: 26, tex: 'bolt', size: [0.9, 1.3], sj: [0.7, 1.4], alpha: [1, 0.9, 0], pick: ['#ffffff'], rot: [0, TAU] },
+      { kind: 'arc', n: 1, every: [0.5, 1.2], life: 0.22, jag: 0.6, seg: 9, ends: (I, h) => { const s = Math.random() < 0.5 ? 0 : 1; return [TIPQ(s, (Math.random() * 4) | 0)(I), K.chest(h, 0, 0.5)]; }, width: [0.12, 0.05], color: ['#ffffff', '#c0c8e0'], alpha: 1 },
+      { kind: 'ring', ground: 1, every: [0.8, 1.3], life: 1.9, r: [0.8, 6.4], alpha: [0.8, 0.35, 0], width: [0.2, 0.08, 0.02], color: ['#ffffff', '#c8c8d0', '#8a8a92'] },
     ];
     SIG.nullborn = {
       vfx: nbVfx,
       soft: 1,
-      reach: { rx: 11, up: 30, dn: 7 },
-      plateZ: 29.4,
-      view: { k: 0.4, y: -5.6 },
-      init(I, st) { st.c = 0.3; st.up = 0; st.T = 2; st.O = [0, 0, 0]; st.H = null; st.mv = 0; st.age = 0; },
-      tint() { return { c: [22, 22, 26], k: 1, e: 0, ol: 2.4 }; },
-      light() { return { r: 19, c: '#ffffff', f: 1, g: 0.22 }; },
+      reach: { rx: 8.5, up: 20, dn: 6.5, mv: 5 },
+      plateZ: 17.6,
+      view: { k: 0.58, y: -3.4 },
+      init(I, st) { st.c = 0.3; st.up = 0; st.T = 2; st.O = [0, 0, 0]; st.H = null; st.age = 0; st.spl = [[2, 1], [-2.6, 0.6], [0.6, 2.8]]; st.sq = 0; },
+      tint() { return { c: [16, 16, 20], k: 1, e: 0, ol: 1.6 }; },
+      light() { return { r: 14, c: '#f0f4ff', f: 0.95, g: 0.3 }; },
       // as they open, you do
       pose(I) { const L = K.ease(cl((0.3 - I.st.c) / 0.3)); if (L < 0.02) return null; const cur = (I.mant && I.mant.cur) || {}; return { look: (cur.look || 0) + 0.8 * L, armLside: (cur.armLside || 0) + 0.5 * L, armRside: (cur.armRside || 0) - 0.5 * L, lean: (cur.lean || 0) - 0.12 * L }; },
       update(I, dt, h) {
-        const st = I.st, mv = (h.moving || 0) > 0.12; st.age += dt; st.up = K.ease(cl(st.age / 1.2)); st.mv += ((mv ? 1 : 0) - st.mv) * Math.min(1, dt * 4); st.T = (st.T + dt) % 10;
-        // closing, slowly; and then all at once, open
-        const c = mv ? 0.34 + 0.12 * Math.sin(I.t * 3) : st.T < 6 ? 0.22 + 0.72 * K.ease(st.T / 6) : st.T < 6.35 ? 0.94 - 0.94 * K.ease((st.T - 6) / 0.35) : 0.22 * K.ease(cl((st.T - 7.6) / 2.4)); st.c += (c - st.c) * Math.min(1, dt * 12);
+        const st = I.st, mv = (h.moving || 0) > 0.12; st.age += dt; st.up = K.ease(cl(st.age / 1.1)); st.T = (st.T + dt) % 7; st.sq -= dt; if (st.sq <= 0) { st.sq = 0.4; const n = (Math.random() * 3) | 0, a = Math.random() * TAU, r = 1.6 + Math.random() * 3; st.spl[n] = [Math.cos(a) * r, Math.sin(a) * r]; }
+        const c = mv ? 0.3 + 0.16 * Math.sin(I.t * 4) : st.T < 3.6 ? 0.18 + 0.76 * K.ease(st.T / 3.6) : st.T < 3.9 ? 0.94 - 0.94 * K.ease((st.T - 3.6) / 0.3) : 0.18 * K.ease(cl((st.T - 5) / 2)); st.c += (c - st.c) * Math.min(1, dt * 12);
         // they come after you a little late
-        if (st.age <= dt * 1.5) st.O = [h.x, h.y, h.z]; const k = Math.min(1, dt * 9); st.O = [st.O[0] + (h.x - st.O[0]) * k, st.O[1] + (h.y - st.O[1]) * k, h.z]; if (Math.hypot(st.O[0] - h.x, st.O[1] - h.y) > 5) st.O = [h.x, h.y, h.z]; st.H = [hand(I, h, -1), hand(I, h, 1)];
+        if (st.age <= dt * 1.5) st.O = [h.x, h.y, h.z]; const k = Math.min(1, dt * 8); st.O = [st.O[0] + (h.x - st.O[0]) * k, st.O[1] + (h.y - st.O[1]) * k, h.z]; if (Math.hypot(st.O[0] - h.x, st.O[1] - h.y) > 5) st.O = [h.x, h.y, h.z]; st.H = [hand(I, h, -1), hand(I, h, 1)];
       },
-      ground(ctx, I, h) { const st = I.st, r = 10.2 * st.up; ctx.save(); K.ground(ctx, st.O[0], st.O[1], h.z); BLOT(ctx, I.t, 11.5 * st.up); DRAIN(ctx); ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 0.34; ctx.stroke(); ctx.strokeStyle = '#0a0a0c'; ctx.lineWidth = 0.2; ctx.stroke(); ctx.rotate(I.t * 0.04); ctx.drawImage(POOL(), -r, -r, r * 2, r * 2); ctx.restore(); },
+      ground(ctx, I, h) { const st = I.st, r = 6.6 * st.up; ctx.save(); K.ground(ctx, st.O[0], st.O[1], h.z); DRAIN(ctx, 7.6); ctx.rotate(I.t * 0.25); ctx.drawImage(POOL(), -r, -r, r * 2, r * 2); ctx.restore(); },
       back() {}, front() {},
     };
   }
