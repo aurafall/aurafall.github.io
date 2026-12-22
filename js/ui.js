@@ -830,15 +830,28 @@
           '<h4>Sound</h4>' + sl('master', 'Master volume') + sl('sfx', 'Effects') + sl('music', 'Music') +
           '<h4>Rolling</h4>' + tg('autoEquip', 'Auto-equip rarer auras', 'Equip a new roll if it is rarer than what you wear') +
           '<label class="set"><span>Play cutscenes for<small>Lower tiers just show a quick reveal</small></span><div class="seg" data-seg="skipBelow">' + [2, 3, 4, 5].map((v) => '<button data-v="' + v + '" class="' + (s.skipBelow === v ? 'on' : '') + '" style="--tc:' + A.TIERS[v].col + '">' + A.TIERS[v].name + '+</button>').join('') + '</div></label>' +
-          '<h4>Display</h4><label class="set"><span>Quality<small>Lower it if the game stutters</small></span><div class="seg" data-seg="quality">' + ['low', 'medium', 'high'].map((v) => '<button data-v="' + v + '" class="' + (s.quality === v ? 'on' : '') + '">' + v + '</button>').join('') + '</div></label>' +
-          tg('autoPerf', 'Auto performance', 'Lowers effects by itself if the game runs slow on this device') + tg('shake', 'Screen shake') + tg('titles', 'Aura titles', 'Show the aura name floating above you') +
+          '<h4>Display</h4><div class="gfx"><label class="set"><span>Graphics quality<small></small></span><span class="gfx-sl"><input type="range" min="1" max="10" step="1" aria-label="Graphics quality"><i>Smoother</i><i>Prettier</i></span><b></b></label>' +
+          '<label class="set tog-row"><span>Automatic<small>Picks the best level this device can run smoothly</small></span><button class="switch" data-gfx="auto"><i></i></button></label></div>' +
+          tg('shake', 'Screen shake') + tg('titles', 'Aura titles', 'Show the aura name floating above you') +
           '<h4>Codes</h4><div class="code-row"><input class="redeem" type="text" maxlength="40" spellcheck="false" autocomplete="off" autocapitalize="characters" placeholder="Enter a code" aria-label="Code"><button class="btn" data-a="redeem">Redeem</button></div><div class="save-msg code-msg" role="status"></div>' +
           '<h4>Save</h4><p class="muted">Progress saves to this browser automatically' + (A.Save.ok ? '' : ' <b class="warn">(this browser is blocking storage, so use a save code)</b>') + '. Copy a save code to move it elsewhere.</p>' +
           '<div class="save-row"><button class="btn" data-a="export">Copy save code</button><button class="btn" data-a="import">Load save code</button><button class="btn danger" data-a="reset">Reset progress</button></div>' +
           '<textarea class="code" spellcheck="false" placeholder="Save code appears here, or paste one to load."></textarea><div class="save-msg"></div>' +
           '<h4>Controls</h4><div class="keys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</span><span><kbd>Space</kbd> roll</span><span><kbd>Q</kbd> auto roll</span><span><kbd>F</kbd> quick roll</span><span><kbd>E</kbd> talk</span><span><kbd>1</kbd>–<kbd>5</kbd> menus</span><span><kbd>Esc</kbd> close / skip</span></div>' +
           '</div></div>';
-        $$('input[type=range]', body).forEach((r) => r.addEventListener('input', () => { s[r.dataset.k] = +r.value; r.nextElementSibling.textContent = Math.round(r.value * 100) + '%'; G.applySettings(); }));
+        // graphics: one slider, 1 to 10; moving it by hand takes over from automatic
+        const gx = $('.gfx', body), gr = $('input', gx), ga = $('[data-gfx]', gx);
+        UI.gfx = () => {
+          if (!gx.isConnected) { UI.gfx = null; return; }
+          const auto = G.state.settings.gfx === 'auto', l = G.gfxLevel();
+          gr.value = l; gx.classList.toggle('auto', auto); ga.classList.toggle('on', auto);
+          $('b', gx).textContent = (auto ? 'Auto ' : '') + l;
+          $('small', gx).textContent = ['Fastest', 'Fast', 'Balanced', 'Sharp', 'Best looking'][Math.ceil(l / 2) - 1];
+        };
+        gr.addEventListener('input', () => G.setGfx(+gr.value));
+        ga.addEventListener('click', (e) => { e.preventDefault(); sfx('ui'); G.setGfx(G.state.settings.gfx === 'auto' ? G.gfxLevel() : 'auto'); });
+        UI.gfx();
+        $$('input[data-k]', body).forEach((r) => r.addEventListener('input', () => { s[r.dataset.k] = +r.value; r.nextElementSibling.textContent = Math.round(r.value * 100) + '%'; G.applySettings(); }));
         $$('[data-t]', body).forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); s[b.dataset.t] = !s[b.dataset.t]; b.classList.toggle('on'); sfx('ui'); G.applySettings(); }));
         $$('[data-seg]', body).forEach((seg) => $$('button', seg).forEach((b) => b.addEventListener('click', () => {
           const v = isNaN(+b.dataset.v) ? b.dataset.v : +b.dataset.v;

@@ -411,6 +411,10 @@ kbd {
 input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 4px; background: rgba(236, 228, 208, .14); outline: none; }
 input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; transform: rotate(45deg); background: var(--brass); cursor: pointer; border: 2px solid #1a1306; }
 input[type=range]::-moz-range-thumb { width: 12px; height: 12px; background: var(--brass); border: 2px solid #1a1306; border-radius: 0; }
+.gfx-sl { display: flex; flex-wrap: wrap; justify-content: space-between; }
+.gfx-sl input { flex: 1 0 100%; margin-bottom: 8px; }
+.gfx-sl i { font: 600 10px/1 'Chakra Petch', sans-serif; letter-spacing: .06em; color: var(--dim); }
+.gfx.auto input { opacity: .55; }
 .switch { width: 44px; height: 22px; border: none; cursor: pointer; position: relative; background: #262c3e; clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px); transition: background .2s; }
 .switch i { position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; background: var(--dim); transition: .2s var(--ease); }
 .switch.on { background: color-mix(in srgb, var(--brass) 55%, #262c3e); }
