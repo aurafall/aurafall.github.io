@@ -124,7 +124,7 @@
       sig: 'celestine', fx: [], cs: 'light' },
 
     // ---------------- Mythic ----------------
-    { id: 'borealis', n: 'Borealis', r: 1111111, c: ['#3affb8', '#b07bff', '#5ad8ff'], d: 'The northern lights, folded into a cloak.',
+    { id: 'borealis', n: 'Borealis', r: 1111111, c: ['#3affb8', '#b07bff', '#5ad8ff'], d: 'A fox is running, and the whole sky is its tail.',
       sig: 'borealis', fx: [],
       cs: 'aurora', omen: ['the sky turns green', 'curtains of light descend', 'the north remembers you'] },
     { id: 'dragonsoul', n: 'Dragonsoul', r: 1500000, c: ['#ff4a1a', '#ffd04a', '#5a0a0a'], d: 'Bound to a spirit older than mountains.',
