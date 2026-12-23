@@ -40,7 +40,7 @@
     soft: 1, clearSolid: 0, reach: { rx: 6.1, up: 12.6, dn: 5, mv: 5 }, view: { k: 0.76, y: -2.2 },
     occlude(ctx, I, h) { const st = I.st; ctx.fillStyle = '#000'; if (st.cut) ctx.fill(st.cut); if (st.S) still(ctx, h, st.m, st.k, (c) => c.fill(st.S.cut)); },
     init(I, st) { st.t = st.up = st.mv = st.yw = 0; st.m = st.fc = st.hs = st.hw = st.as = 1; st.k = 0.01; st.L = st.S = st.cut = null; if (o.start) o.start(st); },
-    update(I, dt, h) { const st = I.st, d = tick(I, dt, h, 0.8); if (st.mv > 0.2 && Math.abs(d.fx) > 0.35) st.fc = d.fx < 0 ? -1 : 1; st.m += (st.fc - st.m) * Math.min(1, dt * 9); st.k = 0.3 + 0.7 * st.up; st.w = (x, y, z) => [h.x + x * st.m * st.k, h.y + y * st.k, h.z + z * st.k]; o.build(I, h, dt); st.cut = st.L ? shade(st.L) : null; },
+    update(I, dt, h) { const st = I.st, d = tick(I, dt, h, 0.8); if (st.mv > 0.2 && Math.abs(d.fx) > 0.35) st.fc = d.fx < 0 ? -1 : 1; st.m += (st.fc - st.m) * Math.min(1, dt * 9); st.k = (0.3 + 0.7 * st.up) * (o.size || 1); st.w = (x, y, z) => [h.x + x * st.m * st.k, h.y + y * st.k, h.z + z * st.k]; o.build(I, h, dt); st.cut = st.L ? shade(st.L) : null; },
     ground(ctx, I, h) { const s = o.shade || ['20,20,40', 3]; ctx.save(); K.ground(ctx, h.x, h.y, h.z); const g = ctx.createRadialGradient(0, 0, 0.3, 0, 0, s[1]); g.addColorStop(0, `rgba(${s[0]},0.42)`); g.addColorStop(1, `rgba(${s[0]},0)`); ctx.fillStyle = g; ctx.globalAlpha = I.st.up; ctx.beginPath(); ctx.arc(0, 0, s[1], 0, TAU); ctx.fill(); ctx.restore(); if (o.under) o.under(ctx, I, h); },
     back() {}, front() {},
   }, o); };

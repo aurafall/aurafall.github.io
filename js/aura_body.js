@@ -458,6 +458,31 @@
       { dz: 0.32, bob: 0, lean: -0.06, look: 0.14, headYaw: 0.35 * sn(t * 0.5), roll: 0.03 * sn(t * 0.8), legL: 1.4, legR: 1.5, legLside: 0.2, legRside: -0.2, armL: 0.35, armLside: 0.75, armR: 0.35, armRside: -0.75 },
       { dz: 0.32, bob: 0, lean: 0.02, look: 0.12, headYaw: 0, roll: 0.04 * sn(t * 5), legL: 1.4, legR: 1.5, legLside: 0.2, legRside: -0.2, armL: 0.35, armLside: 0.75, armR: 0.35, armRside: -0.75 },
     ],
+    // Snowglobe: both hands on the glass
+    bottled: (t) => [
+      { dz: 0.96, bob: 0, lean: 0.05, look: 0.1, headYaw: 0.2 * sn(t * 0.6), roll: 0, legL: 0.05, legR: -0.05, legLside: 0.1, legRside: -0.1, armL: 1.85 + 0.12 * Math.max(0, sn(t * 5)) * (sn(t * 0.7) > 0.5 ? 1 : 0), armLside: 0.3, armR: 1.85, armRside: -0.3 },
+      { dz: 0.96, bob: 0.4, lean: 0.06, look: 0.1, headYaw: 0, roll: 0, legLside: 0.03, legRside: -0.03, armL: 1.85, armLside: 0.3, armR: 1.85, armRside: -0.3 },
+    ],
+    // Lumen: bent under it, thumbs in the straps
+    portering: (t) => [
+      { dz: 0.02, bob: 0, lean: 0.24, look: 0.22, headYaw: 0.12 * sn(t * 0.6), roll: 0.03 * sn(t * 1.4), legL: 0.3, legR: -0.12, legLside: 0.1, legRside: -0.1, armL: 1.25, armLside: -0.34, armR: 1.25, armRside: 0.34 },
+      { dz: 0.02, bob: 1.1, lean: 0.3, look: 0.24, headYaw: 0, roll: 0.05 * sn(t * 7), legLside: 0.04, legRside: -0.04, armL: 1.25, armLside: -0.34, armR: 1.25, armRside: 0.34 },
+    ],
+    // Dune: sat on the top step
+    pharaoh: (t) => [
+      { dz: 1.06, bob: 0, lean: -0.08, look: 0.06, headYaw: 0.3 * sn(t * 0.45), roll: 0, legL: 1.3, legR: 1.18, legLside: 0.16, legRside: -0.16, armL: -0.55, armLside: 0.4, armR: 0.95, armRside: -0.06 },
+      { dz: 1.06, bob: 0, lean: 0.02, look: 0.06, headYaw: 0, roll: 0.03 * sn(t * 5), legL: 1.3, legR: 1.18, legLside: 0.16, legRside: -0.16, armL: -0.55, armLside: 0.4, armR: 0.95, armRside: -0.06 },
+    ],
+    // Ashfall: both hands out to the fire
+    warming: () => [
+      { dz: 0.02, bob: 0, lean: 0.1, look: -0.12, headYaw: 0, roll: 0, legL: 0.1, legR: -0.1, legLside: 0.08, legRside: -0.08, armL: 1.3, armLside: 0.02, armR: 1.3, armRside: -0.02 },
+      { dz: 0.02, bob: 0.8, lean: 0.12, look: -0.05, headYaw: 0, roll: 0, legLside: 0.02, legRside: -0.02, armL: 0.9, armLside: -0.7, armR: 0.9, armRside: 0.7 },
+    ],
+    // Copperwire: clockwork
+    clockwork: () => [
+      { dz: 0.1, bob: 0, lean: 0, look: 0.1, headYaw: 0, roll: 0, legL: 0.06, legR: -0.06, legLside: 0.1, legRside: -0.1, armL: 1.5, armLside: 0.12, armR: 0.1, armRside: -0.12 },
+      { dz: 0.06, bob: 1.2, lean: 0.04, look: 0.05, headYaw: 0, roll: 0, legLside: 0.02, legRside: -0.02 },
+    ],
     inverted: (t) => [
       { dz: 3.4 + 0.12 * sn(t * 1.1), bob: 0, lean: Math.PI, look: 0.25, roll: 0.06 * sn(t * 0.7), legL: 0.08, legR: -0.08, legLside: 0.05, legRside: -0.05, armL: 0.1, armR: 0.1, armLside: 0.35, armRside: -0.35 },
       { dz: 3.4, bob: 0, lean: Math.PI - 0.4, look: 0.1, roll: 0, legL: 0.3, legR: 0.2, legLside: 0.05, legRside: -0.05, armL: 0.5, armR: 0.5, armLside: 0.3, armRside: -0.3 },
@@ -478,8 +503,8 @@
     glint: [null, 'shine'], haze: ['drift', 'wisp', { w: 1.2 }], tide: [null, 'water'], static: [null, 'spark'],
     bloom: [null, 'leaf'], cinder: [null, 'flame'],
     frostbite: [null, 'frost'], quartz: [null, 'shine'], firefly: [null, 'leaf', { c: ['#d8ff7a', '#fffbd0', '#7ab83a'] }], gilded: ['regal', 'shine'],
-    thornveil: [null, 'leaf'], riptide: [null, 'water'], drizzle: [null, 'water'], copperwire: ['stance', 'spark'],
-    ashfall: [null, 'smoke', { dark: '#3a3634' }], dune: [null, 'sand'], lumen: ['drift', 'shine', { k: 0.7 }], snowglobe: [null, 'frost'],
+    thornveil: [null, 'leaf'], riptide: [null, 'water'], drizzle: [null, 'water'], copperwire: ['clockwork', 'spark', { lift: 0, k: 0.4 }],
+    ashfall: ['warming', 'smoke', { lift: 0, k: 0.4, dark: '#3a3634' }], dune: ['pharaoh', 'sand', { lift: 0, k: 0.4 }], lumen: ['portering', 'shine', { lift: 0, k: 0.4 }], snowglobe: ['bottled', 'frost', { lift: 0, k: 0.4 }],
     verdant: ['nesting', 'leaf', { lift: 0, k: 0.4 }], zephyr: ['windborne', 'wisp', { lift: 0, k: 0.4 }], volt: ['prying', 'spark', { lift: 0, k: 0.4 }],
     nocturne: ['recital', 'cosmic', { lift: 0, k: 0.4 }], prismatic: ['bubbling', 'shine', { lift: 0, k: 0.4, rainbow: 1 }], moonlit: ['juggling', 'wisp', { lift: 0, k: 0.4 }], solaris: ['gongstrike', 'flame', { lift: 0, k: 0.4 }],
     abyssaltide: ['baited', 'water', { lift: 0, k: 0.4 }], wraith: ['ferrying', 'smoke', { lift: 0, k: 0.4 }], hexbloom: ['hattip', 'leaf', { lift: 0, k: 0.4 }], comet: ['cometrider', 'shine', { lift: 0, k: 0.4 }],
