@@ -492,7 +492,6 @@
       else { x = (Math.random() - 0.5) * 160; y = (Math.random() - 0.5) * 160; }
       if (Math.abs(x) > W.BOUND - 6 || Math.abs(y) > W.BOUND - 6) continue;
       if (!W.free(x, y, 1.0)) continue;
-      if (W.ponds.some((p) => Math.hypot((x - p.x) / 1.2, y - p.y) < 11.5)) continue;
       const m = A.pickMat();
       G.pickups.push({ id: m.id, x, y, t: Math.random() * 10, life: 240, born: 0 });
       return;
@@ -722,7 +721,8 @@
     R.cam.sy = sh ? (Math.random() - 0.5) * sh * 16 : 0;
   }
 
-  function drawProp(ctx, p, t, list) {
+  function drawProp(ctx, p, t, lw) {
+    if (W.propDraw[p.kind]) return W.propDraw[p.kind](ctx, p, t, lw);
     if (p.kind === 'cauldron') {
       const by = R.by(p.y, p.z);
       ctx.save();
@@ -771,7 +771,6 @@
         ctx.fillStyle = c;
         ctx.beginPath(); ctx.arc(p.x + Math.cos(a) * r, by + Math.sin(a) * r * R.S, 0.17, 0, TAU); ctx.fill();
       }
-      void list;
     }
   }
 
@@ -807,7 +806,7 @@
     R.worldTransform(ctx);
     ctx.lineWidth = lw;
     ctx.lineJoin = 'round';
-    W.drawGroundLive(ctx, t, fx);
+    W.drawGroundLive(ctx, t, fx, v);
     ctx.lineWidth = lw;
     for (const o of W.floorStatics) {
       const bb = o.bb;
@@ -883,12 +882,13 @@
       } });
     }
     for (const p of W.props) {
-      if (p.x < v.x0 - 4 || p.x > v.x1 + 4) continue;
-      dyn.push({ key: p.y + 1.25, draw: () => drawProp(ctx, p, t) });
+      const m = p.m || 4, py = p.y * R.S;
+      if (p.x < v.x0 - m || p.x > v.x1 + m || py < v.y0 - m || py - p.z * R.C > v.y1 + m) continue;
+      dyn.push({ key: p.y + 1.25, draw: () => drawProp(ctx, p, t, lw) });
     }
     // spire crystal
     const sp = W.spots.spire;
-    dyn.push({ key: 3.7, draw: () => {
+    dyn.push({ key: 4.31, draw: () => {
       const pulse = spirePulse + Math.min(1, spireHum) * 0.5;
       const z = sp.z + Math.sin(t * 1.2) * 0.35;
       const col = A.mix([188, 210, 255], A.hex(G.aura.rainbow ? A.toHex(A.hslRgb(t * 60, 80, 70)) : G.aura.c[0]), 0.45);
@@ -951,6 +951,7 @@
     R.worldTransform(ctx);
     ctx.lineWidth = lw;
     G.inst.draw(ctx, host, 'post');
+    W.drawLate(ctx, t, v);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (A.Plate && state.settings.titles !== false && !(CS.active() && CS.cur.kind !== 'spark')) A.Plate.world(ctx, G.aura, G.inst, host, t);
     B.drawWeather(ctx, Wd, Hd, t, rdt);
@@ -1048,6 +1049,8 @@
     B.update(0);
     state = G.state = A.Save.load();
     player.x = state.x || 0; player.y = state.y || 8;
+    // the map can change under an old save: never start inside a wall or in the lake
+    if (!W.free(player.x, player.y, 0.7)) { player.x = 0; player.y = 8; }
     G.glove = A.GLOVE[state.glove] || A.GLOVE.worn;
     G.aura = A.AURA[state.equipped];
     // automatic starts where this device ended up last time; with no GPU, no higher than 6

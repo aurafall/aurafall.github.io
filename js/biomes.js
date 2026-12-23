@@ -4,7 +4,10 @@
   const A = window.A, R = A.R;
   const B = (A.Biomes = {});
   const P = (o) => { const r = {}; for (const k in o) r[k] = A.hex(o[k]); return r; };
-  const DAYPAL = P({ ground: '#6aa84f', g1: '#77b759', g2: '#5c9845', g3: '#86c264', dirt: '#a08058', leaf: '#4e9a3c', leaf2: '#69b24b', stone: '#b9b5ab', path: '#d2ccbb', water: '#4aa3d8', rock: '#8f8c86', flower: '#ffffff' });
+  const DAYPAL = P({ ground: '#6aa84f', g1: '#77b759', g2: '#5c9845', g3: '#86c264', dirt: '#a08058', leaf: '#4e9a3c', leaf2: '#69b24b', stone: '#b9b5ab', path: '#d2ccbb', water: '#4aa3d8', rock: '#8f8c86', flower: '#ffffff',
+    pine: '#2f7550', pine2: '#3f8f60', blossom: '#e07fa8', blossom2: '#f5a9c6', gold: '#cf8f2e', gold2: '#e8b445', lav: '#7a68c4', lav2: '#a08ee6', wheat: '#dcb44c', sandy: '#d8bf8c', moss: '#4f8e4c', glade: '#4a8c80' });
+  // [the slot it follows]: under each weather these lean towards that weather's own version of it
+  const FOLLOW = { pine: 'leaf', pine2: 'leaf2', blossom: 'leaf', blossom2: 'leaf2', gold: 'leaf', gold2: 'leaf2', lav: 'leaf', lav2: 'leaf2', wheat: 'g3', sandy: 'dirt', moss: 'g2', glade: 'ground' };
   const pal = (o) => Object.assign({}, DAYPAL, P(o));
 
   B.defs = {
@@ -33,6 +36,11 @@
     cosmic: { name: 'Cosmos', sub: 'The ground gives way to stars', kind: 'weather', luck: 15, chance: 3000, dur: 75, col: '#b48cff', rare: true,
       pal: pal({ ground: '#0b0b1e', g1: '#17173c', g2: '#10102c', g3: '#24205c', dirt: '#1a1640', leaf: '#5a3ad0', leaf2: '#2fb8ff', stone: '#3a3a6a', path: '#4a4a8a', water: '#05051a', rock: '#2a2a50' }) },
   };
+  const LEAN = { windy: 0.3, rain: 0.3, snow: 0.5, sand: 0.5, starfall: 0.45, aurora: 0.45, crimson: 0.72, dream: 0.5, hollow: 0.8, fracture: 0.7, cosmic: 0.75 };
+  for (const id in LEAN) {
+    const p = B.defs[id].pal;
+    for (const s in FOLLOW) p[s] = A.mix(DAYPAL[s], p[FOLLOW[s]], LEAN[id] * (id !== 'snow' ? 1 : s[0] === 'b' ? 0.3 : FOLLOW[s][0] !== 'l' ? 1.8 : 1));
+  }
   B.WEATHER = ['cosmic', 'fracture', 'hollow', 'dream', 'crimson', 'aurora', 'starfall', 'sand', 'snow', 'rain', 'windy'];
   const CYCLE = 540; // seconds per day
   B.CYCLE = CYCLE;
@@ -138,6 +146,8 @@
       A.World.setPalette(p, snow, B.palKey);
     }
   };
+
+  B.repaint = () => { lastPalSig = ''; B.computePalette(); };
 
   B.fx = () => {
     const w = B.st.w;

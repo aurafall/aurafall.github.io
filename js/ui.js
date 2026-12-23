@@ -386,34 +386,21 @@
   // ---------------- minimap ----------------
   let mmBase = null;
   UI.buildMinimap = () => {
-    const W = A.World, S = 180, sc = S / (W.BOUND * 2 + 8);
+    const W = A.World, S = 180, sc = S / (W.BOUND * 2 + 8), q = S * 2;
     mmBase = document.createElement('canvas');
-    mmBase.width = mmBase.height = S * 2;
-    const c = mmBase.getContext('2d');
-    c.scale(2, 2);
-    const tx = (x) => (x + W.BOUND + 4) * sc;
-    c.fillStyle = '#3d5e33'; c.fillRect(0, 0, S, S);
-    // paths/plaza from decals is heavy; draw simplified features
-    c.fillStyle = 'rgba(210,204,187,0.55)';
-    c.beginPath(); c.arc(tx(0), tx(0), 17.5 * sc, 0, A.TAU); c.fill();
-    c.strokeStyle = 'rgba(210,204,187,0.45)'; c.lineWidth = 3 * sc; c.lineCap = 'round';
-    [[0, -17, 0, -36], [0, 17, 0, 84], [-17, 0, -84, 4], [17, 0, 84, -4], [0, -42, 0, -84], [-12, 12, -21, 20], [12, 12, 20, 21], [-17, 0, -26, -10], [17, 0, 26, -10]].forEach(([a, b, cc, d]) => { c.beginPath(); c.moveTo(tx(a), tx(b)); c.lineTo(tx(cc), tx(d)); c.stroke(); });
-    for (const p of W.ponds) { c.fillStyle = '#3a8ac0'; c.beginPath(); c.ellipse(tx(p.x), tx(p.y), 11 * sc * 1.2, 9 * sc, 0, 0, A.TAU); c.fill(); }
-    // trees and statics as dots
-    for (const o of W.statics) {
-      const bb = o.bb;
-      const x = (bb[0] + bb[2]) / 2;
-      const y = o.key;
-      if (o.name === 'tree') { c.fillStyle = 'rgba(30,60,28,0.85)'; c.beginPath(); c.arc(tx(x), tx(y), 2.2 * sc + 0.6, 0, A.TAU); c.fill(); }
-      else if (o.name === 'rock') { c.fillStyle = 'rgba(120,116,108,0.9)'; c.fillRect(tx(x) - 1, tx(y) - 1, 2, 2); }
-      else if (o.name === 'crystal') { c.fillStyle = 'rgba(160,230,255,0.9)'; c.fillRect(tx(x) - 1, tx(y) - 1, 2.4, 2.4); }
-      else if (['alchemist', 'smith', 'merchant', 'archive', 'starbase'].indexOf(o.name) >= 0) { c.fillStyle = 'rgba(176,132,86,0.95)'; c.fillRect(tx(x) - 4, tx(y) - 3, 8, 6); }
-    }
-    c.strokeStyle = 'rgba(232,199,106,0.8)'; c.lineWidth = 1;
-    c.beginPath(); c.arc(tx(0), tx(0), 15.6 * sc, 0, A.TAU); c.stroke();
-    c.strokeStyle = 'rgba(40,36,32,0.9)'; c.lineWidth = 5 * sc + 2;
-    c.strokeRect(tx(-W.BOUND), tx(-W.BOUND), W.BOUND * 2 * sc, W.BOUND * 2 * sc);
-    c.fillStyle = '#bcd2ff'; c.beginPath(); c.arc(tx(0), tx(0), 2, 0, A.TAU); c.fill();
+    mmBase.width = mmBase.height = q;
+    const c = mmBase.getContext('2d'), B = A.Biomes;
+    // painted from the map itself, in daylight colours whatever the weather is now
+    W.setPalette(B.defs.day.pal, 0, -1);
+    c.fillStyle = A.rgb(A.mul(W.pal.ground, 0.92)); c.fillRect(0, 0, q, q);
+    c.setTransform(sc * 2, 0, 0, (sc * 2) / R.S, q / 2, q / 2);
+    c.lineWidth = 0.12; c.lineJoin = 'round';
+    W.drawGroundFlat(c, { x0: -1e9, x1: 1e9, y0: -1e9, y1: 1e9 }, { cosmic: 0, groundAlpha: 1 });
+    for (const o of W.floorStatics) W.drawStatic(c, o, 1);
+    for (const o of W.statics) W.drawStatic(c, o, 1);
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.fillStyle = 'rgba(10,14,30,0.1)'; c.fillRect(0, 0, q, q);
+    B.repaint();
     mmBase._sc = sc; mmBase._S = S;
   };
   UI.drawMinimap = (t) => {
