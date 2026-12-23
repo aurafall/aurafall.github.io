@@ -383,6 +383,31 @@
       { dz: 0.9, bob: 0, lean: 0.06 * sn(t * 0.8), look: 0.2, headYaw: -0.24 + 0.1 * sn(t * 0.6), roll: -0.3, legL: -0.12 + 0.16 * sn(t * 1.5), legR: -0.3 + 0.16 * sn(t * 1.5 + 0.9), legLside: 0.1, legRside: -0.02, armL: 0.15, armLside: 0.62 + 0.12 * sn(t * 1.2), armR: 0.12, armRside: -2.55 },
       { dz: 1, bob: 0, lean: 0.42, look: 0.26, headYaw: 0, roll: -0.12, legL: -0.4 + 0.16 * sn(t * 3), legR: -0.55 + 0.16 * sn(t * 3 + 1), legLside: 0.05, legRside: -0.05, armL: -0.5, armLside: 0.5, armR: 0.12, armRside: -2.75 },
     ],
+    // Seraph: one hand on the horn, one on your hip, one knee up behind
+    heralding: (t) => [
+      { dz: 0.95, bob: 0, lean: -0.16, look: 0.3, headYaw: 0, roll: 0.03 * sn(t * 1.3), legL: 0.1 + 0.08 * sn(t * 2.1), legR: -0.7 + 0.1 * sn(t * 1.7), legLside: 0.05, legRside: -0.05, armL: -0.5, armLside: 0.42, armR: 2.05, armRside: 0.1 },
+      { dz: 1, bob: 0, lean: 0.12, look: 0.34, headYaw: 0, roll: 0, legL: -0.4, legR: -0.75, legLside: 0.04, legRside: -0.04, armL: -0.5, armLside: 0.42, armR: 2.05, armRside: 0.1 },
+    ],
+    // Stormcaller: hanging on to the string, heels dug in
+    kitehand: (t) => [
+      { dz: 0.12, bob: 0, lean: -0.1, look: 0.26, headYaw: 0.34 + 0.08 * sn(t * 1.05), roll: 0.15, legL: 0.3, legR: -0.12, legLside: 0.1, legRside: -0.3, armL: 0.2, armLside: 2.25 + 0.12 * sn(t * 1.05), armR: 1.9, armRside: 0.62 },
+      { dz: 0.12, bob: 0.7, lean: 0.12, look: 0.16, headYaw: 0.1, roll: 0, legLside: 0.02, legRside: -0.02, armL: 0.2, armLside: 2.4, armR: 0.4, armRside: -0.3 },
+    ],
+    // Pyroclast: about to put your foot down
+    stamping: (t) => [
+      { dz: 2.6, bob: 0, lean: 0, look: 0.05, headYaw: 0.1 * sn(t * 0.6), roll: 0, legL: 0, legR: 0, legLside: 0.12, legRside: -0.14, armL: -0.25, armLside: 0.5, armR: 0.2, armRside: -0.5 },
+      { dz: 2.6, bob: 0.4, lean: 0.12, look: 0.1, headYaw: 0, roll: 0, legLside: 0.04, legRside: -0.04, armL: 0.5, armLside: 0.6, armR: 0.5, armRside: -0.6 },
+    ],
+    // Cryolith: like this, for about ten thousand years
+    snapfrozen: () => [
+      { dz: 1.15, bob: 0, lean: 0.06, look: 0.1, headYaw: -0.3, roll: 0.13, legL: 0.95, legR: -0.7, legLside: 0.08, legRside: -0.1, armL: -0.9, armLside: 0.35, armR: 1.9, armRside: -0.75 },
+      { dz: 1.15, bob: 0, lean: 0.06, look: 0.1, headYaw: -0.3, roll: 0.13, legL: 0.95, legR: -0.7, legLside: 0.08, legRside: -0.1, armL: -0.9, armLside: 0.35, armR: 1.9, armRside: -0.75 },
+    ],
+    // Comet: knees bent, arms out, looking where you are going
+    cometrider: (t) => [
+      { dz: 2.5, bob: 0, lean: 0.16, look: 0.02, headYaw: 0.6, roll: 0.1, legL: 0.3, legR: 0.12, legLside: 0.42, legRside: -0.42, armL: 0.3, armLside: 1.85, armR: 0.3, armRside: -1.25 },
+      { dz: 2.5, bob: 0, lean: 0.24, look: 0.04, headYaw: 0.6, roll: 0.14, legL: 0.36, legR: 0.16, legLside: 0.46, legRside: -0.46, armL: 0.3, armLside: 1.85, armR: 0.3, armRside: -1.25 },
+    ],
     inverted: (t) => [
       { dz: 3.4 + 0.12 * sn(t * 1.1), bob: 0, lean: Math.PI, look: 0.25, roll: 0.06 * sn(t * 0.7), legL: 0.08, legR: -0.08, legLside: 0.05, legRside: -0.05, armL: 0.1, armR: 0.1, armLside: 0.35, armRside: -0.35 },
       { dz: 3.4, bob: 0, lean: Math.PI - 0.4, look: 0.1, roll: 0, legL: 0.3, legR: 0.2, legLside: 0.05, legRside: -0.05, armL: 0.5, armR: 0.5, armLside: 0.3, armRside: -0.3 },
@@ -407,8 +432,8 @@
     ashfall: [null, 'smoke', { dark: '#3a3634' }], dune: [null, 'sand'], lumen: ['drift', 'shine', { k: 0.7 }], snowglobe: [null, 'frost'],
     verdant: [null, 'leaf'], zephyr: ['drift', 'wisp', { sp: 1.4 }], volt: ['stance', 'spark'],
     nocturne: ['hover', 'cosmic'], prismatic: ['stance', 'shine', { rainbow: 1 }], moonlit: ['hover', 'wisp'], solaris: ['stance', 'flame'],
-    abyssaltide: ['hover', 'water'], wraith: ['slump', 'smoke'], hexbloom: ['cast', 'leaf'], comet: ['drift', 'shine'],
-    cryolith: ['power', 'frost'], pyroclast: ['power', 'flame'], stormcaller: ['reach', 'spark'], seraph: ['angel', 'holy'],
+    abyssaltide: ['hover', 'water'], wraith: ['slump', 'smoke'], hexbloom: ['cast', 'leaf'], comet: ['cometrider', 'shine', { lift: 0, k: 0.4 }],
+    cryolith: ['snapfrozen', 'frost', { lift: 0, k: 0.4 }], pyroclast: ['stamping', 'flame', { lift: 0, k: 0.4 }], stormcaller: ['kitehand', 'spark', { lift: 0, k: 0.4 }], seraph: ['heralding', 'holy', { lift: 0, k: 0.4 }],
     nebulite: ['intow', 'cosmic', { lift: 0, k: 0.4 }], runeweaver: ['combination', 'wisp', { lift: 0, k: 0.4 }], bloodthorn: ['unafraid', 'flame', { lift: 0, k: 0.4, c: ['#d81a3a', '#ff8a9a', '#5a0010'] }],
     lullaby: ['flopped', 'wisp', { lift: 0, k: 0.4 }], eventide: ['swinging', 'wisp', { lift: 0, k: 0.4 }], lunarveil: ['unspooling', 'wisp', { lift: 0, k: 0.4 }],
     galedancer: ['fandance', 'wisp', { lift: 0, k: 0.4 }], glacierheart: ['oldfriend', 'frost', { lift: 0, k: 0.4 }], voltaiccrown: ['decree', 'spark', { lift: 0, k: 0.4 }],
