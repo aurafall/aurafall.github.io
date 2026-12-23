@@ -558,6 +558,36 @@
       { dz: 0.02, bob: 0, lean: 0, look: 0.1, headYaw: 0, roll: 0, legL: 0.1, legR: -0.1, legLside: 0.05, legRside: -0.05, armL: 0.2, armLside: 0.5, armR: 0.2, armRside: -0.5 },
       { dz: 0.02, bob: 1.1, lean: 0.03, look: 0.06, headYaw: 0, roll: 0, legLside: 0.02, legRside: -0.02, armLside: 0.12, armRside: -0.12 },
     ],
+    // Moss: sunk into the armchair, and not getting up
+    sunken: () => [
+      { dz: 0.06, bob: 0, lean: -0.1, look: 0.06, headYaw: 0, roll: 0, legL: 1.48, legR: 1.48, legLside: 0.08, legRside: -0.08, armL: 1.12, armLside: 0.42, armR: 1.12, armRside: -0.42 },
+      { dz: 0.06, bob: 0, lean: -0.02, look: 0, headYaw: 0, roll: 0, legL: 1.48, legR: 1.48, legLside: 0.08, legRside: -0.08, armL: 1.12, armLside: 0.42, armR: 1.12, armRside: -0.42 },
+    ],
+    // Dewdrop: one foot, both arms, no plan
+    dropbalance: () => [
+      { dz: 1.28, bob: 0, lean: 0, look: 0.12, headYaw: 0, roll: 0, legL: 0, legR: 0.1, legLside: 0, legRside: -0.62, armL: 0.1, armLside: 1.5, armR: 0.1, armRside: -1.5 },
+      { dz: 1.28, bob: 0.4, lean: 0.06, look: 0.16, headYaw: 0, roll: 0, legLside: 0.02, legRside: -0.02, armL: 0.1, armLside: 1.35, armR: 0.1, armRside: -1.35 },
+    ],
+    // Ember: turning it slowly
+    toasting: () => [
+      { dz: 0.08, bob: 0, lean: 0.14, look: 0.12, headYaw: 0, roll: 0, legL: 1.42, legR: 1.42, legLside: 0.1, legRside: -0.1, armL: 1.05, armLside: 0, armR: 1.05, armRside: 0 },
+      { dz: 0.08, bob: 0, lean: 0.14, look: 0.1, headYaw: 0, roll: 0, legL: 1.42, legR: 1.42, legLside: 0.1, legRside: -0.1, armL: 1.05, armLside: 0, armR: 1.05, armRside: 0 },
+    ],
+    // Spark: at arm's length
+    matchstaff: () => [
+      { dz: 0.02, bob: 0, lean: 0, look: -0.05, headYaw: 0, roll: 0, legL: 0.16, legR: -0.16, legLside: 0.12, legRside: -0.12, armL: 0.5, armLside: 0.95, armR: 1.2, armRside: -0.8 },
+      { dz: 0.02, bob: 1, lean: 0.08, look: 0, headYaw: 0, roll: 0, legLside: 0.02, legRside: -0.02, armLside: 0.12, armR: 1.2, armRside: -0.8 },
+    ],
+    // Dust: left a bit, right a bit
+    sweeping: () => [
+      { dz: 0.02, bob: 0, lean: 0.12, look: 0.2, headYaw: 0, roll: 0, legL: 0.2, legR: -0.2, legLside: 0.1, legRside: -0.1, armL: 0.7, armLside: 0, armR: 1.4, armRside: 0 },
+      { dz: 0.02, bob: 0.8, lean: 0.16, look: 0.16, headYaw: 0, roll: 0, legLside: 0.03, legRside: -0.03, armL: 0.7, armLside: 0, armR: 1.4, armRside: 0 },
+    ],
+    // Faint: looking at the next one
+    firststep: () => [
+      { dz: 0.44, bob: 0, lean: -0.02, look: -0.26, headYaw: 0.3, roll: 0, legL: 0, legR: 0, legLside: 0.05, legRside: -0.05, armL: 0.08, armLside: 0.16, armR: -0.08, armRside: -0.16 },
+      { dz: 0.44, bob: 0.8, lean: 0.04, look: -0.08, headYaw: 0, roll: 0, legLside: 0.02, legRside: -0.02, armLside: 0.1, armRside: -0.1 },
+    ],
     inverted: (t) => [
       { dz: 3.4 + 0.12 * sn(t * 1.1), bob: 0, lean: Math.PI, look: 0.25, roll: 0.06 * sn(t * 0.7), legL: 0.08, legR: -0.08, legLside: 0.05, legRside: -0.05, armL: 0.1, armR: 0.1, armLside: 0.35, armRside: -0.35 },
       { dz: 3.4, bob: 0, lean: Math.PI - 0.4, look: 0.1, roll: 0, legL: 0.3, legR: 0.2, legLside: 0.05, legRside: -0.05, armL: 0.5, armR: 0.5, armLside: 0.3, armRside: -0.3 },
@@ -573,8 +603,8 @@
   //  c (colour indices or hex [main, light, deep]), rainbow, dark (smoke colour)
   // =====================================================================
   const WEAR = {
-    faint: [null, 'wisp', { k: 0.85 }], dust: [null, 'sand'], spark: [null, 'spark'], ember: [null, 'flame'],
-    dewdrop: [null, 'water'], moss: [null, 'leaf'], pebble: ['elbowrest', 'sand', { lift: 0, k: 0.4 }], breeze: ['fanface', 'wisp', { lift: 0, k: 0.4 }],
+    faint: ['firststep', 'wisp', { lift: 0, k: 0.4 }], dust: ['sweeping', 'sand', { lift: 0, k: 0.4 }], spark: ['matchstaff', 'spark', { lift: 0, k: 0.4 }], ember: ['toasting', 'flame', { lift: 0, k: 0.4 }],
+    dewdrop: ['dropbalance', 'water', { lift: 0, k: 0.4 }], moss: ['sunken', 'leaf', { lift: 0, k: 0.4 }], pebble: ['elbowrest', 'sand', { lift: 0, k: 0.4 }], breeze: ['fanface', 'wisp', { lift: 0, k: 0.4 }],
     glint: ['cointoss', 'shine', { lift: 0, k: 0.4 }], haze: ['candyfloss', 'wisp', { lift: 0, k: 0.4 }], tide: ['waterline', 'water', { lift: 0, k: 0.4 }], static: ['telly', 'spark', { lift: 0, k: 0.4 }],
     bloom: ['armful', 'leaf', { lift: 0, k: 0.4 }], cinder: ['firepoi', 'flame', { lift: 0, k: 0.4 }],
     frostbite: ['scorpion', 'frost', { lift: 0, k: 0.4 }], quartz: ['sparring', 'shine', { lift: 0, k: 0.4 }], firefly: ['hammocked', 'leaf', { c: ['#d8ff7a', '#fffbd0', '#7ab83a'], lift: 0, k: 0.4 }], gilded: ['outofframe', 'shine', { lift: 0, k: 0.4 }],
