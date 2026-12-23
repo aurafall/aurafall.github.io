@@ -4,6 +4,31 @@
 (function () {
   const A = window.A, TAU = A.TAU, K = A.FX.K, BY = K.BY, S = K.S, C = K.C;
   const SIG = A.FX.SIG;
+
+  // Render the wearer's faces into an offscreen canvas kept in st[key] and wash it with a
+  // colour (a fill style, or a function (g, w, h) returning one). Returns
+  // { cv, w, h, ox, oy, ww, wh }: draw it at a foot point (fx, fy) with
+  // drawImage(cv, 0, 0, w, h, fx + ox, fy + oy, ww, wh).
+  K.faces = (ctx, h, st, wash, key = 'fc') => {
+    const fz = h.faces; if (!fz || !fz.length) return st[key] && st[key].w ? st[key] : null;
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const f of fz) { const q = f.pts; for (let i = 0; i < q.length; i += 2) { if (q[i] < x0) x0 = q[i]; if (q[i] > x1) x1 = q[i]; if (q[i + 1] < y0) y0 = q[i + 1]; if (q[i + 1] > y1) y1 = q[i + 1]; } }
+    x0 -= 0.1; y0 -= 0.1; x1 += 0.1; y1 += 0.1;
+    const k = Math.min(40, Math.abs(ctx.getTransform().a) || 22), w = Math.ceil((x1 - x0) * k), hh = Math.ceil((y1 - y0) * k);
+    if (w < 3 || hh < 3 || w > 2000 || hh > 2000) return null;
+    const o = st[key] || (st[key] = { cv: document.createElement('canvas') });
+    const cv = o.cv;
+    if (cv.width < w || cv.height < hh) { cv.width = Math.max(cv.width, w); cv.height = Math.max(cv.height, hh); }
+    const g = cv.getContext('2d');
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, cv.width, cv.height);
+    g.setTransform(k, 0, 0, k, -x0 * k, -y0 * k); g.lineJoin = 'round'; g.lineWidth = h.lw || 0.05;
+    for (const f of fz) { const q = f.pts; g.beginPath(); g.moveTo(q[0], q[1]); for (let i = 2; i < q.length; i += 2) g.lineTo(q[i], q[i + 1]); g.closePath(); g.fillStyle = f.fill || '#888'; g.fill(); if (f.stroke) { g.strokeStyle = f.stroke; g.stroke(); } }
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    if (wash) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = typeof wash === 'function' ? wash(g, w, hh) : wash; g.fillRect(0, 0, w, hh); g.globalCompositeOperation = 'source-over'; }
+    o.w = w; o.h = hh; o.ox = x0 - h.x; o.oy = y0 - BY(h.y, h.z); o.ww = x1 - x0; o.wh = y1 - y0;
+    return o;
+  };
+
   const cl = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
   const yawOf = (h) => (h.yaw === undefined ? Math.PI / 2 : h.yaw);
   const bodyPt = (h, f, r, z) => { const y = yawOf(h), fx = Math.cos(y), fy = Math.sin(y), rx = Math.sin(y), ry = -Math.cos(y); return [h.x + fx * f + rx * r, BY(h.y + fy * f + ry * r, h.z + z), h.y + fy * f + ry * r]; };
