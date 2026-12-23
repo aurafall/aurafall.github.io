@@ -632,7 +632,7 @@
     fragmented: ['tilt', 'glitch'], paradiselost: ['fallen', 'holy'], shatterpoint: ['impact', 'shine'], ungodly: ['ascend', 'shine', { lift: 0, k: 0.18 }],
     eventhorizon: ['slump', 'cosmic', { lift: 0, k: 0.3 }], cosmogenesis: ['creator', 'cosmic', { lift: 0 }], empyrean: ['ascend', 'holy', { lift: 0, k: 0.35 }], eternity: ['lotus', 'wisp', { lift: 0, k: 0.5 }],
     primordial: ['unborn', 'cosmic', { rainbow: 1, lift: 0 }],
-    paradox: ['inverted', 'glitch', { lift: 0 }], lastlight: ['ascend', 'holy', { mantle: 1, lift: 0, k: 0.26, c: ['#ffe0a8', '#fff8e8', '#ffc060'] }],
+    paradox: ['inverted', 'glitch', { lift: 0 }], paradoxmatrix: ['ascend', 'glitch', { lift: 0, k: 0.14 }], lastlight: ['ascend', 'holy', { mantle: 1, lift: 0, k: 0.26, c: ['#ffe0a8', '#fff8e8', '#ffc060'] }],
   };
   FX.WEAR = WEAR;
   // auras whose floor piece took over the picture: how much smaller to draw it

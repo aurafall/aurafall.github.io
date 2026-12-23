@@ -341,6 +341,14 @@ kbd {
 .inf-odds { font-size: 13px; color: var(--dim); letter-spacing: .06em; }
 .inf-odds b { color: var(--bone); font-size: 16px; }
 .inf-desc { margin: 2px 0; font-size: 14px; line-height: 1.5; color: #d6cfbf; }
+.mut { display: flex; align-items: center; gap: 8px; width: 100%; padding: 5px 8px; border: 0; border-left: 2px solid var(--tc); background: rgba(236, 228, 208, .05); color: var(--bone); font: inherit; text-align: left; cursor: pointer; }
+.mut:hover { background: rgba(236, 228, 208, .11); }
+.mut i { flex: none; width: 18px; height: 18px; border-radius: 3px; }
+.mut small { flex: none; font-size: 9px; letter-spacing: .14em; color: var(--dim); text-transform: uppercase; }
+.mut b { flex: 1; min-width: 0; font-size: 14px; color: var(--tc); }
+.mut span { flex: none; font-size: 12px; color: var(--dim); }
+.mut.unk { border-left-color: var(--dim); }
+.mut.unk b { color: var(--dim); }
 .inf-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .inf-meta div { padding: 6px 8px; background: rgba(236, 228, 208, .04); }
 .inf-meta span { display: block; font-size: 9px; letter-spacing: .18em; color: var(--dim); text-transform: uppercase; }

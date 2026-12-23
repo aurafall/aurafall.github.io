@@ -375,7 +375,7 @@
     if (big) { el.classList.remove('show'); return; }
     name.textContent = aura.n;
     name.style.color = aura.tcol;
-    sub.innerHTML = '<span style="color:' + aura.tcol + '">' + A.TIERS[aura.tier].name.toUpperCase() + '</span> · 1 in ' + A.fmt(aura.r);
+    sub.innerHTML = '<span style="color:' + aura.tcol + '">' + A.TIERS[aura.tier].name.toUpperCase() + (aura.of ? ' MUTATION' : '') + '</span> · 1 in ' + A.fmt(aura.r);
     el.style.setProperty('--rc', aura.tcol);
     el.classList.add('land');
     if (aura.tier >= 1) el.classList.add('glow');
@@ -666,6 +666,11 @@
     return s + '</div>';
   };
 
+  // the way from an aura to its mutations, and back
+  const mutLink = (x, what) => {
+    const f = G.state.found[x.id];
+    return '<button class="mut' + (f ? '' : ' unk') + '" data-mut="' + x.id + '" style="--tc:' + x.tcol + '"><i style="background:' + (f ? auraSwatch(x) : 'repeating-linear-gradient(45deg,#1b1f2b 0 4px,#232837 4px 8px)') + '"></i><small>' + what + '</small><b>' + (f ? esc(x.n) : '???') + '</b><span>1 in ' + A.fmtShort(x.r) + '</span></button>';
+  };
   const auraDetail = (a, owned, opts = {}) => {
     const st = G.state;
     const found = st.found[a.id];
@@ -673,7 +678,7 @@
     const tier = A.TIERS[a.tier];
     let html = '<div class="inf-tier" style="color:' + tier.col + '">' + tier.name.toUpperCase() + (a.b ? ' · <span class="inf-native">' + biomeSvg(a.b) + esc(A.Biomes.defs[a.b].name) + ' only</span>' : '') + '</div>' +
       '<h3 class="inf-name" style="--tc:' + tier.col + '">' + (found ? esc(a.n) : '???') + '</h3>' +
-      '<div class="inf-odds">1 in <b>' + A.fmt(a.r) + '</b></div>' +
+      '<div class="inf-odds">1 in <b>' + A.fmt(a.r) + '</b></div>' + (owned ? '' : (a.of ? mutLink(A.AURA[a.of], 'Mutation of') : '') + (a.mut || []).map((id) => mutLink(A.AURA[id], 'Mutation')).join('')) +
       '<p class="inf-desc">' + (found ? esc(a.d) : 'Not yet discovered. The Spire has not shown you this one.') + '</p>';
     if (found) html += '<div class="inf-meta"><div><span>Owned</span><b>' + count + '</b></div><div><span>Release value</span><b>' + A.fmt(A.releaseFor(a.r)) + '</b></div></div>';
     if (owned && found && count > 0) {
@@ -774,6 +779,7 @@
             ad.innerHTML = html;
             $$('[data-rp]', ad).forEach((b) => b.addEventListener('click', () => { sfx('ui'); G.replay(b.dataset.rp === 'one' ? [a.id] : rest); }));
           } else $('.aura-info', body).innerHTML = html;
+          $$('[data-mut]', body).forEach((b) => b.addEventListener('click', () => { sfx('ui'); UI.openPanel('index', { sel: b.dataset.mut }); }));
         };
         show();
         $$('.icard', body).forEach((b) => b.addEventListener('click', () => {
@@ -1066,7 +1072,7 @@
 
   // ---------------- big moments ----------------
   UI.discovery = (aura) => {
-    UI.toast('<small>NEW DISCOVERY</small><b style="color:' + aura.tcol + '">' + esc(aura.n) + '</b><span>1 in ' + A.fmt(aura.r) + '</span>', { col: aura.tcol, icon: '<span class="toast-sw" style="background:' + auraSwatch(aura) + '"></span>', big: true, time: 4200 });
+    UI.toast('<small>' + (aura.of ? 'NEW MUTATION' : 'NEW DISCOVERY') + '</small><b style="color:' + aura.tcol + '">' + esc(aura.n) + '</b><span>1 in ' + A.fmt(aura.r) + '</span>', { col: aura.tcol, icon: '<span class="toast-sw" style="background:' + auraSwatch(aura) + '"></span>', big: true, time: 4200 });
   };
   UI.biomeBanner = (id) => {
     const d = A.Biomes.defs[id];

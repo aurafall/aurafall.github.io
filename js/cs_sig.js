@@ -913,6 +913,66 @@
   };
 
   // ---------------------------------------------------------------------
+  // PARADOX: MATRIX — the old triangle is cut into squares, and slid about until it nearly fits
+  // ---------------------------------------------------------------------
+  SC.x_paradoxmatrix = (ctx, W, H, p, t) => {
+    const U = Math.min(W, H), cx = W / 2, cy = H * 0.425, Dm = D(W, H), h = A.hash, io = (x) => K.ease(x), w = Math.min(H * 0.146, W * 0.225), Q = w * 4, NX = Math.max(4, 2 * Math.floor((W * 0.47) / w)), NY = Math.max(4, 2 * Math.floor((H * 0.31) / w)), f = Math.floor(t * 15);
+    const born = E.outCubic(seg(p, 0.03, 0.2)), cut = io(seg(p, 0.2, 0.28)), bad = seg(p, 0.67, 0.71) * (1 - seg(p, 0.9, 0.97)), fall = E.inCubic(seg(p, 0.88, 1)), run = seg(p, 0.28, 0.67) * 9, done = Math.min(9, Math.floor(run)), now = io(Math.min(1, (run - done) * 1.35)), GL = ['#78e4ff', '#ff4060'].map((c) => (i) => A.FX.V.tex('mxglyph', c, i));
+    fillBG(ctx, W, H, [[0, bad > 0.3 ? '#3a0716' : '#0b2b44'], [0.55, '#040c18'], [1, '#010307']], 'r');
+    // the corridor of it, square inside square, coming at you and turning a quarter at a time
+    add(ctx); ctx.save(); ctx.translate(cx, cy);
+    for (let i = 0; i < 12; i++) {
+      const u = (i / 12 + t * 0.09) % 1, r = Dm * 0.05 + Dm * 0.95 * u * u, al = Math.sin(Math.PI * u) * (0.25 + 0.5 * born), c = bad > 0.3 ? '255,40,76' : '80,210,255'; ctx.save(); ctx.rotate((1 - u) * 0.9 + (io((t * 0.5 + i * 0.12) % 1) * Math.PI) / 2); ctx.lineWidth = 1 + U * 0.006 * u; ctx.strokeStyle = `rgba(${c},${0.55 * al})`; ctx.strokeRect(-r / 2, -r / 2, r, r);
+      for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const s = r * 0.055; ctx.fillStyle = `rgba(${c},${al})`; ctx.fillRect((x * r) / 2 - s / 2, (y * r) / 2 - s / 2, s, s); } ctx.restore();
+    }
+    ctx.restore(); norm(ctx);
+    // the triangle whole: eighteen blocks, each with a light side and a dark side
+    const tri = () => {
+      const R = Q * 0.47, L = R * Math.sqrt(3), b = L / 6.6;
+      for (let i = 0; i < 18; i++) {
+        const s = Math.floor(i / 6), j = i % 6, a0 = -Math.PI / 2 + (s * TAU) / 3, a1 = a0 + TAU / 3, k = E.outBack(cl(born * 2.2 - i * 0.066)), u = (j + 0.5) / 6.4, x = lerp(Math.cos(a0), Math.cos(a1), u) * R, y = lerp(Math.sin(a0), Math.sin(a1), u) * R + R * 0.2; if (k <= 0) continue;
+        ctx.save(); ctx.translate(x, y); ctx.rotate(a0 + (TAU * 5) / 12); ctx.scale(k, k); for (const [v, c] of [[-1, ['#f2fbff', '#a9cbe0', '#58809c'][s]], [1, ['#a9cbe0', '#58809c', '#f2fbff'][s]]]) { ctx.fillStyle = c; ctx.fillRect(-b * 0.44, v < 0 ? -b * 0.46 : 0, b * 0.88, b * 0.46); }
+        ctx.lineWidth = b * 0.05; ctx.strokeStyle = bad > 0.3 ? '#ff4a66' : '#7fe2ff'; ctx.strokeRect(-b * 0.44, -b * 0.46, b * 0.88, b * 0.92); ctx.restore();
+      }
+    };
+    if (cut < 0.01) { ctx.save(); ctx.translate(cx, cy); tri(); ctx.restore(); }
+    else {
+      // which square is where after the turns so far; and the row or the column that is sliding now
+      const M = Array.from({ length: NX * NY }, (_, i) => ({ x: i % NX, y: Math.floor(i / NX) })), mv = (s) => { const col = s % 2 === 1; return { col, at: (col ? NX : NY) / 2 - 2 + Math.floor(h(s * 5.1 + 2) * 4), by: h(s * 7.9) > 0.5 ? 1 : -1 }; }, pos = M.map((m) => ({ x: m.x, y: m.y, r: 0, dx: 0, dy: 0 }));
+      for (let s = 0; s < Math.min(9, done + 1); s++) {
+        const v = mv(s), live = s === done;
+        for (const m of pos) {
+          if ((v.col ? m.x : m.y) !== v.at) continue;
+          if (live) { m.on = 1; if (v.col) m.dy = v.by * now; else m.dx = v.by * now; continue; }
+          if (v.col) m.y = (m.y + v.by + NY) % NY; else m.x = (m.x + v.by + NX) % NX;
+          if (h(s * 2.3 + m.x + m.y * 5) > 0.62) m.r += 1;
+        }
+      }
+      const gap = w * (0.05 * cut + 0.02 * bad), z = 1 - 0.97 * fall; ctx.save(); ctx.translate(cx, cy); ctx.scale(z, z); ctx.rotate(fall * 2.4);
+      M.forEach((m, i) => {
+        const q = pos[i];
+        for (const o of q.dx || q.dy ? [0, -1] : [0]) {
+          let X = q.x + q.dx, Y = q.y + q.dy; if (o) { if (q.dx) X -= Math.sign(q.dx) * NX; else Y -= Math.sign(q.dy) * NY; } if (X < -1 || X > NX || Y < -1 || Y > NY) continue; const far = Math.max(0, Math.abs(m.x - NX / 2 + 0.5) - 1.5, Math.abs(m.y - NY / 2 + 0.5) - 1.5), open = cl(cut * (1 + far * 0.35) * 1.6 - far * 0.35), edge = cl(Math.min(X + 1, NX - X, Y + 1, NY - Y)) * (far ? open * cl(1.15 - far * 0.13) : 1); if (edge <= 0) continue;
+          const j = bad * w * 0.5, jx = bad > 0 && h(i + f * 1.7) > 0.5 ? (h(i * 3.3 + f * 2.1) - 0.5) * j * 2 : 0, jy = bad > 0 && h(i * 1.9 + f) > 0.6 ? (h(i * 5.3 + f * 1.3) - 0.5) * j : 0, s = w - gap;
+          ctx.save(); ctx.globalAlpha = edge; ctx.translate((X - NX / 2 + 0.5) * w + jx, (Y - NY / 2 + 0.5) * w + jy); ctx.rotate((q.r * Math.PI) / 2); ctx.beginPath(); ctx.rect(-s / 2, -s / 2, s, s); ctx.clip();
+          ctx.fillStyle = `rgba(5,12,24,${0.72 * cut})`; ctx.fillRect(-s / 2, -s / 2, s, s); if (far) { ctx.save(); ctx.globalAlpha = edge * (0.35 + 0.65 * Math.abs(Math.sin(t * 2.2 + i * 1.7))); ctx.drawImage(GL[bad > 0.3 ? 1 : 0]((i * 5 + Math.floor(t * 3 + i * 0.37)) % 14), -s * 0.3, -s * 0.3, s * 0.6, s * 0.6); ctx.restore(); } else { ctx.save(); ctx.translate(-(m.x - NX / 2 + 0.5) * w, -(m.y - NY / 2 + 0.5) * w); tri(); ctx.restore(); }
+          if (bad > 0.2 && h(i * 2.7 + Math.floor(t * 6)) > 0.55) { ctx.fillStyle = `rgba(255,24,64,${0.5 * bad})`; ctx.fillRect(-s / 2, -s / 2, s, s); }
+          ctx.lineWidth = s * (q.on ? 0.05 : 0.028); ctx.strokeStyle = bad > 0.2 ? `rgba(255,96,120,${cut})` : q.on ? `rgba(230,250,255,${cut})` : `rgba(100,214,255,${0.8 * cut})`; ctx.strokeRect(-s / 2, -s / 2, s, s); ctx.restore();
+        }
+      });
+      ctx.restore();
+      // a square of light each time something locks
+      const lk = run > 0 && run < 9 ? 1 - Math.min(1, (run - done) * 1.6) : 0;
+      if (done > 0 && lk > 0) { add(ctx); const r = Q * (1.02 + 0.35 * (1 - lk)); ctx.lineWidth = U * 0.012 * lk; ctx.strokeStyle = `rgba(160,236,255,${0.8 * lk})`; ctx.strokeRect(cx - r / 2, cy - r / 2, r, r); norm(ctx); }
+    }
+    // it is wrong: the whole of the screen is pulled out sideways
+    if (bad > 0) { add(ctx); for (let i = 0; i < 26; i++) { const y = H * h(i * 3.1 + f * 1.9), l = W * (0.15 + 0.7 * h(i * 7.3 + f)), x = W * (h(i * 5.9 + f * 0.7) * 1.2 - 0.3), z = U * (0.003 + 0.022 * h(i * 2.3 + f)); ctx.fillStyle = i % 4 ? `rgba(255,30,70,${0.6 * bad * h(i + f)})` : `rgba(70,214,255,${0.6 * bad * h(i + f)})`; ctx.fillRect(x, y, l, z); } norm(ctx); }
+    if (fall > 0) { add(ctx); blob(ctx, cx, cy, U * 0.08 + fall * Dm * 0.9, '#d8f8ff', fall); norm(ctx); const s = U * 0.1 * fall; ctx.save(); ctx.translate(cx, cy); ctx.rotate(fall * 3); ctx.fillStyle = '#ffffff'; ctx.fillRect(-s, -s, s * 2, s * 2); ctx.restore(); }
+    // somewhere dark for the words
+    const g = ctx.createLinearGradient(0, H * 0.7, 0, H * 0.84); g.addColorStop(0, 'rgba(1,5,12,0)'); g.addColorStop(1, 'rgba(1,5,12,0.88)'); ctx.fillStyle = g; ctx.fillRect(0, H * 0.7, W, H * 0.3);
+  };
+
+  // ---------------------------------------------------------------------
   // SUPERNOVA — a red giant boils, shudders, and falls into a point
   // ---------------------------------------------------------------------
   SC.x_supernova = (ctx, W, H, p, t, c, st) => {

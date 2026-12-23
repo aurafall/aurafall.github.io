@@ -1090,7 +1090,7 @@
     // tier label with rules
     ctx.font = '600 ' + tfs + 'px "Chakra Petch", sans-serif';
     ctx.fillStyle = tier.col;
-    const label = tier.name.toUpperCase() + (aura.b ? '  ·  ' + A.Biomes.defs[aura.b].name.toUpperCase() : '');
+    const label = tier.name.toUpperCase() + (aura.of ? ' MUTATION' : '') + (aura.b ? '  ·  ' + A.Biomes.defs[aura.b].name.toUpperCase() : '');
     spaced(ctx, label, cx, ly, tfs * 0.45);
     const lw = Math.min(W * 0.18, 220) * E.outCubic(fadeIn);
     ctx.strokeStyle = A.rgb(tier.col, 0.8); ctx.lineWidth = 1;

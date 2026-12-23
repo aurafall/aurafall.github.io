@@ -1,5 +1,6 @@
 'use strict';
 /* Aurafall — aura catalogue. Each aura is a stack of FX layers (see aurafx.js).
+   of = the aura this one is a mutation of; it is rolled on its own odds like any other.
    r = rarity (1 in r). b = native biome (only rollable there). cs = cutscene theme. */
 (function () {
   const A = window.A;
@@ -184,6 +185,9 @@
     { id: 'paradox', n: 'Paradox', r: 1000000000, c: ['#ffffff', '#000000', '#ff3a6a'], d: 'This aura does not exist. You are wearing it anyway.',
       sig: 'paradox', fx: [],
       cs: 'paradox', omen: ['this cannot happen', 'it is happening', 'it already happened'] },
+    { id: 'paradoxmatrix', of: 'paradox', n: 'Paradox: Matrix', r: 1500000000, c: ['#8aeaff', '#ffffff', '#ff2a4a'], d: 'Somebody took the outside off. It has been trying to put itself back together ever since.',
+      sig: 'paradoxmatrix', fx: [],
+      cs: 'paradox', omen: ['this cannot happen', 'so it was taken apart', 'and put back wrong'] },
     { id: 'lastlight', n: 'The Last Light', r: 2500000000, c: ['#fffbe8', '#ffffff', '#ffcf6a'], d: 'When every star has gone out, this one remains.',
       sig: 'lastlight', fx: [],
       cs: 'lastlight', omen: ['every star went out', 'except one', 'except you'] },
@@ -266,6 +270,7 @@
   A.AURAS = AURAS;
   A.AURA = {};
   AURAS.forEach((a) => (A.AURA[a.id] = a));
+  AURAS.forEach((a) => { if (a.of) (A.AURA[a.of].mut = A.AURA[a.of].mut || []).push(a.id); });
   A.AURAS_SORTED = AURAS.slice().sort((x, y) => y.r - x.r);
   A.AURAS_BY_RARITY = AURAS.slice().sort((x, y) => x.r - y.r);
 })();

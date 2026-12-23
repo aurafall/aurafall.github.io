@@ -122,6 +122,7 @@
     eternity: ['cind', ['#ffffff', '#c8fcff', '#ffd0f8'], '#7af8ff', 'inf', 'breathe', { sub: 'Always Yours' }],
     eventhorizon: ['syn', ['#ffffff', '#ffd08a', '#ff8a1a'], '#ffb84a', 'ring', 'pull', { sub: 'Point of No Return' }],
     primordial: ['ita', 'hue', '#ff7af0', 'rule', 'wave', { hue: [300, 180], sub: 'Before the First Star', sz: 1.1 }],
+    paradoxmatrix: ['cin', ['#ffffff', '#c8f6ff', '#5adcff'], '#ff2a4a', 'brk', 'flip', { st: '#04101c', sub: 'Put Back Wrong' }],
     paradox: ['cin', '#ffffff', '#ff3a6a', 'brk', 'flip', { st: '#000000', sub: 'This Should Not Exist' }],
     lastlight: ['ita', ['#ffffff', '#fff2d0'], '#ffcf6a', 'lamp', 'breathe', { sub: 'The One That Stayed', sz: 1.15 }],
   };
