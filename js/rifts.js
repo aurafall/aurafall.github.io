@@ -218,11 +218,8 @@
     return c0;
   }
   const seg = G3.box(1.28, 0.36, 0.36), knob = G3.crystal(5, 0.42, 0.5, 0.5), shardM = G3.crystal(5, 0.55, 0.92, 0.72), bigM = G3.crystal(6, 0.82, 1.35, 1.05), heart = G3.crystal(6, 0.95, 1.9, 1.2), spike = G3.shard(5, 0.42, 2.7, 1.2), ped = G3.frustum(8, 1.7, 1.25, 0.7), ped2 = G3.frustum(8, 1.1, 0.8, 0.5);
-  X.drawFloor = (ctx, t, lw) => {
-    const px = R.cam.zoom * R.dpr; if (!disc || Math.abs(disc.px - px) > 0.01) disc = buildDisc(px);
-    const [bx, by, bw, bh] = disc.box; ctx.drawImage(disc, CX + bx, CY * R.S + by, bw, bh);
-    const r = X.run; if (!r) return;
-    void lw;
+  function strips(ctx, t) {
+    const r = X.run;
     // marked strips
     for (const s of r.sweeps) {
       if (s.t > 0.4 || s.t < -1.2) continue;
@@ -230,9 +227,20 @@
       path(ctx, [P(al - half, -s.w), P(al + half, -s.w), P(al + half, s.w), P(al - half, s.w)]); ctx.fillStyle = 'rgba(255,110,120,' + (s.t > 0 ? 0.5 : 0.16 + 0.16 * k + 0.08 * Math.sin(t * 20)).toFixed(3) + ')'; ctx.fill(); ctx.lineWidth = 0.12; ctx.strokeStyle = '#ff8a94'; ctx.stroke();
       if (s.t < 0) { path(ctx, [P(al - half, -s.w * k), P(al + half, -s.w * k), P(al + half, s.w * k), P(al - half, s.w * k)]); ctx.fillStyle = 'rgba(255,110,120,0.24)'; ctx.fill(); }
     }
+  }
+  function rings(ctx, over) {
+    const r = X.run;
+    for (const s of r.sh) { const k = Math.min(1, s.t * 2.4), q = (s.big ? 1.25 : 0.9) * k; if (!over) ctx.fillStyle = 'rgba(12,8,36,' + (0.45 * k).toFixed(3) + ')'; ctx.beginPath(); ctx.ellipse(s.x, s.y * R.S, q, q * R.S, 0, 0, TAU); if (!over) ctx.fill(); else { ctx.lineWidth = 0.34; ctx.strokeStyle = '#120a30'; ctx.stroke(); } ctx.lineWidth = over ? 0.16 : 0.12; ctx.strokeStyle = s.c; ctx.stroke(); }
+  }
+  X.drawFloor = (ctx, t, lw) => {
+    const px = R.cam.zoom * R.dpr; if (!disc || Math.abs(disc.px - px) > 0.01) disc = buildDisc(px);
+    const [bx, by, bw, bh] = disc.box; ctx.drawImage(disc, CX + bx, CY * R.S + by, bw, bh);
+    const r = X.run; if (!r) return;
+    void lw;
+    strips(ctx, t);
     // light the arms throw on the floor
     for (const m of r.arms) { const a = r.a + m.o, c = Math.cos(a), q = Math.sin(a), r1 = A.lerp(m.r0, m.r1, m.k); for (const [w, al] of [[0.95, 0.16], [0.5, 0.26]]) { path(ctx, [[CX + c * m.r0 + q * w, (CY + q * m.r0 - c * w) * R.S], [CX + c * r1 + q * w, (CY + q * r1 - c * w) * R.S], [CX + c * r1 - q * w, (CY + q * r1 + c * w) * R.S], [CX + c * m.r0 - q * w, (CY + q * m.r0 + c * w) * R.S]]); ctx.fillStyle = 'rgba(255,120,200,' + al + ')'; ctx.fill(); } }
-    for (const s of r.sh) { const k = Math.min(1, s.t * 2.4), q = (s.big ? 1.25 : 0.9) * k; ctx.fillStyle = 'rgba(12,8,36,' + (0.45 * k).toFixed(3) + ')'; ctx.beginPath(); ctx.ellipse(s.x, s.y * R.S, q, q * R.S, 0, 0, TAU); ctx.fill(); ctx.lineWidth = 0.12; ctx.strokeStyle = s.c; ctx.stroke(); }
+    rings(ctx, false);
   };
   // everything standing on the disc, to be sorted with the player
   X.things = (out, ctx, t, lw, near) => {
@@ -260,11 +268,13 @@
     for (const f of r.fx) { const k = 1 - f.t / f.life; ctx.globalAlpha = Math.min(1, k * 2); const y = R.by(f.y, f.z); if (f.txt) { ctx.font = '700 1.7px "Chakra Petch", sans-serif'; ctx.lineWidth = 0.3; ctx.strokeStyle = 'rgba(14,8,40,0.9)'; ctx.strokeText(f.txt, f.x, y); ctx.fillStyle = f.c; ctx.fillText(f.txt, f.x, y); } else { ctx.fillStyle = f.c; const q = 0.13 + 0.16 * k; ctx.beginPath(); ctx.moveTo(f.x, y - q * 1.5); ctx.lineTo(f.x + q, y); ctx.lineTo(f.x, y + q * 1.5); ctx.lineTo(f.x - q, y); ctx.fill(); } }
     ctx.restore();
   };
-  // shards, beams and crystal rows near you once more, faintly, so no aura can hide them
+  // shards, beams and crystal rows near you once more on top, so no aura can hide them: the bigger auras get
+  // (they grow with rarity) the more solid, with a dark edge to stand out from the light
   X.drawOver = (ctx, t, lw) => {
-    const r = X.run, p = G.player; if (!r || r.res) return;
-    const out = []; X.things(out, ctx, t, lw, (x, y) => Math.abs(x - p.x) < 11 && Math.abs(y - p.y) < 11);
-    ctx.save(); ctx.globalAlpha = 0.62; for (const d of out) d.draw(); ctx.restore();
+    const r = X.run, p = G.player, T = G.aura.tier; if (!r || r.res || T < 2) return;
+    const out = [], big = T >= 4; X.things(out, ctx, t, big ? lw * 1.4 : lw, (x, y) => Math.abs(x - p.x) < 12 && Math.abs(y - p.y) < 12);
+    ctx.save(); ctx.globalAlpha = big ? 0.5 : 0.35; strips(ctx, t); if (big) { ctx.globalAlpha = 0.9; rings(ctx, true); }
+    ctx.globalAlpha = big ? 0.94 : 0.6; for (const d of out) d.draw(); ctx.restore();
   };
   X.blink = () => !!(X.run && X.run.inv > 0 && !X.run.res && Math.floor(X.run.inv * 12) % 2);
   // the cover: slabs of dark closing like a crack healing
