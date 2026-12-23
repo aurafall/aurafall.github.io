@@ -358,6 +358,31 @@
       { dz: 0.5, bob: 0, lean: 0, look: 0.1, headYaw: -0.24 + 0.14 * sn(t * 0.36), roll: 0.02 * sn(t * 0.9), legL: 1.42, legR: 1.36, legLside: 0.03, legRside: -0.03, armL: 2.62, armLside: 0.1, armR: 2.62, armRside: -0.1 },
       { dz: 0.5, bob: 0, lean: 0.1, look: 0.12, headYaw: 0, roll: 0, legL: 1.2, legR: 1.15, legLside: 0.03, legRside: -0.03, armL: 2.62, armLside: 0.1, armR: 2.62, armRside: -0.1 },
     ],
+    // Lunar Veil: hands up, keeping the threads apart
+    unspooling: (t) => [
+      { dz: 0.1, bob: 0.2, lean: -0.05, look: 0.1, headYaw: 0.2 * sn(t * 0.6), roll: 0.03 * sn(t * 0.9), legL: 0.05, legR: -0.02, legLside: 0.07, legRside: -0.07, armL: 1.7, armLside: 0.6, armR: 1.7, armRside: -0.6 },
+      { dz: 0.1, bob: 0.4, lean: 0.13, look: 0.12, headYaw: 0, roll: 0, legLside: 0.02, legRside: -0.02, armL: -0.7, armLside: 0.5, armR: -0.7, armRside: -0.5 },
+    ],
+    // Bloodthorn: a finger under its chin, the other hand kept well out of reach
+    unafraid: (t) => [
+      { dz: 0, bob: 0, lean: -0.08, look: 0.26 + 0.03 * sn(t * 0.7), headYaw: -0.42 + 0.05 * sn(t * 0.5), roll: 0.08, legL: 0.1, legR: -0.06, legLside: 0.12, legRside: -0.05, armL: -0.62, armLside: -0.16, armR: 2.35 + 0.05 * sn(t * 0.8), armRside: -0.62 },
+      { dz: 0, bob: 0.7, lean: 0.1, look: 0.1, headYaw: -0.2, roll: 0, legLside: 0, legRside: 0, armL: -0.5, armLside: 0.1, armR: 1.9, armRside: -0.4 },
+    ],
+    // Lullaby: face down along the back of it, everything hanging
+    flopped: (t) => [
+      { dz: 2.05, bob: 0, lean: 1.5, look: -0.05, headYaw: 0.9, roll: 0, legL: 0.26, legR: 0.14, legLside: 0.2, legRside: -0.14, armL: 1.5, armLside: 0.3, armR: 1.44, armRside: -0.3 },
+      { dz: 1.95, bob: 0, lean: 1.4, look: 0.1, headYaw: 0.4, roll: 0, legL: -0.12, legR: -0.02, legLside: 0.24, legRside: -0.2, armL: 1.5, armLside: 0.35, armR: 1.44, armRside: -0.4 },
+    ],
+    // Runeweaver: one hand on the dial
+    combination: (t) => [
+      { dz: 0.35, bob: 0, lean: -0.03, look: 0.08, headYaw: -0.2 + 0.05 * sn(t * 0.7), roll: -0.04, legL: 0.18, legR: -0.1, legLside: 0.04, legRside: -0.1, armL: 0.5, armLside: 0.5, armR: 1.55, armRside: -0.42 },
+      { dz: 0.4, bob: 0, lean: 0.22, look: 0.12, headYaw: 0, roll: 0, legL: -0.2, legR: -0.35, legLside: 0.03, legRside: -0.03, armL: -0.4, armLside: 0.45, armR: 1.9, armRside: -0.2 },
+    ],
+    // Nebulite: along for the ride, by one hand
+    intow: (t) => [
+      { dz: 0.9, bob: 0, lean: 0.06 * sn(t * 0.8), look: 0.2, headYaw: -0.24 + 0.1 * sn(t * 0.6), roll: -0.3, legL: -0.12 + 0.16 * sn(t * 1.5), legR: -0.3 + 0.16 * sn(t * 1.5 + 0.9), legLside: 0.1, legRside: -0.02, armL: 0.15, armLside: 0.62 + 0.12 * sn(t * 1.2), armR: 0.12, armRside: -2.55 },
+      { dz: 1, bob: 0, lean: 0.42, look: 0.26, headYaw: 0, roll: -0.12, legL: -0.4 + 0.16 * sn(t * 3), legR: -0.55 + 0.16 * sn(t * 3 + 1), legLside: 0.05, legRside: -0.05, armL: -0.5, armLside: 0.5, armR: 0.12, armRside: -2.75 },
+    ],
     inverted: (t) => [
       { dz: 3.4 + 0.12 * sn(t * 1.1), bob: 0, lean: Math.PI, look: 0.25, roll: 0.06 * sn(t * 0.7), legL: 0.08, legR: -0.08, legLside: 0.05, legRside: -0.05, armL: 0.1, armR: 0.1, armLside: 0.35, armRside: -0.35 },
       { dz: 3.4, bob: 0, lean: Math.PI - 0.4, look: 0.1, roll: 0, legL: 0.3, legR: 0.2, legLside: 0.05, legRside: -0.05, armL: 0.5, armR: 0.5, armLside: 0.3, armRside: -0.3 },
@@ -384,8 +409,8 @@
     nocturne: ['hover', 'cosmic'], prismatic: ['stance', 'shine', { rainbow: 1 }], moonlit: ['hover', 'wisp'], solaris: ['stance', 'flame'],
     abyssaltide: ['hover', 'water'], wraith: ['slump', 'smoke'], hexbloom: ['cast', 'leaf'], comet: ['drift', 'shine'],
     cryolith: ['power', 'frost'], pyroclast: ['power', 'flame'], stormcaller: ['reach', 'spark'], seraph: ['angel', 'holy'],
-    nebulite: ['lotus', 'cosmic', { lift: 0 }], runeweaver: ['cast', 'wisp'], bloodthorn: ['menace', 'flame', { c: ['#d81a3a', '#ff8a9a', '#5a0010'] }],
-    lullaby: ['sleep', 'wisp', { w: 1.3, sp: 0.7 }], eventide: ['swinging', 'wisp', { lift: 0, k: 0.4 }], lunarveil: ['angel', 'wisp'],
+    nebulite: ['intow', 'cosmic', { lift: 0, k: 0.4 }], runeweaver: ['combination', 'wisp', { lift: 0, k: 0.4 }], bloodthorn: ['unafraid', 'flame', { lift: 0, k: 0.4, c: ['#d81a3a', '#ff8a9a', '#5a0010'] }],
+    lullaby: ['flopped', 'wisp', { lift: 0, k: 0.4 }], eventide: ['swinging', 'wisp', { lift: 0, k: 0.4 }], lunarveil: ['unspooling', 'wisp', { lift: 0, k: 0.4 }],
     galedancer: ['fandance', 'wisp', { lift: 0, k: 0.4 }], glacierheart: ['oldfriend', 'frost', { lift: 0, k: 0.4 }], voltaiccrown: ['decree', 'spark', { lift: 0, k: 0.4 }],
     monsoon: ['puddles', 'water', { lift: 0, k: 0.4 }], hollowed: ['bereft', 'smoke', { lift: 0, k: 0.4 }], phantasm: ['adored', 'wisp', { lift: 0, k: 0.4 }],
     permafrost: ['adrift', 'frost', { lift: 0, k: 0.4 }], sakuradrift: ['parasol', 'leaf', { lift: 0, k: 0.4 }], obsidian: ['halting', 'smoke', { lift: 0, k: 0.4 }], sandwraith: ['spite', 'sand', { lift: 0, k: 0.4 }],

@@ -16,7 +16,7 @@
   const Char = (A.Char = { GREY, box });
 
   // opts: x,y,z,yaw,walk,walkAmt,t,scale,col,tint,glove,acc,pose,headYaw,alpha,bias
-  // pose: dz, fwd, lean, roll, spin, bob, look (head up), headYaw, legL/legR (+ forward), legLside/legRside
+  // pose: dz, fwd, side, lean, roll, spin, bob, look (head up), headYaw, legL/legR (+ forward), legLside/legRside
   // legLturn/legRturn (turn a raised leg outward: + for the left, - for the right),
   // (+ outward for the left leg, - for the right), armL/armR (+ forward/up), armLside/armRside
   Char.emit = (list, o) => {
@@ -29,8 +29,8 @@
     // pose.bob scales the walking bob (0 for auras that glide instead of walking)
     const bob = (Math.abs(Math.cos(ph)) * 0.14 * amt + Math.sin(t * 1.8) * 0.03 * (1 - amt)) * (pose.bob === undefined ? 1 : pose.bob);
     // pose.lean tips the whole body forward about the hips, pose.roll sideways, pose.spin turns it
-    const fw = pose.fwd || 0, ya = o.yaw || Math.PI / 2;
-    let base = M.chain(M.t(o.x + fw * Math.cos(ya), o.y + fw * Math.sin(ya), (o.z || 0) + bob * s + (pose.dz || 0)), M.rz((o.yaw || Math.PI / 2) - Math.PI / 2 + (pose.spin || 0)), M.s(s));
+    const fw = pose.fwd || 0, sd = pose.side || 0, ya = o.yaw || Math.PI / 2;
+    let base = M.chain(M.t(o.x + fw * Math.cos(ya) - sd * Math.sin(ya), o.y + fw * Math.sin(ya) + sd * Math.cos(ya), (o.z || 0) + bob * s + (pose.dz || 0)), M.rz((o.yaw || Math.PI / 2) - Math.PI / 2 + (pose.spin || 0)), M.s(s));
     if (pose.lean || pose.roll) base = M.chain(base, M.t(0, 0, 2), M.rx(-(pose.lean || 0)), M.ry(pose.roll || 0), M.t(0, 0, -2));
     const col = o.col || GREY;
     const tint = o.tint;
