@@ -871,6 +871,48 @@
   };
 
   // ---------------------------------------------------------------------
+  // UNGODLY — the dark comes apart down the middle, with you on the join; the two sides start to turn
+  // ---------------------------------------------------------------------
+  SC.x_ungodly = (ctx, W, H, p, t) => {
+    const U = Math.min(W, H), cx = W / 2, cy = H * 0.47, Dm = D(W, H), h = A.hash, io = (x) => K.ease(x);
+    const part = E.outCubic(seg(p, 0.13, 0.24)), bend = io(seg(p, 0.42, 0.66)), k = io(seg(p, 0.42, 0.7)), fall = E.inCubic(seg(p, 0.87, 1)), r = lerp(Dm * 1.3, U * 0.4, k) * (1 - 0.96 * fall), rot = E.inCubic(seg(p, 0.42, 1)) * TAU * 3.2;
+    fillBG(ctx, W, H, [[0, '#1c0f38'], [0.55, '#0b0716'], [1, '#040208']], 'r');
+    // everything outside is dragged in toward it
+    if (k > 0.4) { add(ctx); ctx.lineCap = 'round'; for (let i = 0; i < 90; i++) { const u = (h(i * 3.3) + t * (0.3 + 0.5 * h(i * 7.1)) * (1 + 2 * fall)) % 1, a = h(i * 5.7) * TAU + rot * 0.25 + u * 0.7, q = lerp(Dm * 0.72, r * 1.05, u), l = U * (0.03 + 0.09 * h(i)); ctx.strokeStyle = i % 2 ? `rgba(168,116,255,${0.75 * u * k})` : `rgba(255,206,110,${0.75 * u * k})`; ctx.lineWidth = 1 + 2.4 * h(i * 2.3); ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * q, cy + Math.sin(a) * q); ctx.lineTo(cx + Math.cos(a - 0.06) * (q + l), cy + Math.sin(a - 0.06) * (q + l)); ctx.stroke(); } norm(ctx); }
+    if (part > 0) {
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot);
+      const side = (q) => { ctx.beginPath(); ctx.moveTo(0, -r); ctx.ellipse(0, -r / 2, Math.max(0.01, (bend * r) / 2), r / 2, 0, -Math.PI / 2, Math.PI / 2); ctx.ellipse(0, r / 2, Math.max(0.01, (bend * r) / 2), r / 2, 0, -Math.PI / 2, Math.PI / 2, true); ctx.arc(0, 0, r, Math.PI / 2, -Math.PI / 2, q > 0); ctx.closePath(); };
+      for (const q of [-1, 1]) {
+        ctx.save(); side(q); ctx.clip(); ctx.globalAlpha = part;
+        const g = ctx.createLinearGradient(0, 0, q * Math.min(r, W * 0.6), 0); if (q < 0) { g.addColorStop(0, '#2a1160'); g.addColorStop(0.4, '#120a26'); g.addColorStop(1, '#08050f'); } else { g.addColorStop(0, '#ffffff'); g.addColorStop(0.5, '#fff4d8'); g.addColorStop(1, '#ffd58a'); }
+        ctx.fillStyle = g; ctx.fillRect(-r, -r, r * 2, r * 2);
+        // one side rises, the other comes down
+        const X = Math.min(r, W * 0.55), Y = Math.min(r, H * 0.75); for (let i = 0; i < 46; i++) { const x = q * X * h(i * 3.9 + q), u = (h(i * 8.3) + t * (0.12 + 0.35 * h(i * 1.7))) % 1, y = lerp(-Y, Y, q < 0 ? 1 - u : u), l = U * (0.05 + 0.2 * h(i * 6.1)), z = 1 + 3.4 * h(i * 2.9); ctx.fillStyle = q < 0 ? (i % 3 ? 'rgba(138,76,255,0.6)' : 'rgba(224,204,255,0.75)') : i % 3 ? 'rgba(255,176,60,0.55)' : 'rgba(255,255,255,0.95)'; ctx.beginPath(); ctx.moveTo(x - z, y); ctx.lineTo(x, y - l * (q < 0 ? 0.3 : 0.7)); ctx.lineTo(x + z, y); ctx.lineTo(x, y + l * (q < 0 ? 0.7 : 0.3)); ctx.closePath(); ctx.fill(); }
+        ctx.restore();
+      }
+      // the heart each keeps of the other
+      const come = E.outCubic(seg(p, 0.26, 0.42)), or = lerp(U * 0.11, r * 0.17, k) * come;
+      if (or > 0.5) for (const q of [-1, 1]) { const x = lerp(q * W * 0.26, 0, k), y = lerp(0, (q * r) / 2, k), g = ctx.createRadialGradient(x - or * 0.3, y - or * 0.35, or * 0.05, x, y, or); blob(ctx, x, y, or * 2.3, q < 0 ? '#ffe2a0' : '#8a4cff', 0.75); if (q < 0) { g.addColorStop(0, '#ffffff'); g.addColorStop(0.6, '#fff4d8'); g.addColorStop(1, '#ffcf7a'); } else { g.addColorStop(0, '#5a4488'); g.addColorStop(0.3, '#160d28'); g.addColorStop(1, '#06030c'); } ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, or, 0, TAU); ctx.fill(); ctx.lineWidth = Math.max(1.5, or * 0.06); ctx.strokeStyle = q < 0 ? '#ffffff' : '#c8a0ff'; ctx.stroke(); }
+      if (k > 0.3) { ctx.lineWidth = U * 0.012; ctx.strokeStyle = `rgba(255,236,196,${k})`; ctx.beginPath(); ctx.arc(0, 0, r, -Math.PI / 2, Math.PI / 2); ctx.stroke(); ctx.strokeStyle = `rgba(178,124,255,${k})`; ctx.beginPath(); ctx.arc(0, 0, r, Math.PI / 2, -Math.PI / 2); ctx.stroke(); }
+      ctx.restore();
+    }
+    // you, on the join: light where it is dark, dark where it is light
+    const you = seg(p, 0.2, 0.27) * (1 - seg(p, 0.42, 0.5));
+    if (you > 0) {
+      const u = U * 0.062, body = () => { ctx.beginPath(); ctx.rect(-u * 0.55, -u * 3.15, u * 1.1, u * 1.1); ctx.rect(-u, -u * 2, u * 2, u * 2); ctx.rect(-u, 0, u * 0.97, u * 2.05); ctx.rect(u * 0.03, 0, u * 0.97, u * 2.05); }, arm = (q, a) => { ctx.save(); ctx.translate(q * u * 1.04, -u * 1.75); ctx.rotate(-q * a); ctx.beginPath(); ctx.rect(q > 0 ? 0 : -u, -u * 0.25, u, u * 2.05); ctx.fill(); ctx.restore(); };
+      ctx.save(); ctx.globalAlpha = you; ctx.translate(cx, cy + u * 0.5 + Math.sin(t * 1.6) * u * 0.12);
+      for (const q of [-1, 1]) { ctx.save(); ctx.beginPath(); ctx.rect(q < 0 ? -U : 0, -U, U, U * 2); ctx.clip(); ctx.fillStyle = q < 0 ? '#fffaf0' : '#0d0818'; body(); ctx.fill(); arm(q, q < 0 ? 0.5 : 2.2); ctx.restore(); }
+      ctx.restore();
+    }
+    // the join itself
+    const line = E.outCubic(seg(p, 0.03, 0.16)) * (1 - seg(p, 0.44, 0.52));
+    if (line > 0) { const L = H * 0.62 * E.outCubic(seg(p, 0.03, 0.16)), f = Math.floor(t * 16), P = []; for (let i = 0; i <= 16; i++) P.push([cx + (i % 16 ? (h(i * 7.7 + f * 3.1) - 0.5) * U * 0.022 : 0), cy + lerp(-L, L, i / 16)]); add(ctx); ctx.lineJoin = 'round'; for (const [w, c] of [[U * 0.03, `rgba(150,92,255,${0.35 * line})`], [U * 0.014, `rgba(255,200,110,${0.5 * line})`], [U * 0.005, `rgba(255,255,255,${line})`]]) { ctx.lineWidth = w; ctx.strokeStyle = c; ctx.beginPath(); P.forEach((q) => ctx.lineTo(q[0], q[1])); ctx.stroke(); } norm(ctx); }
+    if (fall > 0) { add(ctx); blob(ctx, cx, cy, U * 0.1 + fall * Dm * 0.9, '#ffffff', fall); norm(ctx); }
+    // somewhere dark for the words
+    const g = ctx.createLinearGradient(0, H * 0.64, 0, H * 0.8); g.addColorStop(0, 'rgba(8,5,16,0)'); g.addColorStop(1, 'rgba(8,5,16,0.86)'); ctx.fillStyle = g; ctx.fillRect(0, H * 0.64, W, H * 0.36);
+  };
+
+  // ---------------------------------------------------------------------
   // SUPERNOVA — a red giant boils, shudders, and falls into a point
   // ---------------------------------------------------------------------
   SC.x_supernova = (ctx, W, H, p, t, c, st) => {

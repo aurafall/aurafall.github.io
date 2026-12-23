@@ -43,7 +43,7 @@
         else if (tint.c) c = A.mix(col, tint.c, tint.k === undefined ? 1 : tint.k);
         e = tint.e || 0;
       }
-      const s = { c, a: alpha, e, ol: tint && tint.ol !== undefined ? tint.ol : 0.6, bias: o.bias || 0 };
+      const s = { c, a: alpha, e, ol: tint && tint.ol !== undefined ? tint.ol : 0.6, bias: o.bias || 0, part };
       // tint.lc / tint.lk: the aura lights you in its colour instead of painting you
       if (tint && tint.lk) { s.lk = tint.lk; s.lc = tint.lrainbow ? A.hslRgb(t * 90 + idx * 40, 85, 66) : tint.lc; }
       return s;
@@ -71,8 +71,7 @@
       const up = G.box(1, 1, 1.32);
       R.emit(list, up, M.chain(armLp, M.t(0, 0, -0.41)), st('armL', 3));
       R.emit(list, up, M.chain(armRp, M.t(0, 0, -0.41)), st('armR', 4));
-      emitGlove(list, armLp, gl, -1, alpha, t, o.bias || 0);
-      emitGlove(list, armRp, gl, 1, alpha, t, o.bias || 0);
+      for (const [m, q, p] of [[armLp, -1, 'armL'], [armRp, 1, 'armR']]) { const n = list.length; emitGlove(list, m, gl, q, alpha, t, o.bias || 0); for (let i = n; i < list.length; i++) { list[i].part = p; list[i].glove = 1; } }
     } else {
       R.emit(list, box.limb, armL, st('armL', 3));
       R.emit(list, box.limb, armR, st('armR', 4));

@@ -318,7 +318,7 @@
       f.fill = A.rgb(fillC, a);
       const ol = st.ol === undefined ? 0.62 : st.ol;
       f.stroke = ol ? A.rgb([fillC[0] * ol, fillC[1] * ol, fillC[2] * ol], a) : null;
-      f.close += st.bias || 0;
+      f.close += st.bias || 0; f.part = st.part; f.rgb = fillC;
       list.push(f);
     }
   };

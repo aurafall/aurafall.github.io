@@ -113,6 +113,7 @@
     nullborn: ['space', '#000000', '#ffffff', 'cursor', 'glitch-lite', { st: '#ffffff', lower: 1, sub: '[ colour not found ]' }],
     astralthrone: ['cin', ['#ffffff', '#8aa8ff'], '#8aa8ff', 'const', 'shimmer', { sub: 'Seat of a Thousand Stars' }],
     paradiselost: ['cind', ['#fff4c8', '#ffcf6a', '#ff3a1a'], '#ff6a2a', 'wing', 'flicker', { sub: 'Fallen, Not Forgotten' }],
+    ungodly: ['cin', ['#ffffff', '#ffe6b0', '#b48cff'], '#9a5aff', 'dia', 'breathe', { st: '#140a22', sub: 'Half of Each' }],
     shatterpoint: ['orb', '#f4fcff', '#5affff', 'crack', 'glitch', { sub: 'Where It Broke' }],
     supernova: ['bun', ['#ffffff', '#ffd08a', '#ff8a2a'], '#ffb84a', 'rays', 'nova', { sub: 'The Brightest Death' }],
     fragmented: ['pix', '#19e3a0', '#19e3a0', 'load', 'glitch', { sub: 'still loading', sz: 0.8 }],
