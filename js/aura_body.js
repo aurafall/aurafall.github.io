@@ -508,6 +508,31 @@
       { dz: 0.1, bob: 0, lean: -1.12, look: 0.36, headYaw: 0, roll: 0, legL: 0.6, legR: 0.42, legLside: 0.05, legRside: -0.02, armL: 2.9, armLside: 0.5, armR: 0.5, armRside: -0.5 },
       { dz: 0.1, bob: 0, lean: -1.12, look: 0.36, headYaw: 0, roll: 0, legL: 0.6, legR: 0.42, legLside: 0.05, legRside: -0.02, armL: 2.9, armLside: 0.5, armR: 0.5, armRside: -0.5 },
     ],
+    // Quartz: seconds out
+    sparring: (t) => [
+      { dz: 0.06, bob: 0, lean: 0.1, look: 0.06, headYaw: 0, roll: 0, legL: 0.3, legR: -0.28, legLside: 0.12, legRside: -0.12, armL: 1.95, armLside: -0.38, armR: 1.85, armRside: 0.42 },
+      { dz: 0.06, bob: 1.2, lean: 0.14, look: 0.04, headYaw: 0, roll: 0.03 * sn(t * 7), legLside: 0.03, legRside: -0.03, armL: 1.9 + 0.12 * sn(t * 7), armLside: -0.34, armR: 1.9 - 0.12 * sn(t * 7), armRside: 0.34 },
+    ],
+    // Frostbite: low, with the hands out like claws
+    scorpion: (t) => [
+      { dz: -0.08, bob: 0, lean: 0.42, look: -0.36, headYaw: 0, roll: 0, legL: 0.42, legR: -0.35, legLside: 0.34, legRside: -0.34, armL: 1.55, armLside: 0.62, armR: 1.55, armRside: -0.62 },
+      { dz: -0.06, bob: 0.6, lean: 0.42, look: -0.36, headYaw: 0, roll: 0.05 * sn(t * 6), legLside: 0.24, legRside: -0.24, armL: 1.5 + 0.15 * sn(t * 8), armLside: 0.6, armR: 1.5 - 0.15 * sn(t * 8), armRside: -0.6 },
+    ],
+    // Cinder: arms out, round they go
+    firepoi: () => [
+      { dz: 0.02, bob: 0, lean: 0.02, look: 0.04, headYaw: 0, roll: 0, legL: 0.1, legR: -0.14, legLside: 0.16, legRside: -0.16, armL: 0.2, armLside: 1.5, armR: 0.2, armRside: -1.5 },
+      { dz: 0.02, bob: 1, lean: 0.08, look: 0.02, headYaw: 0, roll: 0, legLside: 0.03, legRside: -0.03, armL: 0.2, armLside: 1.5, armR: 0.2, armRside: -1.5 },
+    ],
+    // Bloom: leaning back under the weight of it
+    armful: (t) => [
+      { dz: 0.02, bob: 0, lean: -0.16, look: 0.12, headYaw: -0.3 + 0.12 * sn(t * 0.7), roll: -0.1 + 0.03 * sn(t * 1.6), legL: 0.16, legR: -0.1, legLside: 0.12, legRside: -0.12, armL: 1.2, armLside: -0.5, armR: 1.35, armRside: 0.05 },
+      { dz: 0.02, bob: 0.9, lean: -0.1, look: 0.1, headYaw: -0.25, roll: -0.06 + 0.04 * sn(t * 7), legLside: 0.05, legRside: -0.05, armL: 1.2, armLside: -0.5, armR: 1.35, armRside: 0.05 },
+    ],
+    // Static: cross-legged on the set
+    telly: (t) => [
+      { dz: 0.94, bob: 0, lean: 0.06, look: 0.12, headYaw: 0, roll: 0, legL: 1.5, legR: 1.5, legLside: -0.42, legRside: 0.42, armL: 0.62, armLside: 0.42, armR: 0.62, armRside: -0.42 },
+      { dz: 0.94, bob: 0, lean: 0.12, look: 0.06, headYaw: 0, roll: 0.05 * sn(t * 7), legL: 1.5, legR: 1.5, legLside: -0.42, legRside: 0.42, armL: 0.4, armLside: 0.6, armR: 0.4, armRside: -0.6 },
+    ],
     inverted: (t) => [
       { dz: 3.4 + 0.12 * sn(t * 1.1), bob: 0, lean: Math.PI, look: 0.25, roll: 0.06 * sn(t * 0.7), legL: 0.08, legR: -0.08, legLside: 0.05, legRside: -0.05, armL: 0.1, armR: 0.1, armLside: 0.35, armRside: -0.35 },
       { dz: 3.4, bob: 0, lean: Math.PI - 0.4, look: 0.1, roll: 0, legL: 0.3, legR: 0.2, legLside: 0.05, legRside: -0.05, armL: 0.5, armR: 0.5, armLside: 0.3, armRside: -0.3 },
@@ -525,9 +550,9 @@
   const WEAR = {
     faint: [null, 'wisp', { k: 0.85 }], dust: [null, 'sand'], spark: [null, 'spark'], ember: [null, 'flame'],
     dewdrop: [null, 'water'], moss: [null, 'leaf'], pebble: [null, 'sand', { k: 0.7 }], breeze: ['drift', 'wisp', { sp: 1.4 }],
-    glint: [null, 'shine'], haze: ['drift', 'wisp', { w: 1.2 }], tide: [null, 'water'], static: [null, 'spark'],
-    bloom: [null, 'leaf'], cinder: [null, 'flame'],
-    frostbite: [null, 'frost'], quartz: [null, 'shine'], firefly: ['hammocked', 'leaf', { c: ['#d8ff7a', '#fffbd0', '#7ab83a'], lift: 0, k: 0.4 }], gilded: ['outofframe', 'shine', { lift: 0, k: 0.4 }],
+    glint: [null, 'shine'], haze: ['drift', 'wisp', { w: 1.2 }], tide: [null, 'water'], static: ['telly', 'spark', { lift: 0, k: 0.4 }],
+    bloom: ['armful', 'leaf', { lift: 0, k: 0.4 }], cinder: ['firepoi', 'flame', { lift: 0, k: 0.4 }],
+    frostbite: ['scorpion', 'frost', { lift: 0, k: 0.4 }], quartz: ['sparring', 'shine', { lift: 0, k: 0.4 }], firefly: ['hammocked', 'leaf', { c: ['#d8ff7a', '#fffbd0', '#7ab83a'], lift: 0, k: 0.4 }], gilded: ['outofframe', 'shine', { lift: 0, k: 0.4 }],
     thornveil: ['unhugged', 'leaf', { lift: 0, k: 0.4 }], riptide: ['tugged', 'water', { lift: 0, k: 0.4 }], drizzle: ['dogwalking', 'water', { lift: 0, k: 0.4 }], copperwire: ['clockwork', 'spark', { lift: 0, k: 0.4 }],
     ashfall: ['warming', 'smoke', { lift: 0, k: 0.4, dark: '#3a3634' }], dune: ['pharaoh', 'sand', { lift: 0, k: 0.4 }], lumen: ['portering', 'shine', { lift: 0, k: 0.4 }], snowglobe: ['bottled', 'frost', { lift: 0, k: 0.4 }],
     verdant: ['nesting', 'leaf', { lift: 0, k: 0.4 }], zephyr: ['windborne', 'wisp', { lift: 0, k: 0.4 }], volt: ['prying', 'spark', { lift: 0, k: 0.4 }],

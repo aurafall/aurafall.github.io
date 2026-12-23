@@ -1,6 +1,6 @@
 'use strict';
 /* Aurafall — hand-built Common signatures: small, each with one idea of its own.
-   Faint, Dust, Spark, Ember, Dewdrop, Moss, Pebble, Breeze, Glint, Haze, Tide, Static, Bloom. */
+   Faint, Dust, Spark, Ember, Dewdrop, Moss, Pebble, Breeze, Glint, Haze, Tide. */
 (function () {
   const A = window.A, TAU = A.TAU, K = A.FX.K, BY = K.BY, S = K.S, C = K.C;
   const SIG = A.FX.SIG;
@@ -392,65 +392,4 @@
     };
   }
 
-  // STATIC — a balloon has stuck itself to your side and won't let go, little sparks snapping between
-  // it and you, and the static has your hair standing straight up.
-  {
-    function balloon(ctx, I, h) {
-      const t = I.t, [bx, by] = bodyPt(h, 0.15, 1.05, 3.0), x = bx + Math.sin(t * 1.2) * 0.08, y = by - 0.4 + Math.sin(t * 1.7) * 0.06;
-      ctx.strokeStyle = '#6a6a7a'; ctx.lineWidth = 0.02; ctx.beginPath(); ctx.moveTo(x, y + 0.55); ctx.bezierCurveTo(x + 0.2, y + 0.9, x - 0.15, y + 1.2, x + 0.05, y + 1.6); ctx.stroke();
-      const g = ctx.createRadialGradient(x - 0.15, y - 0.2, 0.05, x, y, 0.6); g.addColorStop(0, '#ff9ab0'); g.addColorStop(1, '#d83a5a');
-      ctx.fillStyle = g; ctx.strokeStyle = '#7a1a2a'; ctx.lineWidth = 0.035; ctx.beginPath(); ctx.ellipse(x, y, 0.42, 0.52, 0, 0, TAU); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#d83a5a'; ctx.beginPath(); ctx.moveTo(x - 0.07, y + 0.6); ctx.lineTo(x + 0.07, y + 0.6); ctx.lineTo(x, y + 0.5); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.beginPath(); ctx.ellipse(x - 0.17, y - 0.24, 0.08, 0.14, 0.4, 0, TAU); ctx.fill();
-      return [x, y];
-    }
-    function zig(ctx, x0, y0, x1, y1, n, j, seed) { ctx.beginPath(); ctx.moveTo(x0, y0); for (let k = 1; k < n; k++) { const u = k / n; ctx.lineTo(x0 + (x1 - x0) * u + (A.hash(seed + k) - 0.5) * j, y0 + (y1 - y0) * u + (A.hash(seed + k * 7) - 0.5) * j); } ctx.lineTo(x1, y1); ctx.stroke(); }
-    SIG.static = {
-      tint() { return { c: [215, 235, 255], k: 0.15, e: 0.06 }; },
-      light() { return { r: 6, c: '#9fd8ff', f: 0.4 }; },
-      ground(ctx, I, h) { const t = I.t; disc(ctx, h, 2.2, 'rgba(159,216,255,0.35)', 'rgba(159,216,255,0)'); ctx.save(); K.ground(ctx, h.x, h.y, h.z); ctx.strokeStyle = 'rgba(90,138,255,0.55)'; ctx.lineWidth = 0.05; ctx.setLineDash([0.2, 0.15]); ctx.lineDashOffset = t; ctx.beginPath(); ctx.arc(0, 0, 1.7, 0, TAU); ctx.stroke(); ctx.setLineDash([]); ctx.restore(); },
-      front(ctx, I, h) {
-        const t = I.t, f = Math.floor(t * 12), [hx, hy] = bodyPt(h, 0, 0, 4.3);
-        // hair on end
-        ctx.lineCap = 'round';
-        for (let i = 0; i < 6; i++) { const x = hx - 0.45 + i * 0.18, l = 0.35 + A.hash(i + f * 3) * 0.12; ctx.strokeStyle = '#3a4a6a'; ctx.lineWidth = 0.05; zig(ctx, x, hy, x + (i - 2.5) * 0.08, hy - l, 4, 0.1, i * 31 + f); }
-        const [bx, by] = balloon(ctx, I, h), [sx, sy] = bodyPt(h, 0.1, 0.62, 2.6);
-        if ((f % 5) < 2) { ctx.strokeStyle = '#5a8aff'; ctx.lineWidth = 0.06; zig(ctx, sx, sy, bx - 0.35, by + 0.1, 5, 0.22, f * 13); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 0.025; zig(ctx, sx, sy, bx - 0.35, by + 0.1, 5, 0.22, f * 13); }
-        if ((f % 7) === 3) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 0.03; zig(ctx, hx, hy - 0.4, hx + 0.4, hy - 0.8, 3, 0.15, f); }
-        ctx.lineCap = 'butt';
-      },
-    };
-  }
-
-  // BLOOM — a crown of flowers sits on your head. Petals fall from it, but never land: just above the
-  // ground each one stops, turns, and floats back up.
-  {
-    const FL = []; for (let i = 0; i < 8; i++) FL.push([(i / 8) * TAU, ['#ff8fb8', '#ffffff', '#ffc89a', '#ff5a8f'][i % 4]]);
-    function crown(ctx, I, h, front) {
-      const [cx, cy] = [h.x, BY(h.y, h.z + 4.2)];
-      for (const [a0, col] of FL) {
-        const a = a0 + yawOf(h); if ((Math.sin(a) > 0) !== front) continue;
-        const x = cx + Math.cos(a) * 0.62, y = cy + Math.sin(a) * 0.62 * S, sc = 0.85 + 0.15 * Math.sin(a);
-        ctx.fillStyle = '#4a9a3a'; ctx.beginPath(); ctx.ellipse(x + 0.16, y + 0.06, 0.14 * sc, 0.06 * sc, 0.4, 0, TAU); ctx.fill();
-        ctx.fillStyle = col; ctx.strokeStyle = '#b84a7a'; ctx.lineWidth = 0.025; ctx.beginPath();
-        for (let k = 0; k < 5; k++) { const b = (k / 5) * TAU, px = x + Math.cos(b) * 0.11 * sc, py = y + Math.sin(b) * 0.11 * sc; ctx.moveTo(px + 0.09 * sc, py); ctx.arc(px, py, 0.09 * sc, 0, TAU); }
-        ctx.stroke(); ctx.fill(); ctx.fillStyle = '#ffd84a'; ctx.beginPath(); ctx.arc(x, y, 0.05 * sc, 0, TAU); ctx.fill();
-      }
-    }
-    function pUpd(p, dt, I, host) {
-      if (!p.up && p.z < host.z + 0.35) { p.up = 1; p.hold = 0.5; }
-      if (p.up) { if (p.hold > 0) { p.hold -= dt; p.vz *= 0.8; } else p.vz += (0.9 - p.vz) * dt * 2; } else p.vz = -0.8;
-      p.x += (Math.sin(p.age * 2 + p.sw) * 0.4) * dt + p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.rot += dt * (p.up ? 1 : 3);
-    }
-    function pDraw(ctx, p, bx, by, a) { ctx.save(); ctx.translate(bx, by); ctx.rotate(p.rot); ctx.fillStyle = A.rgb(p.c, a); ctx.strokeStyle = A.rgb('#b84a7a', a * 0.6); ctx.lineWidth = 0.02; ctx.beginPath(); ctx.ellipse(0, 0, 0.13, 0.08, 0, 0, TAU); ctx.fill(); ctx.stroke(); ctx.restore(); }
-    SIG.bloom = {
-      plateZ: 6.1,
-      tint() { return { c: [255, 220, 232], k: 0.18, e: 0.06 }; },
-      light() { return { r: 6, c: '#ff8fb8', f: 0.4 }; },
-      update(I, dt, h) { const st = I.st; st.ps = (st.ps || 0) + dt * 5; while (st.ps > 1) { st.ps -= 1; const a = Math.random() * TAU; I.add({ x: h.x + Math.cos(a) * 0.6, y: h.y + Math.sin(a) * 0.5, z: h.z + 4.1, vx: Math.cos(a) * 0.35, vy: Math.sin(a) * 0.3, vz: -0.8, life: 7, c: FL[(Math.random() * 8) | 0][1], upd: pUpd, draw: pDraw }); } },
-      ground(ctx, I, h) { disc(ctx, h, 2.4, 'rgba(255,143,184,0.35)', 'rgba(255,143,184,0)'); },
-      back(ctx, I, h) { crown(ctx, I, h, false); },
-      front(ctx, I, h) { crown(ctx, I, h, true); },
-    };
-  }
 })();
