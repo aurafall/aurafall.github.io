@@ -46,6 +46,9 @@
     if (!A.GLOVE[st.glove] || !st.gloves[st.glove]) st.glove = 'worn';
     for (const id in st.auras) if (!A.AURA[id]) delete st.auras[id];
     for (const id in st.found) if (!A.AURA[id]) delete st.found[id];
+    // what you own is always discovered, and what you wear is always owned: the Equip buttons rely on both
+    for (const id in st.auras) if (st.auras[id] > 0 && !st.found[id]) st.found[id] = Math.max(1, st.rolls | 0);
+    if (!(st.auras[st.equipped] > 0)) { st.equipped = 'faint'; st.auras.faint = st.auras.faint || 1; st.found.faint = st.found.faint || 1; }
     st.buffs = (st.buffs || []).filter((b) => b && b.left > 0);
     const g = st.settings.gfx;
     if (g !== 'auto' && !(g >= 1 && g <= 10)) st.settings.gfx = 'auto';

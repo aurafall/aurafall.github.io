@@ -101,7 +101,8 @@
       });
       if (this.opt.plate && aura && A.Plate && G && G.state.settings.titles !== false) {
         c.setTransform(d, 0, 0, d, 0, 0);
-        A.Plate.draw(c, aura, w / 2, hh * 0.17, A.clamp(w * 0.05, 13, 26) * (0.86 + aura.tier * 0.04), this.t, 1);
+        const ts = A.clamp(Math.min(w * 0.05, hh * 0.12), 10, 26) * (0.86 + aura.tier * 0.04);
+        A.Plate.draw(c, aura, w / 2, Math.max(hh * 0.17, ts * 1.9), ts, this.t, 1); // short previews keep the whole title in view
       }
     }
   }
@@ -684,6 +685,21 @@
     return html;
   };
 
+  // Downloads the page, its scripts and its styles again, past the browser's stored copies, then reloads.
+  // The new page is read first, so files an update added or took away are followed. The save isn't touched.
+  const refreshFiles = (btn, msg) => {
+    if (btn.disabled) return;
+    btn.disabled = true; msg.classList.remove('bad'); msg.textContent = 'Downloading…'; G.save();
+    const get = (u) => fetch(u, { cache: 'reload' }).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r; });
+    get(location.pathname).then((r) => r.text()).then((html) => {
+      const page = new DOMParser().parseFromString(html, 'text/html');
+      const files = $$('script[src], link[rel="stylesheet"]', page).map((e) => new URL(e.getAttribute('src') || e.getAttribute('href'), location.href)).filter((u) => u.origin === location.origin);
+      return Promise.all(files.map((u) => get(u.href)));
+    }).then(() => location.reload(), () => {
+      btn.disabled = false; msg.classList.add('bad'); msg.textContent = 'Couldn\'t download the files. Check your connection and try again.';
+    });
+  };
+
   let storageSel = null, storageTier = -1, indexSel = null, indexTier = -1, bagTab = 'gloves', brewSel = null, forgeSel = null, shopPv = null;
   const PANELS = {
     storage: {
@@ -693,7 +709,7 @@
         const owned = A.AURAS_SORTED.filter((a) => (st.auras[a.id] || 0) > 0);
         const counts = {};
         owned.forEach((a) => (counts[a.tier] = (counts[a.tier] || 0) + 1));
-        if (!storageSel || !st.auras[storageSel]) storageSel = st.equipped;
+        if (!storageSel || !st.auras[storageSel]) storageSel = st.auras[st.equipped] || !owned.length ? st.equipped : owned[0].id;
         const list = owned.filter((a) => storageTier < 0 || a.tier === storageTier);
         body.innerHTML = '<div class="split"><div class="col-list">' + tierTabs(storageTier, counts) +
           '<div class="scroll grid aura-grid">' + list.map((a) => '<button class="acard' + (a.id === storageSel ? ' sel' : '') + (a.id === st.equipped ? ' eq' : '') + '" data-id="' + a.id + '" style="--tc:' + a.tcol + '"><span class="acard-sw" style="background:' + auraSwatch(a) + '"></span><span class="acard-n">' + esc(a.n) + '</span><span class="acard-r">1 in ' + A.fmtShort(a.r) + '</span>' + (st.auras[a.id] > 1 ? '<span class="acard-c">×' + st.auras[a.id] + '</span>' : '') + (a.id === st.equipped ? '<span class="acard-eq">EQ</span>' : '') + '</button>').join('') + (list.length ? '' : '<div class="empty">Nothing in this tier yet.</div>') + '</div>' +
@@ -702,7 +718,6 @@
         const pv = new Preview($('.preview', body), { glove: () => G.glove, plate: true });
         const showDetail = () => {
           const a = A.AURA[storageSel];
-          pv.set(storageSel);
           $('.ad', body).innerHTML = auraDetail(a, true);
           $$('.ad [data-act]', body).forEach((b) => b.addEventListener('click', () => {
             const act = b.dataset.act;
@@ -711,6 +726,7 @@
             if (act === 'releaseDup') G.releaseAura(a.id, st.auras[a.id] - 1);
             UI.rerender();
           }));
+          try { pv.set(storageSel); } catch (e) { pv.inst = null; } // last, so a broken picture can never cost you the buttons
         };
         showDetail();
         $$('.acard', body).forEach((b) => b.addEventListener('click', () => {
@@ -837,6 +853,7 @@
           '<h4>Save</h4><p class="muted">Progress saves to this browser automatically' + (A.Save.ok ? '' : ' <b class="warn">(this browser is blocking storage, so use a save code)</b>') + '. Copy a save code to move it elsewhere.</p>' +
           '<div class="save-row"><button class="btn" data-a="export">Copy save code</button><button class="btn" data-a="import">Load save code</button><button class="btn danger" data-a="reset">Reset progress</button></div>' +
           '<textarea class="code" spellcheck="false" placeholder="Save code appears here, or paste one to load."></textarea><div class="save-msg"></div>' +
+          '<h4>Troubleshooting</h4><div class="set tog-row"><span>Refresh game files<small>For missing buttons or an update that looks half loaded. Progress is kept.</small></span><button class="btn" data-a="refresh">Refresh</button></div><div class="save-msg fresh-msg" role="status"></div>' +
           '<h4>Controls</h4><div class="keys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</span><span><kbd>Space</kbd> roll</span><span><kbd>Q</kbd> auto roll</span><span><kbd>F</kbd> quick roll</span><span><kbd>E</kbd> talk</span><span><kbd>1</kbd>–<kbd>5</kbd> menus</span><span><kbd>Esc</kbd> close / skip</span></div>' +
           '</div></div>';
         // graphics: one slider, 1 to 10; moving it by hand takes over from automatic
@@ -857,7 +874,7 @@
           const v = isNaN(+b.dataset.v) ? b.dataset.v : +b.dataset.v;
           s[seg.dataset.seg] = v; sfx('ui'); $$('button', seg).forEach((x) => x.classList.toggle('on', x === b)); G.applySettings();
         })));
-        const ta = $('.code', body), msg = $('.save-msg:not(.code-msg)', body);
+        const ta = $('.code', body), msg = $('.save-msg:not(.code-msg):not(.fresh-msg)', body);
         const rIn = $('.redeem', body), rMsg = $('.code-msg', body);
         const redeem = () => {
           const r = G.redeem(rIn.value);
@@ -870,6 +887,7 @@
         $$('[data-a]', body).forEach((b) => b.addEventListener('click', () => {
           const a = b.dataset.a;
           if (a === 'redeem') redeem();
+          else if (a === 'refresh') refreshFiles(b, $('.fresh-msg', body));
           else if (a === 'export') {
             ta.value = A.Save.exportCode(G.state); ta.select();
             let ok = false;
