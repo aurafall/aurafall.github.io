@@ -1116,7 +1116,7 @@
   L.wings = {
     passes: ['back', 'front'],
     draw(ctx, l, I, h, pass) {
-      const facingAway = Math.sin(h.yaw || Math.PI / 2) < -0.25;
+      const facingAway = Math.sin(h.yaw === undefined ? Math.PI / 2 : h.yaw) < -0.25;
       if ((pass === 'front') !== facingAway) return;
       const o = l.o, t = I.t, sz = o.sz || 1, type = o.t || 'feather';
       const flap = Math.sin(t * (o.flap || 1.2) * 2) * 0.16;

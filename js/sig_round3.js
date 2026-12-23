@@ -66,7 +66,10 @@
   // anywhere in a box round the anchor
   const box = (x0, x1, y0, y1, z0, z1) => ({ k: 'fn', fn: () => [[A.rnd(x0, x1), A.rnd(y0, y1), A.rnd(z0, z1)], null] });
   // for the files after this one
-  A.FX.SOLID = { add, sub, dot, cross, nrm, lerp3, PJ, dep, CAMV, LT, part, face, limb, paint, shade, curve, dkn, cl, box };
+  // which hand a thing is in: the one furthest from the camera, or (beside) the one that is out to the side of
+  // you on the screen. 1 is the right hand, -1 the left, and it is passed across when you turn round
+  const swap = (I, h, dt, beside) => { const st = I.st, d = K.dirs(h), q = beside ? d.fx * d.fy * 2 : d.fx; if (Math.abs(q) > 0.4) st.hw = q > 0 ? 1 : -1; st.hs += (st.hw - st.hs) * Math.min(1, dt * 9); const k = (st.hs + 1) / 2, p = lerp3(K.hand(h, -1), K.hand(h, 1), k), b = 4 * k * (1 - k); st.hd = [p[0] + d.fx * 0.7 * b, p[1] + d.fy * 0.7 * b, p[2] + 0.5 * b]; return st.hd; };
+  A.FX.SOLID = { swap, add, sub, dot, cross, nrm, lerp3, PJ, dep, CAMV, LT, part, face, limb, paint, shade, curve, dkn, cl, box };
 
   // =====================================================================
   // WINTER'S CROWN — the long winter chose its heir, and what it put on your head was alive once.

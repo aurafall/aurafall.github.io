@@ -5,7 +5,7 @@
 (function () {
   const A = window.A, TAU = A.TAU, K = A.FX.K, BY = K.BY, V = A.FX.V;
   const SIG = A.FX.SIG, sn = Math.sin, cs = Math.cos;
-  const { add, sub, dot, cross, nrm, lerp3, PJ, dep, CAMV, face, limb, paint, shade, curve, part, cl, box, B, mul, tick, floor } = A.FX.SOLID;
+  const { add, sub, dot, cross, nrm, lerp3, PJ, dep, CAMV, face, limb, paint, shade, curve, part, cl, box, B, mul, tick, floor, swap } = A.FX.SOLID;
 
   // =====================================================================
   // OBSIDIAN — volcanic glass with a violent past. It was coming down on you, all of it, red-hot, and
@@ -92,12 +92,12 @@
     // paper: a cream heart, a red band, a pink field, a red hem
     const PAP = (a, b) => (l, f) => A.rgb(A.mix(A.mix(a, b, cl(0.12 + 0.98 * l)), [255, 250, 246], 0.2 * Math.pow(l, 5)));
     const RG = [[0.32, 0.06], [1.05, -0.12], [1.32, -0.2], [2.55, -0.66], [3.08, -0.94], [RC, -1.1]], PC = [PAP([150, 92, 96], [255, 236, 226]), PAP([96, 14, 40], [226, 60, 96]), PAP([168, 72, 112], [255, 186, 212]), PAP([176, 84, 122], [255, 204, 224]), PAP([96, 14, 40], [226, 60, 96])];
-    function build(I, h) {
-      const st = I.st, t = st.t, op = st.up, L = [], hd = K.hand(h, 1), c = [h.x + 0.25 + 0.16 * sn(t * 0.7) + 0.3 * st.yw, h.y - 0.75, h.z + (3 + 5.35 * op) + 0.1 * sn(t * 1.1)], Ax = nrm(sub(c, hd)), U = nrm(cross(Ax, [0.1, 1, 0.05])), W = cross(Ax, U), sp = t * 0.85 + 0.35 * sn(t * 0.6), at = (a, r, z) => add(add(add(c, U, cs(a) * r), W, sn(a) * r), Ax, z); st.c = c; st.Ax = Ax; st.U = U; st.W = W; st.a = sp; const o2 = 0.25 + 0.75 * op;
+    function build(I, h, dt) {
+      const st = I.st, t = st.t, op = st.up, L = [], hd = swap(I, h, dt, true), oy = -0.7 + 0.4 * (hd[1] - h.y) - 0.65 * cl(-K.dirs(h).fy), c = [h.x + 0.4 * (hd[0] - h.x) + 0.16 * sn(t * 0.7) + 0.3 * st.yw, h.y + oy, h.z + 3 + (5.7 - 1.6 * Math.max(0, -oy - 0.55)) * op + 0.1 * sn(t * 1.1)], Ax = nrm(sub(c, hd)), U = nrm(cross(Ax, [0.1, 1, 0.05])), W = cross(Ax, U), sp = t * 0.85 + 0.35 * sn(t * 0.6), at = (a, r, z) => add(add(add(c, U, cs(a) * r), W, sn(a) * r), Ax, z); st.c = c; st.Ax = Ax; st.U = U; st.W = W; st.a = sp; const o2 = 0.25 + 0.75 * op;
       const F = []; for (let i = 0; i < NR; i++) { const a = sp + (i / NR) * TAU, b = a + TAU / NR, m = (a + b) / 2; for (let j = 0; j < RG.length - 1; j++) { const [r0, z0] = RG[j], [r1, z1] = RG[j + 1], s0 = r0 * o2, s1 = r1 * o2, sg = 0.965; const last = j === RG.length - 2; const q = last ? [at(a, s0, z0), at(b, s0, z0), at(b, s1, z1), at(m, s1 * sg, z1 + 0.04), at(a, s1, z1)] : [at(a, s0, z0), at(b, s0, z0), at(b, s1, z1), at(a, s1, z1)]; face(F, q, add(c, Ax, -4), (l, f) => PC[j](l * (i % 2 ? 0.93 : 1), f)); } } L.push({ d: dep(c), y: c[1], F });
       // cap, stick, and the ends of the ribs
-      limb(L, [at(0, 0, -0.04), at(0, 0, 0.2), at(0, 0, 0.5)], [0.42 * o2, 0.34 * o2, 0.03], 8, WD); const top = L.slice(1); for (const g of top) g.d = dep(c) + 2; const S2 = []; limb(S2, [add(hd, Ax, -1), add(hd, Ax, 0.2), at(0, 0, -0.6)], [0.1, 0.1, 0.085], 5, WD); for (const g of S2) { g.y = h.y + 1; g.d = dep(c) - 3; L.push(g); } st.stick = S2; st.rim = Array.from({ length: NR }, (_, i) => at(sp + (i / NR) * TAU, RC * o2 * 1.01, -1.12));
-      L.sort((p, q) => p.d - q.d); st.L = L; st.cut = shade(L); st.tg = (a) => nrm(add(mul(U, -sn(a)), W, cs(a)));
+      limb(L, [at(0, 0, -0.04), at(0, 0, 0.2), at(0, 0, 0.5)], [0.42 * o2, 0.34 * o2, 0.03], 8, WD); const top = L.slice(1); for (const g of top) g.d = dep(c) + 2; const S2 = []; limb(S2, [add(hd, Ax, 0.34), at(0, 0, -0.6)], [0.13, 0.1], 5, WD); limb(S2, [add(hd, Ax, -1.15), add(hd, Ax, -1), add(hd, Ax, -0.4)], [0.16, 0.13, 0.12], 5, WD); st.stick = S2; st.sf = hd[1] > h.y - 0.35; st.rim = Array.from({ length: NR }, (_, i) => at(sp + (i / NR) * TAU, RC * o2 * 1.01, -1.12));
+      L.sort((p, q) => p.d - q.d); st.L = L; st.cut = shade(L.concat(S2)); st.over = new Path2D(); st.over.rect(-1e4, -1e4, 2e4, 2e4); st.rim.forEach((p, i) => { const q = PJ(p); i ? st.over.lineTo(q[0], q[1]) : st.over.moveTo(q[0], q[1]); }); st.over.closePath(); st.tg = (a) => nrm(add(mul(U, -sn(a)), W, cs(a)));
     }
     {
       // one petal, turning over in the air
@@ -114,7 +114,7 @@
     }
     const PP = ['#ffd0e2', '#ffb0d0', '#ff8ab8', '#fff0f6'], rim = (I, h) => { const R = I.st.rim; if (!R) return B(7)(I, h); let i = (Math.random() * NR) | 0; for (let k = 0; k < 4 && R[i][1] > h.y - 0.3 && Math.abs(R[i][0] - h.x) < 2.3; k++) i = (Math.random() * NR) | 0; I.st.rd = I.st.tg(I.st.a + (i / NR) * TAU); return R[i]; }, rd = (I) => I.st.rd || [1, 0, 0];
     const skVfx = () => [
-      { kind: 'draw', solid: 1, draw: (ctx, I, h, pass) => { const st = I.st; if (!st.L) return; const f = pass === 'solidFront'; paint(ctx, st.L, f, h.y); if (f || !st.c) return; const c = PJ(add(st.c, st.Ax, -0.5)), u = [st.U[0], BY(st.U[1], st.U[2])], w = [st.W[0], BY(st.W[1], st.W[2])]; ctx.save(); ctx.transform(u[0], u[1], w[0], w[1], c[0], c[1]); ctx.rotate(st.a); const r = RC * (0.25 + 0.75 * st.up); ctx.drawImage(V.tex('paperprint', '#ffffff'), -r, -r, r * 2, r * 2); ctx.restore(); } },
+      { kind: 'draw', solid: 1, draw: (ctx, I, h, pass) => { const st = I.st; if (!st.L) return; const f = pass === 'solidFront'; if (f === st.sf) { ctx.save(); ctx.clip(st.over, 'evenodd'); paint(ctx, st.stick, null, h.y); ctx.restore(); } paint(ctx, st.L, f, h.y); if (f || !st.c) return; const c = PJ(add(st.c, st.Ax, -0.5)), u = [st.U[0], BY(st.U[1], st.U[2])], w = [st.W[0], BY(st.W[1], st.W[2])]; ctx.save(); ctx.transform(u[0], u[1], w[0], w[1], c[0], c[1]); ctx.rotate(st.a); const r = RC * (0.25 + 0.75 * st.up); ctx.drawImage(V.tex('paperprint', '#ffffff'), -r, -r, r * 2, r * 2); ctx.restore(); } },
       // lit from under, so the paper glows
       { on: 1, side: -1, kind: 'draw', draw: (ctx, I, h, pass) => { const st = I.st; if (pass === 'front' || !st.c) return; const c = PJ(add(st.c, st.Ax, -0.5)), u = [st.U[0], BY(st.U[1], st.U[2])], w = [st.W[0], BY(st.W[1], st.W[2])]; K.add(ctx); ctx.save(); ctx.transform(u[0], u[1], w[0], w[1], c[0], c[1]); const r = RC * 1.02 * st.up, g = ctx.createRadialGradient(0, 0, 0.1, 0, 0, r); g.addColorStop(0, 'rgba(255,206,170,0.62)'); g.addColorStop(0.7, 'rgba(255,130,170,0.4)'); g.addColorStop(1, 'rgba(255,110,160,0.14)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill(); ctx.restore(); const im = V.tex('springmote', '#ffd0a8'); st.rim.forEach((p, i) => { if (i % 2) return; const q = PJ(p), s = 0.22 + 0.06 * sn(st.t * 3 + i); ctx.drawImage(im, q[0] - s, q[1] - s, s * 2, s * 2); }); K.norm(ctx); } },
       { lo: 1, kind: 'glow', side: -1, at: B(5.4), r: 4.4, color: '#ff6aa8', alpha: 0.4, pulse: [0.05, 0.9] },
@@ -129,8 +129,8 @@
       { local: 1, at: B(0), shape: box(-3.9, 3.9, -1.8, 2.2, 0.2, 7.6), rate: 16, prewarm: 3, life: [1.6, 2.8], speed: [0.2, 0.6], dir: 'up', orbit: 0.3, tex: 'springmote', size: [0.03, 0.2, 0.03], sj: [0.5, 1.6], alpha: [0, 1, 0], pick: ['#ffffff', '#ffe0b8', PK], twinkle: 1 },
       { on: 1, kind: 'draw', draw: (ctx, I, h, pass) => { if (pass === 'front') return; const t = I.st.t; ctx.globalCompositeOperation = 'source-over'; floor(ctx, h, V.tex('petalwhirl', '#ff7ab0', ((t * 7) | 0) % 6), 3.8 * I.st.up, 0.5, ((((t * 7) | 0) / 6) | 0) * (TAU / 3)); } },
       { solid: 1, add: 0, local: 1, at: B(0.15), shape: { k: 'ring', r: 3.2, r0: 1.3 }, rate: 13, prewarm: 2, life: [0.9, 1.5], speed: [0.2, 0.8], dir: 'up', orbit: 1.7, tex: 'sakurapetal', fps: 9, size: [0.1, 0.19, 0.16], sj: [0.6, 1.4], alpha: [0, 1, 1, 0], pick: PP, rot: [0, TAU], spin: [-3, 3] },
-      { at: (I, h) => K.hand(h, -1), shape: { k: 'sphere', r: 0.3 }, rate: 7, prewarm: 1, life: [0.7, 1.2], speed: [0.2, 0.6], dir: 'up', tex: 'springmote', size: [0.05, 0.26, 0.05], alpha: [0, 1, 0], pick: ['#ffffff', PK] },
-      { solid: 1, add: 0, at: (I, h) => { const p = K.hand(h, -1); return [p[0], p[1] + 0.1, p[2] + 0.3]; }, rate: 1.4, prewarm: 1, life: [1, 1.5], speed: [0, 0.2], dir: 'down', tex: 'sakurapetal', fps: 3, size: [0.2, 0.24, 0.2], alpha: [0, 1, 1, 0], pick: PP, rot: [0, TAU] },
+      { at: (I, h) => K.hand(h, I.st.hw > 0 ? -1 : 1), shape: { k: 'sphere', r: 0.3 }, rate: 7, prewarm: 1, life: [0.7, 1.2], speed: [0.2, 0.6], dir: 'up', tex: 'springmote', size: [0.05, 0.26, 0.05], alpha: [0, 1, 0], pick: ['#ffffff', PK] },
+      { solid: 1, add: 0, at: (I, h) => { const p = K.hand(h, I.st.hw > 0 ? -1 : 1); return [p[0], p[1] + 0.1, p[2] + 0.3]; }, rate: 1.4, prewarm: 1, life: [1, 1.5], speed: [0, 0.2], dir: 'down', tex: 'sakurapetal', fps: 3, size: [0.2, 0.24, 0.2], alpha: [0, 1, 1, 0], pick: PP, rot: [0, TAU] },
       { at: B(2.3), shape: { k: 'body' }, rate: 8, life: [0.6, 1.1], speed: [0.1, 0.5], dir: 'up', tex: 'springmote', size: [0.03, 0.18, 0.03], alpha: [0, 1, 0], pick: ['#ffffff', PK] },
       ...[1.4, 3.4].map((z, i) => ({ side: -1, kind: 'trail', ribbon: 1, add: 0, solid: 1, tex: 'petalstream', tile: 3, at: (I, h) => [h.x, h.y - 0.4, h.z + z + 0.35 * sn(I.st.t * 4 + i * 2)], time: 1.1, width: [0.5, 1.7, 1.5], color: i ? ['#ffe0ec', '#ffb0d0'] : ['#ffb0d0', '#ff8ab8'], alpha: [0.95, 0.85, 0], when: (I) => I.st.mv })),
       { solid: 1, add: 0, side: -1, at: B(2), shape: { k: 'body' }, rate: 26, life: [0.8, 1.5], speed: [0.4, 1.2], dir: 'out', acc: [0, 0, -0.8], tex: 'sakurapetal', fps: 10, size: [0.12, 0.22, 0.18], sj: [0.6, 1.4], alpha: [0, 1, 1, 0], pick: PP, rot: [0, TAU], spin: [-4, 4], when: (I) => I.st.mv },
@@ -143,10 +143,12 @@
       clearSolid: 0,
       occlude(ctx, I) { if (I.st.cut) { ctx.fillStyle = '#000'; ctx.fill(I.st.cut); } },
       view: { k: 0.66, y: -3 },
-      init(I, st) { st.t = 0; st.up = 0; st.mv = 0; st.yw = 0; st.a = 0; st.L = st.cut = st.c = st.rim = st.rd = st.U = st.W = st.Ax = st.stick = null; },
+      init(I, st) { st.hs = st.hw = 1; st.sf = true; st.over = st.hd = null; st.t = 0; st.up = 0; st.mv = 0; st.yw = 0; st.a = 0; st.L = st.cut = st.c = st.rim = st.rd = st.U = st.W = st.Ax = st.stick = null; },
       tint() { return { c: [255, 176, 206], k: 0.24, e: 0.06, ol: 1.4 }; },
       light() { return { r: 8.8, c: '#ffc0d8', f: 0.46, g: 0.32 }; },
-      update(I, dt, h) { tick(I, dt, h, 0.9); build(I, h); },
+      // one hand up on the stick, whichever is out to the side; the other open, for whatever lands in it
+      pose(I) { const st = I.st, k = (st.hs + 1) / 2, w = st.mv, up = (q) => 2.12 * q + (1.42 - 0.92 * w + 0.05 * sn(st.t * 0.9)) * (1 - q), sd = (q) => 0.12 * q + (0.42 + 0.28 * w) * (1 - q); return { armL: up(1 - k), armLside: sd(1 - k), armR: up(k), armRside: -sd(k), headYaw: -0.24 * st.hs * (1 - w) }; },
+      update(I, dt, h) { tick(I, dt, h, 0.9); build(I, h, dt); },
       ground(ctx, I, h) { ctx.save(); K.ground(ctx, h.x, h.y, h.z); ctx.globalAlpha = 0.95 * I.st.up; ctx.drawImage(V.tex('petalrug', '#ffffff'), -3.9, -3.9, 7.8, 7.8); ctx.restore(); },
       back() {}, front() {},
     };

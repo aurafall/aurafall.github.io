@@ -5,7 +5,7 @@
 (function () {
   const A = window.A, TAU = A.TAU, K = A.FX.K, BY = K.BY, V = A.FX.V;
   const SIG = A.FX.SIG, sn = Math.sin, cs = Math.cos;
-  const { add, sub, dot, cross, nrm, lerp3, PJ, dep, CAMV, face, limb, paint, shade, curve, dkn, cl, box, B, mul, tick, floor } = A.FX.SOLID;
+  const { add, sub, dot, cross, nrm, lerp3, PJ, dep, CAMV, face, limb, paint, shade, curve, dkn, cl, box, B, mul, tick, floor, swap } = A.FX.SOLID;
 
   // =====================================================================
   // STARWEAVER — draws constellations with every step. A needle as long as you are tall goes through
@@ -106,8 +106,8 @@
     const NO = (l, f) => A.rgb(A.mix(A.mix([6, 66, 66], [80, 236, 192], l), [236, 255, 248], 0.55 * Math.pow(l, 4) + 0.2 * Math.pow(1 - f, 2))), SO = (l, f) => A.rgb(A.mix(A.mix([34, 44, 78], [168, 184, 226], l), [236, 244, 255], 0.5 * Math.pow(l, 5) + 0.24 * Math.pow(1 - f, 2))), BS = (l, f) => A.rgb(A.mix(A.mix([48, 36, 26], [214, 178, 110], l), [255, 246, 214], 0.6 * Math.pow(l, 5) + 0.14 * (1 - f)));
     // a needle: a long diamond with a ridge down it, one end of it north
     const needle = (L, c, D, U, len, w, th, dd = 0) => { const S0 = nrm(cross(D, U)), p = (a, s, u) => add(add(add(c, D, a), S0, s), U, u), F = []; for (const e of [1, -1]) { const col = e > 0 ? NO : SO, T = p(e * len, 0, 0); for (const s of [1, -1]) { face(F, [T, p(0, s * w, 0), p(0, 0, th)], c, col); face(F, [T, p(0, s * w, 0), p(0, 0, -th)], c, (l, f) => col(l * 0.8, f)); } } L.push({ d: dep(c) + dd, y: c[1], F }); return [p(len, 0, 0), p(-len, 0, 0)]; };
-    function build(I, h) {
-      const st = I.st, t = st.t, op = st.up, L = [], u = t % PER, n = Math.floor(t / PER); let hd = K.hand(h, 1);
+    function build(I, h, dt) {
+      const st = I.st, t = st.t, op = st.up, L = [], u = t % PER, n = Math.floor(t / PER); let hd = swap(I, h, dt, false);
       // it goes round, hunts, and settles
       const wh = u < 1.6 ? 1 - Math.pow(1 - u / 1.6, 2) : 1, set = u > 1.6 ? 0.5 * Math.exp(-(u - 1.6) * 0.75) * sn((u - 1.6) * 4.4) : 0; st.wild = u < 1.8 ? sn(Math.PI * cl(u / 1.8)) : 0; const th = -0.34 + wh * TAU * 1.5 + n * Math.PI + set + 0.05 * sn(t * 1.3), dip = 0.09 * sn(t * 1.7) + 0.12 * set, D = nrm([cs(th), sn(th) * 0.95, dip]), c = [hd[0], hd[1], hd[2] + 0.95]; st.c = c; const U0 = nrm(sub([0, 0, 1], mul(D, D[2])));
       st.tp = needle(L, c, D, U0, 4.15 * op, 0.62 * op, 0.34, 3); const q = (z) => add(c, U0, z); limb(L, [q(-0.5), q(-0.2)], [0.05, 0.26], 8, BS); limb(L, [q(0.22), q(0.42), q(0.56)], [0.36, 0.28, 0.06], 8, BS); for (const g of L) g.d += 3; st.D = D;
@@ -153,7 +153,7 @@
       { local: 1, at: B(2.7), shape: { k: 'fn', fn: () => { const a = Math.random() * TAU, z = A.rnd(-1.6, 3.4), d = nrm([-cs(a) * 4.2, -sn(a) * 3.4, -z]); return [[cs(a) * 4.2, sn(a) * 3.4, z], d]; } }, rate: 10, prewarm: 1, life: [0.7, 1], speed: [1.6, 2.6], tex: 'homing', stretch: 0.02, size: [0.16, 0.3, 0.12], sj: [0.7, 1.3], alpha: [0, 0.95, 0], pick: [TEAL, '#8ab0ff'] },
       { local: 1, at: B(0), shape: box(-4.2, 4.2, -1.8, 2, 0.2, 9), rate: 14, prewarm: 3, life: [1.6, 2.8], speed: [0.1, 0.4], dir: 'up', tex: 'coldpoint', size: [0.02, 0.18, 0.02], sj: [0.5, 1.6], alpha: [0, 1, 0], pick: CL, twinkle: 1 },
       { at: B(2.3), shape: { k: 'body' }, rate: 9, life: [0.6, 1.1], speed: [0.1, 0.4], dir: 'up', tex: 'coldpoint', size: [0.03, 0.17, 0.03], alpha: [0, 1, 0], pick: CL },
-      { at: (I, h) => K.hand(h, 1), rate: 12, life: [0.3, 0.6], speed: [0.4, 1.2], dir: 'out', tex: 'fieldrun', stretch: 0.12, size: [0.08, 0.2, 0.06], alpha: [0, 1, 0], pick: CL },
+      { at: (I, h) => I.st.hd || K.hand(h, 1), rate: 12, life: [0.3, 0.6], speed: [0.4, 1.2], dir: 'out', tex: 'fieldrun', stretch: 0.12, size: [0.08, 0.2, 0.06], alpha: [0, 1, 0], pick: CL },
       ...[0.9, 2.6, 4.2].map((z, i) => ({ lo: 2, side: -1, kind: 'trail', ribbon: 1, tex: 'needlewake', tile: 3.4, at: (I, h) => [h.x, h.y - 0.4 + 0.5 * sn(i * 2), h.z + z + 0.2 * sn(I.st.t * 5 + i)], time: 0.85, width: [0.4, 1.2, 0.8], color: [['#d8fff2', TEAL], ['#b8c4ff', '#5a6aff'], ['#d8fff2', '#3ac8e0']][i], alpha: [0.95, 0.7, 0], when: (I) => I.st.mv })),
       { solid: 1, add: 0, at: B(0.5), shape: { k: 'disk', r: 1 }, rate: 22, life: [0.5, 1], speed: [0.4, 1.2], dir: 'up', tex: 'ironfiling', stretch: 0.05, size: [0.1, 0.2, 0.12], alpha: [0, 1, 0], pick: ['#b8ffe8'], when: (I) => I.st.mv },
     ];
@@ -165,10 +165,12 @@
       clearSolid: 0,
       occlude(ctx, I) { if (I.st.cut) { ctx.fillStyle = '#000'; ctx.fill(I.st.cut); } },
       view: { k: 0.63, y: -3 },
-      init(I, st) { st.t = 1.6; st.t0 = 0; st.up = 0; st.mv = 0; st.yw = 0; st.wild = 0; st.L = st.cut = st.fl = st.tp = st.sm = st.top = st.ld = null; },
+      init(I, st) { st.hs = st.hw = 1; st.hd = null; st.t = 1.6; st.t0 = 0; st.up = 0; st.mv = 0; st.yw = 0; st.wild = 0; st.L = st.cut = st.fl = st.tp = st.sm = st.top = st.ld = null; },
       tint() { return { c: [128, 236, 212], k: 0.24, e: 0.06, ol: 1.4 }; },
       light() { return { r: 9.2, c: '#a8ffe4', f: 0.46, g: 0.34 }; },
-      update(I, dt, h) { const st = I.st; tick(I, dt, h, 1); st.t0 += dt; st.up = K.ease(Math.min(1, st.t0)); build(I, h); },
+      // the hand under it is the far one, so it goes round behind your head and not across your face
+      pose(I) { const st = I.st, k = (st.hs + 1) / 2, up = (q) => 3.1 * q + 0.2 * (1 - q), sd = (q) => 0.06 * q + (1 - 0.2 * st.mv + 0.08 * sn(st.t * 1.3)) * (1 - q); return { armL: up(1 - k), armLside: sd(1 - k), armR: up(k), armRside: -sd(k) }; },
+      update(I, dt, h) { const st = I.st; tick(I, dt, h, 1); st.t0 += dt; st.up = K.ease(Math.min(1, st.t0)); build(I, h, dt); },
       ground(ctx, I, h) { const dk = dkn(h); ctx.save(); K.ground(ctx, h.x, h.y, h.z); const g = ctx.createRadialGradient(0, 0, 0.3, 0, 0, 4.4); g.addColorStop(0, `rgba(8,26,46,${0.62 - 0.12 * dk})`); g.addColorStop(0.86, `rgba(8,30,50,${0.56 - 0.12 * dk})`); g.addColorStop(1, 'rgba(10,50,60,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 4.4, 0, TAU); ctx.fill(); ctx.restore(); },
       back() {}, front() {},
     };
