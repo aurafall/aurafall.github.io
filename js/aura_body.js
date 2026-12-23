@@ -630,7 +630,7 @@
     umbralchoir: ['maestro', 'smoke', { lift: 0, k: 0.5 }], helios: ['sunward', 'flame', { lift: 0, k: 0.45 }], thousandeyes: ['seer', 'smoke', { lift: 0, k: 0.5 }],
     supernova: ['core', 'flame', { lift: 0, k: 0.6 }], genesis: ['bless', 'holy', { lift: 0, k: 0.32 }], nullborn: ['hollow', 'smoke', { lift: 0 }], astralthrone: ['sovereign', 'cosmic'],
     fragmented: ['tilt', 'glitch'], paradiselost: ['fallen', 'holy'], shatterpoint: ['impact', 'shine'],
-    eventhorizon: ['slump', 'cosmic'], cosmogenesis: ['creator', 'cosmic', { lift: 0 }], empyrean: ['ascend', 'holy', { lift: 0, k: 0.35 }], eternity: ['lotus', 'wisp', { lift: 0, k: 0.5 }],
+    eventhorizon: ['slump', 'cosmic', { lift: 0, k: 0.3 }], cosmogenesis: ['creator', 'cosmic', { lift: 0 }], empyrean: ['ascend', 'holy', { lift: 0, k: 0.35 }], eternity: ['lotus', 'wisp', { lift: 0, k: 0.5 }],
     primordial: ['unborn', 'cosmic', { rainbow: 1, lift: 0 }],
     paradox: ['inverted', 'glitch', { lift: 0 }], lastlight: ['ascend', 'holy', { mantle: 1, lift: 0, k: 0.26, c: ['#ffe0a8', '#fff8e8', '#ffc060'] }],
   };
@@ -640,7 +640,6 @@
     astralthrone: 0.74,
    
    
-    eventhorizon: 0.85,
    
   };
   FX.GS = GS;
