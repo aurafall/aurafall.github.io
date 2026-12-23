@@ -113,7 +113,7 @@
   const els = {};
   UI.init = (game) => {
     G = game;
-    ['h-coins', 'h-luck', 'h-rolls', 'h-speed', 'h-glove', 'h-bname', 'h-bsub', 'h-bluck', 'h-bbar', 'h-bicon', 'h-buffs', 'h-fate', 'h-equipped', 'reel', 'toasts', 'prompt', 'dialog', 'panel', 'panel-wrap', 'b-roll', 'b-auto', 'b-quick', 'minimap', 'mm-label', 'h-dial', 'hud', 'roll-arc', 'roll-dial', 'h-biome', 'h-luckbox'].forEach((id) => (els[id] = document.getElementById(id)));
+    ['h-coins', 'h-luck', 'h-rolls', 'h-speed', 'h-glove', 'h-bname', 'h-bsub', 'h-bluck', 'h-bbar', 'h-bicon', 'h-buffs', 'h-fate', 'h-equipped', 'reel', 'toasts', 'b-talk', 'prompt', 'dialog', 'panel', 'panel-wrap', 'b-roll', 'b-auto', 'b-quick', 'minimap', 'mm-label', 'h-dial', 'hud', 'roll-arc', 'roll-dial', 'h-biome', 'h-luckbox'].forEach((id) => (els[id] = document.getElementById(id)));
     // rail (labels float outside the clipped buttons)
     const tip = document.createElement('div');
     tip.className = 'rail-tip';
@@ -281,6 +281,7 @@
       list.push({ key: 'p' + b.id, img: A.Icons.url('potion', b.id, 44), frac: b.left / b.dur, label: A.fmtTime(b.left), tip: p.n + ' · ' + p.d, col: p.liq[0] });
     }
     if (st.blessLeft > 0) list.push({ key: 'bless', svg: svg('bless'), frac: st.blessLeft / 300, label: A.fmtTime(st.blessLeft), tip: 'Oren\'s Blessing · +25% luck', col: '#9fc0ff' });
+    if (st.riftNext > 1) list.push({ key: 'rift', svg: A.Rifts.ICON, frac: 1, label: 'NEXT ×' + st.riftNext, tip: 'Rift gold · next roll ×' + st.riftNext, col: '#ffd35a' });
     if (st.nextMult > 1) list.push({ key: 'next', img: A.Icons.url('potion', 'oracle', 44), frac: 1, label: 'NEXT ×' + st.nextMult, tip: 'Oracle\'s Tear · next roll ×' + st.nextMult, col: '#d6b8ff' });
     const sig = list.map((b) => b.key).join(',');
     const box = els['h-buffs'];
@@ -309,8 +310,12 @@
 
   // ---------------- prompt ----------------
   UI.updatePrompt = () => {
-    const n = G.nearNpc;
+    const n = G.near;
     const p = els.prompt;
+    // the round touch button says what it will do
+    const tb = els['b-talk'], lbl = A.Fishing.s === 'reel' ? 'PULL' : A.Fishing.s === 'bite' ? 'HOOK' : A.Fishing.busy() ? 'STOP' : n ? n.act || 'TALK' : 'TALK';
+    if (tb && tb._l !== lbl) { tb._l = lbl; tb.textContent = lbl; }
+    if (tb) { tb.classList.toggle('idle', !n && !A.Fishing.busy()); tb.classList.toggle('hot', A.Fishing.hot()); }
     if (!n || G.talking || UI.panelId || A.Cutscene.active()) { p.classList.remove('show'); return; }
     const [sx, sy] = R.toScreen(n.x, n.y, n.z + 6.6);
     if (p.dataset.id !== n.d.id) {
@@ -429,6 +434,12 @@
       c.fillStyle = n.d.col; c.strokeStyle = '#0d0f16'; c.lineWidth = 1.2;
       c.beginPath(); c.arc(tx(n.x), tx(n.y), 3.2, 0, A.TAU); c.fill(); c.stroke();
     }
+    // an open rift, blinking
+    const ro = A.Rifts.open;
+    if (ro) {
+      const x = tx(ro.x), y = tx(ro.y), q = 5 + Math.sin(t * 6) * 1.2;
+      c.fillStyle = '#c9a2ff'; c.strokeStyle = '#150c30'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x, y - q * 1.3); c.lineTo(x + q, y); c.lineTo(x, y + q * 1.3); c.lineTo(x - q, y); c.closePath(); c.fill(); c.stroke();
+    }
     // player arrow
     const p = G.player;
     c.save();
@@ -441,7 +452,7 @@
     c.strokeStyle = 'rgba(236,228,208,0.35)'; c.lineWidth = 1;
     c.strokeRect(tx(v.x0), tx(v.y0 / R.S), (v.x1 - v.x0) * sc, (v.y1 - v.y0) / R.S * sc);
     const near = A.NPC.list.reduce((best, n) => { const dd = Math.hypot(n.x - p.x, n.y - p.y); return dd < best[1] ? [n, dd] : best; }, [null, 1e9]);
-    const lbl = near[0] && near[1] < 14 ? near[0].d.name.split(' ')[0] + '\'s ' + (near[0].d.role.split(' ').pop()) : near[1] > 40 ? 'The Wilds' : 'Fate Plaza';
+    const lbl = near[0] && near[1] < 14 ? near[0].d.place : near[1] > 40 ? 'The Wilds' : 'Fate Plaza';
     if (els['mm-label'].textContent !== lbl) els['mm-label'].textContent = lbl;
   };
 
@@ -586,7 +597,7 @@
   UI.panelId = null;
   UI.togglePanel = (id) => { if (UI.panelId === id) UI.closePanel(); else UI.openPanel(id); };
   UI.openPanel = (id, opt = {}) => {
-    if (A.Cutscene.active()) return;
+    if (A.Cutscene.active() || A.Rifts.inside) return;
     if (G.talking) G.endTalk(true);
     UI.panelId = id;
     UI.panelOpt = opt;
@@ -782,7 +793,7 @@
       title: 'Satchel', kicker: () => 'Gloves, potions & materials',
       render(body) {
         const st = G.state;
-        const tabs = '<div class="tabs"><button data-tab="gloves" class="' + (bagTab === 'gloves' ? 'on' : '') + '">Gloves</button><button data-tab="potions" class="' + (bagTab === 'potions' ? 'on' : '') + '">Potions</button><button data-tab="mats" class="' + (bagTab === 'mats' ? 'on' : '') + '">Materials</button></div>';
+        const tabs = '<div class="tabs"><button data-tab="gloves" class="' + (bagTab === 'gloves' ? 'on' : '') + '">Gloves</button><button data-tab="potions" class="' + (bagTab === 'potions' ? 'on' : '') + '">Potions</button><button data-tab="mats" class="' + (bagTab === 'mats' ? 'on' : '') + '">Materials</button><button data-tab="fish" class="' + (bagTab === 'fish' ? 'on' : '') + '">Fish</button></div>';
         let inner = '';
         if (bagTab === 'gloves') {
           const own = A.GLOVES.filter((g) => st.gloves[g.id]);
@@ -793,6 +804,8 @@
         } else if (bagTab === 'potions') {
           const own = A.POTIONS.filter((p) => st.pots[p.id] > 0);
           inner = '<div class="scroll rows">' + (own.length ? own.map((p) => '<div class="row" style="--tc:' + A.POTION_TIER_COL[p.tier] + '"><div class="row-ic" data-live="potion:' + p.id + '"></div><div class="row-main"><b>' + esc(p.n) + ' <em>×' + st.pots[p.id] + '</em></b><span>' + esc(p.d) + '</span></div><button class="btn primary" data-use="' + p.id + '">Drink</button></div>').join('') : '<div class="empty">No potions. Mirela can brew some.</div>') + '</div>';
+        } else if (bagTab === 'fish') {
+          inner = UI.fishLog();
         } else {
           inner = '<div class="scroll grid mat-grid">' + A.MATS.map((m) => {
             const n = st.mats[m.id] || 0;
@@ -807,25 +820,20 @@
       },
     },
     quests: {
-      title: 'Archive Tasks', kicker: () => 'Lyra Quill, Archivist',
+      title: 'Tasks', kicker: () => 'Lyra Quill, Archivist',
       render(body) {
         const st = G.state;
         const active = G.activeQuests();
         const done = A.QUESTS.filter((q) => st.quests[q.id]);
-        const rw = (r) => {
-          const out = [];
-          if (r.coins) out.push('<span class="rw">' + svg('coin') + A.fmt(r.coins) + '</span>');
-          if (r.mats) for (const id in r.mats) out.push('<span class="rw"><img src="' + A.Icons.url('mat', id, 24) + '" alt="">' + esc(A.MAT[id].n) + ' ×' + r.mats[id] + '</span>');
-          if (r.pots) for (const id in r.pots) out.push('<span class="rw"><img src="' + A.Icons.url('potion', id, 24) + '" alt="">' + esc(A.POTION[id].n) + ' ×' + r.pots[id] + '</span>');
-          return out.join('');
-        };
-        body.innerHTML = '<div class="single"><div class="scroll quest-list">' +
+        const rw = UI.rewardHtml;
+        body.innerHTML = '<div class="single"><div class="scroll quest-list">' + UI.dailyHtml() +
           (active.length ? active.map((q, i) => {
             const p = Math.min(q.goal, G.questProgress(q)), ready = p >= q.goal;
             return '<div class="quest' + (ready ? ' ready' : '') + '" style="animation-delay:' + i * 0.06 + 's"><div class="q-num">' + String(A.QUESTS.indexOf(q) + 1).padStart(2, '0') + '</div><div class="q-main"><b>' + esc(q.n) + '</b><span>' + esc(q.d) + '</span><div class="q-bar"><i style="width:' + (p / q.goal * 100).toFixed(1) + '%"></i><em>' + (q.kind === 'tier' ? (ready ? 'Done' : 'Not yet') : A.fmt(p) + ' / ' + A.fmt(q.goal)) + '</em></div><div class="q-rw">' + rw(q.reward) + '</div></div><button class="btn ' + (ready ? 'primary' : '') + '" data-claim="' + q.id + '" ' + (ready ? '' : 'disabled') + '>' + (ready ? 'Claim' : 'In progress') + '</button></div>';
           }).join('') : '<div class="empty">Every task is complete. Lyra is speechless, which has never happened before.</div>') +
           (done.length ? '<div class="q-done-h">Completed · ' + done.length + '</div>' + done.map((q) => '<div class="quest done"><div class="q-num">✓</div><div class="q-main"><b>' + esc(q.n) + '</b><span>' + esc(q.d) + '</span></div></div>').join('') : '') +
           '</div></div>';
+        UI.dailyBind(body);
         $$('[data-claim]', body).forEach((b) => b.addEventListener('click', () => { G.claimQuest(A.QUESTS.find((q) => q.id === b.dataset.claim)); UI.rerender(); }));
       },
     },
@@ -847,7 +855,7 @@
           '<div class="save-row"><button class="btn" data-a="export">Copy save code</button><button class="btn" data-a="import">Load save code</button><button class="btn danger" data-a="reset">Reset progress</button></div>' +
           '<textarea class="code" spellcheck="false" placeholder="Save code appears here, or paste one to load."></textarea><div class="save-msg"></div>' +
           '<h4>Troubleshooting</h4><div class="set tog-row"><span>Refresh game files<small>For missing buttons or an update that looks half loaded. Progress is kept.</small></span><button class="btn" data-a="refresh">Refresh</button></div><div class="save-msg fresh-msg" role="status"></div>' +
-          '<h4>Controls</h4><div class="keys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</span><span><kbd>Space</kbd> roll</span><span><kbd>Q</kbd> auto roll</span><span><kbd>F</kbd> quick roll</span><span><kbd>E</kbd> talk</span><span><kbd>1</kbd>–<kbd>5</kbd> menus</span><span><kbd>Esc</kbd> close / skip</span></div>' +
+          '<h4>Controls</h4><div class="keys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</span><span><kbd>Space</kbd> roll</span><span><kbd>Q</kbd> auto roll</span><span><kbd>F</kbd> quick roll</span><span><kbd>E</kbd> talk, fish, enter</span><span><kbd>1</kbd>–<kbd>5</kbd> menus</span><span><kbd>Esc</kbd> close / skip</span></div>' +
           '</div></div>';
         // graphics: one slider, 1 to 10; moving it by hand takes over from automatic
         const gx = $('.gfx', body), gr = $('input', gx), ga = $('[data-gfx]', gx);
@@ -1035,6 +1043,9 @@
     },
   };
   UI.PANELS = PANELS;
+  UI.kit = { $, $$, esc, sfx, biomeSvg, mountLive, costHtml };
+  // a small mark on a menu button: something there is waiting for you
+  UI.dot = (id, on) => { const b = $('#rail button[data-panel="' + id + '"]'); if (b) b.classList.toggle('dotted', !!on); document.body.classList.toggle('has-dot', !!on); };
 
   function gloveChips(g, full) {
     const c = [];
@@ -1046,7 +1057,7 @@
   }
   function matWhere(m) {
     const bs = Object.keys(m.bw);
-    if (!bs.length) return 'Anywhere';
+    if (!bs.length) return m.from || 'Anywhere';
     return (m.w > 0 ? 'Anywhere, more in ' : '') + bs.map((b) => A.Biomes.defs[b].name).join(' / ');
   }
   function mountLive(root) {

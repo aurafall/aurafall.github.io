@@ -613,6 +613,18 @@
         sparkle(c, 30, 74, 3, '#fff1a8', 0.5 + 0.5 * Math.sin(t * 2.6));
         break;
       }
+      case 'riftshard': {
+        c.save(); c.translate(50, 54); c.rotate(-0.22);
+        for (const [dx, dy, k, a, b] of [[-9, 6, -1, '#e4d2ff', '#7a4fe0'], [10, -4, 1, '#d6fbff', '#3f9fd8']]) {
+          const P = [[0, -34], [10 * k, -14], [12 * k, 12], [2 * k, 34], [-4 * k, 12], [2 * k, 4], [-5 * k, -8]];
+          c.beginPath(); P.forEach((p, i) => (i ? c.lineTo(p[0] + dx, p[1] + dy) : c.moveTo(p[0] + dx, p[1] + dy))); c.closePath();
+          c.fillStyle = lin(c, -14, -34, 14, 34, [[0, a], [1, b]]); c.fill(); out();
+          c.strokeStyle = 'rgba(255,255,255,0.6)'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(dx, -30 + dy); c.lineTo(5 * k + dx, -4 + dy); c.lineTo(3 * k + dx, 28 + dy); c.stroke();
+        }
+        c.restore();
+        sparkle(c, 76, 28, 4, '#ffc9ea', 0.5 + 0.5 * Math.sin(t * 2.6)); sparkle(c, 24, 72, 3, '#d6fbff', 0.5 + 0.5 * Math.sin(t * 3 + 1));
+        break;
+      }
       case 'voidember': {
         const fl = (k, s2, col, col2) => {
           c.beginPath();
@@ -770,6 +782,7 @@
     cache.set(key, u);
     return u;
   };
+  I.add = (kind, fn) => { drawer[kind] = fn; };
   const live = new Set();
   I.live = (kind, id, size = 64) => {
     const cv = document.createElement('canvas');

@@ -113,6 +113,19 @@
       case 'blip': tone(arg || 600, t, 0.035, 'triangle', 0.035); break;
       case 'bless': [0, 4, 7, 11, 14].forEach((s, i) => tone(N(72 + s), t + i * 0.09, 1.4, 'sine', 0.06, { rev: 0.9 })); break;
       case 'quest': [0, 4, 7, 12, 16].forEach((s, i) => tone(N(76 + s), t + i * 0.07, 0.5, 'triangle', 0.05, { rev: 0.5 })); break;
+      case 'cast': noise(t, 0.34, 0.14, 'bandpass', 500, 3800, 2, { a: 0.24 }); tone(900, t + 0.05, 0.3, 'sine', 0.02, { to: 2200 }); break;
+      case 'plop': tone(420, t, 0.13, 'sine', 0.16, { to: 130 }); noise(t + 0.01, 0.16, 0.08, 'bandpass', 1500, 500, 1.5); break;
+      case 'nibble': tone(300, t, 0.07, 'sine', 0.07, { to: 210 }); break;
+      case 'bite': tone(N(76), t, 0.1, 'triangle', 0.12); tone(N(83), t + 0.08, 0.22, 'triangle', 0.13, { rev: 0.3 }); noise(t, 0.3, 0.13, 'bandpass', 1200, 420, 1.2); break;
+      case 'hit': tone(N(72 + (arg || 0) * 2), t, 0.14, 'triangle', 0.1, { rev: 0.2 }); noise(t, 0.09, 0.06, 'bandpass', 900, 1600, 2); break;
+      case 'perfect': [0, 7, 12].forEach((s, i) => tone(N(79 + (arg || 0) * 2 + s), t + i * 0.035, 0.24, 'triangle', 0.065, { rev: 0.4 })); break;
+      case 'slip': tone(260, t, 0.16, 'triangle', 0.09, { to: 150 }); noise(t, 0.12, 0.07, 'bandpass', 700, 300, 1.5); break;
+      case 'snap': noise(t, 0.06, 0.24, 'highpass', 3000, 1500, 1); tone(700, t, 0.3, 'triangle', 0.08, { to: 120 }); break;
+      case 'splash': noise(t, 0.55, 0.22, 'bandpass', 1900, 420, 0.8, { rev: 0.2 }); tone(220, t, 0.2, 'sine', 0.12, { to: 90 }); break;
+      case 'riftopen': tone(70, t, 1.8, 'sine', 0.35, { to: 40, rev: 0.4 }); noise(t, 1.3, 0.13, 'bandpass', 300, 4600, 3, { a: 0.9, rev: 0.5 }); [0, 1, 7, 8].forEach((s, i) => tone(N(64 + s), t + 0.35 + i * 0.12, 1.3, 'sine', 0.05, { rev: 1 })); break;
+      case 'shard': tone(N(81 + SCALE[Math.min(SCALE.length - 1, (arg || 0) % SCALE.length)] + 12 * Math.min(1, Math.floor((arg || 0) / SCALE.length))), t, 0.22, 'sine', 0.09, { rev: 0.5 }); tone(3200, t, 0.05, 'triangle', 0.02); break;
+      case 'zap': tone(520, t, 0.28, 'sawtooth', 0.1, { to: 70, lp: 2200 }); noise(t, 0.2, 0.15, 'bandpass', 2600, 400, 1.5); break;
+      case 'spike': noise(t, 0.16, 0.17, 'highpass', 2200, 900, 1); [0, 5, 11].forEach((s, i) => tone(N(84 + s), t + i * 0.02, 0.26, 'triangle', 0.035, { rev: 0.5 })); break;
       case 'biome': [0, 7, 14].forEach((s, i) => tone(N(60 + s), t + i * 0.25, 2.6, 'sine', 0.06, { a: 0.4, rev: 1 })); break;
     }
   };

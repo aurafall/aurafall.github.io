@@ -18,6 +18,7 @@
     { id: 'fractalbit', n: 'Fractal Bit', c: '#19e3a0', c2: '#e83d84', d: 'A piece of the world that didn\'t load properly.', w: 0, bw: { fracture: 12 }, price: 2500 },
     { id: 'dreammote', n: 'Dream Mote', c: '#ffb8e6', c2: '#a98bf0', d: 'Hold it and you can almost remember.', w: 0, bw: { dream: 12 }, price: 2000 },
     { id: 'cosmicdust', n: 'Cosmic Dust', c: '#b48cff', c2: '#2fb8ff', d: 'What the universe sweeps under the rug.', w: 0, bw: { cosmic: 12 }, price: 8000 },
+    { id: 'riftshard', n: 'Rift Shard', c: '#b58cff', c2: '#3a1f8a', d: 'A splinter of the edge between two places.', w: 0, bw: {}, from: 'From rifts', price: 0 },
   ];
   A.MAT = {};
   A.MATS.forEach((m) => (A.MAT[m.id] = m));
@@ -55,6 +56,9 @@
     { id: 'chronoweave', n: 'Chronoweave', tier: 4, luck: 1.3, speed: 0.45, d: 'Ticks quietly. Rolls come a little sooner than they should.',
       style: 'gauntlet', r: { c: '#d9c08a', cuff: '#7a5a2a', gem: '#7dffe0', e: 0.05, ce: 0.2, knuckle: '#fff0c8' }, i: { c: '#d9c08a', c2: '#8a6a32', trim: '#fff0c8', stitch: '#7a5a2a', gem: '#7dffe0', gears: true },
       recipe: { auras: { moonlit: 1, hexbloom: 1 }, mats: { fractalbit: 3, starshard: 6 }, coins: 15000 } },
+    { id: 'riftweaver', n: 'Riftweaver Grip', tier: 5, luck: 1.65, speed: 0.25, fate: 8, d: 'Sewn shut with the edges of closed rifts. Fate charges every 8 rolls.',
+      style: 'claw', r: { c: '#2a1c5c', cuff: '#8fe8ff', gem: '#ff9ed8', e: 0.08, ce: 0.5, knuckle: '#c9a2ff', spikes: '#8fe8ff' }, i: { c: '#2a1c5c', c2: '#130c30', trim: '#8fe8ff', stitch: '#c9a2ff', gem: '#ff9ed8', stars: true },
+      recipe: { mats: { riftshard: 60, starshard: 4 }, coins: 25000 } },
     { id: 'prismheart', n: 'Prismheart Gauntlet', tier: 5, luck: 2.0, speed: 0.2, d: 'Light splits when it touches this, into colours with no names.',
       style: 'gauntlet', rainbow: true, r: { c: '#f2f0ff', cuff: '#c9b8ff', gem: '#ffffff', e: 0.2, ce: 0.5, knuckle: '#ffd1f0', spikes: '#bff0ff' }, i: { c: '#f2f0ff', c2: '#b8b0e0', trim: '#ffffff', stitch: '#ffd1f0', gem: '#ffffff' },
       recipe: { auras: { prismatic: 2, seraph: 1 }, mats: { dreammote: 4, fractalbit: 4 }, coins: 40000 } },

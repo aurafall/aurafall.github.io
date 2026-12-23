@@ -1,6 +1,6 @@
 # Aurafall
 
-An aura-rolling RNG game that runs in the browser. Roll for 103 auras across many biomes, collect gloves and potions, and talk to the villagers of Fate Plaza.
+An aura-rolling RNG game that runs in the browser. Roll for 103 auras across many biomes, collect gloves and potions, and talk to the villagers of Fate Plaza. Between rolls, fish at the pier (25 kinds), run into rifts for a 40-second challenge, and pick up Lyra's daily tasks.
 
 Play it at https://aurafall.github.io
 

@@ -1,7 +1,7 @@
 'use strict';
 /* Aurafall — game state, rolling, input, camera and the render loop. */
 (function () {
-  const A = window.A, R = A.R, M = R.M, W = A.World, B = A.Biomes, CS = A.Cutscene, UI = A.UI, NPC = A.NPC;
+  const A = window.A, R = A.R, M = R.M, W = A.World, B = A.Biomes, CS = A.Cutscene, UI = A.UI, NPC = A.NPC, F = A.Fishing, X = A.Rifts;
   const G = (A.Game = {});
   const sfx = (n, a) => A.Audio && A.Audio.sfx(n, a);
   const cv = document.getElementById('world'), ctx = cv.getContext('2d');
@@ -13,7 +13,7 @@
   G.rolling = false; G.rollT = 0; G.rollDur = 1;
   G.pickups = [];
   G.talking = null;
-  G.nearNpc = null;
+  G.near = null; // what E (or the round button) does here: a villager, the pier, a rift
   const player = (G.player = { x: 0, y: 8, z: 0, vx: 0, vy: 0, yaw: Math.PI / 2, walk: 0, walkAmt: 0 });
   let host = { x: 0, y: 8, z: 0, yaw: Math.PI / 2, moving: 0, faces: [], lw: 0.05 };
   let spirePulse = 0, spireHum = 0;
@@ -129,8 +129,9 @@
     if (bm !== 1) parts.push([B.defs[B.active()].name + (B.isNight() && B.st.weather ? ' at night' : ''), '×' + (+bm.toFixed(3))]);
     const fate = (st.rolls + 1) % G.fateEvery() === 0 ? 2 : 1;
     if (fate > 1) parts.push(['Fate charge', '×2']);
-    const next = st.nextMult || 1;
-    if (next > 1) parts.push(['Oracle\'s Tear', '×' + next]);
+    // an Oracle's Tear or a gold medal from a rift, the bigger one first; the other waits for the roll after
+    const next = Math.max(st.nextMult || 1, st.riftNext || 1);
+    if (next > 1) parts.push([next === st.riftNext ? 'Rift gold' : 'Oracle\'s Tear', '×' + next]);
     return { total: base * bm * fate * next, base, bm, fate, next, parts };
   };
   G.speed = () => {
@@ -157,7 +158,7 @@
     const aura = forced ? A.AURA[forced] : pickAura(L.total);
     state.rolls++;
     if (B.isNight()) state.nightRolls++;
-    if (state.nextMult > 1) state.nextMult = 1;
+    if (L.next > 1) { if (L.next === state.riftNext) state.riftNext = 1; else state.nextMult = 1; }
     G.rolling = true; G.rollT = 0; G.rollDur = G.rollTime();
     G.pending = { aura, luck: L.total, fate: L.fate > 1 };
     UI.reelStart(aura, G.rollDur, G.quickOn());
@@ -175,6 +176,7 @@
     if (isNew) state.found[a.id] = state.rolls;
     const coins = A.coinFor(a.r);
     state.coins += coins;
+    A.emit('did', 'rolls', 1); if (a.tier >= 1) A.emit('did', 'uncommon', 1); if (B.isNight()) A.emit('did', 'nightRolls', 1);
     if (a.r > state.stats.bestR) { state.stats.bestR = a.r; state.stats.best = a.id; }
     const cutTier = Math.max(2, state.settings.skipBelow);
     if (a.tier >= cutTier) {
@@ -224,7 +226,7 @@
     if (rc.gloves) for (const id in rc.gloves) if (!st.gloves[id]) return false;
     return true;
   };
-  function consume(rc) {
+  const consume = (G.consume = (rc) => {
     const st = state;
     if (rc.coins) st.coins -= rc.coins;
     if (rc.auras) for (const id in rc.auras) { st.auras[id] -= rc.auras[id]; if (st.auras[id] <= 0) delete st.auras[id]; }
@@ -235,7 +237,13 @@
       if (!st.auras.faint && !best) st.auras.faint = 1;
       G.equipAura(best ? best.id : 'faint', true);
     }
-  }
+  });
+  // rewards of every kind: coins, materials, potions
+  G.grant = (r) => {
+    if (r.coins) state.coins += r.coins;
+    if (r.mats) for (const id in r.mats) state.mats[id] = (state.mats[id] || 0) + r.mats[id];
+    if (r.pots) for (const id in r.pots) state.pots[id] = (state.pots[id] || 0) + r.pots[id];
+  };
   G.craftGlove = (id) => {
     const g = A.GLOVE[id];
     if (state.gloves[id] || !G.canCraft(g.recipe)) { sfx('deny'); return false; }
@@ -266,6 +274,7 @@
     consume(p.recipe);
     state.pots[id] = (state.pots[id] || 0) + 1;
     state.stats.brews++;
+    A.emit('did', 'brews', 1);
     sfx('brew');
     UI.toast('<small>BREWED</small><b>' + A.esc(p.n) + '</b>', { col: p.liq[0], icon: '<img src="' + A.Icons.url('potion', id, 40) + '" alt="">' });
     return true;
@@ -349,6 +358,10 @@
       case 'mats': return st.stats.mats;
       case 'gloves': return st.stats.gloves;
       case 'brews': return st.stats.brews;
+      case 'fish': return st.fish.n;
+      case 'fishKinds': return F.known();
+      case 'rifts': return st.rift.n;
+      case 'riftGold': return st.rift.gold;
       case 'weathers': return Object.keys(st.stats.weathers).length;
       case 'tier': return A.AURA[st.stats.best] && A.AURA[st.stats.best].tier >= q.goal ? q.goal : 0;
     }
@@ -359,10 +372,7 @@
   G.claimQuest = (q) => {
     if (!q || !G.questReady(q)) return;
     state.quests[q.id] = 1;
-    const r = q.reward;
-    if (r.coins) state.coins += r.coins;
-    if (r.mats) for (const id in r.mats) state.mats[id] = (state.mats[id] || 0) + r.mats[id];
-    if (r.pots) for (const id in r.pots) state.pots[id] = (state.pots[id] || 0) + r.pots[id];
+    G.grant(q.reward);
     sfx('quest');
     UI.toast('<small>TASK COMPLETE</small><b>' + A.esc(q.n) + '</b><span>Rewards added to your satchel.</span>', { col: '#e8c76a', icon: UI.svg('quests') });
   };
@@ -375,6 +385,7 @@
         sfx('quest');
       }
     }
+    UI.dot('quests', A.Daily.anyReady() || G.activeQuests().some((q) => G.questReady(q)));
   }
 
   // ---------------- talking ----------------
@@ -392,7 +403,7 @@
   };
 
   // ---------------- save ----------------
-  G.save = () => { state.x = player.x; state.y = player.y; A.Save.save(state); };
+  G.save = () => { const p = X.home() || player; state.x = p.x; state.y = p.y; A.Save.save(state); };
   function adopt(st) {
     state = G.state = st;
     G.glove = A.GLOVE[state.glove] || A.GLOVE.worn;
@@ -525,6 +536,7 @@
           G.pickups.splice(i, 1);
           state.mats[p.id] = (state.mats[p.id] || 0) + 1;
           state.stats.mats++;
+          A.emit('did', 'mats', 1);
           sfx('pickup');
           const m = A.MAT[p.id];
           UI.toast('+1 <b style="color:' + m.c + '">' + A.esc(m.n) + '</b> <em>(' + state.mats[p.id] + ')</em>', { icon: '<img src="' + A.Icons.url('mat', p.id, 40) + '" alt="">', time: 2200, col: m.c });
@@ -537,6 +549,13 @@
 
   // ---------------- input ----------------
   const keys = {};
+  // the one action button: talk on, pull the line, or whatever is next to you
+  function act() {
+    if (G.talking) UI.dialogAdvance();
+    else if (UI.panelId || G.replaying) return;
+    else if (F.busy()) F.press();
+    else if (G.near) G.near.go ? G.near.go() : G.startTalk(G.near);
+  }
   const typing = () => { const a = document.activeElement; return a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT'); };
   window.addEventListener('keydown', (e) => {
     if (typing()) { if (e.key === 'Escape') document.activeElement.blur(); return; }
@@ -551,13 +570,14 @@
       else if (G.talking) UI.dialogAdvance();
       else G.roll();
     } else if (k === 'e') {
-      if (G.talking) UI.dialogAdvance();
-      else if (G.nearNpc && !UI.panelId) G.startTalk(G.nearNpc);
+      if (!e.repeat) act();
     } else if (k === 'escape') {
       if (G.replaying) G.stopReplay();
       else if (CS.active()) CS.skip();
       else if (G.talking) G.endTalk();
       else if (UI.panelId) UI.closePanel();
+      else if (X.inside) X.quit();
+      else if (F.busy()) { if (!F.locked()) F.press(); }
       else UI.openPanel('settings');
     } else if (k === 'q') G.toggleAuto();
     else if (k === 'f') G.toggleQuick();
@@ -601,12 +621,14 @@
   const joyEnd = (e) => { for (const t of e.changedTouches) if (t.identifier === joy.id) { joy.on = false; joy.dx = joy.dy = 0; joyEl.classList.remove('show'); knob.style.transform = ''; } };
   cv.addEventListener('touchend', joyEnd); cv.addEventListener('touchcancel', joyEnd);
   const talkBtn = document.getElementById('b-talk');
-  if (talkBtn) talkBtn.addEventListener('click', () => { if (G.talking) UI.dialogAdvance(); else if (G.nearNpc) G.startTalk(G.nearNpc); });
+  if (talkBtn) talkBtn.addEventListener('click', act);
+  // with a fish on, a click or tap anywhere on the world counts too
+  cv.addEventListener('pointerdown', () => { if (F.hot() && !G.replaying && !UI.panelId) F.press(); });
 
   // ---------------- update ----------------
   function updatePlayer(dt) {
     let ix = 0, iy = 0;
-    const block = G.talking || CS.active() || !G.started;
+    const block = G.talking || (CS.active() && !(X.inside && CS.cur.kind === 'spark')) || !G.started || F.locked() || X.stunned();
     if (!block) {
       if (keys.w || keys.arrowup) iy -= 1;
       if (keys.s || keys.arrowdown) iy += 1;
@@ -620,10 +642,10 @@
     const tx = ix * speed, ty = iy * speed;
     const k = Math.min(1, dt * 12);
     player.vx += (tx - player.vx) * k; player.vy += (ty - player.vy) * k;
-    const [nx, ny] = W.collide(player.x + player.vx * dt, player.y + player.vy * dt, 0.75);
+    const [nx, ny] = (X.inside ? X.collide : W.collide)(player.x + player.vx * dt, player.y + player.vy * dt, 0.75);
     const mv = Math.hypot(nx - player.x, ny - player.y) / Math.max(dt, 1e-4);
     player.x = nx; player.y = ny;
-    const fz = W.floorAt(player.x, player.y);
+    const fz = X.inside ? 0 : W.floorAt(player.x, player.y);
     player.z += (fz - player.z) * Math.min(1, dt * 14);
     const moving = A.clamp(mv / speed, 0, 1);
     player.walkAmt += (moving - player.walkAmt) * Math.min(1, dt * 10);
@@ -636,16 +658,18 @@
     CS.update(rdt);
     B.update(dt);
     updatePlayer(dt);
+    if (G.started) { F.update(dt); X.update(dt); }
     host.x = player.x; host.y = player.y; host.z = player.z; host.yaw = player.yaw; host.moving = player.walkAmt; host.walk = player.walk;
     G.inst.update(dt, host);
-    G.nearNpc = G.started ? NPC.update(dt, player) : (NPC.update(dt, player), null);
+    const npc = NPC.update(dt, player);
+    G.near = !G.started || X.inside || F.busy() ? null : X.near(player) || npc || F.near(player);
     for (const n of NPC.list) {
       const target = G.talking === n ? Math.atan2(player.y - n.y, player.x - n.x) : n.d.yaw;
       n.yaw = A.angLerp(n.yaw, target, Math.min(1, dt * 4));
       if (G.talking === n) n.headYaw *= 0.8;
     }
     if (!G.started) return;
-    updatePickups(dt);
+    if (!X.inside) updatePickups(dt);
     if (G.rolling) {
       G.rollT += rdt;
       UI.reelUpdate(rdt);
@@ -699,6 +723,10 @@
   }
 
   const camS = { x: 0, y: 8, zoom: 20 };
+  let snap = false;
+  // after a jump to somewhere else: put the camera there at once, and start the aura fresh so nothing trails behind
+  G.snapCam = () => { snap = true; };
+  G.freshAura = () => { G.inst = new A.FX.Inst(G.aura, { q: auraQ() }); };
   function updateCamera(rdt, t) {
     let tx = player.x + player.vx * 0.12, ty = player.y + player.vy * 0.12 - 1.2;
     const base = A.clamp(Math.min(R.H / 40, R.W / 52), 12, 34);
@@ -706,12 +734,15 @@
     if (!G.started) {
       const a = t * 0.05;
       tx = Math.cos(a) * 14; ty = Math.sin(a) * 10 + 4; z = base * 0.85;
+    } else if (X.inside) {
+      [tx, ty] = X.cam(); z = X.zoom();
     } else if (G.talking) {
       tx = (player.x + G.talking.x) / 2; ty = (player.y + G.talking.y) / 2 - 1.5; z = base * 1.45;
       // keep the pair above the dialogue box
       ty += (R.H * 0.16) / (z * R.S);
     }
     z *= CS.camZoom();
+    if (snap) { snap = false; camS.x = tx; camS.y = ty; camS.zoom = z; }
     const k = Math.min(1, rdt * (G.talking ? 3.5 : 6));
     camS.x += (tx - camS.x) * k; camS.y += (ty - camS.y) * k; camS.zoom += (z - camS.zoom) * Math.min(1, rdt * 4);
     if (Math.abs(z - camS.zoom) < 0.002) camS.zoom = z; // settle exactly, so cached layers can be reused
@@ -774,10 +805,24 @@
     }
   }
 
+  function drawPlayer(t, lw) {
+    const list = [];
+    const gl = G.glove.rainbow ? Object.assign({}, G.glove.r, { gem: A.toHex(A.hslRgb(t * 90, 80, 70)) }) : G.glove.r;
+    host.rig = A.Char.emit(list, { x: player.x, y: player.y, z: player.z, yaw: player.yaw, walk: player.walk, walkAmt: player.walkAmt, t, tint: G.inst.tint(), glove: gl, pose: F.busy() ? F.pose(G.inst.pose(host), t) : G.inst.pose(host) || undefined });
+    if (F.busy()) F.emitRod(list, host.rig);
+    host.faces = list; host.lw = lw;
+    G.inst.draw(ctx, host, 'back');
+    ctx.lineWidth = lw;
+    if (!X.blink()) R.drawList(ctx, list, lw);
+    G.inst.draw(ctx, host, 'front');
+    ctx.lineWidth = lw;
+  }
+
   function render(t, rdt) {
     resize();
     const Wd = R.W, Hd = R.H, dpr = R.dpr;
     updateCamera(rdt, t);
+    if (X.inside) { renderRift(t, 1 / R.cam.zoom); renderTop(t); return; }
     const fx = B.fx();
     W.cacheTick(R.cam.zoom * dpr);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -814,6 +859,7 @@
       if (!W.drawStaticCached(ctx, o, 1, lw)) { ctx.lineWidth = lw; W.drawStatic(ctx, o, 1); }
     }
     B.drawGroundFX(ctx, v, t);
+    X.drawGround(ctx, t);
     // aura light pool: darkens the ground a touch and tints it so glows read in daylight
     const at = G.aura.tier;
     if (at >= 1) {
@@ -839,17 +885,9 @@
 
     // dynamic objects
     const dyn = [];
-    dyn.push({ key: player.y + 0.01, draw: () => {
-      const list = [];
-      const gl = G.glove.rainbow ? Object.assign({}, G.glove.r, { gem: A.toHex(A.hslRgb(t * 90, 80, 70)) }) : G.glove.r;
-      host.rig = A.Char.emit(list, { x: player.x, y: player.y, z: player.z, yaw: player.yaw, walk: player.walk, walkAmt: player.walkAmt, t, tint: G.inst.tint(), glove: gl, pose: G.inst.pose(host) || undefined });
-      host.faces = list; host.lw = lw;
-      G.inst.draw(ctx, host, 'back');
-      ctx.lineWidth = lw;
-      R.drawList(ctx, list, lw);
-      G.inst.draw(ctx, host, 'front');
-      ctx.lineWidth = lw;
-    } });
+    dyn.push({ key: player.y + 0.01, draw: () => drawPlayer(t, lw) });
+    if (F.busy() || F.fx.length) dyn.push({ key: player.y + 0.02, draw: () => F.draw(ctx, t) });
+    if (X.open) dyn.push({ key: X.open.y, draw: () => X.drawTear(ctx, t, lw) });
     for (const n of NPC.list) {
       if (n.x < v.x0 - 4 || n.x > v.x1 + 4) continue;
       dyn.push({ key: n.y, draw: () => { const list = []; NPC.emit(list, n, G.talking === n); R.drawList(ctx, list, lw); } });
@@ -945,6 +983,7 @@
     const al = G.inst.light();
     lights.push({ x: player.x, y: player.y, z: player.z + 2.4, r: al.r, c: al.c, f: al.f, g: al.g });
     for (const p of G.pickups) lights.push({ x: p.x, y: p.y, z: 1, r: 3.4, c: A.MAT[p.id].c, f: 0.55 });
+    const rl = X.light(); if (rl) lights.push(rl);
     if (spirePulse !== 0) lights.push({ x: sp.x, y: sp.y, z: sp.z, r: 7 + spirePulse * 12, c: '#bcd2ff', f: 0.5 + spirePulse * 0.5 });
     B.drawLighting(ctx, Wd, Hd, dpr, lights, t, nStatic);
     // luminous parts of the aura stay bright through the night, then its floating title
@@ -953,11 +992,42 @@
     G.inst.draw(ctx, host, 'post');
     W.drawLate(ctx, t, v);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (A.Plate && state.settings.titles !== false && !(CS.active() && CS.cur.kind !== 'spark')) A.Plate.world(ctx, G.aura, G.inst, host, t);
+    if (titled() && !F.hot()) A.Plate.world(ctx, G.aura, G.inst, host, t);
+    if (F.s === 'bite' || F.say) { R.worldTransform(ctx); F.drawTop(ctx); }
     B.drawWeather(ctx, Wd, Hd, t, rdt);
     const gl = fx.fracture * 0.5 + (G.inst.glitchAmt || 0);
     B.glitch(ctx, cv, gl, t);
+    renderTop(t);
+  }
+  const titled = () => A.Plate && state.settings.titles !== false && !(CS.active() && CS.cur.kind !== 'spark');
 
+  // inside a rift: the disc, what's on it and you
+  function renderRift(t, lw) {
+    const dpr = R.dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    X.drawBack(ctx, R.W, R.H, t);
+    R.worldTransform(ctx); ctx.lineWidth = lw; ctx.lineJoin = 'round';
+    X.drawFloor(ctx, t, lw);
+    ctx.lineWidth = lw;
+    G.inst.draw(ctx, host, 'ground');
+    A.Char.shadow(ctx, player.x, player.y, 1.5, 0.34);
+    const dyn = [{ key: player.y + 0.01, draw: () => drawPlayer(t, lw) }];
+    X.things(dyn, ctx, t, lw);
+    dyn.sort((a, b) => a.key - b.key);
+    for (const d of dyn) { ctx.lineWidth = lw; d.draw(); }
+    R.worldTransform(ctx); ctx.lineWidth = lw;
+    G.inst.draw(ctx, host, 'post');
+    X.drawOver(ctx, t, lw);
+    X.drawFx(ctx);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (titled()) A.Plate.world(ctx, G.aura, G.inst, host, t);
+  }
+
+  // on top of either: the cover between places, and cutscenes
+  function renderTop() {
+    const Wd = R.W, Hd = R.H, dpr = R.dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    X.drawVeil(ctx, Wd, Hd);
     // overlay canvas: cutscenes. When nothing plays it stays cleared and hidden, so the browser
     // doesn't have to repaint and blend an empty full-screen layer every frame
     const fxOn = CS.active() || !!CS.biomeCard;
@@ -1037,6 +1107,9 @@
     // once faded out, take it out of rendering entirely so its looping animations stop costing frames
     setTimeout(() => { if (ttl.classList.contains('gone')) ttl.style.display = 'none'; }, 1200);
     document.getElementById('hud').classList.remove('hidden');
+    // one notice for people coming back to a changed place
+    if (state.rolls > 0 && !state.seen.pier) setTimeout(() => UI.toast('<small>NEW</small><b>Fishing, rifts and daily tasks</b><span>The map has changed too. The pier is south-west of the plaza, and Lyra has today\'s tasks.</span>', { col: '#7fd6ef', icon: UI.svg('index'), time: 9000, big: true }), 900);
+    state.seen.pier = 1;
     if (state.rolls === 0) {
       const m = A.mobile;
       setTimeout(() => UI.toast('<small>WELCOME</small><b>The Fate Spire is listening</b><span>' + (m ? 'Tap the ROLL button to roll an aura.' : 'Press <kbd>Space</kbd> or the ROLL button to roll an aura.') + '</span>', { col: '#bcd2ff', icon: UI.svg('fate'), time: 7000 }), 600);
@@ -1060,6 +1133,7 @@
     G.inst = new A.FX.Inst(G.aura, { q: auraQ() });
     NPC.init();
     UI.init(G);
+    F.init(G, UI); X.init(G, UI); A.Daily.init(G, UI);
     adopt(state);
     camS.x = player.x; camS.y = player.y;
     document.getElementById('b-begin').addEventListener('click', () => G.begin());

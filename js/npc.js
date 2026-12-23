@@ -9,7 +9,7 @@
 
   N.defs = [
     {
-      id: 'mirela', name: 'Mirela Vey', role: 'Alchemist', col: '#6dff9e', yaw: Math.PI / 2, panel: 'brew', panelLabel: 'Brew',
+      id: 'mirela', name: 'Mirela Vey', role: 'Alchemist', place: 'Mirela\'s Brews', col: '#6dff9e', yaw: Math.PI / 2, panel: 'brew', panelLabel: 'Brew',
       acc: [
         acc('head', G.prism(12, 1.35, 0.1), T(0, 0, 0.68), '#4a2f72'),
         acc('head', G.frustum(10, 0.66, 0.5, 0.18), T(0, 0, 0.8), '#e8c76a', 0.2),
@@ -40,7 +40,7 @@
       },
     },
     {
-      id: 'bram', name: 'Bram Kettleby', role: 'Glovesmith', col: '#ff8a3d', yaw: Math.PI / 2, panel: 'forge', panelLabel: 'Forge',
+      id: 'bram', name: 'Bram Kettleby', role: 'Glovesmith', place: 'Bram\'s Forge', col: '#ff8a3d', yaw: Math.PI / 2, panel: 'forge', panelLabel: 'Forge',
       acc: [
         acc('torso', G.box(1.86, 0.14, 2.9), T(0, 0.55, -0.45), '#6e4a2a'),
         acc('torso', G.box(1.0, 0.16, 0.5), T(0, 0.6, -0.6), '#5a3a20'),
@@ -63,7 +63,7 @@
       },
     },
     {
-      id: 'pip', name: 'Pip Marlow', role: 'Wandering Merchant', col: '#ffd86b', yaw: Math.PI / 2 + 0.3, panel: 'shop', panelLabel: 'Shop',
+      id: 'pip', name: 'Pip Marlow', role: 'Wandering Merchant', place: 'Pip\'s Cart', col: '#ffd86b', yaw: Math.PI / 2 + 0.3, panel: 'shop', panelLabel: 'Shop',
       acc: [
         acc('torso', G.box(1.7, 0.95, 1.9), T(0, -1.0, 0.1), '#8a5a2a'),
         acc('torso', G.box(1.76, 1.0, 0.18), T(0, -1.0, 0.55), '#5e3c1c'),
@@ -82,7 +82,7 @@
       },
     },
     {
-      id: 'oren', name: 'Oren Ashgrove', role: 'Stargazer', col: '#9fc0ff', yaw: Math.PI / 2 + 0.6, panel: 'stars', panelLabel: 'Read the sky',
+      id: 'oren', name: 'Oren Ashgrove', role: 'Stargazer', place: 'Oren\'s Observatory', col: '#9fc0ff', yaw: Math.PI / 2 + 0.6, panel: 'stars', panelLabel: 'Read the sky',
       acc: [
         acc('base', G.frustum(8, 1.32, 1.08, 2.1, Math.PI / 8), T(0, 0, 1.05), '#1d2350'),
         acc('base', G.frustum(8, 1.36, 1.34, 0.18, Math.PI / 8), T(0, 0, 0.12), '#e8c76a', 0.2),
@@ -113,7 +113,7 @@
       },
     },
     {
-      id: 'lyra', name: 'Lyra Quill', role: 'Archivist', col: '#e8c76a', yaw: Math.PI / 2, panel: 'quests', panelLabel: 'Quests',
+      id: 'lyra', name: 'Lyra Quill', role: 'Archivist', place: 'Lyra\'s Archive', col: '#e8c76a', yaw: Math.PI / 2, panel: 'quests', panelLabel: 'Quests',
       acc: [
         acc('torso', G.box(2.24, 0.16, 2.7), T(0, -0.6, -0.3), '#7a2a3a'),
         acc('torso', G.box(2.2, 1.14, 0.3), T(0, 0, 0.88), '#7a2a3a'),
@@ -136,6 +136,41 @@
       },
     },
   ];
+  N.defs.push({
+    id: 'tamsin', name: 'Tamsin Reed', role: 'Angler', place: 'The Pier', col: '#7fd6ef', yaw: Math.PI / 2 - 0.2, panel: 'fish', panelLabel: 'Fish',
+    acc: [
+      acc('head', G.prism(12, 1.1, 0.1), T(0, -0.08, 0.7), '#e0c27a'),
+      acc('head', G.frustum(10, 0.78, 0.6, 0.5), T(0, 0, 0.9), '#d6b567'),
+      acc('head', G.frustum(10, 0.8, 0.79, 0.14), T(0, 0, 0.74), '#c8573f'),
+      acc('torso', G.box(1.5, 0.14, 1.7), T(0, 0.56, -0.2), '#3f7f93'),
+      acc('torso', G.box(2.12, 1.12, 0.5), T(0, 0, -0.86), '#3f7f93'),
+      acc('torso', G.box(0.24, 1.16, 1.5), T(0.55, 0, 0.35), '#336a7c'), acc('torso', G.box(0.24, 1.16, 1.5), T(-0.55, 0, 0.35), '#336a7c'),
+      acc('torso', G.box(0.2, 0.08, 0.2), T(0.55, 0.62, 0.5), '#ffd86b', 0.2), acc('torso', G.box(0.2, 0.08, 0.2), T(-0.55, 0.62, 0.5), '#ffd86b', 0.2),
+      acc('torso', G.frustum(8, 0.42, 0.56, 0.9), T(-1.35, 0.1, -0.95), '#a9794c'),
+      acc('torso', G.box(0.14, 0.34, 0.6), CH(T(-1.35, 0.1, -0.35), RY(0.3)), '#9fc4d8'), acc('torso', G.box(0.12, 0.4, 0.4), CH(T(-1.25, 0.1, 0.02), RY(0.3), RX(Math.PI / 4)), '#83a9be'),
+      acc('base', G.frustum(6, 0.12, 0.05, 7.6), CH(T(1.7, 0.55, 3.8), RX(0.06)), '#8a6a48'),
+      acc('base', G.prism(8, 0.28, 0.24), CH(T(1.7, 0.86, 1.5), RX(Math.PI / 2)), '#c9b48e'),
+    ],
+    pose: () => ({ armR: 0.42, armRside: -0.22 }),
+    greet: () => {
+      const F = A.Fishing, s = A.Game.state.fish, B = A.Biomes;
+      if (F.mileReady()) return 'Your log\'s filling up nicely. I put something aside for you. Have a look.';
+      if (!s.n) return 'New face! There\'s a spare rod by the lamp. End of the pier, cast a line, wait for the tug. You\'ll get it.';
+      if (B.defs[B.active()].rare) return 'Look at the water. LOOK at it. Something\'s down there that wasn\'t there this morning. Get a line in!';
+      if (B.has('rain')) return 'Rain! Best noise in the world. The good ones come up for it.';
+      if (B.isNight()) return 'Keep your voice down, the night ones are shy. Except the eel. The eel is just rude.';
+      return A.pick(['Shh. ...Sorry. Habit. What have you got for me?', 'The lake was calm until you walked up. I\'m not saying it\'s you.', 'Fish don\'t care what aura you wear. I like that about them.']);
+    },
+    tree: {
+      start: { choices: [{ t: 'Sell my catch', panel: 'fish' }, { t: 'How do I fish?', go: 'how' }, { t: 'What\'s biting right now?', go: 'now' }, { t: 'Who\'s the Old King?', go: 'king' }, { t: 'See you, Tamsin', close: true }] },
+      how: { text: 'Walk to the end of the pier and cast. When the mark pops up over your head, hook it. Then pull each time the marker crosses the light. Dead centre every time is a clean catch, and those run bigger. Miss too often and it\'s gone.', choices: [{ t: 'Got it', go: 'start' }] },
+      now: { text: () => {
+        const l = A.Fishing.available().filter((x) => x.b), s = A.Game.state.fish.log;
+        return l.length ? 'Right now? ' + l.map((x) => (s[x.id] ? x.n : 'something I won\'t spoil')).filter((x, i, a) => a.indexOf(x) === i).join(', ') + '. You won\'t see those any other time.' : 'Just the regulars. Come back at night, or when the weather turns.';
+      }, choices: [{ t: 'Back', go: 'start' }] },
+      king: { text: 'Biggest thing in this lake. My grandmother hooked him once and he towed her boat to the far bank, slowly, like he was giving her a lift. He bites maybe once in a thousand casts. Any weather. He isn\'t fussy, he\'s just busy.', choices: [{ t: 'I\'ll find him.', go: 'start' }] },
+    },
+  });
   N.byId = {};
   N.defs.forEach((d) => (N.byId[d.id] = d));
 
@@ -184,20 +219,25 @@
   const Q = (id, n, d, kind, goal, reward, extra) => Object.assign({ id, n, d, kind, goal, reward }, extra || {});
   A.QUESTS = [
     Q('q1', 'First Pulls', 'Roll 25 times at the Spire.', 'rolls', 25, { coins: 100, pots: { lucky: 2 } }),
+    Q('q18', 'First Cast', 'Catch a fish at the lake pier, south-west of the plaza.', 'fish', 1, { coins: 150, pots: { lucky: 1 } }),
     Q('q2', 'Collector', 'Discover 8 different auras.', 'discover', 8, { mats: { glimmer: 4, clover: 4 } }),
     Q('q3', 'Forager', 'Gather 10 materials from the ground.', 'mats', 10, { coins: 150 }),
+    Q('q19', 'Into the Crack', 'Finish a rift. One opens every few minutes.', 'rifts', 1, { coins: 300, mats: { riftshard: 2 } }),
     Q('q4', 'A Fitting Pair', 'Forge any glove at Bram\'s.', 'gloves', 1, { coins: 200, pots: { swift: 2 } }),
     Q('q5', 'Uncommon Ground', 'Roll an Uncommon aura or better.', 'tier', 1, { coins: 250 }),
     Q('q6', 'Weather Watcher', 'Witness any weather event.', 'weathers', 1, { mats: { dewpearl: 3, galefeather: 2 } }),
     Q('q7', 'Apprentice Brewer', 'Brew 3 potions with Mirela.', 'brews', 3, { pots: { fortune: 1 } }),
     Q('q8', 'Two Hundred Pulls', 'Roll 200 times.', 'rolls', 200, { coins: 600 }),
     Q('q9', 'Something Rare', 'Roll a Rare aura or better.', 'tier', 2, { coins: 1000, mats: { starshard: 1 } }),
+    Q('q20', 'Ten in the Log', 'Catch 10 kinds of fish.', 'fishKinds', 10, { coins: 2500, pots: { starlight: 1 } }),
     Q('q10', 'Night Owl', 'Roll 50 times at night.', 'nightRolls', 50, { mats: { moonsilk: 3 } }),
     Q('q11', 'Index Keeper', 'Discover 25 different auras.', 'discover', 25, { coins: 1500, pots: { starlight: 1 } }),
+    Q('q21', 'Golden Run', 'Get gold in a rift.', 'riftGold', 1, { coins: 4000, mats: { riftshard: 6 } }),
     Q('q12', 'Thousand Pulls', 'Roll 1,000 times.', 'rolls', 1000, { coins: 3000, pots: { oracle: 1 } }),
     Q('q13', 'Epic Proportions', 'Roll an Epic aura or better.', 'tier', 3, { coins: 5000, pots: { heavenly: 1 } }),
     Q('q14', 'Stormchaser', 'Witness 5 different weathers.', 'weathers', 5, { pots: { lure: 2 } }),
     Q('q15', 'Legend', 'Roll a Legendary aura or better.', 'tier', 4, { coins: 20000, pots: { eclipse: 1 } }),
+    Q('q22', 'Master Angler', 'Catch 20 kinds of fish.', 'fishKinds', 20, { coins: 25000, pots: { eclipse: 1 } }),
     Q('q16', 'Ten Thousand', 'Roll 10,000 times.', 'rolls', 10000, { coins: 30000 }),
     Q('q17', 'Mythmaker', 'Roll a Mythic aura or better.', 'tier', 5, { coins: 100000 }),
   ];
