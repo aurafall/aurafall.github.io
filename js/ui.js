@@ -671,14 +671,14 @@
     const found = st.found[a.id];
     const count = st.auras[a.id] || 0;
     const tier = A.TIERS[a.tier];
-    let html = '<div class="ad-tier" style="color:' + tier.col + '">' + tier.name.toUpperCase() + (a.b ? ' · <span class="ad-native">' + biomeSvg(a.b) + esc(A.Biomes.defs[a.b].name) + ' only</span>' : '') + '</div>' +
-      '<h3 class="ad-name" style="--tc:' + tier.col + '">' + (found ? esc(a.n) : '???') + '</h3>' +
-      '<div class="ad-odds">1 in <b>' + A.fmt(a.r) + '</b></div>' +
-      '<p class="ad-desc">' + (found ? esc(a.d) : 'Not yet discovered. The Spire has not shown you this one.') + '</p>';
-    if (found) html += '<div class="ad-meta"><div><span>Owned</span><b>' + count + '</b></div><div><span>Release value</span><b>' + A.fmt(A.releaseFor(a.r)) + '</b></div></div>';
+    let html = '<div class="inf-tier" style="color:' + tier.col + '">' + tier.name.toUpperCase() + (a.b ? ' · <span class="inf-native">' + biomeSvg(a.b) + esc(A.Biomes.defs[a.b].name) + ' only</span>' : '') + '</div>' +
+      '<h3 class="inf-name" style="--tc:' + tier.col + '">' + (found ? esc(a.n) : '???') + '</h3>' +
+      '<div class="inf-odds">1 in <b>' + A.fmt(a.r) + '</b></div>' +
+      '<p class="inf-desc">' + (found ? esc(a.d) : 'Not yet discovered. The Spire has not shown you this one.') + '</p>';
+    if (found) html += '<div class="inf-meta"><div><span>Owned</span><b>' + count + '</b></div><div><span>Release value</span><b>' + A.fmt(A.releaseFor(a.r)) + '</b></div></div>';
     if (owned && found && count > 0) {
       const eq = st.equipped === a.id;
-      html += '<div class="ad-actions"><button class="btn primary" data-act="equip" ' + (eq ? 'disabled' : '') + '>' + (eq ? 'Equipped' : 'Equip') + '</button>' +
+      html += '<div class="inf-actions"><button class="btn primary" data-act="equip" ' + (eq ? 'disabled' : '') + '>' + (eq ? 'Equipped' : 'Equip') + '</button>' +
         '<button class="btn" data-act="release" ' + (count <= (eq ? 1 : 0) ? 'disabled' : '') + '>Release 1</button>' +
         (count > 1 ? '<button class="btn ghost" data-act="releaseDup">Release extras</button>' : '') + '</div>';
     }
@@ -714,12 +714,12 @@
         body.innerHTML = '<div class="split"><div class="col-list">' + tierTabs(storageTier, counts) +
           '<div class="scroll grid aura-grid">' + list.map((a) => '<button class="acard' + (a.id === storageSel ? ' sel' : '') + (a.id === st.equipped ? ' eq' : '') + '" data-id="' + a.id + '" style="--tc:' + a.tcol + '"><span class="acard-sw" style="background:' + auraSwatch(a) + '"></span><span class="acard-n">' + esc(a.n) + '</span><span class="acard-r">1 in ' + A.fmtShort(a.r) + '</span>' + (st.auras[a.id] > 1 ? '<span class="acard-c">×' + st.auras[a.id] + '</span>' : '') + (a.id === st.equipped ? '<span class="acard-eq">EQ</span>' : '') + '</button>').join('') + (list.length ? '' : '<div class="empty">Nothing in this tier yet.</div>') + '</div>' +
           '<div class="list-foot">' + owned.length + ' kinds · ' + Object.values(st.auras).reduce((s, v) => s + v, 0) + ' auras stored</div></div>' +
-          '<div class="col-detail"><canvas class="preview"></canvas><div class="ad"></div></div></div>';
+          '<div class="col-detail"><canvas class="preview"></canvas><div class="aura-info"></div></div></div>';
         const pv = new Preview($('.preview', body), { glove: () => G.glove, plate: true });
         const showDetail = () => {
           const a = A.AURA[storageSel];
-          $('.ad', body).innerHTML = auraDetail(a, true);
-          $$('.ad [data-act]', body).forEach((b) => b.addEventListener('click', () => {
+          $('.aura-info', body).innerHTML = auraDetail(a, true);
+          $$('.aura-info [data-act]', body).forEach((b) => b.addEventListener('click', () => {
             const act = b.dataset.act;
             if (act === 'equip') { G.equipAura(a.id); sfx('equip'); }
             if (act === 'release') G.releaseAura(a.id, 1);
@@ -758,7 +758,7 @@
               (a.b ? '<span class="icard-b" title="' + esc(A.Biomes.defs[a.b].name) + ' only">' + biomeSvg(a.b) + '</span>' : '') + '</button>';
           }).join('') + '</div>' +
           '<div class="list-foot"><div class="prog"><i style="width:' + (found / A.AURAS.length * 100).toFixed(1) + '%"></i></div>' + found + ' / ' + A.AURAS.length + ' discovered</div></div>' +
-          '<div class="col-detail"><canvas class="preview"></canvas><div class="ad"></div></div></div>';
+          '<div class="col-detail"><canvas class="preview"></canvas><div class="aura-info"></div></div></div>';
         const pv = new Preview($('.preview', body), { glove: () => G.glove, plate: true });
         const show = () => {
           const a = A.AURA[indexSel];
@@ -766,14 +766,14 @@
           let html = auraDetail(a, false);
           if (st.found[a.id]) {
             const rest = all.slice(all.indexOf(a)).filter((x) => x.tier >= 2 && st.found[x.id]).map((x) => x.id);
-            html += '<div class="ad-actions replay-acts">' +
+            html += '<div class="inf-actions replay-acts">' +
               (a.tier >= 2 ? '<button class="btn primary" data-rp="one">' + svg('play') + 'Watch cutscene</button>' : '') +
               (rest.length > (a.tier >= 2 ? 1 : 0) ? '<button class="btn" data-rp="all">' + svg('play') + 'Watch all from here <em>' + rest.length + '</em></button>' : '') + '</div>' +
-              (a.tier < 2 ? '<p class="ad-note">' + esc(A.TIERS[a.tier].name) + ' auras appear without a cutscene.</p>' : '');
-            const ad = $('.ad', body);
+              (a.tier < 2 ? '<p class="inf-note">' + esc(A.TIERS[a.tier].name) + ' auras appear without a cutscene.</p>' : '');
+            const ad = $('.aura-info', body);
             ad.innerHTML = html;
             $$('[data-rp]', ad).forEach((b) => b.addEventListener('click', () => { sfx('ui'); G.replay(b.dataset.rp === 'one' ? [a.id] : rest); }));
-          } else $('.ad', body).innerHTML = html;
+          } else $('.aura-info', body).innerHTML = html;
         };
         show();
         $$('.icard', body).forEach((b) => b.addEventListener('click', () => {
@@ -917,7 +917,7 @@
           const p = A.POTION[brewSel];
           const can = G.canCraft(p.recipe);
           const d = $('.craft-detail', body);
-          d.innerHTML = '<div class="cd-top"><div class="cd-icon" data-live="potion:' + p.id + ':150"></div><div class="cd-info"><div class="ad-tier" style="color:' + A.POTION_TIER_COL[p.tier] + '">POTION</div><h3>' + esc(p.n) + '</h3><p>' + esc(p.d) + '</p><div class="cd-own">In satchel: <b>' + (st.pots[p.id] || 0) + '</b></div></div></div><div class="cd-cost-h">Ingredients</div><div class="costs">' + costHtml(p.recipe) + '</div><div class="ad-actions"><button class="btn primary big" data-brew ' + (can ? '' : 'disabled') + '>Brew</button>' + (st.pots[p.id] ? '<button class="btn" data-drink>Drink one</button>' : '') + '</div>';
+          d.innerHTML = '<div class="cd-top"><div class="cd-icon" data-live="potion:' + p.id + ':150"></div><div class="cd-info"><div class="inf-tier" style="color:' + A.POTION_TIER_COL[p.tier] + '">POTION</div><h3>' + esc(p.n) + '</h3><p>' + esc(p.d) + '</p><div class="cd-own">In satchel: <b>' + (st.pots[p.id] || 0) + '</b></div></div></div><div class="cd-cost-h">Ingredients</div><div class="costs">' + costHtml(p.recipe) + '</div><div class="inf-actions"><button class="btn primary big" data-brew ' + (can ? '' : 'disabled') + '>Brew</button>' + (st.pots[p.id] ? '<button class="btn" data-drink>Drink one</button>' : '') + '</div>';
           mountLive(d);
           const bb = $('[data-brew]', d);
           bb.addEventListener('click', () => {
@@ -953,9 +953,9 @@
           const can = !own && G.canCraft(ch.recipe);
           const on = G.magnetOn();
           const d = $('.craft-detail', body);
-          d.innerHTML = '<div class="cd-top"><div class="cd-icon" data-live="charm:' + id + ':150"></div><div class="cd-info"><div class="ad-tier" style="color:' + ch.c + '">CHARM</div><h3>' + esc(ch.n) + '</h3><p>' + esc(ch.d) + '</p>' +
+          d.innerHTML = '<div class="cd-top"><div class="cd-icon" data-live="charm:' + id + ':150"></div><div class="cd-info"><div class="inf-tier" style="color:' + ch.c + '">CHARM</div><h3>' + esc(ch.n) + '</h3><p>' + esc(ch.d) + '</p>' +
             '<div class="chips"><span class="chip" style="--cc:' + ch.c + '">' + esc(ch.fx) + '</span></div>' + (own ? '<div class="cd-own">Status: <b>' + (on ? 'Pulling materials' : 'Switched off') + '</b></div>' : '') + '</div></div>' +
-            '<div class="cd-cost-h">Cost</div><div class="costs">' + costHtml(ch.recipe) + '</div><div class="ad-actions">' + (own ? '<button class="btn' + (on ? '' : ' primary') + '" data-mag>' + (on ? 'Switch off' : 'Switch on') + '</button>' : '<button class="btn primary big" data-forge ' + (can ? '' : 'disabled') + '>Forge</button>') + '</div>';
+            '<div class="cd-cost-h">Cost</div><div class="costs">' + costHtml(ch.recipe) + '</div><div class="inf-actions">' + (own ? '<button class="btn' + (on ? '' : ' primary') + '" data-mag>' + (on ? 'Switch off' : 'Switch on') + '</button>' : '<button class="btn primary big" data-forge ' + (can ? '' : 'disabled') + '>Forge</button>') + '</div>';
           mountLive(d);
           const fb = $('[data-forge]', d);
           if (fb) fb.addEventListener('click', () => {
@@ -974,9 +974,9 @@
           const cur = G.glove;
           const cmp = (v, w, pct) => '<b class="' + (v > w ? 'up' : v < w ? 'down' : '') + '">' + (pct ? '+' + Math.round(v * 100) + '%' : v) + '</b>';
           const d = $('.craft-detail', body);
-          d.innerHTML = '<div class="cd-top"><div class="cd-icon" data-live="glove:' + g.id + ':150"></div><div class="cd-info"><div class="ad-tier" style="color:' + A.GLOVE_TIER_COL[g.tier] + '">GLOVE · TIER ' + (g.tier + 1) + '</div><h3>' + esc(g.n) + '</h3><p>' + esc(g.d) + '</p>' +
+          d.innerHTML = '<div class="cd-top"><div class="cd-icon" data-live="glove:' + g.id + ':150"></div><div class="cd-info"><div class="inf-tier" style="color:' + A.GLOVE_TIER_COL[g.tier] + '">GLOVE · TIER ' + (g.tier + 1) + '</div><h3>' + esc(g.n) + '</h3><p>' + esc(g.d) + '</p>' +
             '<div class="stat-cmp"><div><span>Luck</span>' + cmp(g.luck, cur.luck, true) + '</div><div><span>Speed</span>' + cmp(g.speed, cur.speed, true) + '</div><div><span>Fate</span>' + cmp(g.fate || 10, cur.fate || 10) + '</div></div><div class="chips">' + gloveChips(g, true) + '</div></div></div>' +
-            '<div class="cd-cost-h">Materials · auras are consumed</div><div class="costs">' + costHtml(g.recipe) + '</div><div class="ad-actions">' + (own ? '<button class="btn" data-wear ' + (st.glove === g.id ? 'disabled' : '') + '>' + (st.glove === g.id ? 'Wearing' : 'Wear') + '</button>' : '<button class="btn primary big" data-forge ' + (can ? '' : 'disabled') + '>Forge</button>') + '</div>';
+            '<div class="cd-cost-h">Materials · auras are consumed</div><div class="costs">' + costHtml(g.recipe) + '</div><div class="inf-actions">' + (own ? '<button class="btn" data-wear ' + (st.glove === g.id ? 'disabled' : '') + '>' + (st.glove === g.id ? 'Wearing' : 'Wear') + '</button>' : '<button class="btn primary big" data-forge ' + (can ? '' : 'disabled') + '>Forge</button>') + '</div>';
           mountLive(d);
           const fb = $('[data-forge]', d);
           if (fb) fb.addEventListener('click', () => {

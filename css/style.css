@@ -333,19 +333,19 @@ kbd {
 
 /* aura detail */
 .preview { width: 100%; height: 280px; flex: 0 0 auto; display: block; clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); }
-.ad { display: flex; flex-direction: column; gap: 6px; }
-.ad-tier { font-size: 10px; letter-spacing: .24em; font-weight: 700; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.ad-native { display: inline-flex; align-items: center; gap: 4px; color: var(--dim); letter-spacing: .12em; }
-.ad-native .ico { width: 13px; height: 13px; }
-.ad-name { margin: 0; font-family: 'Cinzel', serif; font-weight: 900; font-size: 30px; letter-spacing: .04em; color: var(--tc); text-shadow: 0 0 20px color-mix(in srgb, var(--tc) 50%, transparent); line-height: 1.05; }
-.ad-odds { font-size: 13px; color: var(--dim); letter-spacing: .06em; }
-.ad-odds b { color: var(--bone); font-size: 16px; }
-.ad-desc { margin: 2px 0; font-size: 14px; line-height: 1.5; color: #d6cfbf; }
-.ad-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.ad-meta div { padding: 6px 8px; background: rgba(236, 228, 208, .04); }
-.ad-meta span { display: block; font-size: 9px; letter-spacing: .18em; color: var(--dim); text-transform: uppercase; }
-.ad-meta b { font-size: 15px; }
-.ad-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.aura-info { display: flex; flex-direction: column; gap: 6px; }
+.inf-tier { font-size: 10px; letter-spacing: .24em; font-weight: 700; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.inf-native { display: inline-flex; align-items: center; gap: 4px; color: var(--dim); letter-spacing: .12em; }
+.inf-native .ico { width: 13px; height: 13px; }
+.inf-name { margin: 0; font-family: 'Cinzel', serif; font-weight: 900; font-size: 30px; letter-spacing: .04em; color: var(--tc); text-shadow: 0 0 20px color-mix(in srgb, var(--tc) 50%, transparent); line-height: 1.05; }
+.inf-odds { font-size: 13px; color: var(--dim); letter-spacing: .06em; }
+.inf-odds b { color: var(--bone); font-size: 16px; }
+.inf-desc { margin: 2px 0; font-size: 14px; line-height: 1.5; color: #d6cfbf; }
+.inf-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.inf-meta div { padding: 6px 8px; background: rgba(236, 228, 208, .04); }
+.inf-meta span { display: block; font-size: 9px; letter-spacing: .18em; color: var(--dim); text-transform: uppercase; }
+.inf-meta b { font-size: 15px; }
+.inf-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
 
 /* buttons */
 .btn { --cut: 7px; border: none; cursor: pointer; padding: 9px 16px; font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--bone);
@@ -602,7 +602,7 @@ body.touch #hud.talking .talk-btn { opacity: 0; }
 .replay-acts .btn .ico { width: 14px; height: 14px; }
 .replay-acts .btn.primary .ico { fill: currentColor; }
 .replay-acts em { font-style: normal; opacity: .6; margin-left: 2px; }
-.ad-note { font-size: 13px; color: var(--dim); margin: 8px 0 0; }
+.inf-note { font-size: 13px; color: var(--dim); margin: 8px 0 0; }
 #replay-bar { position: fixed; z-index: 30; left: 50%; top: 14px; transform: translate(-50%, -12px); opacity: 0; pointer-events: none;
   display: flex; align-items: center; gap: 14px; padding: 7px 8px 7px 16px; background: rgba(9, 10, 16, .82); border: 1px solid rgba(236, 228, 208, .12);
   border-left: 2px solid var(--tc, var(--brass)); color: var(--bone); font-size: 13px; transition: opacity .3s, transform .3s var(--ease); }
@@ -850,7 +850,7 @@ body.mobile .p-body { padding: 0 12px 12px 16px; }
   body.mobile .p-title h2 { font-size: 19px; }
 }
 /* the main buttons (Equip, Forge, Brew...) stay at the bottom of the details while they scroll */
-.col-detail .ad-actions { position: sticky; bottom: 0; z-index: 2; margin-top: 0; padding: 12px 0 2px;
+.col-detail .inf-actions { position: sticky; bottom: 0; z-index: 2; margin-top: 0; padding: 12px 0 2px;
   background: linear-gradient(180deg, rgba(13, 15, 23, 0), #0d0f17 12px); }
 /* item pictures shrink with their box on small screens instead of spilling over the text */
 .cd-icon { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
@@ -860,8 +860,8 @@ body.mobile .p-body { padding: 0 12px 12px 16px; }
   body.mobile .cd-icon { width: 96px; height: 96px; }
   body.mobile .cd-info h3 { font-size: 20px; }
   body.mobile .cd-info p { font-size: 12px; margin: 2px 0 6px; }
-  body.mobile .ad-name { font-size: 22px; }
-  body.mobile .ad-desc { font-size: 12px; line-height: 1.4; }
+  body.mobile .inf-name { font-size: 22px; }
+  body.mobile .inf-desc { font-size: 12px; line-height: 1.4; }
 }
 /* short laptop screens (Chromebooks): a smaller preview so the buttons under it fit */
 @media (max-height: 720px) and (min-width: 901px) {
@@ -886,7 +886,7 @@ body.mobile .p-body { padding: 0 12px 12px 16px; }
   body:not(.mobile) .preview { height: 130px; }
   body:not(.mobile) .cd-icon { width: 96px; height: 96px; }
   body:not(.mobile) .cd-top { grid-template-columns: 96px 1fr; gap: 12px; }
-  body:not(.mobile) .ad-name { font-size: 24px; }
+  body:not(.mobile) .inf-name { font-size: 24px; }
 }
 @media (max-height: 430px) {
   body:not(.mobile) .preview { height: 84px; }
