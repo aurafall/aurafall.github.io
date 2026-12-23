@@ -345,13 +345,13 @@
     ],
     // Glacier Heart: weight on one leg, a hand on the top of its head
     oldfriend: (t) => [
-      { dz: 0, bob: 0, lean: 0.02, look: -0.02 + 0.03 * sn(t * 0.5), headYaw: 0.42 + 0.06 * sn(t * 0.4), roll: -0.05, legL: 0.02, legR: 0.16, legLside: 0.02, legRside: -0.12, armL: 0.42, armLside: 1.32 + 0.025 * sn(t * 0.55), armR: 0.05 + 0.02 * sn(t * 0.75), armRside: -0.2 },
+      { dz: 0, bob: 0, lean: 0.02, look: -0.02 + 0.03 * sn(t * 0.5), headYaw: 0.42 + 0.06 * sn(t * 0.4), roll: -0.05, legL: 0.02, legR: 0.16, legLside: 0.02, legRside: -0.12, armL: 0.3, armLside: 1.36 + 0.025 * sn(t * 0.55), armR: 0.05 + 0.02 * sn(t * 0.75), armRside: -0.2 },
       { dz: 0, bob: 0.7, lean: 0.08, look: 0.02, headYaw: 0.14, roll: 0, legLside: 0, legRside: 0, armL: 0.3, armLside: 1.25, armR: -0.2, armRside: -0.14 },
     ],
     // Gale Dancer: one fan up, one fan down, a foot off the ground
     fandance: (t) => [
-      { dz: 0.95, bob: 0, lean: -0.04 + 0.05 * sn(t * 1.7), look: 0.12, headYaw: -0.34 + 0.24 * sn(t * 0.85), roll: 0.13 * sn(t * 1.7), legL: 0.04, legR: -0.52 + 0.14 * sn(t * 1.7), legLside: 0.02, legRside: -0.16, armL: 0.72, armLside: 0.55, armR: 0.1, armRside: -2.45 },
-      { dz: 0.95, bob: 0, lean: 0.34, look: 0.24, headYaw: 0, roll: 0.05 * sn(t * 3), legL: -0.3, legR: -0.6, legLside: 0.02, legRside: -0.02, armL: -0.5, armLside: 0.95, armR: -0.5, armRside: -0.95 },
+      { dz: 0.6, bob: 0, lean: -0.04 + 0.05 * sn(t * 1.7), look: 0.12, headYaw: -0.34 + 0.24 * sn(t * 0.85), roll: 0.13 * sn(t * 1.7), legL: 0.04, legR: -0.52 + 0.14 * sn(t * 1.7), legLside: 0.02, legRside: -0.16, armL: 0.72, armLside: 0.55, armR: 0.1, armRside: -2.45 },
+      { dz: 0.6, bob: 0, lean: 0.34, look: 0.24, headYaw: 0, roll: 0.05 * sn(t * 3), legL: -0.3, legR: -0.6, legLside: 0.02, legRside: -0.02, armL: -0.5, armLside: 0.95, armR: -0.5, armRside: -0.95 },
     ],
     // Eventide: on the swing, both hands on the ropes
     swinging: (t) => [
