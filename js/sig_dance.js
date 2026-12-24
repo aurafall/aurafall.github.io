@@ -29,7 +29,7 @@
       const n = q > 0 ? 'R' : 'L', u = cl(0.5 + 0.5 * q * sa) * 2 - 1, f = via(u, 0.04, 0.8, 0.98), c = [q * via(u, 1.74, 1.56, 0.84), -0.12, via(u, 3.1, 3.06, 3.92) + 0.12 * cs(2 * p - 0.5)];
       P['arm' + n] = M.chain(hip, M.t(c[0], c[1], c[2]), along(q * sn(f), 0.1, -cs(f)), M.t(0, 0, 0.75));
       // legs run from where the foot is up to the side of the body, as in a crouch, wherever that has got to. Walking, they go back to being legs
-      const a = (h && h.walk ? sn(h.walk) : 0) * 0.8 * m * -q, T = at(q * lerp(1.06, 0.5, m), lerp(0.1, 0, m), lerp(0.22, 0, m)), W = 2.02, ft = [lerp(q * W, T[0], m), lerp(0.22, T[1] + 2 * sn(a), m), lerp(0, T[2] - 2 * cs(a), m)], d = [T[0] - ft[0], T[1] - ft[1], T[2] - ft[2]], l = Math.hypot(d[0], d[1], d[2]), g = 1 + 0.6 * Math.max(0, l - 2), v = d.map((e) => e / l);
+      const a = (h && h.walk ? sn(h.walk) : 0) * 0.8 * m * -q, T = at(q * lerp(0.93, 0.5, m), lerp(0.1, 0, m), lerp(0.22, 0, m)), W = 1.89, ft = [lerp(q * W, T[0], m), lerp(0.22, T[1] + 2 * sn(a), m), lerp(0, T[2] - 2 * cs(a), m)], d = [T[0] - ft[0], T[1] - ft[1], T[2] - ft[2]], l = Math.hypot(d[0], d[1], d[2]), g = 1 + 0.6 * Math.max(0, l - 2), v = d.map((e) => e / l);
       P['leg' + n] = M.chain(M.t(ft[0] + v[0] * g, ft[1] + v[1] * g, ft[2] + v[2] * g + 0.42 * Math.abs(v[0]) * (1 - m)), along(v[0], v[1], v[2], -q * 0.3 * (1 - m)));
     }
     st.dz = 0.2 * up; return { bob: 0, dz: 0, parts: P, tip: 0.2 - 0.06 * m, spin: -lerp(0.95, 0.6, m) * sn(y0 - PI / 2) };
