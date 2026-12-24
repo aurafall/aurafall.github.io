@@ -627,7 +627,7 @@
     borealis: ['aurora', 'wisp', { lift: 0, k: 0.4 }], midnightsovereign: ['moonward', 'cosmic', { lift: 0, k: 0.5 }], bonewake: ['ascend', 'wisp', { lift: 0, k: 0.4 }], dragonsoul: ['dragonfist', 'flame', { lift: 0, k: 0.45 }], wintercrown: ['frostheir', 'frost', { lift: 0, k: 0.45 }],
     mirage: ['heatgaze', 'sand', { lift: 0, k: 0.45 }], singularity: ['crush', 'cosmic', { lift: 0, k: 0.55 }], daydream: ['dream', 'wisp', { lift: 0, k: 0.4, w: 1.2 }], requiem: ['vigil', 'wisp', { lift: 0, k: 0.5 }],
     prismsovereign: ['prism', 'shine', { rainbow: 1, lift: 0, k: 0.5 }], crimsoneclipse: ['visor', 'smoke', { lift: 0, k: 0.45 }], maelstrom: ['vortex', 'water', { lift: 0 }],
-    umbralchoir: ['maestro', 'smoke', { lift: 0, k: 0.5 }], helios: ['sunward', 'flame', { lift: 0, k: 0.45 }], thousandeyes: ['seer', 'smoke', { lift: 0, k: 0.5 }],
+    umbralchoir: ['maestro', 'smoke', { lift: 0, k: 0.5 }], helios: ['sunward', 'flame', { lift: 0, k: 0.45 }], thousandeyes: ['seer', 'smoke', { lift: 0, k: 0.5 }], jackpot: ['ascend', 'flame', { lift: 0, k: 0.12 }],
     supernova: ['core', 'flame', { lift: 0, k: 0.6 }], genesis: ['bless', 'holy', { lift: 0, k: 0.32 }], nullborn: ['hollow', 'smoke', { lift: 0 }], astralthrone: ['sovereign', 'cosmic'],
     fragmented: ['tilt', 'glitch'], paradiselost: ['fallen', 'holy'], shatterpoint: ['impact', 'shine'], ungodly: ['ascend', 'shine', { lift: 0, k: 0.18 }],
     whitehole: ['ascend', 'holy', { lift: 0, k: 0.2 }], eventhorizon: ['slump', 'cosmic', { lift: 0, k: 0.3 }], cosmogenesis: ['creator', 'cosmic', { lift: 0 }], empyrean: ['ascend', 'holy', { lift: 0, k: 0.35 }], eternity: ['lotus', 'wisp', { lift: 0, k: 0.5 }],

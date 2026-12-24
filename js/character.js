@@ -18,7 +18,9 @@
   // opts: x,y,z,yaw,walk,walkAmt,t,scale,col,tint,glove,acc,pose,headYaw,alpha,bias
   // pose: dz, fwd, side, lean, roll, spin, bob, look (head up), headYaw, legL/legR (+ forward), legLside/legRside
   // legLturn/legRturn (turn a raised leg outward: + for the left, - for the right),
-  // (+ outward for the left leg, - for the right), armL/armR (+ forward/up), armLside/armRside
+  // (+ outward for the left leg, - for the right), armL/armR (+ forward/up), armLside/armRside,
+  // armLo/armRo: [x, y, z] the whole arm is moved by, off the shoulder
+  const NONE = [0, 0, 0];
   Char.emit = (list, o) => {
     const s = o.scale || 0.82;
     const amt = o.walkAmt || 0;
@@ -61,8 +63,9 @@
     const aL = pose.armL !== undefined ? pose.armL : -swing * 0.9 + idleSway;
     const aR = pose.armR !== undefined ? pose.armR : swing * 0.9 - idleSway;
     const sideL = pose.armLside || 0.04, sideR = pose.armRside || -0.04;
-    const armLp = M.chain(base, M.t(-1.5, 0, 3.75), M.ry(sideL), M.rx(aL));
-    const armRp = M.chain(base, M.t(1.5, 0, 3.75), M.ry(sideR), M.rx(aR));
+    const oL = pose.armLo || NONE, oR = pose.armRo || NONE;
+    const armLp = M.chain(base, M.t(-1.5 + oL[0], oL[1], 3.75 + oL[2]), M.ry(sideL), M.rx(aL));
+    const armRp = M.chain(base, M.t(1.5 + oR[0], oR[1], 3.75 + oR[2]), M.ry(sideR), M.rx(aR));
     const armL = M.chain(armLp, M.t(0, 0, -0.75));
     const armR = M.chain(armRp, M.t(0, 0, -0.75));
     const gl = o.glove;

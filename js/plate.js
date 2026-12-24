@@ -105,6 +105,7 @@
     prismsovereign: ['cind', 'rainbow', '#ffffff', 'crown', 'shimmer'],
     maelstrom: ['aud', ['#e8ffff', '#1ad8ff', '#0a5ab0'], '#1ad8ff', '', 'wave2'],
     helios: ['cind', ['#ffffff', '#fff04a', '#ff6a00'], '#ffb000', 'rays', 'pulse'],
+    jackpot: ['bun', ['#ffffff', '#b4ffe2', '#2fd3a2'], '#ff3f92', 'star', 'wave2', { st: '#052a21', sub: 'Let It Ride', ls: 0.15 }],
     thousandeyes: ['mono', '#e8d0ff', '#b04aff', 'eye', 'flicker'],
     midnightsovereign: ['cin', ['#e0e6ff', '#5a6aff'], '#3a4aff', 'crown', 'breathe', { st: '#05051a' }],
     wintercrown: ['cind', ['#ffffff', '#8ad0ff'], '#c8f0ff', 'crown', 'shimmer', { st: '#1a5a9a' }],
@@ -184,7 +185,7 @@
     const name = o.lower ? a.n.toLowerCase() : f[3] ? a.n.toUpperCase() : a.n;
     const m = mkCanvas(4, 4).getContext('2d');
     m.font = fontStr(f, size);
-    const ls = f[4] * size;
+    const ls = (f[4] + (o.ls || 0)) * size;
     const chars = [...name];
     const widths = chars.map((ch) => m.measureText(ch).width);
     const mt = m.measureText(name);
@@ -268,7 +269,7 @@
       eg.shadowBlur = 0;
     }
     drawDeco(eg, st.deco, { tx0, tx1, tmid, capTop, asc, size, EW, cx: EW / 2, base: oy + base, accent, c0, a, boxes, ox, o });
-    return { st, text, mask, glowC, extra, W, H, EW, EH, ox, oy, boxes, size, base, tw, pad, asc };
+    return { st, text, mask, glowC, extra, W, H, EW, EH, ox, oy, boxes, size, base, tw, pad, asc, mg: o.ls ? ls / 2 : 0 };
   }
 
   function spaced(g, txt, x, y, sp) {
@@ -535,7 +536,7 @@
         const lf = letterFx(anim, i, n, t, c.size);
         const la = rev < 1 ? A.clamp(rev * (n + 3) - i, 0, 1) : 1;
         if (la <= 0) continue;
-        const sx = Math.max(0, b.x - c.size * 0.25), sw = Math.min(c.W - sx, b.w + c.size * 0.5);
+        const ml = i && c.mg ? c.mg : c.size * 0.25, mr = i < n - 1 && c.mg ? c.mg : c.size * 0.25, sx = Math.max(0, b.x - ml), sw = Math.min(c.W - sx, b.w + ml + mr);
         ctx.globalAlpha = alpha * flick * Math.min(1, lf.a) * la;
         const dy = lf.dy + (1 - la) * c.size * 0.3;
         if (lf.flip) {
