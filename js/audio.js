@@ -129,6 +129,8 @@
       case 'splash': noise(t, 0.55, 0.22, 'bandpass', 1900, 420, 0.8, { rev: 0.2 }); tone(220, t, 0.2, 'sine', 0.12, { to: 90 }); break;
       case 'riftopen': tone(70, t, 1.8, 'sine', 0.35, { to: 40, rev: 0.4 }); noise(t, 1.3, 0.13, 'bandpass', 300, 4600, 3, { a: 0.9, rev: 0.5 }); [0, 1, 7, 8].forEach((s, i) => tone(N(64 + s), t + 0.35 + i * 0.12, 1.3, 'sine', 0.05, { rev: 1 })); break;
       case 'shard': tone(N(81 + SCALE[Math.min(SCALE.length - 1, (arg || 0) % SCALE.length)] + 12 * Math.min(1, Math.floor((arg || 0) / SCALE.length))), t, 0.22, 'sine', 0.09, { rev: 0.5 }); tone(3200, t, 0.05, 'triangle', 0.02); break;
+      // the machine paying out: a bell that won't stop, and a run up the scale over it
+      case 'jackpot': for (let i = 0; i < 26; i++) tone(N(i % 2 ? 91 : 88), t + i * 0.062, 0.09, 'square', 0.028, { lp: 5200, rev: 0.2 }); [0, 4, 7, 12, 16, 19, 24].forEach((s, i) => tone(N(72 + s), t + 0.05 + i * 0.075, 0.7, 'triangle', 0.07, { rev: 0.5 })); break;
       case 'zap': tone(520, t, 0.28, 'sawtooth', 0.1, { to: 70, lp: 2200 }); noise(t, 0.2, 0.15, 'bandpass', 2600, 400, 1.5); break;
       case 'spike': noise(t, 0.16, 0.17, 'highpass', 2200, 900, 1); [0, 5, 11].forEach((s, i) => tone(N(84 + s), t + i * 0.02, 0.26, 'triangle', 0.035, { rev: 0.5 })); break;
       case 'biome': [0, 7, 14].forEach((s, i) => tone(N(60 + s), t + i * 0.25, 2.6, 'sine', 0.06, { a: 0.4, rev: 1 })); break;
@@ -160,8 +162,9 @@
     const t = now();
     if (cs.kind === 'burst') { AU.sfx('whoosh', 0.6); return; }
     const base = cs.aura.tier >= 7 ? 41 : cs.aura.tier >= 5 ? 38 : 45;
+    const hush = cs.film && cs.film.def.hush, top = hush || cs.climax; // a film can have it stop early, and be quiet before the end
     const g = ac.createGain(); g.gain.value = 0.0001; g.connect(sfxG);
-    const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(180, t); f.frequency.exponentialRampToValueAtTime(2400, t + cs.climax); f.Q.value = 4;
+    const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(180, t); f.frequency.exponentialRampToValueAtTime(2400, t + top); f.Q.value = 4;
     f.connect(g);
     const rg = ac.createGain(); rg.gain.value = 0.5; g.connect(rg); rg.connect(rev);
     const oscs = [];
@@ -170,13 +173,13 @@
       o.connect(f); o.start(t); oscs.push(o);
     }
     g.gain.linearRampToValueAtTime(0.11, t + Math.min(1.5, cs.climax * 0.5));
-    drone = { g, oscs, end: t + cs.climax + 0.2 };
-    g.gain.setValueAtTime(0.11, t + Math.max(0.5, cs.climax - 0.3));
-    g.gain.exponentialRampToValueAtTime(0.0001, t + cs.climax + 0.25);
-    oscs.forEach((o) => o.stop(t + cs.climax + 0.4));
+    drone = { g, oscs, end: t + top + 0.2 };
+    g.gain.setValueAtTime(0.11, t + Math.max(0.5, top - 0.3));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + top + 0.25);
+    oscs.forEach((o) => o.stop(t + top + 0.4));
     // whoosh before the climax
     const wt = Math.max(0, cs.climax - 1.0);
-    noise(t + wt, 1.0, 0.25, 'bandpass', 200, 4000, 2, { a: 0.9 });
+    if (!hush) noise(t + wt, 1.0, 0.25, 'bandpass', 200, 4000, 2, { a: 0.9 });
     const sn = cs.sound || cs.sceneName;
     if (sn === 'storm') { [0.6, 1.8, 3.0].forEach((d) => d < cs.climax && noise(t + d, 1.8, 0.25, 'lowpass', 600, 60, 0.6, { rev: 0.6 })); }
     if (sn === 'glitch' || sn === 'null' || sn === 'paradox') { for (let d = 0.4; d < cs.climax; d += 0.7) setTimeout(() => AU.sfx('glitch'), d * 1000); }

@@ -51,7 +51,8 @@
   ]; SYM[4] = SYM[0];
   const STRIP = [[0, 1, 2, 3, 0, 5, 6, 7], [0, 6, 3, 5, 0, 2, 7, 1], [0, 2, 5, 7, 0, 1, 3, 6]];
   const cream = (g) => { const l = g.createLinearGradient(0, 0, 0, 96); l.addColorStop(0, '#e9dcc4'); l.addColorStop(0.5, '#fffaf0'); l.addColorStop(1, '#e9dcc4'); g.fillStyle = l; g.fillRect(0, 0, 124, 96); };
-  const FACE = (j) => K.surf.canvas('jpface' + j, 124, 96, (g) => { cream(g); g.fillStyle = 'rgba(90,60,40,0.35)'; g.fillRect(0, 0, 124, 2); g.fillRect(0, 94, 124, 2); g.translate(62, 48); g.scale(1.22, 1.22); SYM[j](g); });
+  const face = (g, j) => { cream(g); g.fillStyle = 'rgba(90,60,40,0.35)'; g.fillRect(0, 0, 124, 2); g.fillRect(0, 94, 124, 2); g.translate(62, 48); g.scale(1.22, 1.22); SYM[j](g); };
+  const FACE = (j) => K.surf.canvas('jpface' + j, 124, 96, (g) => face(g, j));
   // the same going past too fast to read
   const BLUR = (j) => K.surf.canvas('jpblur' + j, 124, 96, (g) => { cream(g); g.globalAlpha = 0.2; const a = FACE(j), b = FACE((j + 3) % NF); for (let i = -4; i <= 4; i++) { g.drawImage(a, 0, i * 11); g.drawImage(b, 0, i * 11 - 96); g.drawImage(b, 0, i * 11 + 96); } });
 
@@ -73,7 +74,7 @@
     L.sort((p, q) => p.d - q.d); st.L = L; st.cut = shade(L);
   }
   function reels(ctx, I) {
-    const st = I.st, L = st.L; if (!L) return; const lb = st.b % LOOP, won = lb >= STOP[2];
+    const st = I.st, L = st.L; if (st.away) { st.away(ctx); return; } if (!L) return; const lb = st.b % LOOP, won = lb >= STOP[2];
     for (const g of L) {
       if (g.reel === undefined) { paint(ctx, [g], null, 0); if (g.hoop !== undefined && g.F.length > 2) bulbs(ctx, st, g.hoop); continue; }
       for (const f of g.F) {
@@ -158,8 +159,9 @@
   const WALL = { k: 'fn', fn: () => { const x = A.rnd(-1, 1), u = 1 - x * x; return [[x * 5.4, -0.5 - 1.9 * u * Math.random(), 0.9 + 4.6 * u * Math.random()], null]; } };
 
   A.FX.SIG.jackpot = {
+    parts: { FW, RR, NF, ST, WIN, STRIP, SYM, face, BLUR, BALL, GOLDC, PINK, MINT, PALE, STOP, BEAT }, // for its cutscene (js/film_jackpot.js)
     plateZ: 15.9, soft: 1, view: { k: 0.5, y: -4 }, reach: { rx: 9.6, up: 20, dn: 7.5, mv: 4 }, clearSolid: 1, clearBody: 0.9,
-    occlude(ctx, I) { if (I.st.cut) { ctx.fillStyle = '#000'; ctx.fill(I.st.cut); } },
+    occlude(ctx, I) { if (I.st.cut && !I.st.away) { ctx.fillStyle = '#000'; ctx.fill(I.st.cut); } },
     init(I, st) {
       st.b = 3.5; st.t = st.up = st.mv = st.jp = st.pop = st.sw = st.pr = st.dz = 0; st.lx = st.ly = null; st.ry = PI / 2; st.L = st.cut = st.row = st.at = null; st.F = []; st.kn = []; st.hl = []; st.hr = [];
       st.B = Array.from({ length: NB }, (_, i) => ({ a: (i / NB) * TAU + hs(i) * 0.3, r: 3 + 4.4 * hs(i * 3.7), r1: 3 + 4.4 * hs(i * 3.7), v: 1.9 + 1.7 * hs(i * 5.1), z: 0.8 + hs(i * 2.9), vz: 0, x: 0, y: 0, cd: hs(i * 9.1) }));
