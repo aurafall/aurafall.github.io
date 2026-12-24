@@ -283,12 +283,12 @@
     if (F.busy()) return;
     const p = G.player, up = A.clamp(Math.sin(p.yaw), -0.8, 0.8);
     F.s = 'cast'; F.t = 0; F.x0 = p.x; F.y0 = p.y;
-    F.tx = -56.4 - Math.random() * 3.4; F.ty = 42.4 + up * 5 + (Math.random() - 0.5) * 3;
+    const q = W.spots.pier; F.tx = q.x0 - 7.4 - Math.random() * 3.4; F.ty = q.y - 0.1 + up * 5 + (Math.random() - 0.5) * 3;
     F.fx.length = 0; sfx('cast');
   };
   const say = (t, c) => { F.say = { t, c, a: 1.5 }; };
   const splash = (x, y, n = 7, k = 1) => { F.fx.push({ k: 'ring', x, y, t: 0 }); for (let i = 0; i < n; i++) { const a = Math.random() * TAU; F.fx.push({ k: 'drop', x, y, z: 0, vx: Math.cos(a) * 2.2 * k, vy: Math.sin(a) * 1.6 * k, vz: (3 + Math.random() * 4) * k, t: 0 }); } };
-  const waitFor = () => { F.s = 'wait'; F.t = 0; F.dur = (3 + Math.random() * 6) / (1 + rod().speed); F.nib = [F.dur * (0.35 + Math.random() * 0.2), F.dur * (0.66 + Math.random() * 0.16)]; F.sx = -60 + (Math.random() - 0.5) * 10; F.sy = 42 + (Math.random() - 0.5) * 10; };
+  const waitFor = () => { F.s = 'wait'; F.t = 0; F.dur = (3 + Math.random() * 6) / (1 + rod().speed); F.nib = [F.dur * (0.35 + Math.random() * 0.2), F.dur * (0.66 + Math.random() * 0.16)]; F.sx = W.water.lake.x - 2 + (Math.random() - 0.5) * 10; F.sy = W.water.lake.y + (Math.random() - 0.5) * 10; };
   F.stop = (msg) => { F.s = 'idle'; F.t = 0; hide(); if (msg) say(msg, '#c9d3e6'); };
 
   // the one button: cast, hook, reel
