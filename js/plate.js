@@ -38,6 +38,7 @@
     cinder: ['ops', ['#ffc06a', '#c2401c'], '#ff6a2a', '', 'flicker'],
     frostbite: ['mic', ['#ffffff', '#7fd0ff'], '#a8e6ff', 'icicle', 'shimmer', { st: '#2a6aa8' }],
     quartz: ['mar', ['#ffffff', '#d4b4ff'], '#c49aff', 'dia', 'shimmer'],
+    fairylights: ['pac', ['#ffffff', '#ffe08a'], '#ff5a5a', 'dots', 'blink', { st: '#1c3a26' }],
     firefly: ['cav', '#eaff9a', '#c8ff4a', 'dots', 'blink'],
     gilded: ['cind', 'metal:#ffd04a', '#ffb81a', 'rule', 'shimmer'],
     thornveil: ['frak', ['#b6f28a', '#3a8a2a'], 0, 'thorn', 'none', { st: '#12300c' }],
@@ -124,6 +125,7 @@
     primordial: ['ita', 'hue', '#ff7af0', 'rule', 'wave', { hue: [300, 180], sub: 'Before the First Star', sz: 1.1 }],
     paradoxmatrix: ['cin', ['#ffffff', '#c8f6ff', '#5adcff'], '#ff2a4a', 'brk', 'flip', { st: '#04101c', sub: 'Put Back Wrong' }],
     paradox: ['cin', '#ffffff', '#ff3a6a', 'brk', 'flip', { st: '#000000', sub: 'This Should Not Exist' }],
+    silentnight: ['ita', ['#ffffff', '#ffeebc', '#ffc85a'], '#ffc050', 'lamp', 'breathe', { st: '#0c1f3a', sub: 'It Came Down to Find You', sz: 1.05 }],
     lastlight: ['ita', ['#ffffff', '#fff2d0'], '#ffcf6a', 'lamp', 'breathe', { sub: 'The One That Stayed', sz: 1.15 }],
   };
   P.S = S;

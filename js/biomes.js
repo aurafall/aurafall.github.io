@@ -106,7 +106,7 @@
         for (const id of B.WEATHER) {
           const d = B.defs[id];
           if (d.night && st.night < 0.8) continue;
-          if (Math.random() < 1 / d.chance) { B.start(id); break; }
+          if (Math.random() < 1 / B.odds(id)) { B.start(id); break; }
         }
       }
     }
@@ -157,6 +157,9 @@
       groundAlpha: 1 - w.cosmic * 0.62,
     };
   };
+
+  // one in how many: it snows about twice as often round Christmas
+  B.odds = (id) => B.defs[id].chance * (id === 'snow' && A.inSeason('xmas') ? 0.45 : 1);
 
   B.darkness = () => {
     const st = B.st, w = st.w;

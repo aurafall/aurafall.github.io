@@ -128,7 +128,7 @@
         const g = A.Game, n = Object.keys(g.state.found).length;
         const done = A.QUESTS.filter((q) => g.questReady(q)).length;
         if (done) return 'Oh! You\'ve finished something. Let me write it down. I love writing things down.';
-        return A.pick(['Every aura ever rolled is written here. Well, every one I\'ve seen. ' + n + ' of ' + A.AURAS.length + ' so far. Help me fill the gaps?', 'Quiet, please. Ah, it\'s you. Not you, quiet. The books.', 'I keep a record of every roll you make. Not in a strange way. In an archival way.']);
+        return A.pick(['Every aura ever rolled is written here. Well, every one I\'ve seen. ' + n + ' of ' + A.aurasNow(g.state.found).length + ' so far. Help me fill the gaps?', 'Quiet, please. Ah, it\'s you. Not you, quiet. The books.', 'I keep a record of every roll you make. Not in a strange way. In an archival way.']);
       },
       tree: {
         start: { choices: [{ t: 'Any tasks for me?', panel: 'quests' }, { t: 'Show me the Index', panel: 'index' }, { t: 'What is the Spire?', go: 'spire' }, { t: 'Goodbye', close: true }] },

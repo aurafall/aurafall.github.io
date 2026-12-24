@@ -338,6 +338,8 @@ kbd {
 .inf-native { display: inline-flex; align-items: center; gap: 4px; color: var(--dim); letter-spacing: .12em; }
 .inf-native .ico { width: 13px; height: 13px; }
 .inf-name { margin: 0; font-family: 'Cinzel', serif; font-weight: 900; font-size: 30px; letter-spacing: .04em; color: var(--tc); text-shadow: 0 0 20px color-mix(in srgb, var(--tc) 50%, transparent); line-height: 1.05; }
+.inf-up { display: flex; align-items: center; gap: 5px; margin-top: 4px; font-size: 12px; color: #ffd98a; }
+.inf-up .ico { width: 13px; height: 13px; flex: none; }
 .inf-odds { font-size: 13px; color: var(--dim); letter-spacing: .06em; }
 .inf-odds b { color: var(--bone); font-size: 16px; }
 .inf-desc { margin: 2px 0; font-size: 14px; line-height: 1.5; color: #d6cfbf; }

@@ -147,7 +147,8 @@
     for (const a of A.AURAS_SORTED) {
       if (a.id === 'faint') continue;
       if (a.b && !B.has(a.b)) continue;
-      if (Math.random() * a.r < luck) return a;
+      if (a.s && !A.inSeason(a.s)) continue;
+      if (Math.random() * a.r < luck * (a.up && B.has(a.up[0]) ? a.up[1] : 1)) return a;
     }
     return A.AURA.faint;
   }
@@ -1115,6 +1116,8 @@
     // one notice for people coming back to a changed place
     if (state.rolls > 0 && !state.seen.pier) setTimeout(() => UI.toast('<small>NEW</small><b>Fishing, rifts and daily tasks</b><span>The map has changed too. The pier is south-west of the plaza, and Lyra has today\'s tasks.</span>', { col: '#7fd6ef', icon: UI.svg('index'), time: 9000, big: true }), 900);
     state.seen.pier = 1;
+    const xm = 'xmas' + new Date(Date.now() - 20 * 864e5).getFullYear();
+    if (A.inSeason('xmas') && !state.seen[xm] && state.rolls > 0) { state.seen[xm] = 1; setTimeout(() => UI.toast('<small>CHRISTMAS</small><b>Two auras you can only roll until 6 January</b><span>They come up 3 times as often in Snowfall, and it snows more than usual.</span>', { col: '#ffd98a', time: 9000 }), 4200); }
     if (state.rolls === 0) {
       const m = A.mobile;
       setTimeout(() => UI.toast('<small>WELCOME</small><b>The Fate Spire is listening</b><span>' + (m ? 'Tap the ROLL button to roll an aura.' : 'Press <kbd>Space</kbd> or the ROLL button to roll an aura.') + '</span>', { col: '#bcd2ff', icon: UI.svg('fate'), time: 7000 }), 600);

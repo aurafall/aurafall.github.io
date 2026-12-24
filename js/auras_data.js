@@ -192,6 +192,14 @@
       sig: 'lastlight', fx: [],
       cs: 'lastlight', omen: ['every star went out', 'except one', 'except you'] },
 
+    // ---------------- Only at their own time of year ----------------
+    // s: the season. up: a weather it is likelier in, and how many times
+    { id: 'silentnight', of: 'lastlight', s: 'xmas', up: ['snow', 3], n: 'The Last Light: Silent Night', r: 3000000000, c: ['#ffe9a8', '#ffffff', '#1f7a4e'], d: 'Every star went out except one. That one is on top of the tree.',
+      sig: 'silentnight', fx: [],
+      cs: 'lastlight', omen: ['every star went out', 'except one', 'it came down to find you'] },
+    { id: 'fairylights', of: 'firefly', s: 'xmas', up: ['snow', 3], n: 'Firefly: Fairy Lights', r: 1225, c: ['#ff3648', '#ffc23a', '#3ad86a'], d: 'It took you an hour to untangle. The fireflies have never been so happy.',
+      sig: 'fairylights', fx: [] },
+
     // ---------------- Biome natives ----------------
     { id: 'nocturne', n: 'Nocturne', r: 1000, b: 'night', c: ['#6a7aff', '#c8d0ff', '#1a1a4a'], d: 'A song only played after dark.',
       sig: 'nocturne', fx: [] },
@@ -267,10 +275,15 @@
     a.tier = A.tierOf(a.r);
     a.tcol = A.TIERS[a.tier].col;
   }
+  // the times of year, by the player's own calendar: first and last day, as [month, day]
+  A.SEASONS = { xmas: { name: 'Christmas', from: [12, 15], to: [1, 6], till: '6 January', back: 'on 15 December' } };
+  A.inSeason = (id) => { const s = A.SEASONS[id], d = new Date(), n = (d.getMonth() + 1) * 100 + d.getDate(), a = s.from[0] * 100 + s.from[1], b = s.to[0] * 100 + s.to[1]; return a <= b ? n >= a && n <= b : n >= a || n <= b; };
   A.AURAS = AURAS;
   A.AURA = {};
   AURAS.forEach((a) => (A.AURA[a.id] = a));
   AURAS.forEach((a) => { if (a.of) (A.AURA[a.of].mut = A.AURA[a.of].mut || []).push(a.id); });
+  // the ones there are to find just now: not what is out of season, unless you have it
+  A.aurasNow = (found) => AURAS.filter((a) => !a.s || found[a.id] || A.inSeason(a.s));
   A.AURAS_SORTED = AURAS.slice().sort((x, y) => y.r - x.r);
   A.AURAS_BY_RARITY = AURAS.slice().sort((x, y) => x.r - y.r);
 })();

@@ -26,6 +26,7 @@
     speed: '<circle cx="12" cy="13" r="7.5"/><path d="M12 13l3.5-3.5M10 2.8h4"/>',
   };
   const svg = (k, cls = '') => '<svg class="ico ' + cls + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + (ICON[k] || '') + '</svg>';
+  const SEASON_SVG = { xmas: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l5 6.5h-2.6l4.1 5.2h-3l4 5h-15l4-5h-3L9.6 9H7z"/><path d="M12 19.2v2.6"/></svg>' };
   const biomeSvg = (id, cls = '') => '<svg class="ico ' + cls + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + (A.Biomes.ICONS[id] || '') + '</svg>';
   UI.svg = svg;
   const tierCol = (i) => A.TIERS[i].col;
@@ -101,7 +102,8 @@
       });
       if (this.opt.plate && aura && A.Plate && G && G.state.settings.titles !== false) {
         c.setTransform(d, 0, 0, d, 0, 0);
-        const ts = A.clamp(Math.min(w * 0.05, hh * 0.12), 10, 26) * (0.86 + aura.tier * 0.04);
+        let ts = A.clamp(Math.min(w * 0.05, hh * 0.12), 10, 26) * (0.86 + aura.tier * 0.04);
+        const tw = A.Plate.width(aura, ts); if (tw > w * 0.94) ts = Math.max(8, (ts * w * 0.94) / tw); // a long name still fits
         A.Plate.draw(c, aura, w / 2, Math.max(hh * 0.17, ts * 1.9), ts, this.t, 1); // short previews keep the whole title in view
       }
     }
@@ -355,7 +357,7 @@
     if (r < 0.62) pool = A.AURAS.filter((a) => a.tier <= 1 && !a.b);
     else if (r < 0.9) pool = A.AURAS.filter((a) => a.tier >= 2 && a.tier <= 3);
     else pool = A.AURAS.filter((a) => a.tier >= 4);
-    return A.pick(pool);
+    return A.pick(pool.filter((a) => !a.s || A.inSeason(a.s)));
   };
   UI.reelUpdate = (dt) => {
     if (!reel || reel.done) return;
@@ -674,9 +676,9 @@
     const found = st.found[a.id];
     const count = st.auras[a.id] || 0;
     const tier = A.TIERS[a.tier];
-    let html = '<div class="inf-tier" style="color:' + tier.col + '">' + tier.name.toUpperCase() + (a.b ? ' · <span class="inf-native">' + biomeSvg(a.b) + esc(A.Biomes.defs[a.b].name) + ' only</span>' : '') + '</div>' +
+    let html = '<div class="inf-tier" style="color:' + tier.col + '">' + tier.name.toUpperCase() + (a.b ? ' · <span class="inf-native">' + biomeSvg(a.b) + esc(A.Biomes.defs[a.b].name) + ' only</span>' : '') + (a.s ? ' · ' + esc(A.SEASONS[a.s].name) + ' only' : '') + '</div>' +
       '<h3 class="inf-name" style="--tc:' + tier.col + '">' + (found ? esc(a.n) : '???') + '</h3>' +
-      '<div class="inf-odds">1 in <b>' + A.fmt(a.r) + '</b></div>' + (owned ? '' : (a.of ? mutLink(A.AURA[a.of], 'Mutation of') : '') + (a.mut || []).map((id) => mutLink(A.AURA[id], 'Mutation')).join('')) +
+      '<div class="inf-odds">1 in <b>' + A.fmt(a.r) + '</b></div>' + (owned ? '' : (a.up ? '<div class="inf-up">' + biomeSvg(a.up[0]) + a.up[1] + '× likelier in ' + esc(A.Biomes.defs[a.up[0]].name) + (A.inSeason(a.s) ? ' · until ' + esc(A.SEASONS[a.s].till) : ' · back ' + esc(A.SEASONS[a.s].back)) + '</div>' : '') + (a.of ? mutLink(A.AURA[a.of], 'Mutation of') : '') + (a.mut || []).map((id) => mutLink(A.AURA[id], 'Mutation')).join('')) +
       '<p class="inf-desc">' + (found ? esc(a.d) : 'Not yet discovered. The Spire has not shown you this one.') + '</p>';
     if (found) html += '<div class="inf-meta"><div><span>Owned</span><b>' + count + '</b></div><div><span>Release value</span><b>' + A.fmt(A.releaseFor(a.r)) + '</b></div></div>';
     if (owned && found && count > 0) {
@@ -747,7 +749,7 @@
         const st = G.state;
         if (opt.sel && A.AURA[opt.sel]) { indexSel = opt.sel; indexTier = -1; delete opt.sel; }
         const found = Object.keys(st.found).length;
-        const all = A.AURAS.slice().sort((a, b) => a.r - b.r);
+        const all = A.aurasNow(st.found).sort((a, b) => a.r - b.r);
         if (!indexSel) indexSel = st.equipped;
         const list = all.filter((a) => indexTier < 0 || a.tier === indexTier);
         const counts = {};
@@ -758,9 +760,9 @@
             return '<button class="icard' + (f ? '' : ' unk') + (a.id === indexSel ? ' sel' : '') + '" data-id="' + a.id + '" style="--tc:' + a.tcol + '">' +
               '<span class="icard-sw" style="background:' + (f ? auraSwatch(a) : 'repeating-linear-gradient(45deg,#1b1f2b 0 4px,#232837 4px 8px)') + '">' + (f ? '' : '?') + '</span>' +
               '<span class="icard-n">' + (f ? esc(a.n) : '???') + '</span><span class="icard-r">1 in ' + A.fmtShort(a.r) + '</span>' +
-              (a.b ? '<span class="icard-b" title="' + esc(A.Biomes.defs[a.b].name) + ' only">' + biomeSvg(a.b) + '</span>' : '') + '</button>';
+              (a.b ? '<span class="icard-b" title="' + esc(A.Biomes.defs[a.b].name) + ' only">' + biomeSvg(a.b) + '</span>' : '') + (a.s ? '<span class="icard-b" title="' + esc(A.SEASONS[a.s].name) + ' only">' + SEASON_SVG[a.s] + '</span>' : '') + '</button>';
           }).join('') + '</div>' +
-          '<div class="list-foot"><div class="prog"><i style="width:' + (found / A.AURAS.length * 100).toFixed(1) + '%"></i></div>' + found + ' / ' + A.AURAS.length + ' discovered</div></div>' +
+          '<div class="list-foot"><div class="prog"><i style="width:' + (found / all.length * 100).toFixed(1) + '%"></i></div>' + found + ' / ' + all.length + ' discovered</div></div>' +
           '<div class="col-detail"><canvas class="preview"></canvas><div class="aura-info"></div></div></div>';
         const pv = new Preview($('.preview', body), { glove: () => G.glove, plate: true });
         const show = () => {
