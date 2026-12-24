@@ -1095,7 +1095,7 @@
     spaced(ctx, label, cx, ly, tfs * 0.45);
     const lw = Math.min(W * 0.18, 220) * E.outCubic(fadeIn);
     ctx.strokeStyle = A.rgb(tier.col, 0.8); ctx.lineWidth = 1;
-    const tw = ctx.measureText(label).width / 2 + tfs * 4;
+    const tw = Math.max(ctx.measureText(label).width / 2 + tfs * 4, (ctx.measureText(label).width + label.length * tfs * 0.45) / 2 + tfs * 1.4);
     ctx.beginPath(); ctx.moveTo(cx - tw, ly); ctx.lineTo(cx - tw - lw, ly); ctx.moveTo(cx + tw, ly); ctx.lineTo(cx + tw + lw, ly); ctx.stroke();
     if (plate) {
       A.Plate.draw(ctx, aura, cx, cy, ppx, performance.now() / 1000, alpha, { reveal: A.clamp(k / 0.3, 0, 1) });

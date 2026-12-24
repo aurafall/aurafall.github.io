@@ -182,7 +182,7 @@
     const AX = [0, 1, 2].map((k) => { const a = -Math.PI / 2 + (k * TAU) / 3; return [Math.cos(a), Math.sin(a)]; });
     const NS = 8, NC = NS * 3, CUT = 3.5; // cubes to a side, and where in the first side the loop is joined
     // ---- one turn of the endless stair, painted into its own small picture. p: how far it has ticked
-    const TW = 440, TU = TW / 15.2; // pixels, and pixels to a unit
+    const TW = 440; // pixels
     const tri = (i) => { const s = (((i % NC) + NC) % NC), k = Math.floor(s / NS), f = s - k * NS, P = [0, 0]; for (let j = 0; j < k; j++) { P[0] += AX[j][0] * NS; P[1] += AX[j][1] * NS; } return [P[0] + AX[k][0] * f, P[1] + AX[k][1] * f, k]; };
     const MID = [0, 0]; { for (let j = 0; j < 3; j++) { const p = tri(j * NS); MID[0] += p[0] / 3; MID[1] += p[1] / 3; } }
     const QS = 1.32; // a cube's edge, in units
@@ -195,11 +195,11 @@
         g.strokeStyle = `rgba(255,255,255,${0.18 + 0.5 * l})`; g.lineWidth = 0.05 * r; poly(0.86); g.stroke();
       }
     }
-    function triangle(I) {
-      const st = I.st, key = Math.round(st.p * 40) + '|' + Math.round(st.la * 14) + '|' + Math.round(I.t * 2);
-      const cv = st.tri || (st.tri = document.createElement('canvas')); if (cv.width !== TW) cv.width = cv.height = TW;
+    function triangle(I, W = TW) {
+      const st = I.st, TU = W / 15.2, key = Math.round(st.p * 40) + '|' + Math.round(st.la * 14) + '|' + Math.round(I.t * 2);
+      const cv = st.tri || (st.tri = document.createElement('canvas')); if (cv.width !== W) cv.width = cv.height = W;
       if (st.key === key) return cv;
-      st.key = key; const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, TW, TW); g.translate(TW / 2, TW / 2); g.scale(TU * QS, TU * QS); g.lineJoin = 'round';
+      st.key = key; const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, W); g.translate(W / 2, W / 2); g.scale(TU * QS, TU * QS); g.lineJoin = 'round';
       const sh = [0, 1, 2].map((k) => 0.5 + 0.46 * Math.cos(st.la - (k * TAU) / 3)), col = (i) => { const u = ((((i + st.n0) / NC + I.t * 0.03) % 1) + 1) % 1 * 5, k = Math.floor(u); return A.mix(HU[k], HU[k + 1], u - k); };
       const at = (i) => tri(CUT + i + st.p), R0 = 0.93;
       for (let i = 0; i < NC; i++) { const p = at(i); cube(g, p[0] - MID[0], p[1] - MID[1], R0, sh, col(i)); }
@@ -312,6 +312,7 @@
       { at: B(2), shape: { k: 'cyl', r: 2.4, h: 4 }, rate: 34, life: [0.9, 1.8], speed: [0.2, 0.8], dir: 'up', tex: 'triwire', size: [0.6, 0.45, 0.05], sj: [0.5, 1.5], alpha: [1, 0.9, 0], pick: ['#ff4ab4', '#a04aff', '#3ab8ff'], rot: [0, TAU], spin: [-2, 2], when: (I) => I.st.mv },
     ];
     SIG.paradox = {
+      parts: { triangle, half: 8.7, hole: 4.54 }, // its picture, half its width, and how far the hole's corners are from the middle, in units
       plateZ: 26.6,
       soft: 1,
       view: { k: 0.35, y: -5 },
@@ -507,6 +508,7 @@
       { lo: 2, at: B(0.1), flat: [0, 0], rate: 2.4, life: [1.4, 2], tex: 'dunes', size: [0.8, 2.6, 3.2], alpha: [0, 0.8, 0], rot: [0, TAU], pick: ['#ffb030'], when: (I) => I.st.mv },
     ];
     SIG.eternity = {
+      parts: { SAND, DRAIN, SEA, ROM },
       vfx: etVfx,
       soft: 1,
       reach: { rx: 12, up: 25, dn: 10, mv: 4 },
@@ -747,6 +749,7 @@
       { at: PB(0.8), shape: { k: 'disk', r: 2.8 }, rate: 14, life: [1.4, 2.4], tex: 'frond', size: [0.1, 0.8, 0.9, 0.1], sj: [0.6, 1.4], alpha: [0, 1, 1, 0], pick: ['#7affa0', '#ffd060', '#ff7ab0'], rot: [-0.3, 0.3], when: (I) => I.st.mv },
     ];
     SIG.primordial = {
+      parts: { star: firstStar },
       plateZ: 28.4,
       soft: 1,
       view: { k: 0.35, y: -5 },
@@ -986,6 +989,7 @@
     function wheelsNow(I, h) {
       const st = I.st; if (st.wt === I.t && st.segs) return st.segs; st.wt = I.t; const out = []; st.jw = [];
       WHEELS.forEach((q, k) => {
+        if (st.only !== undefined && k !== st.only) return;
         // its axis goes slowly round, and the wheel turns about it
         const a = I.t * q.sp * 0.55 + k * 2.2, tl = q.ax + q.wob * Math.sin(I.t * 0.37 + k * 2), N0 = [Math.sin(tl) * Math.cos(a), Math.sin(tl) * Math.sin(a), Math.cos(tl)], [U, W] = V.plane(N0), O = [h.x, h.y, h.z + HZ], tn = I.t * q.sp;
         const at = (j, d) => { const b = (j / q.n) * TAU + tn, c = Math.cos(b) * q.R, s = Math.sin(b) * q.R; return [O[0] + U[0] * c + W[0] * s + N0[0] * d, O[1] + U[1] * c + W[1] * s + N0[1] * d, O[2] + U[2] * c + W[2] * s + N0[2] * d]; };
@@ -1076,6 +1080,7 @@
       { at: B(3), shape: { k: 'body' }, rate: 18, life: [0.7, 1.4], speed: [0.8, 2], dir: 'up', spread: 0.4, twinkle: 9, tex: 'goldleaf', size: [0.06, 0.24, 0.12], sj: [0.6, 1.5], alpha: [0, 1, 0.9, 0], pick: ['#ffc850', '#ffe8a0'], rot: [0, TAU], spin: [-4, 4] },
     ];
     SIG.empyrean = {
+      parts: { wheels, shine, rose, HZ, ROSEZ },
       vfx: emVfx,
       soft: 1,
       reach: { rx: 12, up: 25, dn: 9, mv: 4 },

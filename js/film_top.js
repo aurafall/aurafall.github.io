@@ -2,12 +2,7 @@
 /* Aurafall — the filmed cutscenes of the rarest auras, one after another. The engine is js/film.js. */
 (function () {
   const A = window.A, R = A.R, CS = A.Cutscene, FILMS = CS.FILMS, V = A.FX.V, SIG = A.FX.SIG, TAU = A.TAU, E = A.ease, S = R.S, C = R.C, BY = R.by, hs = A.hash;
-  const { cl, seg, lerp, sm, path, mixCam, canvas } = CS.K, sn = Math.sin, cs = Math.cos;
-  const mix3 = (a, b, k) => [0, 1, 2].map((i) => a[i] + (b[i] - a[i]) * k), WHITE = [255, 255, 255];
-  const add = (ctx) => (ctx.globalCompositeOperation = 'lighter'), norm = (ctx) => { ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; };
-  const turn = (a, b, k) => A.angLerp(a, b, k), SOUTH = Math.PI / 2;
-  // a camera on a point in the world
-  const on = (x, y, z, zoom) => ({ x, y: y - (z * C) / S, zoom });
+  const { cl, seg, lerp, sm, path, mixCam, canvas, mix3, WHITE, SOUTH, add, norm, on } = CS.K, sn = Math.sin, cs = Math.cos, turn = A.angLerp;
 
   // =====================================================================
   // THE LAST LIGHT — one by one, every lamp in the town goes out, the far ones first. The last of

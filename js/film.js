@@ -156,6 +156,13 @@ const slim = W < 760 && H > W, fs = A.clamp(W * 0.02, 14, 26), cy = H - b * (sli
     going() { return sm(seg(this.t, this.cs.dur - 1.7, this.cs.dur - OUT - 0.05)); }
   }
   const mixCam = (a, b, k) => { const z = Math.exp(lerp(Math.log(a.zoom), Math.log(b.zoom), k)); return { x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k), zoom: z }; };
+  // small things every scene uses
+  const mix3 = (a, b, k) => [0, 1, 2].map((i) => a[i] + (b[i] - a[i]) * k), WHITE = [255, 255, 255], SOUTH = Math.PI / 2;
+  const add = (ctx) => (ctx.globalCompositeOperation = 'lighter'), norm = (ctx) => { ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; };
+  const on = (x, y, z, zoom) => ({ x, y: y - (z * C) / S, zoom }); // a camera on a point in the world
+  const feet = (f, frac, zoom, x = f.p.x) => ({ x, y: (BY(f.p.y, f.p.z) - ((frac - 0.5) * f.H) / zoom) / S, zoom }); // one with your feet this far down the picture
+  const spot = (sx, sy) => ({ x: R.cam.x + (sx - R.W / 2) / R.cam.zoom, y: R.cam.y + (sy - R.H / 2) / (R.cam.zoom * S), z: 0 }); // what's at this place on the screen
+  const hump = (t, m, w) => Math.exp(-Math.pow((t - m) / w, 2));
   CS.Film = Film;
-  CS.K = { cl, seg, lerp, sm, path, mixCam, canvas, inDark, OUT };
+  CS.K = { cl, seg, lerp, sm, path, mixCam, canvas, inDark, OUT, mix3, WHITE, SOUTH, add, norm, on, feet, spot, hump };
 })();
