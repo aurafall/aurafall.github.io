@@ -21,15 +21,15 @@
   function pose(I, h) {
     const st = I.st, p = PI * (st.b || 0), m = st.mv || 0, k = (st.up === undefined ? 1 : st.up) * (1 + 0.1 * (st.jp || 0)), y0 = h && h.yaw !== undefined ? h.yaw : PI / 2;
     const s = over(p) * k, sh = over(p + 0.42) * k, sn1 = over(p - 0.3) * k, sa = over(p - 0.38) * k, up = cs(2 * p + 0.4);
-    const ro = 0.37 * s * (1 - 0.4 * m), hx = -0.62 * sh * (1 - 0.55 * m), hz = lerp(1.5 + 0.17 * up, 1.94 + 0.08 * up, m), hy = 0.1 * sn(2 * p) * (1 - m);
+    const ro = 0.37 * s * (1 - 0.4 * m), hx = -0.62 * sh * (1 - 0.55 * m), hz = lerp(1.36 + 0.15 * up, 1.94 + 0.08 * up, m), hy = 0.1 * sn(2 * p) * (1 - m);
     // chest, over the hips
     const hip = M.chain(M.t(hx, hy, hz), M.ry(ro), M.rz(0.17 * sn(p - 0.2) * k), M.rx(0.05 - 0.05 * up)), at = (x, y, z) => M.ap(hip, [x, y, z]), P = { torso: M.mul(hip, M.t(0, 0, 1)) };
     P.head = M.chain(hip, M.t(0.1 * sn1, 0, 2.02 + 0.05 * up), M.ry(0.24 * sn1), M.rz(-0.22 * sn1), M.rx(0.1), M.t(0, 0, 0.63));
     for (const q of [1, -1]) {
       const n = q > 0 ? 'R' : 'L', u = cl(0.5 + 0.5 * q * sa) * 2 - 1, f = via(u, 0.04, 0.8, 0.98), c = [q * via(u, 1.74, 1.56, 0.84), -0.12, via(u, 3.1, 3.06, 3.92) + 0.12 * cs(2 * p - 0.5)];
       P['arm' + n] = M.chain(hip, M.t(c[0], c[1], c[2]), along(q * sn(f), 0.1, -cs(f)), M.t(0, 0, 0.75));
-      // legs run from where the foot is to wherever the hip has got to. Walking, they go back to being legs
-      const a = (h && h.walk ? sn(h.walk) : 0) * 0.8 * m * -q, T = at(q * 0.5, 0, 0), W = 1.66, ft = [lerp(q * W, T[0], m), lerp(0.22, T[1] + 2 * sn(a), m), lerp(0, T[2] - 2 * cs(a), m)], d = [T[0] - ft[0], T[1] - ft[1], T[2] - ft[2]], l = Math.hypot(d[0], d[1], d[2]), g = 1 + 0.3 * Math.max(0, l - 2), v = d.map((e) => e / l);
+      // legs run from where the foot is up to the side of the body, as in a crouch, wherever that has got to. Walking, they go back to being legs
+      const a = (h && h.walk ? sn(h.walk) : 0) * 0.8 * m * -q, T = at(q * lerp(1.34, 0.5, m), lerp(0.1, 0, m), lerp(0.5, 0, m)), W = 2.02, ft = [lerp(q * W, T[0], m), lerp(0.22, T[1] + 2 * sn(a), m), lerp(0, T[2] - 2 * cs(a), m)], d = [T[0] - ft[0], T[1] - ft[1], T[2] - ft[2]], l = Math.hypot(d[0], d[1], d[2]), g = 1 + 0.6 * Math.max(0, l - 2), v = d.map((e) => e / l);
       P['leg' + n] = M.chain(M.t(ft[0] + v[0] * g, ft[1] + v[1] * g, ft[2] + v[2] * g + 0.42 * Math.abs(v[0]) * (1 - m)), along(v[0], v[1], v[2], -q * 0.3 * (1 - m)));
     }
     st.dz = 0.2 * up; return { bob: 0, dz: 0, parts: P, tip: 0.2 - 0.06 * m, spin: -lerp(0.95, 0.6, m) * sn(y0 - PI / 2) };
