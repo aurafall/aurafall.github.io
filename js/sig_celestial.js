@@ -832,8 +832,8 @@
     const g1 = (near) => GAL(near);
     function arms(ctx, I, h, pass) {
       const r = size(I); if (r < 0.1) return; const pl = plane(I, h), f = pass === 'front', fi = Math.atan2(pl.v[1], pl.u[1]), a = I.st.rot; K.add(ctx);
-      for (const [off, k, al] of [[-0.07, 0.72, 0.14], [-0.035, 0.9, 0.24], [0, 1, 0.56], [0.035, 0.9, 0.24], [0.07, 0.72, 0.14]]) { ctx.save(); F.plane(ctx, [0, 1, 2].map((j) => pl.c[j] + pl.n[j] * off * r), pl.u, pl.v); ctx.rotate(fi); ctx.beginPath(); ctx.rect(f ? 0 : -r * 1.2, -r * 1.2, r * 1.2, r * 2.4); ctx.clip(); ctx.rotate(a - fi - off * 1.5); ctx.globalAlpha = al * (f ? 0.7 : 1); ctx.drawImage(g1(f ? 1 : 0), -r * k, -r * k, r * 2 * k, r * 2 * k); ctx.restore(); }
-      ctx.globalAlpha = 1; if (!f) { const x = pl.c[0], y = BY(pl.c[1], pl.c[2]); K.glow(ctx, '#ff4aa0', x, y, r * 0.55, 0.2); K.glow(ctx, '#ff9a3a', x, y, r * 0.3, 0.34); } K.norm(ctx);
+      for (const [off, k, al] of [[-0.07, 0.72, 0.14], [-0.035, 0.9, 0.24], [0, 1, 0.56], [0.035, 0.9, 0.24], [0.07, 0.72, 0.14]]) { ctx.save(); F.plane(ctx, [0, 1, 2].map((j) => pl.c[j] + pl.n[j] * off * r), pl.u, pl.v); ctx.rotate(fi); ctx.beginPath(); ctx.rect(f ? 0 : -r * 1.2, -r * 1.2, r * 1.2, r * 2.4); ctx.clip(); ctx.rotate(a - fi - off * 1.5); ctx.globalAlpha = al * (f ? 0.7 : 1) * (I.st.dim || 1); ctx.drawImage(g1(f ? 1 : 0), -r * k, -r * k, r * 2 * k, r * 2 * k); ctx.restore(); }
+      ctx.globalAlpha = 1; if (!f) { const x = pl.c[0], y = BY(pl.c[1], pl.c[2]); const dm = I.st.dim || 1; K.glow(ctx, '#ff4aa0', x, y, r * 0.55, 0.2 * dm); K.glow(ctx, '#ff9a3a', x, y, r * 0.3, 0.34 * dm); } K.norm(ctx);
     }
     const B = (z) => (I, h) => [h.x, h.y, h.z + z], GPL = (I, h) => { const pl = plane(I, h); return [pl.u, pl.v]; }, GC = (I, h) => plane(I, h).c, CUP = (I, h) => I.st.cup || [h.x, h.y, h.z + 3], COOL = ['#c8c0ff', '#8a5aff', '#4a2ae0', '#1a1080'], HUES = ['#ff5ab8', '#8a5aff', '#4aa8ff', '#5ae0ff'];
     const opened = (I) => (I.st.open > 0.7 && I.st.fall < 0.1 ? 1 : 0), banging = (I) => (I.st.ct > TB && I.st.ct < TB + 0.12 ? 1 : 0), falling = (I) => (I.st.fall > 0 && I.st.fall < 1 ? 1 : 0), once = (key) => (I) => { const b = banging(I), f = b && !I.st[key]; I.st[key] = b; return f; };
@@ -896,6 +896,7 @@
       { at: B(0.2), shape: { k: 'disk', r: 1.6 }, flat: [0, 0.1], rate: 5, life: [1.4, 2.4], tex: 'galaxy', size: [0.2, 1.1, 1.3], sj: [0.6, 1.4], alpha: [0, 1, 0], spin: [1, 2], rot: [0, TAU], pick: ['#b08aff', '#ff8ad0', '#7ac0ff'], when: (I) => I.st.mv },
     ];
     SIG.cosmogenesis = {
+      parts: { GAL, SMALL, STAR, stars, arms },
       vfx: cgVfx,
       reach: { rx: 12, up: 25, dn: 9, mv: 4 },
       plateZ: 22.4,

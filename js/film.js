@@ -124,7 +124,7 @@ const slim = W < 760 && H > W, fs = A.clamp(W * 0.02, 14, 26), cy = H - b * (sli
     // you, plain. o: { x, y, z, yaw, pose, amb, lights: [{ p, c, f, r }], shadow }
     faces(o) {
       const p = this.p, G = A.Game, L = [], x = o.x === undefined ? p.x : o.x, y = o.y === undefined ? p.y : o.y, z = o.z === undefined ? p.z : o.z;
-      A.Char.emit(L, { x, y, z, yaw: o.yaw === undefined ? this.yaw : o.yaw, t: this.t, glove: G.glove.r, pose: o.pose, walk: o.walk, walkAmt: o.walkAmt });
+      L.rig = A.Char.emit(L, { x, y, z, yaw: o.yaw === undefined ? this.yaw : o.yaw, t: this.t, glove: G.glove.r, pose: o.pose, walk: o.walk, walkAmt: o.walkAmt });
       // lit face by face, from wherever the light really is
       const amb = o.amb || [1, 1, 1];
       for (const f of L) {

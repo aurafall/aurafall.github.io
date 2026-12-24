@@ -114,6 +114,7 @@
       { lo: 2, local: 1, at: B(0.1), flat: [0, 0], rate: 12, when: (I) => (I.st.rt < 0.16 ? 1 : 0), life: [1.6, 2], tex: 'garland', size: [1, 5, 8], alpha: [1, 0.9, 0], rot: [0, TAU], pick: ['#fff0a0', '#ff9ac8'] },
     ];
     SIG.genesis = {
+      parts: { tree, flower, BFLY, TY },
       vfx: gnVfx,
       soft: 1,
       reach: { rx: 10, up: 22, dn: 7.5, mv: 3.5 },
@@ -213,6 +214,7 @@
       { local: 1, at: B(4), shape: { k: 'sphere', r: 6, fz: 0.9 }, rate: 22, prewarm: 2, life: [1.4, 2.6], speed: [0.4, 1.2], dir: 'up', orbit: 0.2, tex: 'fleck', size: [0.06, 0.15, 0.05], sj: [0.5, 1.8], alpha: [0, 0.95, 0], pick: ['#ffffff', '#d8dcec'], rot: [0, TAU], spin: [-3, 3] },
     ];
     SIG.nullborn = {
+      parts: { skin, POOL },
       vfx: nbVfx,
       soft: 1,
       reach: { rx: 8.5, up: 20, dn: 6.5, mv: 5 },
@@ -407,12 +409,13 @@
     const mk = (ARM, a0, a1, L, gone) => { const at = (s) => { const a = 1 - s, b = [a * a * a, 3 * a * a * s, 3 * a * s * s, s * s * s]; return [0, 1].map((k) => b.reduce((q, w, i) => q + w * ARM[i][k], 0)); }, fl = [], cv = []; for (let i = 0; i < 14; i++) { if (gone.includes(i)) continue; const s = 0.05 + 0.95 * (i / 13); fl.push({ s, p: at(s), a: a0 + (a1 - a0) * Math.pow(s, 1.3), len: (2.3 + L * Math.sin(0.35 + s * 2.2)) * (0.86 + 0.28 * A.hash(i * 3.3 + L)), w: 0.76 + 0.1 * s, i }); } for (let i = 0; i < 10; i++) { const s = 0.02 + 0.74 * (i / 9); cv.push({ s, p: at(s), a: a0 + 0.1 + (a1 - a0) * 0.9 * Math.pow(s, 1.25), len: 1.25 + 0.65 * s, w: 0.6, i }); } return { ARM, fl, cv }; };
     const WHOLE = mk([[0.1, 0.2], [0.8, 3.0], [3.0, 4.4], [5.6, 3.3]], -1.72, -0.12, 1.9, []), BROKE = mk([[0.1, 0.2], [1.2, 2.9], [3.1, 3.2], [4.3, 0.9]], -1.8, -1.15, 1.3, [5, 9, 12]);
     // the great pair, and a small burnt one under it
-    const wingFrame = (I, h, side, lo) => { const st = I.st, b = K.chest(h, -0.42, 0.35), op = st.op; if (lo) return { W: K.wingPlane({ x: b[0], y: b[1], yaw: h.yaw }, side, b[2] - 0.5, { sweep: 0.85 - op * 0.2, v: 1.2, back: 0.2, spread: 0.26 }), sc: 0.98 + 0.06 * op, rot: -0.62 + 0.12 * op + 0.04 * Math.sin(I.t * 1.2 + side + 1) + st.mv * 0.16 * Math.sin(I.t * 5.2 - 0.7), M: side > 0 ? BROKE : WHOLE }; return { W: K.wingPlane({ x: b[0], y: b[1], yaw: h.yaw }, side, b[2], { sweep: 0.36 - op * 0.3 + st.mv * 0.35, v: 1.2, back: 0.24, spread: 0.3 }), sc: (side > 0 ? 1.24 : 1.36) * (0.94 + 0.1 * op), rot: (side > 0 ? 0.02 : -0.06) + 0.16 * (op - 0.5) + 0.04 * Math.sin(I.t * 1.2 + side) + st.mv * 0.22 * Math.sin(I.t * 5.2), M: side > 0 ? WHOLE : BROKE }; };
+    const wingFrame = (I, h, side, lo) => { const st = I.st, b = K.chest(h, -0.42, 0.35), op = st.op, wh = st.pure !== undefined; if (lo) return { W: K.wingPlane({ x: b[0], y: b[1], yaw: h.yaw }, side, b[2] - 0.5, { sweep: 0.85 - op * 0.2, v: 1.2, back: 0.2, spread: 0.26 }), sc: 0.98 + 0.06 * op, rot: -0.62 + 0.12 * op + 0.04 * Math.sin(I.t * 1.2 + side + 1) + st.mv * 0.16 * Math.sin(I.t * 5.2 - 0.7), M: side > 0 && !wh ? BROKE : WHOLE }; return { W: K.wingPlane({ x: b[0], y: b[1], yaw: h.yaw }, side, b[2], { sweep: 0.36 - op * 0.3 + st.mv * 0.35, v: 1.2, back: 0.24, spread: 0.3 }), sc: (side > 0 ? 1.24 : 1.36) * (0.94 + 0.1 * op), rot: (side > 0 ? 0.02 : -0.06) + 0.16 * (op - 0.5) + 0.04 * Math.sin(I.t * 1.2 + side) + st.mv * 0.22 * Math.sin(I.t * 5.2), M: side > 0 || wh ? WHOLE : BROKE }; };
+    // before the fall they are white, and they burn in from the tips: st.pure is how far out they're white yet
     function wings(ctx, I, h, front) {
-      const t = I.t; for (const [side, lo] of [[-1, 1], [1, 1], [-1, 0], [1, 0]]) {
+      const t = I.t, pu = I.st.pure, qn = (e, n) => (pu !== undefined && e.s <= pu ? 2 : n); for (const [side, lo] of [[-1, 1], [1, 1], [-1, 0], [1, 0]]) {
         const f = wingFrame(I, h, side, lo), M = f.M; if (f.W.front !== front) continue; ctx.save(); ctx.transform(...f.W.m); ctx.scale(f.sc, f.sc); ctx.rotate(f.rot);
-        for (const e of M.fl) { ctx.save(); ctx.translate(e.p[0], e.p[1]); ctx.rotate(e.a + Math.sin(t * 1.7 - e.i * 0.45) * 0.03); ctx.drawImage(QUILL(e.i % 4 === 1 ? 1 : 0), 0, -e.w / 2, e.len, e.w); ctx.restore(); }
-        for (const e of M.cv) { ctx.save(); ctx.translate(e.p[0], e.p[1]); ctx.rotate(e.a + Math.sin(t * 1.7 - e.i * 0.5) * 0.025); ctx.drawImage(QUILL(lo || e.i > 6 ? 1 : 2), 0, -e.w / 2, e.len, e.w); ctx.restore(); }
+        for (const e of M.fl) { ctx.save(); ctx.translate(e.p[0], e.p[1]); ctx.rotate(e.a + Math.sin(t * 1.7 - e.i * 0.45) * 0.03); ctx.drawImage(QUILL(qn(e, e.i % 4 === 1 ? 1 : 0)), 0, -e.w / 2, e.len, e.w); ctx.restore(); }
+        for (const e of M.cv) { ctx.save(); ctx.translate(e.p[0], e.p[1]); ctx.rotate(e.a + Math.sin(t * 1.7 - e.i * 0.5) * 0.025); ctx.drawImage(QUILL(qn(e, lo || e.i > 6 ? 1 : 2)), 0, -e.w / 2, e.len, e.w); ctx.restore(); }
         ctx.lineCap = 'round'; F.metal(ctx, (g) => { g.moveTo(...M.ARM[0]); g.bezierCurveTo(...M.ARM[1], ...M.ARM[2], ...M.ARM[3]); }, 0.19, ['#2a100a', '#6a3a26', '#c89a72', '#ffeccc']); ctx.restore();
       }
     }
@@ -433,7 +436,7 @@
     // fire running out along the feathers, wave after wave
     function wingFire(ctx, I, h, pass) {
       const st = I.st, t = I.t, im = V.tex('tongue', '#ff2a14'), im2 = V.tex('tongue', '#ff8a3a'); K.add(ctx);
-      for (const [side, lo] of SETS) { const f = wingFrame(I, h, side, lo); if (f.W.front !== (pass === 'front')) continue; ctx.save(); ctx.transform(...f.W.m); ctx.scale(f.sc, f.sc); ctx.rotate(f.rot); for (const e of f.M.fl) { const w = Math.pow(Math.max(0, Math.sin(t * 2.9 - e.i * 0.45 - lo * 2)), 3); ctx.save(); ctx.translate(e.p[0], e.p[1]); ctx.rotate(e.a + Math.sin(t * 1.7 - e.i * 0.45) * 0.03); ctx.globalAlpha = Math.min(1, 0.3 + 0.55 * w + 0.35 * st.fl); ctx.drawImage(w > 0.4 ? im2 : im, e.len * 0.25, -e.w * 0.7, e.len * (0.9 + 0.2 * w), e.w * 1.4); ctx.restore(); } ctx.restore(); }
+      for (const [side, lo] of SETS) { const f = wingFrame(I, h, side, lo); if (f.W.front !== (pass === 'front')) continue; ctx.save(); ctx.transform(...f.W.m); ctx.scale(f.sc, f.sc); ctx.rotate(f.rot); for (const e of f.M.fl) { if (e.s <= st.pure) continue; const w = Math.pow(Math.max(0, Math.sin(t * 2.9 - e.i * 0.45 - lo * 2)), 3); ctx.save(); ctx.translate(e.p[0], e.p[1]); ctx.rotate(e.a + Math.sin(t * 1.7 - e.i * 0.45) * 0.03); ctx.globalAlpha = Math.min(1, 0.3 + 0.55 * w + 0.35 * st.fl); ctx.drawImage(w > 0.4 ? im2 : im, e.len * 0.25, -e.w * 0.7, e.len * (0.9 + 0.2 * w), e.w * 1.4); ctx.restore(); } ctx.restore(); }
       ctx.globalAlpha = 1; K.norm(ctx);
     }
     // those still falling: from high up on one side, round, and into the ground
@@ -499,6 +502,7 @@
       { at: B(2.4), shape: { k: 'body' }, rate: 20, life: [0.7, 1.2], speed: [0, 0.4], dir: 'down', acc: [0, 0, -7], tex: 'drip', stretch: 0.13, maxLen: 1.4, size: [0.1, 0.16, 0.1], sj: [0.6, 1.4], alpha: [1, 1, 0.8, 0], pick: ['#ff2a2a', '#ff5a3a', '#ffb070'] },
     ];
     SIG.paradiselost = {
+      parts: { wings, wingFire },
       vfx: plVfx,
       soft: 1,
       reach: { rx: 10.5, up: 23, dn: 7.5, mv: 3.5 },

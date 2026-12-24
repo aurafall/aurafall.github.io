@@ -115,6 +115,7 @@
       { at: B(3), shape: { k: 'body' }, rate: 20, life: [0.5, 1.1], speed: [1, 3], dir: 'out', drag: 2.4, tex: 'shard', size: [0.24, 0.24, 0.04], sj: [0.5, 1.5], alpha: [1, 1, 0], pick: ['#8af0ff', '#c0c8ff', '#ffffff'], rot: [0, TAU], spin: [-5, 5] },
     ];
     SIG.shatterpoint = {
+      parts: { glass, gleam },
       vfx: spVfx,
       soft: 1,
       reach: { rx: 10.5, up: 22, dn: 7.5, mv: 3.5 },
@@ -225,7 +226,7 @@
       const go = ct >= TB && ct < REB ? ct - TB : -1, R = go >= 0 ? 1 + 15 * (1 - Math.exp(-go * 2.2)) : ph.born !== undefined ? lerp(7.5, RS * 1.2, K.ease(cl(ph.born * 1.05))) : Math.max(ph.R, 0.25), sc = go >= 0 ? cl(1.1 - go * 0.8) : ph.born !== undefined ? K.ease(cl(ph.born * 1.6)) : 1, un = go >= 0 ? 0 : ph.un || 0, base = go >= 0 ? RS * 3.4 : ph.born !== undefined ? RS * 1.5 : Math.max(ph.R, 0.25); if (sc < 0.02) return L;
       const cc = st.C, e = go >= 0 ? go * 5 : 0;
       for (const p of PLATE) {
-        const v = spin(p.v, t * 0.12), f = v[1] * CAM[1] + v[2] * CAM[2], k = go >= 0 ? 1 : cl((0.52 - f) / 0.22); if (k * sc < 0.03) continue;
+        const v = spin(p.v, t * 0.12), f = v[1] * CAM[1] + v[2] * CAM[2], k = go >= 0 ? 1 : Math.max(st.shut || 0, cl((0.52 - f) / 0.22)); if (k * sc < 0.03) continue;
         const r = R * (1.02 + 0.025 * Math.sin(t * 1.3 + p.ph) + un * (0.1 + 0.05 * Math.sin(t * 31 + p.ph))), ce = Math.cos(e + p.ph * 0), se = Math.sin(e), pt = (q, d) => { let w = spin(q, t * 0.12); if (e) w = [w[0] * ce - w[2] * se, w[1], w[0] * se + w[2] * ce]; const s = base * k * sc; return [cc[0] + v[0] * (r - d * base) + w[0] * s, cc[1] + v[1] * (r - d * base) + w[1] * s, cc[2] + v[2] * (r - d * base) + w[2] * s]; };
         const O = p.P.map((q) => pt(q, 0)), N = p.P.map((q) => pt([q[0] * 0.9, q[1] * 0.9, q[2] * 0.9], p.t)); L.push({ f, k: k * sc, O, N, c: p.c, y: v[1], v });
       }
@@ -315,6 +316,7 @@
       { at: CORE, shape: { k: 'shell', r: 8, r0: 5.6 }, rate: 80, life: [0.9, 1.3], speed: [1, 3], dir: 'tan', attract: { to: () => [0, 0, 0], k: 15, swirl: 6, kill: 0.6 }, tex: 'spicule', stretch: 0.16, maxLen: 2.4, size: [0.06, 0.18, 0.12], alpha: [0, 1, 0.8, 0], color: ['#5a8aff', '#ff8a60', '#ffe0a0'], when: born },
     ];
     SIG.supernova = {
+      parts: { phase, shell, seams, fire, loops, crust, ROCK },
       vfx: snVfx,
       soft: 1,
       reach: { rx: 10.5, up: 21, dn: 9, mv: 3.5 },
@@ -738,6 +740,7 @@
       { at: B(5), shape: { k: 'cyl', r: 3, h: 8 }, rate: 5, life: [0.8, 1.4], tex: 'panel', size: [0.9, 0.9], sj: [0.7, 1.3], alpha: [0.9, 0.7, 0], pick: ['#19e3a0', '#ff2ad0'], when: (I) => I.st.mvk || 0 },
     ];
     SIG.fragmented = {
+      parts: { solidBox, wireBox, corners },
       plateZ: 23.6,
       occlude(ctx, I, h) { giantPut(ctx, I, h, 0.85); },
       soft: 1,
