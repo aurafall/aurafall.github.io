@@ -135,6 +135,13 @@ const slim = W < 760 && H > W, fs = A.clamp(W * 0.02, 14, 26), cy = H - b * (sli
       return L;
     }
     you(ctx, o) { const L = this.faces(o); this.world(ctx); if (o.shadow !== 0) A.Char.shadow(ctx, o.x === undefined ? this.p.x : o.x, (o.y === undefined ? this.p.y : o.y) - (this.p.z * C) / S, 1.5, 0.34 * (o.shadow || 1)); R.drawList(ctx, L, 1 / R.cam.zoom); return L; }
+    // a background that has stopped changing. Slower machines paint it once and keep it, for as long as
+    // the camera stays where it is
+    hold(ctx, ok, paint) {
+      const c = R.cam, v = ctx.canvas, k = [c.x, c.y, c.zoom, c.sx, c.sy, v.width, v.height].join(), h = this.held || (this.held = {}); if (!ok || this.q >= 0.9) { h.k = h.c = null; paint(); return; }
+      if (h.c && h.k === k) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.drawImage(h.c, 0, 0); ctx.restore(); return; }
+      paint(); h.c = null; if (h.k === k) { h.c = canvas(v.width, v.height); h.c.getContext('2d').drawImage(v, 0, 0); } h.k = k;
+    }
     // you, wearing it, exactly as the game draws you
     worn1(ctx) {
       const h = this.host, I = this.inst, G = A.Game; if (!I) return; h.lw = 1 / R.cam.zoom;
