@@ -443,7 +443,7 @@
   };
   // under the surface: the lake's fish, the one that's curious, and rings
   W.drawWater = (ctx, t) => {
-    for (let i = 0; i < 6; i++) { const q = t * (0.1 + i * 0.013) + i * 2.1, x = -60 + Math.cos(q) * (5 + i * 1.1) + Math.sin(q * 0.7) * 2, y = 42 + Math.sin(q) * (3 + i * 0.9), dx = -Math.sin(q), dy = Math.cos(q) * 0.7; fishShadow(ctx, x, y, Math.atan2(dy, dx), 0.62 + (i % 3) * 0.22, t + i, 0.3); }
+    for (let i = 0; i < 6; i++) { const q = t * (0.1 + i * 0.013) + i * 2.1, x = W.water.lake.x - 2 + Math.cos(q) * (5 + i * 1.1) + Math.sin(q * 0.7) * 2, y = W.water.lake.y + Math.sin(q) * (3 + i * 0.9), dx = -Math.sin(q), dy = Math.cos(q) * 0.7; fishShadow(ctx, x, y, Math.atan2(dy, dx), 0.62 + (i % 3) * 0.22, t + i, 0.3); }
     if (F.s === 'wait') { const u = A.clamp(F.t / F.dur, 0, 1), k = u * u * (3 - 2 * u), wob = (1 - u) * 1.6; const x = A.lerp(F.sx, F.tx - 0.9, k) + Math.sin(t * 1.3) * wob, y = A.lerp(F.sy, F.ty + 0.2, k) + Math.cos(t * 1.1) * wob; fishShadow(ctx, x, y, Math.atan2(F.ty - y, F.tx - x), 1, t, 0.2 + u * 0.25); }
     if (F.s === 'reel') { const b = bob(); fishShadow(ctx, b[0] - 0.4, b[1] + 0.2, Math.PI + Math.sin(F.t * 7) * 0.6, 0.9 + F.fish.t * 0.16, t * 2, 0.5); }
     ctx.lineWidth = 0.1;

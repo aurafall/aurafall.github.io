@@ -454,7 +454,8 @@
     c.strokeStyle = 'rgba(236,228,208,0.35)'; c.lineWidth = 1;
     c.strokeRect(tx(v.x0), tx(v.y0 / R.S), (v.x1 - v.x0) * sc, (v.y1 - v.y0) / R.S * sc);
     const near = A.NPC.list.reduce((best, n) => { const dd = Math.hypot(n.x - p.x, n.y - p.y); return dd < best[1] ? [n, dd] : best; }, [null, 1e9]);
-    const lbl = near[0] && near[1] < 14 ? near[0].d.place : near[1] > 40 ? 'The Wilds' : 'Fate Plaza';
+    const at = W.places.find((q) => Math.abs(p.x - q[1]) < q[3] && Math.abs(p.y - q[2]) < q[4]);
+    const lbl = near[0] && near[1] < 14 ? near[0].d.place : at ? at[0] : 'The Wilds';
     if (els['mm-label'].textContent !== lbl) els['mm-label'].textContent = lbl;
   };
 

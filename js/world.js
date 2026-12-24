@@ -6,7 +6,7 @@
   const W = (A.World = {});
   const S = R.S;
 
-  W.BOUND = 92;
+  W.BOUND = 130;
   W.statics = [];
   W.decals = [];
   W.colliders = [];

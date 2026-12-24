@@ -501,7 +501,7 @@
     for (let tries = 0; tries < 30; tries++) {
       let x, y;
       if (Math.random() < 0.65) { const a = Math.random() * TAU, r = 10 + Math.random() * 26; x = player.x + Math.cos(a) * r; y = player.y + Math.sin(a) * r; }
-      else { x = (Math.random() - 0.5) * 160; y = (Math.random() - 0.5) * 160; }
+      else { x = (Math.random() - 0.5) * 2 * (W.BOUND - 6); y = (Math.random() - 0.5) * 2 * (W.BOUND - 6); }
       if (Math.abs(x) > W.BOUND - 6 || Math.abs(y) > W.BOUND - 6) continue;
       if (!W.free(x, y, 1.0)) continue;
       const m = A.pickMat();
@@ -511,7 +511,7 @@
   }
   function updatePickups(dt) {
     pickT -= dt;
-    const max = B.st.weather && B.defs[B.st.weather].rare ? 16 : 11;
+    const max = B.st.weather && B.defs[B.st.weather].rare ? 26 : 20;
     if (pickT <= 0) { pickT = B.st.weather ? 3.2 : 5; if (G.pickups.length < max) spawnPickup(); }
     for (let i = G.pickups.length - 1; i >= 0; i--) {
       const p = G.pickups[i];

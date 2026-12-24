@@ -3,7 +3,13 @@
    x runs east, y runs south, z up. The plaza is at 0,0. The world engine is in world.js. */
 (function () {
   const A = window.A, R = A.R, M = R.M, G = R.G, W = A.World, S = R.S, TAU = A.TAU;
-  const { addStatic, obb, circ, decal } = W.kit;
+  const { addStatic } = W.kit;
+  // every place is written around its own spot; at() sets the whole of it down dx, dy from there
+  let ox = 0, oy = 0;
+  const at = (dx, dy, place) => { ox = dx; oy = dy; place(); ox = oy = 0; };
+  const decal = (layer, pts, slot, k, fixed) => W.kit.decal(layer, ox || oy ? pts.map((v, i) => v + (i % 2 ? oy : ox)) : pts, slot, k, fixed);
+  const obb = (x, y, w, d, a) => W.kit.obb(x + ox, y + oy, w, d, a), circ = (x, y, q) => W.kit.circ(x + ox, y + oy, q);
+  const floors = (...l) => { for (const f of l) { if (f.r) { f.x += ox; f.y += oy; } else { f.x0 += ox; f.x1 += ox; f.y0 += oy; f.y1 += oy; } W.floors.push(f); } };
   const rand = A.seeded(4471);
   const rr = (a, b) => a + rand() * (b - a);
   const pick = (l) => l[(rand() * l.length) | 0];
@@ -49,6 +55,7 @@
   // ---------- a group of blocks around one spot ----------
   // colours starting with @ are palette slots, so the weather recolours them
   const kit = (x, y, yaw = 0) => {
+    x += ox; y += oy;
     const base = M.chain(M.t(x, y, 0), M.rz(yaw)), parts = [], c = Math.cos(yaw), s = Math.sin(yaw);
     const wx = (px, py) => x + px * c - py * s, wy = (px, py) => y + px * s + py * c;
     const k = {
@@ -67,8 +74,8 @@
         return k.add(G.frustum(n, r1, r2, h, o.rot || 0), M.chain(M.t(px, py, z), o.tilt ? M.chain(M.rx(o.tilt[0]), M.ry(o.tilt[1])) : I, M.t(0, 0, h / 2)), col, o);
       },
       cone(n, r, h, px, py, z, col, o = {}) { return k.add(G.pyramid(n, r, h, o.rot || 0), M.t(px, py, z + h / 2), col, o); },
-      hit(px, py, w, d, a = 0) { obb(wx(px, py), wy(px, py), w, d, yaw + a); return k; },
-      hitc(px, py, r) { circ(wx(px, py), wy(px, py), r); return k; },
+      hit(px, py, w, d, a = 0) { W.kit.obb(wx(px, py), wy(px, py), w, d, yaw + a); return k; },
+      hitc(px, py, r) { W.kit.circ(wx(px, py), wy(px, py), r); return k; },
       light(px, py, z, r, col, f, kind) { W.lights.push({ x: wx(px, py), y: wy(px, py), z, r, c: col, f, kind }); return k; },
       prop(kind, px, py, z, o) { W.props.push(Object.assign({ kind, x: wx(px, py), y: wy(px, py), z }, o)); return k; },
       done(dy = 0, opt) { addStatic(parts, y + dy, opt); return k; },
@@ -264,19 +271,19 @@
   }
 
   // ---------- water ----------
-  const LAKE = { x: -58, y: 42, rx: 17, ry: 13 };
+  const LAKE = { x: -77, y: 61, rx: 17, ry: 13 };
   const lakeR = (a) => 1 + Math.sin(a * 3 + 0.7) * 0.07 + Math.cos(a * 2 - 0.4) * 0.06 + Math.sin(a * 5) * 0.025;
   const lakePts = (grow) => { const o = []; for (let i = 0; i < 34; i++) { const a = (i / 34) * TAU, k = lakeR(a); o.push(LAKE.x + Math.cos(a) * (LAKE.rx * k + grow), LAKE.y + Math.sin(a) * (LAKE.ry * k + grow)); } return o; };
-  const BRIDGE = { x: -55.4, y: 2, len: 13, w: 5 }, LOGBR = { x: -47.4, y: -43.5, len: 11, w: 3.8 }, PIER = { x0: -49.5, x1: -36.5, y: 42.5, w: 3.8 };
-  W.spots.pier = { x: -47.6, y: 42.5, x0: -49, x1: -44, y0: 40.6, y1: 44.4 };
+  const BRIDGE = { x: -80.4, y: 2, len: 13, w: 5 }, LOGBR = { x: -63.4, y: -62.5, len: 11, w: 3.8 }, PIER = { x0: -68.5, x1: -55.5, y: 61.5, w: 3.8 };
+  W.spots.pier = { x: -66.6, y: 61.5, x0: -68, x1: -63, y0: 59.6, y1: 63.4 };
   function water() {
     const strip = (pts, w0) => {
       const l = curve(pts, 2), o = [];
       l.forEach(([x, y], i) => o.push({ x, y, w: w0 * (1 + Math.sin(i * 0.7) * 0.09 + Math.sin(i * 0.31 + 1) * 0.08) }));
       return o;
     };
-    const up = strip([[-44, -96], [-44, -84], [-45, -72], [-50, -58], [-47.4, -43], [-50, -27], [-56, -13], [-55.2, 2], [-57, 16], [-57, 33]], 6.6);
-    const down = strip([[-64, 50], [-69, 60], [-74, 70], [-76, 82], [-78, 100]], 6);
+    const up = strip([[-58, -134], [-58, -120], [-57, -106], [-61, -92], [-66, -77], [-63.4, -62.5], [-65, -46], [-72, -30], [-79, -14], [-80.2, 2], [-83, 18], [-80, 34], [-76, 52]], 6.6);
+    const down = strip([[-83, 69], [-88, 80], [-94, 92], [-95, 106], [-99, 120], [-101, 138]], 6);
     const band = (r, grow, layer, slot, k) => {
       for (let i = 0; i < r.length - 1; i++) {
         const a = r[i], b = r[i + 1], z = r[Math.max(0, i - 1)], c = r[Math.min(r.length - 1, i + 2)];
@@ -289,8 +296,8 @@
     for (const r of [up, down]) for (const [g, l, s, k] of SET) band(r, g, l, s, k);
     for (const [g, l, s, k] of SET) decal(l, lakePts(g * 1.25), s, k);
     decal(L.W3 + 0.3, lakePts(-5), 'water', 0.72); decal(L.W3 + 0.5, lakePts(-8), 'water', 0.64);
-    for (const p of up) if (p.y > 30) p.lake = 1;
-    for (const p of down) if (p.y < 53) p.lake = 1;
+    for (const p of up) if (p.y > LAKE.y - 12) p.lake = 1;
+    for (const p of down) if (p.y < LAKE.y + 11) p.lake = 1;
     down[0].lake = 1; up[up.length - 1].lake = 1;
     W.water.river = up.concat(down); W.water.lake = LAKE;
     // stones, reeds and pebbles along the banks
@@ -310,9 +317,10 @@
       if (x > PIER.x0 - 2 && Math.abs(y - PIER.y) < PIER.w / 2 + 2.5) continue;
       circ(x, y, 2.4);
     }
-    for (const [x, y, r] of [[-59, 42, 7.6], [-66, 41, 6], [-57, 48, 5], [-57, 36, 5]]) circ(x, y, r);
+    for (const [x, y, r] of [[-1, 0, 7.6], [-8, -1, 6], [1, 6, 5], [1, -6, 5]]) circ(LAKE.x + x, LAKE.y + y, r);
+    obb(-63.4, 57.6, 14.4, 2.2); obb(-67.6, 65.6, 7, 2.4); circ(-82, 54.4, 1.2);
     for (let i = 0; i < 13; i++) {
-      const c = i < 5 ? [-68, 36] : i < 9 ? [-63, 50] : [-52, 34], x = c[0] + rr(-3.2, 3.2), y = c[1] + rr(-2, 2);
+      const c = i < 5 ? [-10, -6] : i < 9 ? [-5, 8] : [6, -8], x = LAKE.x + c[0] + rr(-3.2, 3.2), y = LAKE.y + c[1] + rr(-2, 2);
       W.water.lily.push({ x, y, r: rr(0.6, 1.1), a: rr(0, 6), flower: rand() < 0.45 });
     }
   }
@@ -328,7 +336,7 @@
       for (const e of [-1, 0, 1]) r.b((e * len) / 2, 0, 0, 1.2, 1.2, e ? 2.2 : 1.8, ST3, { bias: 0.4 }).f(4, 0.95, 0.12, 0.7, (e * len) / 2, 0, e ? 2.2 : 1.8, ST1, { rot: Math.PI / 4, bias: 0.6 });
       r.hit(0, 0, len + 1, 0.9).done(s > 0 ? 0.6 : -0.2);
     }
-    W.floors.push({ x0: x - len / 2, x1: x + len / 2, y0: y - w / 2, y1: y + w / 2, h: 0.55 });
+    floors({ x0: x - len / 2, x1: x + len / 2, y0: y - w / 2, y1: y + w / 2, h: 0.55 });
     // log bridge further up
     const q = LOGBR, m = kit(q.x, q.y);
     for (let i = 0; i < 12; i++) m.add(G.prism(6, 0.46, q.w + rr(-0.2, 0.3), rr(0, 1)), M.chain(M.t(-q.len / 2 + (q.len / 12) * (i + 0.5), 0, 0.12), M.rx(Math.PI / 2)), i % 3 ? WOOD : WOOD3);
@@ -338,7 +346,7 @@
       for (const e of [-1, -0.33, 0.33, 1]) r.b((e * q.len) / 2, 0, 0, 0.36, 0.36, 1.9, WOOD2);
       r.b(0, 0, 1.35, q.len, 0.2, 0.22, WOOD).hit(0, 0, q.len + 0.6, 0.5).done(s > 0 ? 0.4 : -0.1);
     }
-    W.floors.push({ x0: q.x - q.len / 2, x1: q.x + q.len / 2, y0: q.y - q.w / 2, y1: q.y + q.w / 2, h: 0.5 });
+    floors({ x0: q.x - q.len / 2, x1: q.x + q.len / 2, y0: q.y - q.w / 2, y1: q.y + q.w / 2, h: 0.5 });
   }
   function fishery() {
     const p = PIER, len = p.x1 - p.x0, mx = (p.x0 + p.x1) / 2, k = kit(mx, p.y);
@@ -346,7 +354,7 @@
     for (let i = 0; i < 14; i++) k.b(-len / 2 + (len / 14) * (i + 0.5), rr(-0.08, 0.08), 0.28, len / 14 - 0.1, p.w + rr(-0.15, 0.2), 0.2, i % 3 === 1 ? WOOD3 : pick([WOOD, '#94683f']), { rz: rr(-0.02, 0.02) });
     k.b(-len / 2 + 0.7, -0.3, 0.3, 3.0, p.w + 1.6, 0.22, WOOD3, { sh: false, bias: -0.6 });
     k.done(-0.5, { floor: true });
-    W.floors.push({ x0: p.x0 - 1, x1: p.x1, y0: p.y - p.w / 2 - 0.6, y1: p.y + p.w / 2 + 0.6, h: 0.48 });
+    floors({ x0: p.x0 - 1, x1: p.x1, y0: p.y - p.w / 2 - 0.6, y1: p.y + p.w / 2 + 0.6, h: 0.48 });
     for (const s of [-1, 1]) {
       const r = kit(mx, p.y + s * (p.w / 2 + 0.25));
       for (const e of [-1, -0.5, 0, 0.5, 0.94]) r.f(6, 0.27, 0.24, 1.7, (e * len) / 2, 0, -0.5, WOOD2).b((e * len) / 2, 0, 1.1, 0.5, 0.5, 0.14, '#e9e0c8', { sh: false });
@@ -356,7 +364,7 @@
     obb(p.x0 - 0.9, p.y, 0.6, p.w + 2);
     lamp(p.x0 + 0.1, p.y - p.w / 2 - 0.55, 1);
     // the angler's hut
-    const h = kit(-33.4, 35.6, -0.1);
+    const h = kit(-52.4, 54.6, -0.1);
     h.b(0, 0, 0, 6.4, 4.6, 3.2, '#7f9a94', { bias: -3 });
     for (let i = 0; i < 4; i++) h.b(0, 2.32, 0.35 + i * 0.8, 6.4, 0.1, 0.1, '#5e7771', { sh: false, bias: -1 });
     for (const e of [-1, 1]) h.b(e * 3.1, 2.25, 0, 0.36, 0.36, 3.2, '#e9e0c8', { sh: false, bias: 0.6 });
@@ -368,14 +376,14 @@
     h.add(G.box(1.5, 0.14, 0.62), M.chain(M.t(-1.4, 2.6, 3.1), M.ry(0.05)), '#e9e0c8', { sh: false, bias: 2 }).add(G.box(0.5, 0.13, 0.5), M.chain(M.t(-0.55, 2.6, 3.1), M.ry(Math.PI / 4)), '#e9e0c8', { sh: false, bias: 2 }).b(-1.85, 2.7, 3.1, 0.14, 0.1, 0.14, '#2a2a30', { sh: false, bias: 2.4 });
     h.hit(0, 0, 6.9, 5).done(2.6, { fade: true, name: 'hut' });
     // drying rack, nets, a boat pulled ashore
-    const d = kit(-39.6, 36.8, 0.25);
+    const d = kit(-58.6, 55.8, 0.25);
     d.b(-1.6, 0, 0, 0.22, 0.22, 2.7, WOOD2).b(1.6, 0, 0, 0.22, 0.22, 2.7, WOOD2).b(0, 0, 2.5, 3.6, 0.16, 0.16, WOOD2);
     for (let i = 0; i < 4; i++) d.b(-1.1 + i * 0.75, 0.05, 1.3, 0.4, 0.12, 1.1, ['#9fc4d8', '#e0a27a', '#b9c7a0', '#9fc4d8'][i], { sh: false, snow: false }).add(G.box(0.34, 0.11, 0.34), M.chain(M.t(-1.1 + i * 0.75, 0.05, 1.25), M.ry(Math.PI / 4)), ['#83a9be', '#c58660', '#9dac84', '#83a9be'][i], { sh: false, snow: false });
     d.hit(0, 0, 3.6, 0.5).done(0.3);
-    const b = kit(-38.6, 50.6, 0.5);
+    const b = kit(-57.6, 69.6, 0.5);
     b.add(G.frustum(6, 1.15, 1.6, 1.0, 0), M.chain(M.t(0, 0, 0.5), M.s(1.9, 0.9, 1)), '#3f7f93').add(G.frustum(6, 1.4, 1.42, 0.12, 0), M.chain(M.t(0, 0, 1.03), M.s(1.9, 0.86, 1)), '#6b4a30', { sh: false, snow: false }).b(-0.6, 0, 1.05, 0.5, 2.2, 0.16, WOOD3, { sh: false }).b(1.0, 0, 1.05, 0.5, 1.9, 0.16, WOOD3, { sh: false });
     b.add(G.box(5, 0.16, 0.16), M.chain(M.t(0.2, 0.7, 1.35), M.rz(0.25)), WOOD3, { sh: false }).hit(0, 0, 5.6, 2.6).done(1.2);
-    barrel(-28.9, 38.2); barrel(-28.5, 36.4, '#6f8f86'); crate(-33, 46.6, 0.7, 0.3); crate(-31.6, 47.2, 0.6, 0.9);
+    barrel(-47.9, 57.2); barrel(-47.5, 55.4, '#6f8f86'); crate(-52, 65.6, 0.7, 0.3); crate(-50.6, 66.2, 0.6, 0.9);
   }
 
   // ---------- the plaza and the Fate Spire ----------
@@ -448,7 +456,7 @@
     for (let i = 0; i < 9; i++) for (let j = 0; j < 5; j++) tr.b(-12 + i * 3, -6 + j * 3, 0.9, 2.86, 2.86, 0.08, pick(['#c7c1b2', '#bdb7a8', '#d2ccbd']), { sh: false, bias: -2 });
     tr.b(0, 7.9, 0, 9, 1.3, 0.6, ST2, { bias: 0.4 }).b(0, 8.9, 0, 9.6, 1.2, 0.3, ST1, { bias: 0.6 });
     tr.done(-4, { floor: true });
-    W.floors.push({ x0: -13.5, x1: 13.5, y0: y - 7.5, y1: y + 7.4, h: 0.95 }, { x0: -4.6, x1: 4.6, y0: y + 7.2, y1: y + 8.4, h: 0.55 });
+    floors({ x0: -13.5, x1: 13.5, y0: y - 7.5, y1: y + 7.4, h: 0.95 }, { x0: -4.6, x1: 4.6, y0: y + 7.2, y1: y + 8.4, h: 0.55 });
     for (const s of [-1, 1]) { obb(s * 9.2, y + 7.6, 9.2, 0.5); obb(s * 13.6, y, 0.5, 15.5); kit(s * 9.2, y + 7.4).b(0, 0, 0.9, 8.8, 0.7, 0.9, ST2).b(0, 0, 1.8, 9.1, 0.95, 0.22, ST1).done(0.5); }
     // the hall: solid walls, columns in front, a slate roof with gold along the ridge
     const k = kit(0, y - 2.6);
@@ -589,7 +597,7 @@
     for (let i = 0; i < 24; i++) { const a = (i / 24) * TAU, r = i % 2 ? 7.3 : 6.7; k.b(Math.cos(a) * r, Math.sin(a) * r, 1.46, i % 2 ? 0.3 : 0.5, i % 2 ? 0.3 : 0.5, 0.05, GOLD, { rz: a + 0.78, e: 0.3, sh: false, bias: -1 }); }
     for (let i = 0; i < 3; i++) k.b(-6.6 - i * 0.9, -3.6 - i * 0.5, 0.05, 1.5, 3.6, 1.15 - i * 0.38, ST1, { rz: 0.5, bias: -2.4 });
     k.done(-4, { floor: true });
-    W.floors.push({ x, y, r: 10, h: 0.72 }, { x, y, r: 8.5, h: 1.45 });
+    floors({ x, y, r: 10, h: 0.72 }, { x, y, r: 8.5, h: 1.45 });
     const d = kit(x + 2.6, y - 3.2);
     d.f(12, 3.9, 3.7, 4.4, 0, 0, 1.4, '#cdc6d6', { bias: -2 }).f(12, 4.05, 4.05, 0.5, 0, 0, 1.4, ST3, { bias: -1.8, sh: false }).f(12, 4.05, 4.05, 0.4, 0, 0, 5.6, GOLD, { sh: false, bias: -0.6 });
     d.f(12, 3.95, 3.3, 1.5, 0, 0, 6.0, '#3f4f94').f(12, 3.3, 1.9, 1.3, 0, 0, 7.5, '#4a5ca8', { bias: 0.5 }).f(12, 1.9, 0.3, 0.7, 0, 0, 8.8, '#5a6ebc', { bias: 1 }).f(6, 0.3, 0.1, 0.8, 0, 0, 9.4, GOLD, { bias: 1.6 });
@@ -662,7 +670,7 @@
       k.light(0, 0.8, h * 0.6, 4.5, '#8fd8ff', 0.5, 'rune').hit(0, 0, 2, 1.3).done(0.7, { fade: true, name: 'stone' });
     }
     kit(x, y).f(8, 2.2, 2.0, 0.6, 0, 0, 0, ST3, { bias: -2 }).f(8, 1.5, 1.4, 0.6, 0, 0, 0.6, ST2, { bias: -1 }).add(G.crystal(6, 0.7, 1.4, 0.9), M.t(0, 0, 2.5), '#8fd8ff', { e: 0.5, snow: false }).light(0, 0, 2.4, 8, '#8fd8ff', 0.7, 'rune').hitc(0, 0, 2.2).done(1.6);
-    W.spots.stoneCircle = { x, y };
+    W.spots.stoneCircle = { x: x + ox, y: y + oy };
     for (const [a, b] of [[-82, -44], [-79, -29], [-64.6, -30.6], [-63, -49]]) mushrooms(a, b, rr(0.8, 1.2));
   }
 
@@ -682,7 +690,10 @@
     [[X - 9, Y - 6, 1.2, 0], [X + 8, Y - 7, 1.1, 2], [X + 11, Y + 3, 1.4, 0], [X - 11, Y + 5, 1.0, 2], [X + 2, Y + 10, 1.0, 3], [X - 3, Y - 13, 1.2, 3], [X + 16, Y - 13, 1.2, 1], [X - 17, Y - 4, 0.9, 1], [X + 5, Y + 4.6, 0.6, 2], [X - 6.4, Y + 2.8, 0.6, 0], [X + 19, Y + 1, 0.8, 3]].forEach(([x, y, s, c]) => cr(x, y, s, C[c]));
     [[X - 7, Y - 11.4, 1.2], [X + 7, Y + 8, 1.0], [X - 13, Y - 9, 1.0], [X + 13, Y - 3.4, 1.1], [X - 8, Y + 9.6, 1.2]].forEach(([x, y, s], i) => mushrooms(x, y, s, i % 2 ? '#c08cff' : '#6fe0d8', 0.4));
     for (let i = 0; i < 30; i++) { const a = rr(0, TAU), r = Math.sqrt(rand()) * 18; decal(L.LITTER, poly(X + Math.cos(a) * r, Y + Math.sin(a) * r * 0.85, rr(0.12, 0.3), 4, rr(0, 1)), null, 1, pick(['#b9e9ff', '#dcc4ff', '#ffc9ea'])); }
-    // the mouth of the old mine, in the north cliff
+  }
+  // the mouth of the old mine, in the north cliff
+  function mine() {
+    const C = ['#8fe8ff', '#c9a2ff', '#ff9ed8', '#8fffd0'];
     const m = kit(66, -85.5);
     m.b(0, 0, 0, 9, 3, 7, '@rock', { bias: -3 }).b(0, 1.56, 0, 5, 0.2, 4.6, '#120e22', { sh: false, bias: 0.6 }).b(-2.7, 1.8, 0, 0.7, 0.7, 5, WOOD2, { bias: 1 }).b(2.7, 1.8, 0, 0.7, 0.7, 5, WOOD2, { bias: 1 }).b(0, 1.8, 4.9, 6.8, 0.8, 0.7, WOOD, { bias: 1.4 }).b(0, 2.2, 0, 4.6, 0.5, 1.0, WOOD2, { bias: 1.6 }).add(G.box(5.4, 0.3, 0.5), M.chain(M.t(0, 2.1, 2.2), M.ry(0.5)), WOOD3, { bias: 1.6 }).add(G.box(5.4, 0.3, 0.5), M.chain(M.t(0, 2.2, 2.2), M.ry(-0.5)), WOOD3, { bias: 1.7 });
     m.light(0, 2.4, 1.6, 7, '#c9a2ff', 0.5, 'mine').hit(0, 0.5, 9, 4).done(2.4, { fade: true });
@@ -720,7 +731,7 @@
     kit(X - 4, Y + 14.6, 0.5).add(G.prism(10, 0.86, 7, 0.2), M.chain(M.t(0, 0, 0.8), M.ry(Math.PI / 2)), '#d8cdae').add(G.prism(10, 0.88, 0.2, 0.2), M.chain(M.t(1, 0, 0.8), M.ry(Math.PI / 2)), '#b3a582', { sh: false }).hit(0, 0, 7, 1.8).done(1.2);
     const st = kit(X - 14.6, Y + 5.8, 0.2); // a statue's feet, and its head beside them
     st.b(0, 0, 0, 3, 3, 1.4, ST3).b(-0.55, 0, 1.4, 0.85, 1.0, 1.5, '#cbbf9f', { bias: 0.4 }).b(0.55, 0, 1.4, 0.85, 1.0, 0.8, '#cbbf9f', { bias: 0.4 }).b(2.7, 1.2, -0.3, 1.7, 1.7, 1.7, '#cbbf9f', { rz: 0.6, tilt: [0.3, 0.4] }).b(2.9, 1.3, 1.1, 1.3, 1.3, 0.3, '@g1', { rz: 0.6, tilt: [0.3, 0.4], sh: false, bias: 1 }).hit(0, 0, 3, 3).hitc(2.7, 1.2, 1.1).done(1.7);
-    W.spots.ruins = { x: X, y: Y };
+    W.spots.ruins = { x: X + ox, y: Y + oy };
   }
 
   // south-east woods: a camp among the pines
@@ -767,7 +778,7 @@
   function cliffs() {
     const B0 = W.BOUND;
     // dark forest floor beyond the edge
-    for (const [x, y, w, h] of [[0, -124, 330, 60], [0, 124, 330, 60], [-126, 0, 64, 330], [126, 0, 64, 330]]) decal(L.REGION, quad(x, y, w, h, 0), 'pine', 0.62);
+    for (const [x, y, w, h] of [[0, -B0 - 32, 420, 60], [0, B0 + 32, 420, 60], [-B0 - 34, 0, 64, 420], [B0 + 34, 0, 64, 420]]) decal(L.REGION, quad(x, y, w, h, 0), 'pine', 0.62);
     // broken turf on top: rock shows round the edges, with shrubs and boulders
     const turf = (k, w, d, h) => {
       const sl = h > 6 ? ['@moss', '@g2'] : ['@g2', '@moss', '@ground'];
@@ -789,63 +800,66 @@
         const w = rr(7, 10.5), d = rr(5.5, 7), c = p + w / 2, o = B0 + 1.5 + row * 5.6 + rr(-0.7, 0.7);
         p += w - 0.6;
         const h = side === 1 ? (row ? rr(3.4, 4.6) : rr(1.8, 2.8)) : row ? rr(9, 13) : rr(4.4, 7);
-        if (side === 0 && Math.abs(c + 44) < 5.6) { if (row) slab(c, -o, w, d, 11, 1); continue; }
-        if (side === 0 && !row && Math.abs(c - 66) < 6) continue;
+        if (side === 0 && Math.abs(c + 58) < 5.6) { if (row) slab(c, -o, w, d, 11, 1); continue; }
+        if (side === 0 && !row && Math.abs(c - 90) < 6) continue;
         if (side === 1 && Math.abs(c) < 12 && !row) continue;
-        if (side === 1 && Math.abs(c + 77) < 6) continue;
+        if (side === 1 && Math.abs(c + 100) < 6) continue;
         if (side === 0) slab(c, -o, w, d, h, row); else if (side === 1) slab(c, o, w, d, h, row);
         else { const q = kit((side === 2 ? -1 : 1) * o, c, rr(-0.1, 0.1)), hh = h; q.b(0, 0, -0.5, d, w, hh * 0.62 + 0.5, '@rock', { tilt: [rr(-0.03, 0.03), rr(-0.03, 0.03)], bias: -1 }).b(0, 0, hh * 0.6, d * 0.9, w * 0.92, hh * 0.42, '@rock', { tilt: [rr(-0.03, 0.03), rr(-0.03, 0.03)] }); turf(q, Math.min(w, d) * 1.08, w, hh); if (!row) q.hit(0, 0, d + 0.4, w + 0.4); q.done(w * 0.42, { fade: true, name: 'cliff' }); }
       }
     }
     // pines along the top and beyond
-    for (let i = 0; i < 74; i++) { const a = rr(0, 4) | 0, p = rr(-B0 - 8, B0 + 8), o = B0 + rr(10.5, 22); pine(a === 0 ? p : a === 1 ? p : a === 2 ? -o : o, a === 0 ? -o : a === 1 ? o : p, rr(1.1, 1.6)); }
+    for (let i = 0; i < 104; i++) { const a = rr(0, 4) | 0, p = rr(-B0 - 8, B0 + 8), o = B0 + rr(10.5, 22); pine(a === 0 ? p : a === 1 ? p : a === 2 ? -o : o, a === 0 ? -o : a === 1 ? o : p, rr(1.1, 1.6)); }
     // solid edge, whatever the rocks do
     // the waterfall that feeds the river
-    const f = kit(-44, -91.4);
+    const f = kit(-58, -B0 + 0.6);
     f.b(0, -1.6, 0, 13, 3, 11.4, '@rock', { bias: -3 }).b(-5.4, 0.4, 0, 3.4, 3.4, 8.2, '@rock', { tilt: [0, 0.05], bias: 1 }).b(5.5, 0.4, 0, 3.4, 3.4, 9.2, '@rock', { tilt: [0, -0.05], bias: 1 }).b(-5.4, 0.3, 8.1, 3.4, 3.2, 0.6, '@g1', { bias: 1.6 }).b(5.5, 0.3, 9.1, 3.4, 3.2, 0.6, '@g1', { bias: 1.6 });
     f.b(-4.4, 2.6, -0.4, 2, 1.8, 1.8, '@rock', { rz: 0.5, bias: 2 }).b(4.2, 2.9, -0.4, 2.2, 1.7, 1.4, '@rock', { rz: -0.4, bias: 2 });
     f.prop('falls', 0, 0.6, 11.2, { w: 6.6, m: 14 }).hit(0, 0, 14, 5).done(1.4, { name: 'cliff' });
   }
 
   // ---------- the land itself ----------
+  // the woods stand together, with open meadow between them
   const REG = [ // x, y, rx, ry, tree kinds (weighted), how thick, ground
-    [57, -50, 27, 24, 'vvvpp', 0.34, 'glade'],
-    [-72, -44, 24, 30, 'bbbbl', 0.75, 'g3'],
-    [-22, -66, 24, 22, 'llbp', 0.8, 'g1'],
-    [16, -68, 24, 20, 'llpp', 0.8, 'g2'],
-    [62, 56, 34, 36, 'pppppl', 1.0, 'moss'],
-    [0, 60, 15, 30, 'ss', 0.25, 'g3'],
-    [-30, 68, 28, 22, 'llls', 0.75, 'g1'],
-    [74, 20, 18, 15, 'lp', 0.55, 'g3'],
-    [-78, 66, 14, 20, 'wll', 0.7, 'moss'],
-    [30, 62, 18, 26, 'lllp', 0.75, 'g1'],
+    [82, -74, 27, 24, 'vvvpp', 0.34, 'glade'],
+    [-101, -68, 24, 30, 'bbbbl', 0.8, 'g3'],
+    [-32, -84, 19, 13, 'llbp', 0.9, 'g1'],
+    [36, -86, 17, 18, 'llpp', 0.9, 'g2'],
+    [92, 82, 32, 38, 'pppppl', 0.95, 'moss'],
+    [0, 74, 17, 44, 'ss', 0, 'g3'],
+    [-42, 100, 24, 16, 'llls', 0.85, 'g1'],
+    [111, 30, 13, 12, 'lp', 0.8, 'g3'],
+    [-112, 66, 13, 20, 'wll', 0.8, 'moss'],
+    [38, 100, 16, 18, 'lllp', 0.85, 'g1'],
+    [-60, 22, 9, 8, 'll', 0.8, 'g1'],
+    [60, 18, 8, 7, 'lls', 0.8, 'g2'],
   ];
   // built places: nothing wild grows inside these boxes (x0, y0, x1, y1)
-  const KEEP = [[-88, -14, -62, 22], [54, -19, 91, 10], [-44, -24, -20, -2], [20, -25, 45, -5], [-38, 13, -9, 40], [17, 15, 42, 39], [-19, -55, 19, -29], [-85, -52, -60, -27], [49, 44, 72, 63], [-46, 32, -26, 54], [-13, 74, 13, 92], [56, -90, 76, -76], [-54, -92, -34, -80]];
-  const CLEAR = [[-27, -62, 7], [27, -64, 7], [80, -28, 6.5], [46, 8, 6], [78, 24, 6.5], [32, 60, 7], [80, 78, 6], [-24, 58, 6.5], [-38, 76, 6.5], [-80, 64, 6], [-20, -34, 0], [36, -40, 6.5], [-80, -66, 6.5], [-36, 8, 5.5], [48, 34, 5.5], [-58, -66, 5.5], [84, -72, 6], [-66, 24, 0], [12, -78, 6]];
+  const KEEP = [[-120, -20, -90, 22], [74, -22, 122, 9], [-57, -31, -32, -6], [32, -31, 57, -9], [-48, 21, -18, 49], [24, 22, 51, 48], [-20, -70, 20, -42], [-114, -76, -88, -50], [73, 68, 98, 89], [-66, 50, -44, 73], [-14, 110, 14, 130], [79, -128, 101, -113], [-70, -130, -46, -117]];
+  const CLEAR = [[-26, -108, 10], [22, -112, 9], [62, -106, 8], [-94, -112, 8], [114, -110, 7], [40, -56, 9], [112, -38, 9], [-32, -44, 7], [-88, -36, 7], [84, 22, 9], [38, 13, 6.5], [-36, 13, 6.5], [66, 42, 7], [-108, 38, 8], [-28, 74, 9], [28, 68, 9], [58, 74, 7], [62, 112, 9], [116, 116, 6.5], [-72, 96, 8], [-116, 106, 7]];
   function land() {
     for (const [x, y, rx, ry, , , slot] of REG) {
       decal(L.REGION + 0.1, poly(x, y, rx, 26, rr(0, 1), 0.2, ry), slot, 0.96);
       decal(L.REGION + 0.2, poly(x + rr(-3, 3), y + rr(-3, 3), rx * 0.72, 22, rr(0, 1), 0.24, ry * 0.72), slot, 1.02);
     }
     // broad facets of light and dark grass
-    for (let i = 0; i < 300; i++) { const x = rr(-W.BOUND, W.BOUND), y = rr(-W.BOUND, W.BOUND); if (Math.hypot(x, y) < 17) continue; const r = rr(1.6, 5.4); decal(L.PATCH, poly(x, y, r, 5 + ((rand() * 3) | 0), rr(0, 2), 0.35, r * rr(0.6, 0.95)), regSlot(x, y), rr(0.94, 1.07)); }
+    for (let i = 0; i < 580; i++) { const x = rr(-W.BOUND, W.BOUND), y = rr(-W.BOUND, W.BOUND); if (Math.hypot(x, y) < 17 || Math.hypot((x - 98) / 23, (y + 8) / 19) < 1) continue; const r = rr(1.6, 5.4); decal(L.PATCH, poly(x, y, r, 5 + ((rand() * 3) | 0), rr(0, 2), 0.35, r * rr(0.6, 0.95)), regSlot(x, y), rr(0.94, 1.07)); }
     // blades of grass, in tufts
-    for (let i = 0; i < 1050; i++) {
-      const x = rr(-90, 90), y = rr(-90, 90);
+    for (let i = 0; i < 2000; i++) {
+      const x = rr(-128, 128), y = rr(-128, 128);
       if (Math.hypot(x, y) < 20) continue;
       const g = regSlot(x, y), dk = rand() < 0.6;
       for (let j = 0; j < 4; j++) { const bx = x + j * 0.27 - 0.4, h = rr(0.5, 1.05), l = (j - 1.5) * 0.16; decal(L.BLADE, [bx - 0.1, y, bx + 0.1, y, bx + l + 0.02, y - h], g, dk ? 0.76 : 1.2); }
     }
-    for (let i = 0; i < 120; i++) { const x = rr(-88, 88), y = rr(-88, 88); if (Math.hypot(x, y) > 20) decal(L.BLADE, poly(x, y, rr(0.14, 0.36), 5, rr(0, 1), 0.3), 'stone', rr(0.75, 1)); }
+    for (let i = 0; i < 230; i++) { const x = rr(-126, 126), y = rr(-126, 126); if (Math.hypot(x, y) > 20) decal(L.BLADE, poly(x, y, rr(0.14, 0.36), 5, rr(0, 1), 0.3), 'stone', rr(0.75, 1)); }
   }
   function regSlot(x, y) {
     for (const [rx, ry, a, b, , , s] of REG) if (((x - rx) / a) ** 2 + ((y - ry) / b) ** 2 < 0.9) return s === 'sandy' ? 'sandy' : s;
-    return pick(['g1', 'g2', 'g3', 'ground']);
+    return pick(['g1', 'g1', 'g2', 'g2', 'ground', 'ground', 'g3']);
   }
   function woods() {
     const taken = [];
-    const ok = (x, y, r) => {
+    const ok = (x, y, r, tall) => {
       if (Math.hypot(x, y) < 24) return false;
       if (KEEP.some((k) => x > k[0] && x < k[2] && y > k[1] && y < k[3])) return false;
       for (const [cx, cy, cr] of CLEAR) if (cr && Math.hypot(x - cx, y - cy) < cr + r * 0.5) return false;
@@ -853,60 +867,63 @@
         if (Math.abs(x - c.x) > 16 || Math.abs(y - c.y) > 16) continue;
         if (c.t === 'c' ? Math.hypot(x - c.x, y - c.y) < c.r + r + 0.6 : Math.hypot(Math.max(0, Math.abs((x - c.x) * c.c + (y - c.y) * c.s) - c.hw), Math.max(0, Math.abs(-(x - c.x) * c.s + (y - c.y) * c.c) - c.hh)) < r + 0.6) return false;
       }
-      for (const [rx, ry, w] of roadLine) if (Math.abs(x - rx) < w + r + 1.2 && Math.abs(y - ry) < w + r + 1.2) return false;
+      for (const [rx, ry, w] of roadLine) if (Math.abs(x - rx) < w + r + 1.2 && y - ry > -w - r - 1.2 && y - ry < w + r + (tall ? 4.4 : 1.2)) return false;
       for (const t of taken) if (Math.hypot(x - t[0], y - t[1]) < r + t[2]) return false;
       return true;
     };
     const T = { l: leafy, p: pine, s: sakura, b: birch, w: willow, v: (x, y, s) => (rand() < 0.6 ? leafy(x, y, s, '@lav', '@lav2') : pine(x, y, s)) };
     let n = 0;
-    for (let i = 0; i < 4200 && n < 262; i++) {
-      const x = rr(-87, 87), y = rr(-87, 87);
-      let kinds = 'lllp', dens = 0.2;
+    for (let i = 0; i < 9000 && n < 300; i++) {
+      const x = rr(-125, 125), y = rr(-125, 125);
+      let kinds = 'lllp', dens = 0.012;
       for (const g of REG) if (((x - g[0]) / g[2]) ** 2 + ((y - g[1]) / g[3]) ** 2 < 1) { kinds = g[4]; dens = g[5]; break; }
-      if (Math.max(Math.abs(x), Math.abs(y)) > 80) dens = Math.max(dens, 0.7);
-      if (rand() > dens || !ok(x, y, 2.2)) continue;
+      if (Math.max(Math.abs(x), Math.abs(y)) > 117) dens = Math.max(dens, 0.3);
+      if (rand() > dens || !ok(x, y, 2.2, 1)) continue;
       // nothing tall right in front of the buildings and stalls
       T[kinds[(rand() * kinds.length) | 0]](x, y, rr(0.84, 1.26));
       taken.push([x, y, 2.3]); n++;
     }
     for (let i = 0; i < 520 && n < 420; i++) {
-      const x = rr(-86, 86), y = rr(-86, 86);
+      const x = rr(-124, 124), y = rr(-124, 124);
       if (!ok(x, y, 1.5)) continue;
       const q = rand();
       if (q < 0.34) rock(x, y, rr(0.7, 1.4), rand() < 0.6); else if (q < 0.8) bush(x, y, rr(0.8, 1.3), '@leaf', '@leaf2', rand() < 0.3 ? pick(['#d8483c', '#ff8fb1', '#5a7ad8']) : null); else if (q < 0.92) mushrooms(x, y, rr(0.6, 1), pick(['#d9493f', '#c98a4a', '#d9493f'])); else log(x, y, rr(0, 3), rr(3, 4.6));
       taken.push([x, y, 1.6]); n++;
     }
     // meadows of flowers in the clearings, and a scatter everywhere else
-    for (const [x, y, r] of CLEAR) if (r) { const c = [pick(FLOWERS), pick(FLOWERS), '#ffffff']; for (let i = 0; i < 9; i++) { const a = rr(0, TAU); flowers(x + Math.cos(a) * r * rr(0.35, 1.1), y + Math.sin(a) * r * rr(0.35, 1.1), 6, 1.6, c); } }
-    for (let i = 0; i < 150; i++) { const x = rr(-86, 86), y = rr(-86, 86); if (ok(x, y, 0.2)) flowers(x, y, 3 + ((rand() * 4) | 0), 1.3); }
+    for (const [x, y, r] of CLEAR) if (r) { const c = [pick(FLOWERS), pick(FLOWERS), '#ffffff']; for (let i = 0; i < 11; i++) { const a = rr(0, TAU), q = r * rr(0.35, 1.1), fx = x + Math.cos(a) * q, fy = y + Math.sin(a) * q; if (!roadLine.some(([rx, ry, w]) => Math.hypot(fx - rx, fy - ry) < w + 2)) flowers(fx, fy, 6, 1.6, c); } }
+    for (let i = 0; i < 190; i++) { const x = rr(-124, 124), y = rr(-124, 124); if (ok(x, y, 0.2)) flowers(x, y, 3 + ((rand() * 4) | 0), 1.3); }
   }
 
   W.map = () => {
     land();
-    road([[0, 17], [0, 30], [0.6, 48], [-0.6, 66], [0, 82]], 5);
-    road([[0, -17], [0, -26], [0, -34]], 5);
-    road([[17, 0], [32, 1], [46, -1], [58, -4.6]], 4.2);
-    road([[-17, 0], [-32, 1.4], [-49, 2]], 4.2); road([[-62, 2], [-70, 1], [-76, -2.4], [-80, -3.8]], 3.8, false);
-    road([[-15.4, -9], [-20, -11], [-26, -10.4]], 3.4); road([[15.4, -9], [20, -11], [28, -10.8]], 3.4);
-    road([[-12.4, 12.4], [-17, 18], [-20.4, 23]], 3.6); road([[12.4, 12.4], [17, 17], [20.6, 21.8]], 3.6);
-    road([[-22, 31], [-24, 37], [-29, 41.6], [-37, 42.6]], 3.2, false);
-    road([[0, 40], [-8, 40.6], [-18, 39], [-23.6, 37.6]], 3.2, false);
-    road([[46, -1], [49, -14], [52, -28], [55, -38]], 3, false);
-    road([[34, 37], [42, 41], [51, 48], [57, 53]], 3, false);
-    road([[-15, -36], [-24, -41], [-34, -44], [-42.4, -43.6]], 3, false); road([[-52.6, -43.4], [-58, -42], [-63.4, -40]], 3, false);
-    road([[-70, 1], [-68, -8.6], [-78.6, -21], [-74, -30]], 2.6, false);
+    road([[0, 17], [0, 40], [0.8, 64], [-0.8, 90], [0, 120]], 5);
+    road([[0, -17], [0, -34], [0, -48]], 5);
+    road([[17, 0], [40, 1.4], [62, -1.4], [86, -7]], 4.2);
+    road([[-17, 0], [-44, 1.6], [-74, 2]], 4.2); road([[-87, 2], [-95, 1.4], [-103, -1.2], [-109.6, -4]], 3.8, false);
+    road([[-15.4, -9], [-26, -15], [-38, -16.6]], 3.4); road([[15.4, -9], [27, -14.6], [40, -15.8]], 3.4);
+    road([[-12.4, 12.4], [-20, 21], [-29.4, 31]], 3.6); road([[12.4, 12.4], [19, 20], [28.4, 29.6]], 3.6);
+    road([[-31, 39], [-34, 49], [-44, 58], [-56, 61.6]], 3.2, false);
+    road([[0, 60], [-12, 60.6], [-26, 57], [-37.4, 53]], 3.2, false);
+    road([[62, -1.4], [65, -20], [70, -40], [78, -60]], 3, false);
+    road([[42, 45], [54, 52], [68, 66], [80, 77]], 3, false);
+    road([[-15, -50], [-28, -57], [-44, -63], [-58.4, -62.6]], 3, false); road([[-68.6, -62.4], [-80, -63.6], [-91.4, -63]], 3, false);
+    road([[-91, 1.6], [-90.6, -12], [-93, -26], [-99, -38], [-100, -51]], 2.6, false);
     water(); bridges();
-    plaza(); archive(); cottage(); smithy(); market(); observatory(); farm(); stones(); crystals(); ruins(); camp(); fishery(); cliffs(); gate();
-    // the blossom avenue
-    for (let i = 0; i < 7; i++) for (const s of [-1, 1]) { const y = 29 + i * 7.6; if (s < 0 && Math.abs(y - 40) < 3.5) continue; sakura(s * (7.4 + (i % 2) * 0.8), y + s * 0.8, rr(1.0, 1.2)); }
-    for (const [x, y, s] of [[-3.6, 26, 1], [3.6, 45, -1], [-3.6, 62, 1], [3.6, 76, -1], [-36, -1.6, 1], [40, 3.8, 1], [57, -8.4, -1], [-65, -1, 1], [51.6, -21, -1], [38.4, 41.6, 1], [-31, -46.4, 1], [-59.4, -45, -1], [-22, 42.4, 1]]) lamp(x, y, s);
-    sign(5.4, 23.2, [-Math.PI / 2 + 0.2, 0.4]); sign(-20.4, 4.6, [Math.PI, 2.4]); sign(21, -3.6, [0, -0.7]);
+    plaza(); at(0, -14, archive); at(-12, -6, cottage); at(12, -5, smithy); at(-9, 8, market); at(8, 8, observatory); at(-30, 0, farm); at(-28, -23, stones); at(25, -24, crystals); at(24, -38, mine);
+    at(28, -3, ruins); at(25, 25, camp); fishery(); cliffs(); at(0, 38, gate);
+    // the blossom avenue: a tree on one side, then on the other, with room to see past them
+    for (let i = 0; i < 14; i++) { const q = i % 2 ? 1 : -1, y = 29 + i * 5.9; if (q < 0 && Math.abs(y - 60) < 6) continue; sakura(q * (10 + (i % 3) * 0.7), y, rr(1.0, 1.2)); }
+    for (const [x, y, q] of [[-3.8, 27, 1], [3.8, 45, -1], [-3.8, 66, 1], [3.8, 84, -1], [-3.8, 104, 1], [-4, -38, 1], [-46, -1.8, 1], [-89.6, -1.4, 1], [44, 4.6, 1], [70, -7, -1], [64.6, -31, 1], [-22.6, -10, 1], [-37, -63.4, 1], [-74, -66.2, 1], [-30.4, 47.4, 1], [-20, 62.4, 1], [52, 54.6, 1]]) lamp(x, y, q);
+    sign(5.4, 24, [-Math.PI / 2 + 0.2, 0.4]); sign(-21.4, 4.8, [Math.PI, 2.4]); sign(22, -4, [0, -0.7]);
     // a wishing well by the west road
-    const w = kit(-31, -3.8);
+    const w = kit(-31, -4.6);
     w.f(10, 1.8, 1.7, 1.3, 0, 0, 0, ST2).f(10, 1.95, 1.95, 0.25, 0, 0, 1.3, ST1, { sh: false }).f(10, 1.4, 1.4, 0.05, 0, 0, 1.52, '#1d3a55', { sh: false, snow: false, bias: 0.4 }).b(-1.6, 0, 1.4, 0.26, 0.26, 2.9, WOOD2, { bias: 0.6 }).b(1.6, 0, 1.4, 0.26, 0.26, 2.9, WOOD2, { bias: 0.6 }).b(0, 0, 3.5, 3.4, 0.24, 0.24, WOOD2, { bias: 1 });
     roof(w, 0, 0, 4.2, 3.6, 2.4, 1.3, 0.4, ['#a9573a', '#c06a48', WOOD3], 3); w.hitc(0, 0, 2).done(1.6, { fade: true });
     woods();
-    W.npcSpots = { mirela: { x: -27.4, y: -11.6 }, bram: { x: 28.4, y: -13.2 }, pip: { x: -21.6, y: 24.6 }, oren: { x: 24.6, y: 27.4 }, lyra: { x: 0, y: -31.4 }, tamsin: { x: -35.4, y: 40 } };
+    W.npcSpots = { mirela: { x: -39.4, y: -17.6 }, bram: { x: 40.4, y: -18.2 }, pip: { x: -30.6, y: 32.6 }, oren: { x: 32.6, y: 35.4 }, lyra: { x: 0, y: -45.4 }, tamsin: { x: -54.4, y: 59 } };
+    // what the minimap calls each part: name, middle, half the width, half the height
+    W.places = [['Fate Plaza', 0, 0, 24, 22], ['Blossom Avenue', 0, 66, 15, 44], ['The Great Gate', 0, 120, 15, 10], ['The Windmill', -105, 1, 17, 22], ['Whispering Stones', -100, -62, 14, 14], ['Crystal Hollow', 82, -74, 26, 23], ['The Old Mine', 90, -118, 12, 10], ['Sunken Temple', 101, -8, 20, 16], ['Pinewood Camp', 85, 80, 13, 11], ['The Lake', -77, 61, 22, 17], ['The Waterfall', -58, -119, 13, 11]];
     // where rifts can open
     W.spots.rifts = CLEAR.filter((c) => c[2]).map(([x, y]) => ({ x, y }));
   };
@@ -965,7 +982,7 @@
 
   // petals on the avenue, butterflies over the meadows by day, fireflies by night
   const bits = [];
-  for (let i = 0; i < 26; i++) bits.push({ k: 0, s: A.hash(i * 3.3) * 60, x: (A.hash(i * 5.1) - 0.5) * 26, y: 26 + A.hash(i * 7.7) * 54 });
+  for (let i = 0; i < 40; i++) bits.push({ k: 0, s: A.hash(i * 3.3) * 60, x: (A.hash(i * 5.1) - 0.5) * 28, y: 26 + A.hash(i * 7.7) * 84 });
   W.drawLate = (ctx, t, v) => {
     const B = A.Biomes, w = B.st.w, dead = Math.max(w.hollow, w.fracture, w.cosmic, w.sand);
     if (dead > 0.5) return;
@@ -990,7 +1007,7 @@
       ctx.fillStyle = '#2a2430'; ctx.fillRect(x - 0.04, by - 0.18, 0.08, 0.4);
     }
     if (night > 0.5) for (let i = 0; i < 40; i++) {
-      const c = i < 14 ? [-58, 42, 19, 14] : i < 26 ? [60, 55, 18, 16] : i < 32 ? [-72, -39, 12, 10] : [0, 56, 10, 24];
+      const c = i < 14 ? [LAKE.x, LAKE.y, 19, 14] : i < 26 ? [85, 80, 18, 16] : i < 32 ? [-100, -62, 12, 10] : [0, 72, 11, 38];
       const x = c[0] + (A.hash(i * 3.7) - 0.5) * 2 * c[2] + Math.sin(t * 0.5 + i) * 1.6, y = c[1] + (A.hash(i * 9.1) - 0.5) * 2 * c[3] + Math.cos(t * 0.4 + i * 2) * 1.2, z = 1.4 + Math.sin(t * 0.8 + i * 3) * 0.8;
       if (!vis(x, y, z)) continue;
       const g = Math.max(0, Math.sin(t * 1.4 + i * 1.9)) * (night - 0.5) * 2, by = R.by(y, z);
