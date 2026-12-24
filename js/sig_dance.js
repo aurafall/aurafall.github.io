@@ -10,26 +10,29 @@
   const MINT = '#2fd3a2', PALE = '#eafff6', DEEP = '#0a4a3c', PINK = '#ff3f92', GOLDC = '#ffc93a';
 
   // ---- the dance ----
-  // which side you are over: 1 your right, -1 your left; you snap across and hang there a moment
-  const over = (b) => Math.tanh(2 * cs(PI * b)) / Math.tanh(2);
-  // an arm pointed along (x right, y forward, z up): how far it is swung forward, and out to the side
-  const point = (x, y, z) => { const l = Math.hypot(x, y, z), a = Math.asin(y / l), q = -cs(a); return [a, Math.atan2(x / l / q, z / l / q)]; };
-  // feet stay where they are put. The leg you are over holds you up; the other gives at the hip to reach the floor
-  function legs(x, ro, W) {
-    const c = 0.5 * cs(ro), d = 0.5 * sn(ro), s = x >= 0 ? 1 : -1, F = cl((W - s * x - c) / 2), a = Math.asin(F), H = 2 * cs(a) + s * d, o = Math.acos(cl((H + s * d) / 2));
-    const R = s > 0 ? a : o, L = s > 0 ? o : a; return { H, R: -R - ro, L: L - ro };
-  }
+  // Free blocks, not a skeleton: feet stay planted wide, the hips swing over them, and each arm stands in for a whole bent
+  // one, elbow out and hand up, so the two make a roof over your head. Lean, and the arm you lean on stands up beside your
+  // head while the other slides over the top of it. Nothing arrives at once: hips first, then chest, head, arms.
+  const M = A.R.M, over = (p) => Math.tanh(0.75 * cs(p)) / Math.tanh(0.75);
+  // a block whose long side runs along (x, y, z), turned about it by k
+  const along = (x, y, z, k = 0) => { const l = Math.hypot(x, y, z); return M.chain(M.ry(Math.atan2(x, z)), M.rx(-Math.asin(y / l)), M.rz(k)); };
+  // a value for leaning on it, for the middle and for leaning away from it, joined smoothly
+  const via = (u, on, mid, off) => mid + ((on - off) / 2) * u + ((on + off) / 2 - mid) * u * u;
   function pose(I, h) {
-    const st = I.st, b = st.b || 0, m = st.mv || 0, k = st.up === undefined ? 1 : 0.35 + 0.65 * st.up, big = 1 + 0.14 * (st.jp || 0), s = over(b) * k * big, dn = 0.5 + 0.5 * cs(TAU * b);
-    const y0 = h && h.yaw !== undefined ? h.yaw : PI / 2, tn = -0.62 * sn(y0 - PI / 2) * (1 - m), bk = sn(y0 + tn), ro = 0.4 * s * (1 - 0.35 * m), x = -0.4 * s * (1 - 0.7 * m), hop = st.hop || 0, g = legs(x, ro, 1.62 + 0.12 * dn), o = { bob: 0, spin: tn, lean: 0.05 + 0.1 * m, roll: ro, side: -x * SC * cs(tn), fwd: x * SC * sn(tn), headYaw: -0.34 * s * (1 - m), look: 0.06 + 0.12 * hop };
-    // over a side, that arm stands straight up by your head and the other lies across the top of it; between, the two make a roof
+    const st = I.st, p = PI * (st.b || 0), m = st.mv || 0, k = (st.up === undefined ? 1 : st.up) * (1 + 0.1 * (st.jp || 0)), y0 = h && h.yaw !== undefined ? h.yaw : PI / 2;
+    const s = over(p) * k, sh = over(p + 0.42) * k, sn1 = over(p - 0.3) * k, sa = over(p - 0.38) * k, up = cs(2 * p + 0.4);
+    const ro = 0.37 * s * (1 - 0.4 * m), hx = -0.62 * sh * (1 - 0.55 * m), hz = lerp(1.5 + 0.17 * up, 1.94 + 0.08 * up, m), hy = 0.1 * sn(2 * p) * (1 - m);
+    // chest, over the hips
+    const hip = M.chain(M.t(hx, hy, hz), M.ry(ro), M.rz(0.17 * sn(p - 0.2) * k), M.rx(0.05 - 0.05 * up)), at = (x, y, z) => M.ap(hip, [x, y, z]), P = { torso: M.mul(hip, M.t(0, 0, 1)) };
+    P.head = M.chain(hip, M.t(0.1 * sn1, 0, 2.02 + 0.05 * up), M.ry(0.24 * sn1), M.rz(-0.22 * sn1), M.rx(0.1), M.t(0, 0, 0.63));
     for (const q of [1, -1]) {
-      const u = lerp(cl(0.5 - 0.5 * q * s), 0.2, hop), t = lerp(0.04, 1.17, u), p = point(-q * sn(t), 0.02, cs(t)), n = q > 0 ? 'R' : 'L';
-      o['arm' + n] = p[0]; o['arm' + n + 'side'] = p[1]; o['arm' + n + 'o'] = [q * (0.16 - 0.3 * u), -bk * (0.12 + 0.5 * u), lerp(0.4, 1.95, u) + 0.14 * (1 - dn)];
+      const n = q > 0 ? 'R' : 'L', u = cl(0.5 + 0.5 * q * sa) * 2 - 1, f = via(u, 0.04, 0.8, 0.98), c = [q * via(u, 1.74, 1.56, 0.84), -0.12, via(u, 3.1, 3.06, 3.92) + 0.12 * cs(2 * p - 0.5)];
+      P['arm' + n] = M.chain(hip, M.t(c[0], c[1], c[2]), along(q * sn(f), 0.1, -cs(f)), M.t(0, 0, 0.75));
+      // legs run from where the foot is to wherever the hip has got to. Walking, they go back to being legs
+      const a = (h && h.walk ? sn(h.walk) : 0) * 0.8 * m * -q, T = at(q * 0.5, 0, 0), W = 1.66, ft = [lerp(q * W, T[0], m), lerp(0.22, T[1] + 2 * sn(a), m), lerp(0, T[2] - 2 * cs(a), m)], d = [T[0] - ft[0], T[1] - ft[1], T[2] - ft[2]], l = Math.hypot(d[0], d[1], d[2]), g = 1 + 0.3 * Math.max(0, l - 2), v = d.map((e) => e / l);
+      P['leg' + n] = M.chain(M.t(ft[0] + v[0] * g, ft[1] + v[1] * g, ft[2] + v[2] * g + 0.42 * Math.abs(v[0]) * (1 - m)), along(v[0], v[1], v[2], -q * 0.3 * (1 - m)));
     }
-    // walking, your feet are busy, so the rest of you carries on without them
-    const w = h && h.walk ? sn(h.walk) * 0.75 * m : 0; o.legL = w; o.legR = -w; o.legLside = lerp(g.L, 0.03 - ro * 0.6, m) * (1 - 0.6 * hop); o.legRside = lerp(g.R, -0.03 - ro * 0.6, m) * (1 - 0.6 * hop);
-    o.dz = (st.dz = ((g.H - 2) * (1 - m) + 0.1 * Math.abs(sn(PI * b)) * m) * SC * (1 - hop) + 1.15 * hop); return o;
+    st.dz = 0.2 * up; return { bob: 0, dz: 0, parts: P, tip: 0.2 - 0.06 * m, spin: -lerp(0.95, 0.6, m) * sn(y0 - PI / 2) };
   }
 
   // ---- what is on the reels ----
@@ -60,7 +63,7 @@
   }
   const GOLD = ramp([134, 78, 20], [255, 206, 92], [255, 247, 210], 0.6, 0.5), STEEL = ramp([40, 48, 66], [168, 184, 204], [255, 255, 255], 0.8, 0.5);
   function build(I, h) {
-    const st = I.st, k = st.up, L = [], a = st.ry, r = [sn(a), -cs(a), 0], f = [cs(a), sn(a), 0], lift = st.dz || 0, bz = 8.35 + 0.1 * cs(TAU * st.b) + 0.18 * lift, c0 = [st.lx - f[0] * 1.5, st.ly - 1.5, h.z + bz], sz = 0.3 + 0.7 * k;
+    const st = I.st, k = st.up, L = [], a = st.ry, r = [sn(a), -cs(a), 0], f = [cs(a), sn(a), 0], lift = st.dz || 0, bz = 8.8 + 0.6 * lift, c0 = [st.lx - f[0] * 1.5, st.ly - 1.5, h.z + bz], sz = 0.3 + 0.7 * k;
     st.row = { r, f, c: c0, k: sz }; const at = (x, y, z) => [c0[0] + (r[0] * x + f[0] * y) * sz, c0[1] + (r[1] * x + f[1] * y) * sz, c0[2] + z * sz]; st.at = at;
     const X = [-1, 0, 1].map((i) => i * (FW + 0.3));
     // the hoops between them, a bar through the lot, and a knob at each end
@@ -121,7 +124,7 @@
       for (let j = 0; j < i; j++) { const o = st.B[j]; if (b.cd > 0 || o.cd > 0) continue; const d = Math.hypot(b.x - o.x, b.y - o.y, b.z - o.z); if (d < 0.75) { b.cd = o.cd = 0.45; b.vz = 4.5 + 4 * Math.random(); o.vz = 1.5 + 2 * Math.random(); b.r1 = 3 + 4.4 * Math.random(); o.r1 = 3 + 4.4 * Math.random(); const v = b.v; b.v = o.v; o.v = v; st.kn.push({ x: (b.x + o.x) / 2, y: (b.y + o.y) / 2, z: (b.z + o.z) / 2 + h.z, t: 0, a: Math.random() * TAU }); } }
     }
     // out of the bottom of the reels, over the floor, and gone
-    const lb = st.b % LOOP; if (lb >= STOP[2] && lb < STOP[2] + 3.4 && st.at) { st.pr = (st.pr || 0) + dt * (q < 0.5 ? 14 : 30); while (st.pr >= 1) { st.pr--; const x = A.rnd(-3, 3), p = st.at(x, 1.2, -1.6); st.F.push({ x: p[0], y: p[1], z: p[2], vx: x * 0.9 + A.rnd(-2.4, 2.4), vy: A.rnd(0.5, 6), vz: A.rnd(0, 4.5), t: 0, n: 0 }); } }
+    const lb = st.b % LOOP; if (lb >= STOP[2] && lb < STOP[2] + 3.4 && st.at) { st.pr = (st.pr || 0) + dt * (q < 0.5 ? 14 : 30); while (st.pr >= 1) { st.pr--; const e = Math.random() < 0.5 ? -1 : 1, p = st.at(e * A.rnd(2.2, 3.4), 0.9, -1.5); st.F.push({ x: p[0], y: p[1], z: p[2], vx: e * A.rnd(1, 5.5), vy: A.rnd(0.5, 6), vz: A.rnd(0, 4.5), t: 0, n: 0 }); } }
     for (const p of st.F) { p.t += dt; p.vz -= 26 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.z < 0.24) { p.z = 0.24; p.vz = p.n++ < 3 ? -p.vz * 0.48 : 0; p.vx *= 0.78; p.vy *= 0.78; } } st.F = st.F.filter((p) => p.t < 2.1);
   }
   function drawBalls(ctx, I, h, front) {
@@ -139,8 +142,9 @@
     }
   }
   // you, lit from behind: pale where it catches you, sea-dark where it does not, every block with its own line
+  const LIT = { torso: 0.8, legL: 0.56, legR: 0.56, armL: 0.98, armR: 0.98 };
   function skin(h) {
-    const L = h.faces; if (!L || L.jp) return; L.jp = 1; for (const f of L) { if (!f.part) continue; const k = cl(A.R.shadeK(f.n)); if (f.glove && f.rgb) { f.stroke = A.rgb(A.mix(f.rgb, [10, 30, 30], 0.7), 1); continue; } f.fill = A.rgb(A.mix([62, 104, 100], [218, 230, 226], Math.pow(k, 1.2)), 1); f.stroke = 'rgba(16,62,56,1)'; }
+    const L = h.faces; if (!L || L.jp) return; L.jp = 1; for (const f of L) { if (!f.part) continue; const k = cl(A.R.shadeK(f.n)); if (f.glove && f.rgb) { f.stroke = A.rgb(A.mix(f.rgb, [10, 30, 30], 0.7), 1); continue; } f.fill = A.rgb(A.mix([44, 92, 88], [232, 242, 238], Math.pow(k, 1.2) * (LIT[f.part] || 1)), 1); f.stroke = 'rgba(16,62,56,1)'; }
   }
   // a dark line, then a bright one, round the outside of you
   function edge(ctx, h, a) {
@@ -157,7 +161,7 @@
     plateZ: 15.9, soft: 1, view: { k: 0.5, y: -4 }, reach: { rx: 9.6, up: 20, dn: 7.5, mv: 4 }, clearSolid: 1, clearBody: 0.9,
     occlude(ctx, I) { if (I.st.cut) { ctx.fillStyle = '#000'; ctx.fill(I.st.cut); } },
     init(I, st) {
-      st.b = 3.5; st.t = st.up = st.mv = st.jp = st.pop = st.hop = st.sw = st.pr = st.dz = 0; st.lx = st.ly = null; st.ry = PI / 2; st.L = st.cut = st.row = st.at = null; st.F = []; st.kn = []; st.hl = []; st.hr = [];
+      st.b = 3.5; st.t = st.up = st.mv = st.jp = st.pop = st.sw = st.pr = st.dz = 0; st.lx = st.ly = null; st.ry = PI / 2; st.L = st.cut = st.row = st.at = null; st.F = []; st.kn = []; st.hl = []; st.hr = [];
       st.B = Array.from({ length: NB }, (_, i) => ({ a: (i / NB) * TAU + hs(i) * 0.3, r: 3 + 4.4 * hs(i * 3.7), r1: 3 + 4.4 * hs(i * 3.7), v: 1.9 + 1.7 * hs(i * 5.1), z: 0.8 + hs(i * 2.9), vz: 0, x: 0, y: 0, cd: hs(i * 9.1) }));
     },
     tint: () => ({ c: [255, 255, 255], k: 0, e: 0, ol: 1, lk: 0.3, lc: [120, 255, 208] }),
@@ -165,7 +169,7 @@
     pose,
     update(I, dt, h) {
       const st = I.st; st.t += dt; st.up = K.ease(Math.min(1, st.t / 0.7)); st.b += dt / BEAT; st.mv += (((h.moving || 0) > 0.12 ? 1 : 0) - st.mv) * Math.min(1, dt * 6);
-      const lb = st.b % LOOP, j = lb - STOP[2]; st.jp = j < 0 ? 0 : cl(j * 4) * cl((LOOP - STOP[2] - j) * 1.2); st.hop = j < 0 || j > 0.95 ? 0 : sn((PI * j) / 0.95) * (1 - 0.6 * st.mv); st.pop = Math.exp(-5.5 * (st.b % 1) * BEAT); st.sw += dt * (0.62 + 0.5 * st.pop + 0.45 * st.jp);
+      const lb = st.b % LOOP, j = lb - STOP[2]; st.jp = j < 0 ? 0 : cl(j * 4) * cl((LOOP - STOP[2] - j) * 1.2); st.pop = Math.exp(-5.5 * (st.b % 1) * BEAT); st.sw += dt * (0.62 + 0.5 * st.pop + 0.45 * st.jp);
       if (st.lx === null || Math.hypot(st.lx - h.x, st.ly - h.y) > 5) { st.lx = h.x; st.ly = h.y; } const k = Math.min(1, dt * 11); st.lx += (h.x - st.lx) * k; st.ly += (h.y - st.ly) * k;
       // the reels swing round after you, but never so far that you can't read them
       const y = h.yaw === undefined ? PI / 2 : h.yaw; for (const [H, q] of [[st.hl, -1], [st.hr, 1]]) { const p = K.hand(h, q); H.unshift([p[0], BY(p[1], p[2]), 0]); for (const v of H) v[2] += dt; while (H.length && H[H.length - 1][2] > 0.4) H.pop(); } st.ry += (PI / 2 + 0.8 * sn(y - PI / 2) - st.ry) * Math.min(1, dt * 5); build(I, h); balls(st, h, dt, I.q);

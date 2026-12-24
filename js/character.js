@@ -19,8 +19,8 @@
   // pose: dz, fwd, side, lean, roll, spin, bob, look (head up), headYaw, legL/legR (+ forward), legLside/legRside
   // legLturn/legRturn (turn a raised leg outward: + for the left, - for the right),
   // (+ outward for the left leg, - for the right), armL/armR (+ forward/up), armLside/armRside,
-  // armLo/armRo: [x, y, z] the whole arm is moved by, off the shoulder
-  const NONE = [0, 0, 0];
+  // pose.parts: { torso, head, armL, armR, legL, legR }: a free rig. Each is a matrix from the ground you stand on, so a
+  // block can be anywhere, joined to nothing (arms: hand along -z, top of the arm at +0.25). pose.tip leans you off the camera
   Char.emit = (list, o) => {
     const s = o.scale || 0.82;
     const amt = o.walkAmt || 0;
@@ -32,8 +32,10 @@
     const bob = (Math.abs(Math.cos(ph)) * 0.14 * amt + Math.sin(t * 1.8) * 0.03 * (1 - amt)) * (pose.bob === undefined ? 1 : pose.bob);
     // pose.lean tips the whole body forward about the hips, pose.roll sideways, pose.spin turns it
     const fw = pose.fwd || 0, sd = pose.side || 0, ya = o.yaw === undefined ? Math.PI / 2 : o.yaw;
-    let base = M.chain(M.t(o.x + fw * Math.cos(ya) - sd * Math.sin(ya), o.y + fw * Math.sin(ya) + sd * Math.cos(ya), (o.z || 0) + bob * s + (pose.dz || 0)), M.rz(ya - Math.PI / 2 + (pose.spin || 0)), M.s(s));
+    let base = M.chain(M.t(o.x + fw * Math.cos(ya) - sd * Math.sin(ya), o.y + fw * Math.sin(ya) + sd * Math.cos(ya), (o.z || 0) + bob * s + (pose.dz || 0)), M.rx(pose.tip || 0), M.rz(ya - Math.PI / 2 + (pose.spin || 0)), M.s(s));
     if (pose.lean || pose.roll) base = M.chain(base, M.t(0, 0, 2), M.rx(-(pose.lean || 0)), M.ry(pose.roll || 0), M.t(0, 0, -2));
+    const root = base, free = pose.parts, put = (n, m) => (free && free[n] ? M.mul(root, free[n]) : m);
+    if (free && free.torso) base = M.chain(root, free.torso, M.t(0, 0, -3));
     const col = o.col || GREY;
     const tint = o.tint;
     const alpha = o.alpha === undefined ? 1 : o.alpha;
@@ -51,8 +53,8 @@
       return s;
     };
     // legs
-    const legL = M.chain(base, M.t(-0.5, 0, 2), M.rz(pose.legLturn || 0), M.ry(pose.legLside || 0), M.rx(pose.legL !== undefined ? pose.legL : swing), M.t(0, 0, -1));
-    const legR = M.chain(base, M.t(0.5, 0, 2), M.rz(pose.legRturn || 0), M.ry(pose.legRside || 0), M.rx(pose.legR !== undefined ? pose.legR : -swing), M.t(0, 0, -1));
+    const legL = put('legL', M.chain(base, M.t(-0.5, 0, 2), M.rz(pose.legLturn || 0), M.ry(pose.legLside || 0), M.rx(pose.legL !== undefined ? pose.legL : swing), M.t(0, 0, -1)));
+    const legR = put('legR', M.chain(base, M.t(0.5, 0, 2), M.rz(pose.legRturn || 0), M.ry(pose.legRside || 0), M.rx(pose.legR !== undefined ? pose.legR : -swing), M.t(0, 0, -1)));
     R.emit(list, box.limb, legL, st('legL', 0));
     R.emit(list, box.limb, legR, st('legR', 1));
     // torso
@@ -63,9 +65,8 @@
     const aL = pose.armL !== undefined ? pose.armL : -swing * 0.9 + idleSway;
     const aR = pose.armR !== undefined ? pose.armR : swing * 0.9 - idleSway;
     const sideL = pose.armLside || 0.04, sideR = pose.armRside || -0.04;
-    const oL = pose.armLo || NONE, oR = pose.armRo || NONE;
-    const armLp = M.chain(base, M.t(-1.5 + oL[0], oL[1], 3.75 + oL[2]), M.ry(sideL), M.rx(aL));
-    const armRp = M.chain(base, M.t(1.5 + oR[0], oR[1], 3.75 + oR[2]), M.ry(sideR), M.rx(aR));
+    const armLp = put('armL', M.chain(base, M.t(-1.5, 0, 3.75), M.ry(sideL), M.rx(aL)));
+    const armRp = put('armR', M.chain(base, M.t(1.5, 0, 3.75), M.ry(sideR), M.rx(aR)));
     const armL = M.chain(armLp, M.t(0, 0, -0.75));
     const armR = M.chain(armRp, M.t(0, 0, -0.75));
     const gl = o.glove;
@@ -80,7 +81,7 @@
       R.emit(list, box.limb, armR, st('armR', 4));
     }
     // head
-    const head = M.chain(base, M.t(0, 0, 4.0), M.rz((o.headYaw || 0) + (pose.headYaw || 0)), M.rx((o.headPitch || 0) + (pose.look || 0)), M.t(0, 0, 0.63));
+    const head = put('head', M.chain(base, M.t(0, 0, 4.0), M.rz((o.headYaw || 0) + (pose.headYaw || 0)), M.rx((o.headPitch || 0) + (pose.look || 0)), M.t(0, 0, 0.63)));
     R.emit(list, box.head, head, st('head', 5));
     // accessories
     if (o.acc) {
