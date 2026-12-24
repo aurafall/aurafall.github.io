@@ -678,7 +678,7 @@
     const tier = A.TIERS[a.tier];
     let html = '<div class="inf-tier" style="color:' + tier.col + '">' + tier.name.toUpperCase() + (a.b ? ' · <span class="inf-native">' + biomeSvg(a.b) + esc(A.Biomes.defs[a.b].name) + ' only</span>' : '') + (a.s ? ' · ' + esc(A.SEASONS[a.s].name) + ' only' : '') + '</div>' +
       '<h3 class="inf-name" style="--tc:' + tier.col + '">' + (found ? esc(a.n) : '???') + '</h3>' +
-      '<div class="inf-odds">1 in <b>' + A.fmt(a.r) + '</b></div>' + (owned ? '' : (a.up ? '<div class="inf-up">' + biomeSvg(a.up[0]) + a.up[1] + '× likelier in ' + esc(A.Biomes.defs[a.up[0]].name) + (A.inSeason(a.s) ? ' · until ' + esc(A.SEASONS[a.s].till) : ' · back ' + esc(A.SEASONS[a.s].back)) + '</div>' : '') + (a.of ? mutLink(A.AURA[a.of], 'Mutation of') : '') + (a.mut || []).map((id) => mutLink(A.AURA[id], 'Mutation')).join('')) +
+      '<div class="inf-odds">1 in <b>' + A.fmt(a.r) + '</b></div>' + (owned ? '' : (a.up ? '<div class="inf-up">' + biomeSvg(a.up[0]) + a.up[1] + '× likelier in ' + esc(A.Biomes.defs[a.up[0]].name) + (!a.s ? '' : A.inSeason(a.s) ? ' · until ' + esc(A.SEASONS[a.s].till) : ' · back ' + esc(A.SEASONS[a.s].back)) + '</div>' : '') + (a.of ? mutLink(A.AURA[a.of], 'Mutation of') : '') + (a.mut || []).map((id) => mutLink(A.AURA[id], 'Mutation')).join('')) +
       '<p class="inf-desc">' + (found ? esc(a.d) : 'Not yet discovered. The Spire has not shown you this one.') + '</p>';
     if (found) html += '<div class="inf-meta"><div><span>Owned</span><b>' + count + '</b></div><div><span>Release value</span><b>' + A.fmt(A.releaseFor(a.r)) + '</b></div></div>';
     if (owned && found && count > 0) {

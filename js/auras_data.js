@@ -192,8 +192,19 @@
       sig: 'lastlight', fx: [],
       cs: 'lastlight', omen: ['every star went out', 'except one', 'except you'] },
 
+    // ---------------- Mutations: rarer versions of another aura ----------------
+    // of: the aura it came from. up: a weather it is likelier in, and how many times
+    { id: 'nightmare', of: 'lullaby', up: ['dream', 3], n: 'Lullaby: Nightmare', r: 250000, c: ['#ff9ad8', '#6a3aa8', '#ff2a4a'], d: 'You counted one sheep too many.',
+      sig: 'nightmare', fx: [] },
+    { id: 'bonewake', of: 'dragonsoul', up: ['hollow', 3], n: 'Dragonsoul: Bonewake', r: 9000000, c: ['#3affb4', '#f6eed2', '#0a5a4c'], d: 'The dragon is dead. You are what it uses for a heart now.',
+      sig: 'bonewake', fx: [],
+      cs: 'inferno', omen: ['it died a long time ago', 'nobody told it', 'it only needed a heart'] },
+    { id: 'whitehole', of: 'eventhorizon', up: ['cosmic', 3], n: 'Event Horizon: White Hole', r: 400000000, c: ['#ffffff', '#ffc4dc', '#8ae8e0'], d: 'Everything it ever swallowed is on its way back. Stand clear of the piano.',
+      sig: 'whitehole', fx: [],
+      cs: 'blackhole', omen: ['it took everything', 'it kept it', 'now it is giving it back'] },
+
     // ---------------- Only at their own time of year ----------------
-    // s: the season. up: a weather it is likelier in, and how many times
+    // s: the season
     { id: 'silentnight', of: 'lastlight', s: 'xmas', up: ['snow', 3], n: 'The Last Light: Silent Night', r: 3000000000, c: ['#ffe9a8', '#ffffff', '#1f7a4e'], d: 'Every star went out except one. That one is on top of the tree.',
       sig: 'silentnight', fx: [],
       cs: 'lastlight', omen: ['every star went out', 'except one', 'it came down to find you'] },

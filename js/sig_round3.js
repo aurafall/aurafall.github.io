@@ -55,7 +55,7 @@
   }
   function shade(L) {
     const P = new Path2D();
-    for (const g of L) for (const { q } of g.F) { let a = 0; const n = q.length; for (let i = 0; i < n; i += 2) { const j = (i + 2) % n; a += q[i] * q[j + 1] - q[j] * q[i + 1]; } if (a >= 0) { P.moveTo(q[0], q[1]); for (let i = 2; i < n; i += 2) P.lineTo(q[i], q[i + 1]); } else { P.moveTo(q[n - 2], q[n - 1]); for (let i = n - 4; i >= 0; i -= 2) P.lineTo(q[i], q[i + 1]); } P.closePath(); }
+    for (const g of L) for (const { q } of g.F) { let a = 0; const n = q.length; for (let i = 0; i < n; i += 2) { const j = (i + 2) % n; a += q[i] * q[j + 1] - q[j] * q[i + 1]; } if (a >= 0) { P.moveTo(q[0], q[1]); for (let i = 2; i < n; i += 2) P.lineTo(q[i], q[i + 1]); } else { P.moveTo(q[n - 2], q[n - 1]); for (let i = n - 4; i >= 0; i -= 2) P.lineTo(q[i], q[i + 1]); } } // left open: it is only ever filled, and closing a thousand of them is slow
     return P;
   }
   // a smooth line through a few points, m steps to each

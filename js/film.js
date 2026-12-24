@@ -155,7 +155,8 @@ const slim = W < 760 && H > W, fs = A.clamp(W * 0.02, 14, 26), cy = H - b * (sli
     title(ctx, from) {
       const cs = this.cs, k = (this.t - from) / (cs.dur - 0.75 - from); if (k <= 0 || k >= 1) return;
       const wd = A.Plate.width(this.aura, this.big); // its lettering may have arrived since
-      this.px(ctx); CS.drawTitle(ctx, R.W, R.H, k, this.aura, true, cs.extra, { cy: this.titleY, band: 0.3, px: this.big * Math.min(1, (R.W * 0.92) / wd) });
+      let px = this.big * Math.min(1, (R.W * 0.92) / wd); while (px > 9 && A.Plate.width(this.aura, px) > R.W * 0.94) px = Math.round(px) - 1; // whole sizes only, so it can round up to too wide
+      this.px(ctx); CS.drawTitle(ctx, R.W, R.H, k, this.aura, true, cs.extra, { cy: this.titleY, band: 0.3, px });
     }
     // a line of words, down in the black bar where it's in nobody's way
     say(ctx, line, a, b) { const k = (this.t - a) / (b - a); if (k > 0 && k < 1) this.sub = [line, Math.min(1, k * 5) * Math.min(1, (1 - k) * 6)]; }

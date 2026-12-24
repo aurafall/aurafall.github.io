@@ -80,6 +80,7 @@
     permafrost: ['mic', ['#ffffff', '#8ae0ff'], '#8ae0ff', 'icicle', 'none', { st: '#2a6ab0' }],
     sandwraith: ['creep', ['#ffe8c0', '#c87a2a'], '#ffb85a', '', 'drift'],
     hollowed: ['mono', '#d8c8ff', '#7a4aff', '', 'glitch-lite'],
+    nightmare: ['creep', ['#ffd8f2', '#ff8ad0', '#8a2ac8'], '#ff3a5a', 'drip', 'flicker', { st: '#14041c', dripc: '#8a2ac8' }],
     lullaby: ['pac', ['#ffd0ee', '#b8d8ff'], '#ffb8e6', 'star', 'bob'],
     starweaver: ['cin', ['#ffffff', '#fff1a8'], '#fff1a8', 'const', 'shimmer'],
     infernoregent: ['cind', ['#ffe28a', '#ff6a1a', '#c81a0a'], '#ff6a1a', 'crown', 'flicker'],
@@ -97,6 +98,7 @@
     errorborn: ['space', '#19e3a0', '#19e3a0', 'err', 'glitch'],
     stardust: ['meg', ['#ffffff', '#c8b0ff'], '#c8b0ff', 'sparkle', 'shimmer'],
     borealis: ['ita', 'hue', '#3affb8', 'rule', 'wave', { hue: [150, 280] }],
+    bonewake: ['frak', ['#fffbe6', '#e6dcb4', '#7affd0'], '#22e0a0', 'horn', 'pulse', { st: '#04201c', sub: 'It Only Needed a Heart' }],
     dragonsoul: ['cind', ['#ffe28a', '#ff4a1a', '#8a0a0a'], '#ff4a1a', 'horn', 'pulse', { st: '#2a0404', sub: 'Bound to the First Flame' }],
     singularity: ['syn', ['#ffffff', '#b48cff'], '#b48cff', 'dots', 'pull'],
     requiem: ['frak', ['#ffffff', '#c8c0d0'], '#e8e0f0', 'dia', 'breathe', { st: '#2a2030' }],
@@ -121,6 +123,7 @@
     cosmogenesis: ['syn', ['#ff8ad8', '#b48cff', '#5ad8ff'], '#b48cff', 'star', 'shimmer', { sub: 'Birth of Everything' }],
     empyrean: ['cind', 'metal:#ffe6a0', '#fff2c8', 'halo', 'shimmer', { sub: 'The Highest Heaven' }],
     eternity: ['cind', ['#ffffff', '#c8fcff', '#ffd0f8'], '#7af8ff', 'inf', 'breathe', { sub: 'Always Yours' }],
+    whitehole: ['syn', ['#ffffff', '#ffd4e6', '#a8f0ea'], '#ffc8e0', 'ring', 'push', { st: '#241a4c', sub: 'It Is Giving It Back' }],
     eventhorizon: ['syn', ['#ffffff', '#ffd08a', '#ff8a1a'], '#ffb84a', 'ring', 'pull', { sub: 'Point of No Return' }],
     primordial: ['ita', 'hue', '#ff7af0', 'rule', 'wave', { hue: [300, 180], sub: 'Before the First Star', sz: 1.1 }],
     paradoxmatrix: ['cin', ['#ffffff', '#c8f6ff', '#5adcff'], '#ff2a4a', 'brk', 'flip', { st: '#04101c', sub: 'Put Back Wrong' }],
@@ -461,6 +464,7 @@
       case 'shake': r.dx = (A.hash(Math.floor(t * 18) + i * 13) - 0.5) * size * 0.06; r.dy = (A.hash(Math.floor(t * 18) * 3 + i) - 0.5) * size * 0.06; break;
       case 'crackle': if (A.hash(Math.floor(t * 9) + i * 7) > 0.85) { r.dy = -size * 0.05; r.a = 1.15; } break;
       case 'blink': r.a = 0.55 + 0.45 * Math.max(0, Math.sin(t * 2.2 + i * 1.9)); break;
+      case 'push': { const k = Math.pow(Math.max(0, Math.sin(t * 0.9)), 6); r.dx = (i + 0.5 - n / 2) * size * 0.045 * k; break; }
       case 'pull': { const k = Math.pow(Math.max(0, Math.sin(t * 0.9)), 6); r.dx = (n / 2 - i - 0.5) * size * 0.12 * k; break; }
       case 'flip': { const on = Math.floor(t / 2.4) % 2; r.flip = (i % 2) === on ? 1 : 0; break; }
       case 'tick': r.dy = Math.floor(t) % n === i ? -size * 0.06 : 0; break;
