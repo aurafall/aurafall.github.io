@@ -118,6 +118,7 @@
       { solid: 1, add: 0, at: B(0.4), shape: { k: 'disk', r: 1.6 }, rate: 14, life: [1.2, 2], speed: [0.6, 1.8], dir: 'up', spread: 0.7, acc: [0, 0, -1.6], tex: 'lilypetal', size: [0.12, 0.28, 0.2], sj: [0.7, 1.3], alpha: [0, 1, 1, 0], pick: ['#fff6e8', '#ead8b8'], rot: [0, TAU], spin: [-4, 4], when: (I) => I.st.mv },
     ];
     SIG.requiem = {
+      parts: { PR, CND, cAt, NC, CS },
       vfx: rqVfx,
       soft: 1,
       reach: { rx: 8, up: 21, dn: 6.5, mv: 5 },
@@ -231,6 +232,7 @@
       { at: B(0.08), shape: { k: 'disk', r: 1.6 }, flat: [0, 0], rate: 14, life: [1, 1.8], tex: 'smear', size: [0.3, 0.95, 0.9], sj: [0.6, 1.4], alpha: [0, 0.95, 0.7, 0], color: W, rot: [0, TAU], when: (I) => I.st.mv },
     ];
     SIG.prismsovereign = {
+      parts: { HUE, stone, drawStone },
       vfx: psVfx,
       soft: 1,
       reach: { rx: 8, up: 21, dn: 6.5, mv: 5 },
@@ -265,7 +267,7 @@
     const rim = (I, h, a, k) => { const c = MO(I, h), r = MR * k; return [c[0] + (CPL[0][0] * Math.cos(a) + CPL[1][0] * Math.sin(a)) * r, c[1] + (CPL[0][1] * Math.cos(a) + CPL[1][1] * Math.sin(a)) * r, c[2] + (CPL[0][2] * Math.cos(a) + CPL[1][2] * Math.sin(a)) * r]; };
     const bead = (I, h, k = 1) => rim(I, h, I.st.ba, k);
     // the moon: near black, seas and craters, red creeping in all round the edge
-    const MOON = () => F.tex('cemoon', 260, 260, (u, v) => {
+    const MOON = (n = 260) => F.tex(n === 260 ? 'cemoon' : 'cemoon' + n, n, n, (u, v) => {
       const x = u * 2 - 1, y = v * 2 - 1, r = Math.hypot(x, y); if (r >= 1) return null; const z = Math.sqrt(1 - r * r), k = 1 / (0.6 + z), n = F.fbm(x * k * 2.2 + 7, y * k * 2.2 + 4, 3, 4), m = F.ridge(x * k * 3.4 + 2, y * k * 3.4 + 8, 6, 3); let q = 0.1 + 0.26 * n + 0.08 * m;
       for (let i = 0; i < 16; i++) { const a = A.hash(i * 4.4) * TAU, d = Math.sqrt(A.hash(i * 2.6)) * 0.86, s = 0.05 + 0.13 * A.hash(i * 6.2) * (1 - d * 0.4), e = Math.hypot(x - Math.cos(a) * d, y - Math.sin(a) * d) / s; if (e < 1.35) q += e < 0.82 ? -0.07 : 0.13 * Math.exp(-Math.pow((e - 1) / 0.16, 2)) * (0.6 + 0.4 * Math.sin(Math.atan2(y - Math.sin(a) * d, x - Math.cos(a) * d) + 0.8)); }
       const e = Math.pow(1 - z, 2.6); return [14 + q * 92 + e * 230, 3 + q * 20 + e * 34, 8 + q * 26 + e * 44, cl((1 - r) * 40)];
@@ -328,6 +330,7 @@
       { at: B(0.08), shape: { k: 'disk', r: 2 }, flat: [0, 0], rate: 12, life: [1.2, 2], tex: 'crescent', size: [0.3, 0.7, 0.6], sj: [0.6, 1.4], alpha: [0, 1, 0.8, 0], pick: REDS, rot: [0.5, 0.75], when: (I) => I.st.mv },
     ];
     SIG.crimsoneclipse = {
+      parts: { MOON },
       vfx: ceVfx,
       soft: 1,
       reach: { rx: 8, up: 24, dn: 6.5, mv: 5 },
@@ -468,10 +471,10 @@
     // ---- the organ: pipes of black metal, a slot of light in the mouth of each
     const PSP = () => F.canvas('ucpipe', 60, 300, (g, W, H) => { const q = g.createLinearGradient(6, 0, W - 6, 0); q.addColorStop(0, '#020106'); q.addColorStop(0.2, '#1c1330'); q.addColorStop(0.33, '#6a56a0'); q.addColorStop(0.42, '#2c2048'); q.addColorStop(0.75, '#0a0614'); q.addColorStop(0.95, '#241a3e'); q.addColorStop(1, '#05030a'); g.fillStyle = q; g.beginPath(); g.moveTo(6, 10); g.lineTo(6, 246); g.lineTo(W / 2 - 6, 298); g.lineTo(W / 2 + 6, 298); g.lineTo(W - 6, 246); g.lineTo(W - 6, 10); g.closePath(); g.fill(); g.fillStyle = '#000'; g.beginPath(); g.moveTo(16, 238); g.lineTo(W / 2, 206); g.lineTo(W - 16, 238); g.closePath(); g.fill(); for (const y of [30, 38, 170, 178]) { g.fillStyle = 'rgba(140,116,200,0.35)'; g.fillRect(6, y, W - 12, 1.6); } g.fillStyle = '#0a0614'; g.beginPath(); g.ellipse(W / 2, 10, 24, 8, 0, 0, TAU); g.fill(); g.strokeStyle = '#7a66b4'; g.lineWidth = 2; g.stroke(); });
     const pipeAt = (I, h, p) => [I.st.cx + p.x, I.st.cy + p.y, h.z], lvl = (I, i) => 0.15 + 0.85 * Math.pow(Math.abs(Math.sin(I.t * 1.35 + i * 1.7) * Math.sin(I.t * 0.62 + i * 0.83)), 0.8) * (1 - I.st.cr) + I.st.cr * 0.85;
-    function organ(ctx, I, h, mode) {
+    function organ(ctx, I, h, mode, gr) {
       const up = I.st.in; if (mode === 'light') K.add(ctx);
       for (const k of [1, 0]) for (const p of PIPE) {
-        if ((p.i & 1) !== k) continue; const b = pipeAt(I, h, p), x = b[0], y0 = BY(b[1], b[2]), hh = p.H * C * up; if (mode === 'cut') { ctx.fillRect(x - p.w, y0 - hh, p.w * 2, hh * 0.97); continue; }
+        if ((p.i & 1) !== k) continue; const b = pipeAt(I, h, p), x = b[0], y0 = BY(b[1], b[2]), hh = p.H * C * (gr ? gr(p.i) : up); if (hh <= 0.01) continue; if (mode === 'cut') { ctx.fillRect(x - p.w, y0 - hh, p.w * 2, hh * 0.97); continue; }
         if (mode === 'light') { const l = lvl(I, p.i), my = y0 - hh * 0.25, dk = dkn(h); ctx.fillStyle = A.rgb('#d8c8ff', (0.35 + 0.6 * l) * (0.5 + 0.5 * dk)); ctx.beginPath(); ctx.moveTo(x - p.w * 0.46, my); ctx.lineTo(x, my - hh * 0.1); ctx.lineTo(x + p.w * 0.46, my); ctx.closePath(); ctx.fill(); K.glow(ctx, VIO, x, my - hh * 0.03, 0.75, (0.3 + 0.6 * l) * (0.4 + 0.6 * dk)); ctx.strokeStyle = A.rgb('#8a64f0', 0.22 + 0.25 * dk); ctx.lineWidth = 0.05; ctx.beginPath(); ctx.moveTo(x - p.w * 0.78, y0 - hh * 0.2); ctx.lineTo(x - p.w * 0.78, y0 - hh * 0.96); ctx.stroke(); ctx.strokeStyle = A.rgb('#e0d4ff', 0.3 + 0.5 * l); ctx.beginPath(); ctx.ellipse(x, y0 - hh * 0.968, p.w * 0.78, p.w * 0.28, 0, 0, TAU); ctx.stroke(); continue; }
         ctx.drawImage(PSP(), x - p.w * 1.03, y0 - hh, p.w * 2.06, hh);
       }
@@ -521,6 +524,7 @@
       { at: B(0.1), shape: { k: 'disk', r: 1.4 }, flat: [0, 0], rate: 4, life: [1.2, 1.7], tex: 'cymatic', size: [0.2, 1.4, 1.8], alpha: [0, 0.9, 0], pick: LIL, rot: [0, TAU], when: (I) => I.st.mv },
     ];
     SIG.umbralchoir = {
+      parts: { SING, frame, singer, organ, NP, PIPE },
       vfx: ucVfx,
       soft: 1,
       reach: { rx: 8, up: 19.5, dn: 6.5, mv: 5 },

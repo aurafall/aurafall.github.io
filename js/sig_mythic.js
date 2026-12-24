@@ -124,6 +124,7 @@
       // the lids
       ctx.rotate(rot); ctx.save(); ctx.beginPath(); ctx.arc(0, 0, r * 1.04, 0, TAU); ctx.clip(); const lid = (s, k) => { const y0 = -r * 1.1 * s, yk = s * (-r * 1.05 + r * 2.1 * k); ctx.beginPath(); ctx.moveTo(-r * 1.2, y0); ctx.lineTo(r * 1.2, y0); ctx.lineTo(r * 1.2, s * r * 0.1); ctx.quadraticCurveTo(0, yk * 2 - s * r * 0.1, -r * 1.2, s * r * 0.1); ctx.closePath(); const q = ctx.createLinearGradient(0, y0, 0, yk); q.addColorStop(0, '#2c0e42'); q.addColorStop(0.7, '#7a3a9e'); q.addColorStop(1, '#c48ae0'); ctx.fillStyle = q; ctx.fill(); ctx.strokeStyle = 'rgba(40,8,60,0.7)'; ctx.lineWidth = r * 0.04; ctx.stroke(); }; lid(1, 0.13 + 0.44 * b); lid(-1, 0.07 + 0.42 * b); ctx.restore(); ctx.strokeStyle = 'rgba(40,8,60,0.6)'; ctx.lineWidth = r * 0.05; ctx.beginPath(); ctx.arc(0, 0, r * 1.0, 0, TAU); ctx.stroke(); ctx.restore();
     }
+    const EYEP = { eye };
     V.def('eyelet', (g, c, v, N) => { const m = N / 2; g.fillStyle = V.rgba(V.hot(c, 0.75), 1); g.beginPath(); g.moveTo(N * 0.06, m); g.quadraticCurveTo(m, N * 0.08, N * 0.94, m); g.quadraticCurveTo(m, N * 0.92, N * 0.06, m); g.fill(); g.fillStyle = V.rgba(c, 1); g.beginPath(); g.arc(m, m, N * 0.19, 0, TAU); g.fill(); g.fillStyle = '#0a0212'; g.beginPath(); g.ellipse(m, m, N * 0.06, N * 0.15, 0, 0, TAU); g.fill(); });
     // three tracks, three eyes on each
     const TRK = [{ r: 6.6, tl: 0.3, yw: 0.4, z: 3.4, w: 0.9 }, { r: 5.7, tl: 0.95, yw: 1.5, z: 5.6, w: -1.05 }, { r: 6.1, tl: -0.85, yw: -0.5, z: 6.2, w: 1.0 }];
@@ -170,6 +171,7 @@
       { at: B(0.2), shape: { k: 'cyl', r: 5.6, r0: 1, h: 3 }, rate: 24, prewarm: 2, life: [1.4, 2.6], speed: [0.8, 2.4], dir: 'up', orbit: 0.4, tex: 'lashlet', size: [0.08, 0.34, 0.2], sj: [0.6, 1.5], alpha: [0, 0.95, 0], pick: ['#d890ff', '#8a4aff', '#ff90d8'], rot: [-0.7, 0.7], spin: [-1, 1] },
     ];
     SIG.thousandeyes = {
+      parts: EYEP,
       vfx: teVfx,
       soft: 1,
       reach: { rx: 8.5, up: 20, dn: 6.5, mv: 5 },
@@ -298,10 +300,10 @@
     }
     const run = (ctx, P, Q) => { ctx.moveTo(P[0][0], P[0][1]); for (const q of P) ctx.lineTo(q[0], q[1]); for (let i = Q.length - 1; i >= 0; i--) ctx.lineTo(Q[i][0], Q[i][1]); ctx.closePath(); };
     // the face of it: grains of fire, darker and redder to the rim
-    const FACE = () => F.tex('heface', 200, 200, (u, v) => { const x = u * 2 - 1, y = v * 2 - 1, r = Math.hypot(x, y); if (r >= 1) return null; const z = Math.sqrt(1 - r * r), k = 1 / (0.5 + z), n = 1 - Math.abs(F.noise(x * k * 4 + 7, y * k * 4 + 7, 2) * 2 - 1), m = 1 - Math.abs(F.noise(x * k * 9 + 3, y * k * 9 + 5, 5) * 2 - 1), q = cl(0.25 + z * 0.62 + (n * 0.6 + m * 0.4 - 0.6) * 0.75), P = [[150, 40, 0], [255, 138, 14], [255, 214, 70], [255, 248, 200]], j = Math.min(2, Math.floor(q * 3)), f = q * 3 - j; return [0, 1, 2].map((e) => P[j][e] + (P[j + 1][e] - P[j][e]) * f).concat(cl((1 - r) * 30)); });
+    const FACE = (n = 200) => F.tex(n === 200 ? 'heface' : 'heface' + n, n, n, (u, v) => { const x = u * 2 - 1, y = v * 2 - 1, r = Math.hypot(x, y); if (r >= 1) return null; const z = Math.sqrt(1 - r * r), k = 1 / (0.5 + z), n = 1 - Math.abs(F.noise(x * k * 4 + 7, y * k * 4 + 7, 2) * 2 - 1), m = 1 - Math.abs(F.noise(x * k * 9 + 3, y * k * 9 + 5, 5) * 2 - 1), q = cl(0.25 + z * 0.62 + (n * 0.6 + m * 0.4 - 0.6) * 0.75), P = [[150, 40, 0], [255, 138, 14], [255, 214, 70], [255, 248, 200]], j = Math.min(2, Math.floor(q * 3)), f = q * 3 - j; return [0, 1, 2].map((e) => P[j][e] + (P[j + 1][e] - P[j][e]) * f).concat(cl((1 - r) * 30)); });
     const face = (ctx, I, al) => { const c = I.st.c, r = SR * (0.5 + 0.5 * I.st.up) * (1 + 0.05 * I.st.f); ctx.save(); ctx.translate(c[0], BY(c[1], c[2])); ctx.rotate(I.t * 0.07); ctx.globalAlpha = al; ctx.drawImage(FACE(), -r, -r, r * 2, r * 2); ctx.restore(); };
-    function hero(ctx, I, h) {
-      const c = I.st.c, x = c[0], y = BY(c[1], c[2]), L = wheel(I, h);
+    function hero(ctx, I, h, only) {
+      const c = I.st.c, x = c[0], y = BY(c[1], c[2]), W0 = wheel(I, h), L = only === undefined ? W0 : W0.slice(0, only);
       for (const b of L) { ctx.fillStyle = '#1a0c04'; ctx.beginPath(); run(ctx, b.Lf, b.Bk); run(ctx, b.Bk, b.Rt); ctx.fill(); }
       for (const b of L) { ctx.fillStyle = A.toHex(A.mix('#2a1406', '#c88a2c', b.li)); ctx.beginPath(); run(ctx, b.Lf, b.Md); ctx.fill(); ctx.fillStyle = A.toHex(A.mix('#2a1406', '#c88a2c', 1 - b.li)); ctx.beginPath(); run(ctx, b.Md, b.Rt); ctx.fill(); }
       // the rim they are set in
@@ -362,6 +364,7 @@
     ];
     const flareAt = (c) => (c < 0.22 ? K.ease(c / 0.22) : c < 1.9 ? 1 - K.ease((c - 0.22) / 1.68) : 0);
     SIG.helios = {
+      parts: { flower, hero, FACE, SR, centre },
       vfx: heVfx,
       soft: 1,
       reach: { rx: 8.5, up: 25, dn: 6.5, mv: 5 },

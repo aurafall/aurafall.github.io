@@ -165,6 +165,7 @@
       { solid: 1, add: 0, at: B(0.1), shape: { k: 'disk', r: 0.9 }, rate: 16, life: [0.5, 0.9], speed: [1.5, 3], dir: 'up', spread: 0.7, acc: [0, 0, -6], tex: 'firn', size: [0.12, 0.2, 0.08], sj: [0.6, 1.5], alpha: [1, 1, 0], pick: ['#ffffff', '#d4e8f8'], when: (I) => I.st.mv },
     ];
     SIG.wintercrown = {
+      parts: { BR, ICA, ICB },
       vfx: wcVfx,
       soft: 1,
       reach: { rx: 8, up: 19, dn: 6, mv: 5 },
@@ -278,6 +279,7 @@
       { ground: 1, at: B(0.03), rate: 9, life: [1, 1.6], tex: 'moonglade', size: [0.3, 1.1, 1.5], alpha: [0.2, 1, 0], pick: ST, when: (I) => I.st.mv },
     ];
     SIG.midnightsovereign = {
+      parts: { build, carve },
       vfx: msVfx,
       soft: 1,
       reach: { rx: 8, up: 19, dn: 6.5, mv: 5 },
@@ -310,8 +312,10 @@
     const lean = (a) => { const f = 0.5 - 0.5 * sn(a), k = 0.85 + 0.75 * f; return [cs(a) * k * 1.15, sn(a) * k]; };
     const DK = A.hex('#0b3440'), MD = A.hex('#8fdccc'), PL = A.hex('#f4fffb'), fur = (k) => (l, f, u) => A.rgb(A.mix(A.mix(DK, MD, 0.06 + 0.94 * l), PL, k + 0.3 * Math.pow(1 - f, 3))), FUR = fur(0), PALE = fur(0.5), TAILF = (l, f, u) => A.rgb(A.mix(A.mix(DK, MD, 0.1 + 0.9 * l), A.hex('#eafff6'), u * u * 0.9));
     // the fox: built along the way it is going
-    function fox(I, h) {
-      const st = I.st, a = st.a, p = run(I, h, a), q = run(I, h, a + 0.05), T = nrm(sub(q, p)), W = nrm(cross([0, 0, 1], T)), U = cross(T, W), g = st.gait, k = 1.5, L = [], bnd = sn(g), rock = 0.16 * cs(g);
+    function fox(I, h) { const st = I.st, a = st.a, p = run(I, h, a), q = run(I, h, a + 0.05); foxAt(st, p, nrm(sub(q, p)), 1.5, [0.014, 0.034, 0.058, 0.085].map((s) => run(I, h, a - s * TAU * TURNS, s))); }
+    // at p, going along T, k its size, tp where its tail hangs
+    function foxAt(st, p, T, k, tp) {
+      const W = nrm(cross([0, 0, 1], T)), U = cross(T, W), g = st.gait, L = [], bnd = sn(g), rock = 0.16 * cs(g);
       const X = (x0, y, z) => { const x = x0 * 0.74; const zz = z + (x * rock) + 0.16 * Math.abs(bnd); return [p[0] + (T[0] * x + W[0] * y + U[0] * zz) * k, p[1] + (T[1] * x + W[1] * y + U[1] * zz) * k, p[2] + (T[2] * x + W[2] * y + U[2] * zz) * k]; }, st2 = 1 + 0.1 * bnd;
       limb(L, [X(-0.95 * st2, 0, 0.05), X(-0.55 * st2, 0, 0.16), X(0, 0, 0.12 + 0.1 * bnd), X(0.6 * st2, 0, 0.12), X(0.98 * st2, 0, 0.36), X(1.25 * st2, 0, 0.62)], [0.3, 0.44, 0.38, 0.52, 0.42, 0.3], 7, FUR, { cap: 1 });
       limb(L, [X(1.08 * st2, 0, 0.74), X(1.42 * st2, 0, 0.8), X(1.74 * st2, 0, 0.68), X(2.02 * st2, 0, 0.56), X(2.5 * st2, 0, 0.5)], [0.3, 0.5, 0.34, 0.16, 0.05], 6, FUR, { cap: 1 });
@@ -319,7 +323,7 @@
       // four legs at a gallop: the front pair reach as the back pair push
       st.paw = []; for (const [x, s, ph] of [[0.62, -1, 0], [0.62, 1, 0.45], [-0.72, -1, 2.7], [-0.72, 1, 3.15]]) { const sw = sn(g + ph) * 0.95, li = Math.max(0, cs(g + ph)), fr = x > 0, hp = X(x * st2, s * 0.2, -0.05), kn = X(x * st2 + sw * 0.34 + (fr ? 0.05 : -0.1), s * 0.21, -0.5 + li * 0.14), pw = X(x * st2 + sw * 0.86 + (fr ? 0 : 0.12) * li, s * 0.2, -1.12 + li * 0.42); limb(L, [hp, kn, pw], [0.25, 0.145, 0.085], 5, (l, f, u) => A.rgb(A.mix(A.mix(DK, MD, 0.1 + 0.9 * l), PL, u > 0.6 ? 0.5 : 0))); st.paw.push(pw); }
       // the tail: solid for as long as it can be
-      const tl = [X(-0.9 * st2, 0, 0.1), ...[0.014, 0.034, 0.058, 0.085].map((s, i) => { const c = run(I, h, a - s * TAU * TURNS, s); return [c[0], c[1], c[2] + 0.34 + 0.13 * i + 0.08 * sn(g - i)]; })]; limb(L, tl, [0.2, 0.44, 0.66, 0.52, 0], 7, TAILF);
+      const tl = [X(-0.9 * st2, 0, 0.1), ...tp.map((c, i) => [c[0], c[1], c[2] + 0.34 + 0.13 * i + 0.08 * sn(g - i)])]; limb(L, tl, [0.2, 0.44, 0.66, 0.52, 0], 7, TAILF);
       st.eye = [X(1.8 * st2, -0.27, 0.84), X(1.8 * st2, 0.27, 0.84)]; st.ear = [X(0.95 * st2, -0.46, 2.05), X(0.95 * st2, 0.46, 2.05)]; st.nose = X(2.5 * st2, 0, 0.5); st.at = p; st.T = T; st.back = [X(1.0, 0, 0.62), X(0.5, 0, 0.5), X(0, 0, 0.44 + 0.1 * bnd), X(-0.6, 0, 0.5), X(-0.95, 0, 0.28), ...tl.slice(1)];
       L.sort((m, n) => m.d - n.d); st.L = L; st.cut = shade(L);
     }
@@ -390,6 +394,7 @@
       ...[-1, 1].map((s) => ({ kind: 'trail', ribbon: 1, tex: 'skysilk', tile: 3, at: (I, h) => K.hand(h, s), time: 0.9, width: [0.3, 0.9, 1], color: ['#e0fff4', '#4affb0', '#7a5aff'], alpha: [0.95, 0.7, 0], when: (I) => I.st.mv })),
     ];
     SIG.borealis = {
+      parts: { foxAt },
       vfx: boVfx,
       soft: 1,
       reach: { rx: 8, up: 19, dn: 6, mv: 5 },

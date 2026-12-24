@@ -136,6 +136,7 @@
       { add: 0, solid: 1, at: B(0.1), shape: { k: 'disk', r: 1 }, rate: 34, life: [0.6, 1.2], speed: [0.8, 2.4], dir: 'up', spread: 0.8, acc: [0, 0, -4], tex: 'grainstreak', stretch: 0.1, maxLen: 0.7, size: [0.14, 0.24, 0.1], alpha: [0, 0.95, 0], pick: ['#d8a050', '#b87a38'], when: (I) => I.st.mv },
     ];
     SIG.mirage = {
+      parts: { PAL, CAM },
       vfx: mgVfx,
       soft: 1,
       reach: { rx: 8, up: 19, dn: 6.5, mv: 5 },
@@ -245,6 +246,7 @@
       { lo: 1, at: B(0.7), shape: { k: 'disk', r: 2.4 }, rate: 12, life: [1, 1.8], speed: [0.1, 0.5], dir: 'up', tex: 'drowse', size: [0.8, 1.4, 1.6], alpha: [0, 0.8, 0], pick: ['#b890ff', '#ff9ae0', '#8ac0ff'], when: (I) => I.st.mv },
     ];
     SIG.daydream = {
+      parts: { PUF, TOY },
       vfx: ddVfx,
       soft: 1,
       reach: { rx: 8, up: 20, dn: 6.5, mv: 5 },
