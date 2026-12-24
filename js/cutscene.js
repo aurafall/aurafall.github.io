@@ -1067,23 +1067,24 @@
 
 
   // ---------- title card ----------
-  function drawTitle(ctx, W, H, k, aura, big, extra) {
+  // pos: { cy, band, px } puts it somewhere else on the screen at another size, with a lighter band behind it
+  function drawTitle(ctx, W, H, k, aura, big, extra, pos) {
     const tier = A.TIERS[aura.tier];
     const fadeIn = A.clamp(k / 0.12, 0, 1), fadeOut = A.clamp((1 - k) / 0.14, 0, 1);
     const alpha = Math.min(fadeIn, fadeOut);
     if (alpha <= 0) return;
-    const cx = W / 2, cy = H * (big ? 0.46 : 0.3);
+    const cx = W / 2, cy = pos ? pos.cy : H * (big ? 0.46 : 0.3);
     ctx.save();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     // backing glow band
-    ctx.globalAlpha = alpha * (big ? 0.55 : 0.4);
+    ctx.globalAlpha = alpha * (pos ? pos.band : big ? 0.55 : 0.4);
     const bg = ctx.createLinearGradient(0, cy - 90, 0, cy + 90);
     bg.addColorStop(0, 'rgba(0,0,0,0)'); bg.addColorStop(0.5, 'rgba(4,4,10,0.85)'); bg.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = bg; ctx.fillRect(0, cy - 110, W, 220);
     ctx.globalAlpha = alpha;
     // the aura's own title style, letter by letter (plate.js); the old card is the fallback
     const plate = !!A.Plate;
-    const ppx = A.clamp(W * (big ? 0.045 : 0.033), 24, big ? 64 : 44) * (0.86 + aura.tier * 0.04);
+    const ppx = (pos && pos.px) || A.clamp(W * (big ? 0.045 : 0.033), 24, big ? 64 : 44) * (0.86 + aura.tier * 0.04);
     const tfs = A.clamp(W * 0.014, 11, 17);
     const ext = plate ? A.Plate.extent(aura, ppx) : null;
     const ly = plate ? cy + ext[0] - tfs * 0.9 : cy - (big ? 74 : 54);
@@ -1201,12 +1202,16 @@
     else if (kind === 'ascend') { cs.sus = 1.2; cs.climax = 3.2; }
     else if (kind === 'burst') { cs.sus = 0.7; cs.climax = 0.7; }
     else { cs.sus = 0; cs.climax = 0.12; }
+    // the rarest are filmed (js/film.js): the map, the camera and you, wearing the real thing
+    CS.film = null;
+    const film = kind === 'mythic' && CS.FILMS && CS.FILMS[aura.id];
+    if (film) { cs.dur = film.dur; cs.climax = film.climax; cs.sus = 0; cs.film = CS.film = new CS.Film(cs, film); }
     CS.cur = cs;
     A.Audio && A.Audio.cutscene(cs);
     return cs;
   };
   CS.active = () => !!CS.cur;
-  CS.stop = () => { if (!CS.cur) return; CS.cur = null; A.Audio && A.Audio.stopDrone && A.Audio.stopDrone(); };
+  CS.stop = () => { if (!CS.cur) return; CS.cur = CS.film = null; A.Audio && A.Audio.stopDrone && A.Audio.stopDrone(); };
   CS.skip = () => {
     const cs = CS.cur;
     if (!cs || cs.t < 0.6) return;
@@ -1226,6 +1231,7 @@
   CS.timeScale = () => {
     const cs = CS.cur;
     if (!cs || cs.kind === 'spark') return 1;
+    if (cs.film) return 0.35;
     if (cs.t < cs.climax) return 0.35;
     return 1;
   };
@@ -1235,6 +1241,7 @@
     const cs = CS.cur;
     if (cs) {
       cs.t += dt;
+      if (cs.film) cs.film.step(dt);
       cs.shake = Math.max(0, cs.shake - dt * 3);
       if (!cs.applied && cs.t >= cs.climax) {
         cs.applied = true;
@@ -1248,7 +1255,8 @@
         if (beat > cs.beats) { cs.beats = beat; A.Audio && A.Audio.sfx('heartbeat'); }
       }
       if (cs.t >= cs.dur) {
-        CS.cur = null;
+        if (cs.film) cs.film.end();
+        CS.cur = CS.film = null;
         cs.onDone && cs.onDone();
       }
     }
@@ -1272,6 +1280,7 @@
   };
 
   function drawCut(ctx, W, H, cs, world) {
+    if (cs.film) { cs.film.draw(ctx, W, H, world); return; }
     const t = cs.t, a = cs.aura, c = a.c, tier = A.TIERS[a.tier];
     const [px, py] = playerScreen();
     if (cs.kind === 'spark') {

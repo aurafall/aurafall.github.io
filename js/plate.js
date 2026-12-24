@@ -470,6 +470,7 @@
   // x,y: centre of the title's baseline area in screen px; px: nominal size
   // vertical extent of a plate drawn with its baseline at 0: [top, bottom] in px
   P.extent = (a, px) => { const c = get(a, Math.max(8, Math.round(px))); return [-(c.oy + c.base), c.EH - c.oy - c.base]; };
+  P.width = (a, px) => get(a, Math.max(8, Math.round(px))).tw;
   P.draw = (ctx, a, x, y, px, t, alpha = 1, opt = {}) => {
     px = Math.max(8, Math.round(px));
     const c = get(a, px);

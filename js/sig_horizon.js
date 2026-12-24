@@ -175,6 +175,13 @@
     },
     solidFront(ctx, I, h) { paint(ctx, I.st.L, true, h.y); },
     back() {}, front() {},
+    RS, HY, HZ,
+    // the hole by itself, middle at 0,0 and RS across, lying at tilt tl; for its cutscene
+    hole(ctx, J, t, tl, o = {}) {
+      const st = J.st; st.c = [0, 0]; st.up = o.up === undefined ? 1 : o.up; st.tl = tl; matter(J, st, t); if (o.sky) slashes(st, t);
+      if (o.part !== 'near') { if (o.sky) { dark(ctx, st); stars(ctx, J); } disk(ctx, st, false, 3); arch(ctx, st); ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(0, 0, RS * 1.005, 0, TAU); ctx.fill(); ring(ctx, st); }
+      if (o.part !== 'far') disk(ctx, st, true);
+    },
     vfx: () => [
       // through the tear, and its edge; the light of the disk; you
       { kind: 'draw', side: -1, draw: (ctx, I, h, pass) => { if (pass !== 'front' && I.st.sl) stars(ctx, I); } },

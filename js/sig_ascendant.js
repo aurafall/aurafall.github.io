@@ -261,7 +261,7 @@
       const st = I.st, sky = SKY(), x0 = st.O[0], y0 = BY(st.O[1], st.O[2]), pat = st.pat || (st.pat = ctx.createPattern(sky, 'repeat')), k = 18 / 460; pat.setTransform(new DOMMatrix([k, 0, 0, k, x0 - 9 + Math.sin(I.t * 0.05) * 2, y0 - 13 + I.t * 0.04]));
       if (!front) st.pol = []; const L = PCS.map((P) => { const c = place(I, P.c); return { P, c, key: P.dais ? -90 + P.dais : c[1] + (P.bias || 0) }; }).sort((a, b) => a.key - b.key); ctx.lineJoin = 'round';
       for (const { P, c } of L) {
-        const fr = !P.dais && !!(!P.back || P.wing) && !P.seat && c[1] - h.y > 1.05; if (fr !== front) continue; const W = P.v.map((v) => place(I, v));
+        const fr = !P.dais && !!(!P.back || P.wing) && !P.seat && c[1] - h.y > 1.05; if (fr !== front) continue; const bo = st.build ? st.build(P) : null; if (bo && !(bo[3] > 0)) continue; const W = P.v.map((v) => { const w = place(I, v); return bo ? [0, 1, 2].map((j) => c[j] + bo[j] + (w[j] - c[j]) * bo[3]) : w; }); if (bo) for (let j = 0; j < 3; j++) c[j] += bo[j];
         for (const f of P.f) {
           const a = W[f[0]], b = W[f[1]], d = W[f[2]], u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [d[0] - a[0], d[1] - a[1], d[2] - a[2]]; let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; const l = Math.hypot(...n) || 1; n = n.map((q) => q / l); const m = [0, 1, 2].map((j) => f.reduce((q, i) => q + W[i][j], 0) / f.length - c[j]); if (n[0] * m[0] + n[1] * m[1] + n[2] * m[2] < 0) n = n.map((q) => -q); if (n[1] * CAM[1] + n[2] * CAM[2] <= 0.01) continue;
           const li = Math.max(0, n[0] * LIT[0] + n[1] * LIT[1] + n[2] * LIT[2]); ctx.beginPath(); f.forEach((i, q) => (q ? ctx.lineTo(W[i][0], BY(W[i][1], W[i][2])) : ctx.moveTo(W[i][0], BY(W[i][1], W[i][2])))); ctx.closePath();
@@ -376,6 +376,8 @@
       },
       ground(ctx, I, h) { const B0 = A.Biomes, dk = h.preview ? 1 : B0 && B0.darkness ? B0.darkness() : 1, o = I.st.O; ctx.save(); K.ground(ctx, o[0], o[1] - 1, h.z); const g = ctx.createRadialGradient(0, 0, 2.5, 0, 0, 12); g.addColorStop(0, `rgba(6,6,40,${0.2 + 0.46 * dk})`); g.addColorStop(0.6, `rgba(6,6,36,${0.12 + 0.32 * dk})`); g.addColorStop(1, 'rgba(4,4,28,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 12, 0, TAU); ctx.fill(); ctx.translate(0, 1); K.add(ctx); K.glow(ctx, '#4a4aff', 0, 0, 7.6, 0.4); K.norm(ctx); ctx.restore(); },
       back() {}, front() {},
+      // its pieces, for its cutscene
+      parts: { PCS, TIPS, place, throne, edges, lamps, stars, court, TOP, MOON, ST, LN },
     };
   }
 

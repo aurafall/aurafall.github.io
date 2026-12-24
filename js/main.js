@@ -660,7 +660,7 @@
     updatePlayer(dt);
     if (G.started) { F.update(dt); X.update(dt); }
     host.x = player.x; host.y = player.y; host.z = player.z; host.yaw = player.yaw; host.moving = player.walkAmt; host.walk = player.walk;
-    G.inst.update(dt, host);
+    if (!(CS.film && CS.film.covers())) G.inst.update(dt, host);
     const npc = NPC.update(dt, player);
     G.near = !G.started || X.inside || F.busy() ? null : X.near(player) || npc || F.near(player);
     for (const n of NPC.list) {
@@ -741,7 +741,9 @@
       // keep the pair above the dialogue box
       ty += (R.H * 0.16) / (z * R.S);
     }
-    z *= CS.camZoom();
+    // a filmed cutscene holds the camera itself
+    const fc = CS.film && CS.film.shot(base, tx, ty, z, camS);
+    if (fc) { camS.x = tx = fc.x; camS.y = ty = fc.y; camS.zoom = z = fc.zoom; snap = false; } else z *= CS.camZoom();
     if (snap) { snap = false; camS.x = tx; camS.y = ty; camS.zoom = z; }
     const k = Math.min(1, rdt * (G.talking ? 3.5 : 6));
     camS.x += (tx - camS.x) * k; camS.y += (ty - camS.y) * k; camS.zoom += (z - camS.zoom) * Math.min(1, rdt * 4);
@@ -805,7 +807,9 @@
     }
   }
 
+  let solo = false; // the world without you in it, for a cutscene's own picture of the place
   function drawPlayer(t, lw) {
+    if (solo) return;
     const list = [];
     const gl = G.glove.rainbow ? Object.assign({}, G.glove.r, { gem: A.toHex(A.hslRgb(t * 90, 80, 70)) }) : G.glove.r;
     host.rig = A.Char.emit(list, { x: player.x, y: player.y, z: player.z, yaw: player.yaw, walk: player.walk, walkAmt: player.walkAmt, t, tint: G.inst.tint(), glove: gl, pose: F.busy() ? F.pose(G.inst.pose(host), t) : G.inst.pose(host) || undefined });
@@ -822,6 +826,8 @@
     resize();
     const Wd = R.W, Hd = R.H, dpr = R.dpr;
     updateCamera(rdt, t);
+    if (CS.film && CS.film.covers()) { renderTop(t); return; } // nothing of the world shows: leave it undrawn
+    solo = !!CS.film && CS.film.solo();
     if (X.inside) { renderRift(t, 1 / R.cam.zoom); renderTop(t); return; }
     const fx = B.fx();
     W.cacheTick(R.cam.zoom * dpr);
@@ -862,7 +868,7 @@
     X.drawGround(ctx, t);
     // aura light pool: darkens the ground a touch and tints it so glows read in daylight
     const at = G.aura.tier;
-    if (at >= 1) {
+    if (at >= 1 && !solo) {
       const col = G.aura.rainbow ? A.toHex(A.hslRgb(t * 60, 80, 65)) : G.aura.c[0];
       const r = 3.2 + at * 0.9, dk = (0.08 + at * 0.035) * (1 - B.darkness());
       ctx.save();
@@ -877,9 +883,9 @@
       ctx.restore();
     }
     // aura ground layer
-    G.inst.draw(ctx, host, 'ground');
+    if (!solo) G.inst.draw(ctx, host, 'ground');
     // shadows
-    { const lf = Math.min(3, G.inst.lift || 0); ctx.save(); ctx.translate(0, -player.z * R.C); A.Char.shadow(ctx, player.x, player.y, 1.5 * (1 - lf * 0.12), 0.34 * (1 - lf * 0.16)); ctx.restore(); }
+    if (!solo) { const lf = Math.min(3, G.inst.lift || 0); ctx.save(); ctx.translate(0, -player.z * R.C); A.Char.shadow(ctx, player.x, player.y, 1.5 * (1 - lf * 0.12), 0.34 * (1 - lf * 0.16)); ctx.restore(); }
     for (const n of NPC.list) { ctx.save(); ctx.translate(0, -n.z * R.C); A.Char.shadow(ctx, n.x, n.y, 1.5, 0.3); ctx.restore(); }
     for (const p of G.pickups) A.Char.shadow(ctx, p.x, p.y, 0.6, 0.25 * p.born);
 
@@ -981,7 +987,7 @@
     if (spirePulse === 0) lights.push(spireLight);
     const nStatic = lights.length;
     const al = G.inst.light();
-    lights.push({ x: player.x, y: player.y, z: player.z + 2.4, r: al.r, c: al.c, f: al.f, g: al.g });
+    if (!solo) lights.push({ x: player.x, y: player.y, z: player.z + 2.4, r: al.r, c: al.c, f: al.f, g: al.g });
     for (const p of G.pickups) lights.push({ x: p.x, y: p.y, z: 1, r: 3.4, c: A.MAT[p.id].c, f: 0.55 });
     const rl = X.light(); if (rl) lights.push(rl);
     if (spirePulse !== 0) lights.push({ x: sp.x, y: sp.y, z: sp.z, r: 7 + spirePulse * 12, c: '#bcd2ff', f: 0.5 + spirePulse * 0.5 });
@@ -989,13 +995,13 @@
     // luminous parts of the aura stay bright through the night, then its floating title
     R.worldTransform(ctx);
     ctx.lineWidth = lw;
-    G.inst.draw(ctx, host, 'post');
+    if (!solo) G.inst.draw(ctx, host, 'post');
     W.drawLate(ctx, t, v);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (titled() && !F.hot()) A.Plate.world(ctx, G.aura, G.inst, host, t);
     if (F.s === 'bite' || F.say) { R.worldTransform(ctx); F.drawTop(ctx); }
     B.drawWeather(ctx, Wd, Hd, t, rdt);
-    const gl = fx.fracture * 0.5 + (G.inst.glitchAmt || 0);
+    const gl = solo ? 0 : fx.fracture * 0.5 + (G.inst.glitchAmt || 0);
     B.glitch(ctx, cv, gl, t);
     renderTop(t);
   }
@@ -1009,14 +1015,13 @@
     R.worldTransform(ctx); ctx.lineWidth = lw; ctx.lineJoin = 'round';
     X.drawFloor(ctx, t, lw);
     ctx.lineWidth = lw;
-    G.inst.draw(ctx, host, 'ground');
-    A.Char.shadow(ctx, player.x, player.y, 1.5, 0.34);
+    if (!solo) { G.inst.draw(ctx, host, 'ground'); A.Char.shadow(ctx, player.x, player.y, 1.5, 0.34); }
     const dyn = [{ key: player.y + 0.01, draw: () => drawPlayer(t, lw) }];
     X.things(dyn, ctx, t, lw);
     dyn.sort((a, b) => a.key - b.key);
     for (const d of dyn) { ctx.lineWidth = lw; d.draw(); }
     R.worldTransform(ctx); ctx.lineWidth = lw;
-    G.inst.draw(ctx, host, 'post');
+    if (!solo) G.inst.draw(ctx, host, 'post');
     X.drawOver(ctx, t, lw);
     X.drawFx(ctx);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

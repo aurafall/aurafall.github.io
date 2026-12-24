@@ -53,7 +53,7 @@
     const PAIRS = [{ rot: -0.82, sc: 1.2, sw: 0.62, z: -0.75, lag: 0.3 }, { rot: 0.5, sc: 1.5, sw: 0.42, z: 0.3, lag: 0.16 }, { rot: -0.1, sc: 1.8, sw: 0.16, z: 0, lag: 0 }];
     const wingFrame = (I, h, side, q) => {
       const st = I.st, b = K.chest(h, -0.45, 0.35), op = st.open + 0.5 * st.beat;
-      return { z: b[2] + q.z, W: K.wingPlane({ x: b[0], y: b[1], yaw: h.yaw }, side, b[2] + q.z, { sweep: q.sw + 0.3 - op * 0.35, v: 1.2, back: 0.2, spread: 0.3 }), sc: q.sc * (0.86 + 0.18 * op), rot: q.rot + 0.05 * Math.sin(I.t * 1.1 - q.lag * 4) + 0.3 * K.ease(cl(st.beat * 1.4 - q.lag)) };
+      return { z: b[2] + q.z, W: K.wingPlane({ x: b[0], y: b[1], yaw: h.yaw }, side, b[2] + q.z, { sweep: q.sw + 0.3 - op * 0.35, v: 1.2, back: 0.2, spread: 0.3 }), sc: q.sc * (0.86 + 0.18 * op) * (st.unfold ? st.unfold(q) : 1), rot: q.rot + 0.05 * Math.sin(I.t * 1.1 - q.lag * 4) + 0.3 * K.ease(cl(st.beat * 1.4 - q.lag)) };
     };
     function wings(ctx, I, h, front) {
       const st = I.st, t = I.t, M = ctx.getTransform(), px = Math.hypot(M.a, M.b) * 1.4, Q0 = V.fit(QUILL(0), 3.4 * px, 0.74 * px), Q1 = V.fit(QUILL(1), 1.6 * px, 0.56 * px);
