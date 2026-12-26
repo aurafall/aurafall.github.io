@@ -175,6 +175,7 @@
     const isNew = !state.found[a.id];
     state.auras[a.id] = (state.auras[a.id] || 0) + 1;
     if (isNew) state.found[a.id] = state.rolls;
+    A.emit('rolled', a);
     const coins = A.coinFor(a.r);
     state.coins += coins;
     A.emit('did', 'rolls', 1); if (a.tier >= 1) A.emit('did', 'uncommon', 1); if (B.isNight()) A.emit('did', 'nightRolls', 1);
@@ -585,7 +586,7 @@
     else if (k >= '1' && k <= '9') {
       const i = +k - 1;
       if (G.talking) UI.choose(i);
-      else if (!CS.active() && !G.replaying) { const ids = ['storage', 'index', 'bag', 'quests', 'settings']; if (ids[i]) { sfx('ui'); UI.togglePanel(ids[i]); } }
+      else if (!CS.active() && !G.replaying) { const ids = ['storage', 'index', 'bag', 'quests', 'settings', 'ranks']; if (UI.PANELS[ids[i]]) { sfx('ui'); UI.togglePanel(ids[i]); } }
     }
     if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright'].indexOf(k) >= 0) e.preventDefault();
   });
@@ -1116,6 +1117,8 @@
     // one notice for people coming back to a changed place
     if (state.rolls > 0 && !state.seen.pier) setTimeout(() => UI.toast('<small>NEW</small><b>Fishing, rifts and daily tasks</b><span>The map has changed too. The pier is south-west of the plaza, and Lyra has today\'s tasks.</span>', { col: '#7fd6ef', icon: UI.svg('index'), time: 9000, big: true }), 900);
     state.seen.pier = 1;
+    if (UI.PANELS.ranks && state.rolls > 0 && !state.seen.ranks) setTimeout(() => UI.toast('<small>NEW</small><b>Leaderboard</b><span>See who has the rarest aura, this week and of all time.</span>', { col: '#ffd86b', icon: UI.svg('ranks'), time: 9000 }), 2600);
+    state.seen.ranks = 1;
     const xm = 'xmas' + new Date(Date.now() - 20 * 864e5).getFullYear();
     if (A.inSeason('xmas') && !state.seen[xm] && state.rolls > 0) { state.seen[xm] = 1; setTimeout(() => UI.toast('<small>CHRISTMAS</small><b>Two auras you can only roll until 6 January</b><span>They come up 3 times as often in Snowfall, and it snows more than usual.</span>', { col: '#ffd98a', time: 9000 }), 4200); }
     if (state.rolls === 0) {

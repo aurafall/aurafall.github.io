@@ -64,7 +64,7 @@
       profile.isNew = false;
       st.lastUp = save; st.lastAt = Date.now();
       setMode('saved');
-      track();
+      track(); A.emit('acctSaved');
     } catch (e) {
       setMode('error', e && e.code === 'permission-denied' ? 'The account service refused the save.' : 'Couldn\'t save to your account. Will retry.');
     } finally {
@@ -106,8 +106,8 @@
   setInterval(() => { if (document.visibilityState === 'visible') track(); }, 120000);
 
   async function onUser(u) {
-    user = u; profile = null;
-    if (!u) { setMode('out'); render(); return; }
+    user = u; profile = null; A.emit('acctOut');
+    if (!u) { setMode('out'); render(); A.emit('acctReady'); return; }
     setMode('loading'); render();
     try {
       const snap = await FB.getDoc(ref());
@@ -130,7 +130,7 @@
         else if (linked || cr === 0) { ls.set(LS_LINK, u.uid); await upload(true); }
         else { setMode('saved'); chooseSave(cloud); return; }
       }
-      setMode('saved');
+      setMode('saved'); A.emit('acctReady');
     } catch (e) {
       setMode('error', 'Couldn\'t load your account. Check your connection.');
     }
@@ -175,7 +175,8 @@
     load().catch(() => { st.msg = 'Couldn\'t reach the account service. Your progress is still saved on this device.'; render(); });
   };
   const close = () => { if (wrap) wrap.classList.remove('show'); };
-  A.Account = { open, close, get user() { return user; }, get counted() { return !!(profile && profile.counted); } };
+  // link: signed in, with this device's progress being the account's. reach: the database, signed in or not (js/ranks.js)
+  A.Account = { open, close, get user() { return user; }, get counted() { return !!(profile && profile.counted); }, get link() { return user && profile && !choice && ls.get(LS_LINK) === user.uid ? { FB, db, uid: user.uid } : null; }, save: () => upload(true), reach: () => load().then(() => ({ FB, db })) };
 
   let view = null; // null = default for the state; 'choose' = pick a save
   let choice = null;
@@ -263,14 +264,14 @@
     on('acct-out', () => { FB.signOut(auth); ls.del(LS_LINK); st.lastUp = ''; close(); });
     on('acct-del', async () => {
       if (!window.confirm('Delete your account and its cloud save? Progress on this device stays.')) return;
-      try { await FB.deleteDoc(ref()); await FB.deleteUser(user); ls.del(LS_LINK); close(); } catch (e) { fail(e); }
+      try { if (A.Ranks) await A.Ranks.leave().catch(() => {}); await FB.deleteDoc(ref()); await FB.deleteUser(user); ls.del(LS_LINK); close(); } catch (e) { fail(e); }
     });
     box.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', async () => {
       const pick = b.dataset.pick, cloud = choice;
       view = null; choice = null;
       if (pick === 'cloud') useCloud(cloud, user.uid);
       else { ls.set(LS_LINK, user.uid); await upload(true); }
-      close();
+      close(); A.emit('acctReady');
     }));
   }
 
