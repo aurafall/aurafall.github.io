@@ -11,6 +11,8 @@ node build.mjs .. out
 cd out && zip -r ../aurafall_crazygames.zip .
 ```
 
+The build also makes `out_single/index.html`: the same game as one file, for uploading from a phone.
+
 If an edit no longer matches the game's code, the build stops and says which one.
 
 What's different from the website:

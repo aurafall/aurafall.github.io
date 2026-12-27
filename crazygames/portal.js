@@ -24,7 +24,7 @@
     // someone signs in while playing: their site starts the game again with that account's progress, so nothing may be written over it
     tell((s) => s.user.addAuthListener((u) => { if (!u) return; frozen = true; setTimeout(() => location.reload(), 4000); }));
   }
-  const script = () => new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'game.js'; s.onload = ok; s.onerror = no; document.body.appendChild(s); });
+  const script = () => new Promise((ok, no) => { const s = document.createElement('script'), one = document.getElementById('game-code'); if (one) { s.textContent = one.textContent; one.remove(); document.body.appendChild(s); return W.A && W.A.Game ? ok() : no(new Error('game code')); } s.src = 'game.js'; s.onload = ok; s.onerror = no; document.body.appendChild(s); });
 
   function sound() {
     const AU = W.A.Audio, init = AU.init, vol = AU.applyVol; let touched = false, muted = false;
@@ -48,7 +48,8 @@
     const had = new Set(Object.keys(st().found)); A.on('rolled', (a) => { if (a && a.r >= 1e6 && !had.has(a.id)) tell((s) => s.game.happytime()); if (a) had.add(a.id); });
   }
 
-  connect().catch(() => {}).then(script).then(() => {
+  const ready = () => new Promise((r) => (document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', () => setTimeout(r)) : r())); // the game expects a finished page
+  connect().catch(() => {}).then(ready).then(script).then(() => {
     const G = W.A.Game; sound(); if (!G.state.rolls) document.body.classList.add('first-roll'); G.begin();
     requestAnimationFrame(() => requestAnimationFrame(() => { tell((s) => s.game.loadingStop()); report(); }));
   }).catch((e) => { console.error(e); const l = document.getElementById('loading'); if (l) l.textContent = 'The game couldn\'t load. Please refresh the page.'; });

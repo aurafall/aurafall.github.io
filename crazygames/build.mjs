@@ -50,3 +50,13 @@ const all = fs.readdirSync(OUT, { recursive: true }).filter((f) => fs.statSync(p
 const text = all.filter((f) => /\.(js|css|html)$/.test(f)).map((f) => fs.readFileSync(path.join(OUT, f), 'utf8')).join('\n');
 console.log(files.length + ' scripts in one, ' + all.length + ' files, ' + (size / 1048576).toFixed(2) + ' MB. Outside addresses: ' + [...new Set(text.match(/https?:\/\/[\w./-]+/g))].filter((u) => !u.includes('w3.org')).join(', '));
 const bad = text.match(/aurafall\.github|abacus|firebase|firestore|requestFullscreen/gi); if (bad) throw new Error('still in there: ' + [...new Set(bad)].join(', '));
+// the same game as one file, for uploading from a phone: <out>_single/index.html
+const ONE = OUT + '_single'; fs.rmSync(ONE, { recursive: true, force: true }); fs.mkdirSync(ONE, { recursive: true });
+const o = (f) => fs.readFileSync(path.join(OUT, f), 'utf8'), b64 = (f) => fs.readFileSync(path.join(OUT, f)).toString('base64');
+const css = o('style.css').replace(/url\((fonts\/[\w.-]+\.woff2)\)/g, (m, f) => 'url(data:font/woff2;base64,' + b64(f) + ')'); if (/url\(fonts/.test(css)) throw new Error('a font was left out of the single file');
+for (const f of ['game.js', 'portal.js']) if (/<\/script|<!--/i.test(o(f))) throw new Error(f + ' can\'t go inside the page');
+let page = o('index.html'); const put = (a, b2) => { page = one(page, a, '@@HERE@@', 'single file').split('@@HERE@@').join(b2); };
+put('<link rel="icon" href="favicon.svg" type="image/svg+xml">', '<link rel="icon" href="data:image/svg+xml;base64,' + b64('favicon.svg') + '">');
+put('<link rel="stylesheet" href="style.css">', '<style>' + css + '</style>'); put('<link rel="preload" href="game.js" as="script">\n', '');
+put('<script src="portal.js"></script>', '<script type="text/plain" id="game-code">' + o('game.js') + '</script>\n<script>' + o('portal.js') + '</script>');
+fs.writeFileSync(ONE + '/index.html', page); console.log('single file: ' + (fs.statSync(ONE + '/index.html').size / 1048576).toFixed(2) + ' MB');
