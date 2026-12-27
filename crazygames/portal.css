@@ -1,0 +1,54 @@
+/* ===== CrazyGames version only =====
+   Their smallest windows are 800x450 and 821x462, and no text may be smaller than 11px. */
+body.portal { --goal-bottom: 72px; }
+.portal :is(kbd, .lbl, .led-glove .lbl, .biome-luck .lbl, .toast-body small, .rail kbd, .hex-in kbd, .tog kbd, .fate-lbl, .fate-x, .eq-lbl, .mm-label, .prompt span, .dlg-role, .p-title small,
+  .acard-eq, .inf-tier, .mut small, .inf-meta span, .mcard small, .q-bar em, .gfx-sl i, .rows-h, .rrow.can b::after, .cd-cost-h, .stat-cmp span, .sky-card small, .sky-l small, .sky-times span, .wrow span, .tip-h, .fc-txt small, .buff span) { font-size: 11px; }
+.portal :is(.lbl, .biome-luck .lbl, .toast-body small, .fate-lbl, .eq-lbl, .mm-label, .inf-meta span, .stat-cmp span, .sky-card small, .sky-l small, .sky-times span, .dlg-role, .mut small) { letter-spacing: .1em; }
+.portal .prompt > kbd { font-size: 13px; }
+.portal .rail kbd { padding: 0 3px; line-height: 13px; opacity: .85; }
+.portal .fate { transform: none !important; }
+.portal .toasts { top: 74px; }
+.portal .toasts > :nth-child(n+4) { display: none; }
+
+/* a nudge towards the button, until the first roll */
+.first-roll .roll::before { content: ''; position: absolute; inset: 6px; border-radius: 50%; border: 3px solid #ffe08a; animation: firstroll 1.5s ease-out infinite; pointer-events: none; }
+@keyframes firstroll { from { transform: scale(.82); opacity: 1; } to { transform: scale(1.28); opacity: 0; } }
+
+/* small windows with a mouse and keyboard */
+@media (max-height: 620px) {
+  .portal:not(.mobile) .ledger { left: 10px; top: 10px; width: 178px; padding: 8px 10px 7px; gap: 5px; --cut: 9px; }
+  .portal:not(.mobile) .led-coins b { font-size: 18px; }
+  .portal:not(.mobile) .led-coins .led-ic, .portal:not(.mobile) .led-coins .ico { width: 18px; height: 18px; }
+  .portal:not(.mobile) .led-luck { padding: 5px 8px; }
+  .portal:not(.mobile) .led-luck b { font-size: 20px; }
+  .portal:not(.mobile) .led-grid b { font-size: 14px; }
+  .portal:not(.mobile) .led-grid .lbl { letter-spacing: .04em; white-space: nowrap; }
+  .portal:not(.mobile) .led-glove { display: none; }
+  .portal:not(.mobile) .rail { left: 10px; top: 166px; transform: none; gap: 5px; }
+  .portal:not(.mobile) .rail button { width: 44px; height: 44px; }
+  .portal:not(.mobile) .rail .ico-slot .ico { width: 20px; height: 20px; }
+  .portal:not(.mobile) .biome { top: 10px; min-width: 0; grid-template-columns: 22px 1fr auto; padding: 6px 12px 10px 10px; gap: 8px; --cut: 9px; }
+  .portal:not(.mobile) .biome-dial { display: none; }
+  .portal:not(.mobile) .biome-name { font-size: 17px; }
+  .portal:not(.mobile) .biome-ic, .portal:not(.mobile) .biome-ic .ico { width: 22px; height: 22px; }
+  .portal:not(.mobile) .biome-luck b { font-size: 17px; }
+  .portal:not(.mobile) .toasts { right: 10px; top: 10px; width: 250px; }
+  .portal:not(.mobile) .toast { max-width: 250px; padding: 6px 10px 6px 7px; }
+  .portal:not(.mobile) .toasts > :nth-child(n+3) { display: none; }
+  .portal:not(.mobile) .minimap { right: 10px; bottom: 10px; width: 122px; padding: 5px 5px 21px; --cut: 9px; }
+  .portal:not(.mobile) .minimap canvas { width: 112px; height: 112px; }
+  .portal:not(.mobile) .mm-label { bottom: 4px; }
+  .portal:not(.mobile) .engine { bottom: 8px; gap: 1px; }
+  .portal:not(.mobile) .engine-row { gap: 10px; }
+  .portal:not(.mobile) .roll { width: 108px; height: 108px; }
+  .portal:not(.mobile) .hex { inset: 14px; }
+  .portal:not(.mobile) .hex-in b { font-size: 19px; letter-spacing: .16em; padding-left: .16em; }
+  .portal:not(.mobile) .tog { height: 46px; }
+  .portal:not(.mobile) .equipped { display: none; }
+  .portal:not(.mobile) .reel { bottom: 150px; }
+}
+/* wide but narrower than 900: keep the details beside the list */
+@media (min-width: 760px) and (max-width: 900px) {
+  .portal:not(.mobile) .split, .portal:not(.mobile) .split.craft { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); overflow: hidden; }
+  .portal:not(.mobile) .col-detail { overflow-y: auto; }
+}
