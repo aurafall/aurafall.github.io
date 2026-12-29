@@ -17,12 +17,14 @@
   };
 
   // ---------- today and this week ----------
-  UI.dailyHtml = () => {
+  // tasks: Lyra's own list, done: the finished ones, first: her list on top
+  UI.dailyHtml = (tasks, done, first) => {
     const l = A.Daily.list(), nx = A.Rifts.nextIn();
     const row = (t) => '<div class="quest' + (t.ready ? ' ready' : t.done ? ' done day' : '') + '"><div class="q-num">' + (t.done ? '✓' : t.i === 'w' ? 'W' : t.i + 1) + '</div><div class="q-main"><b>' + esc(t.n) + '</b><span>' + esc(t.d) + '</span>' + (t.done ? '' : '<div class="q-bar"><i style="width:' + ((t.p / t.goal) * 100).toFixed(1) + '%"></i><em>' + A.fmt(t.p) + ' / ' + A.fmt(t.goal) + '</em></div><div class="q-rw">' + UI.rewardHtml(t.reward) + '</div>') + '</div>' + (t.done ? '' : '<button class="btn primary" data-day="' + t.i + '"' + (t.ready ? '' : ' disabled') + '>Claim</button>') + '</div>';
-    return '<div class="q-h"><b>Today</b><span>New tasks in <i class="d-left">' + span(A.Daily.left()) + '</i></span></div>' + l.slice(0, 3).map(row).join('') +
-      '<div class="q-h"><b>This week</b><span><i class="w-left">' + span(A.Daily.weekLeft()) + '</i> left</span></div>' + row(l[3]) +
-      '<div class="q-h"><b>Archive tasks</b><span class="r-next">' + (A.Rifts.open ? 'A rift is open now' : nx ? 'Next rift in ' + A.fmtTime(nx) : '') + '</span></div>';
+    const day = '<div class="q-h"><b>Today</b><span>New tasks in <i class="d-left">' + span(A.Daily.left()) + '</i></span></div>' + l.slice(0, 3).map(row).join('') +
+      '<div class="q-h"><b>This week</b><span><i class="w-left">' + span(A.Daily.weekLeft()) + '</i> left</span></div>' + row(l[3]);
+    const own = '<div class="q-h"><b>' + (A.Steps && A.Steps.on() ? 'Start here' : 'Archive tasks') + '</b><span class="r-next">' + (A.Rifts.open ? 'A rift is open now' : nx ? 'Next rift in ' + A.fmtTime(nx) : '') + '</span></div>' + tasks;
+    return (first ? own + day : day + own) + done;
   };
   const span = (s) => { const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60); return d ? d + 'd ' + h + 'h' : h ? h + 'h ' + m + 'm' : m + 'm'; };
   UI.dailyBind = (body) => {

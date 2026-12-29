@@ -108,7 +108,7 @@
   };
   // sit just under the biome banner, whatever size it is at this screen width
   const place = () => {
-    if (!bar || !bar.classList.contains('on')) return;
+    if (!bar || !bar.classList.contains('on') || document.body.classList.contains('first-steps')) return;
     // below anything above it in the same columns (on phones the ledger reaches this far down too)
     const half = bar.offsetWidth / 2, L = innerWidth / 2 - half, Rt = innerWidth / 2 + half;
     let low = 0;

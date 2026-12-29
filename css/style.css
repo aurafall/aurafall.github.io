@@ -630,6 +630,15 @@ body.touch #hud.talking .talk-btn { opacity: 0; }
 /* ---------- community goal (temporary, until multiplayer; see js/community.js) ---------- */
 .goal { position: absolute; left: 50%; top: 92px; transform: translateX(-50%); --cut: 8px; width: 360px; max-width: calc(100vw - 24px); padding: 7px 14px 9px; cursor: pointer; display: none; user-select: none; }
 .goal.on { display: block; }
+/* a new player's next step sits in the same place (js/steps.js) */
+body.first-steps .goal:not(.step), body.first-steps .goal-pop { display: none; }
+.goal.step { cursor: default; }
+.goal.step.tap { cursor: pointer; }
+.goal.step:not(.tap):hover .goal-name { color: #f2d48a; }
+.step .goal-k { text-transform: uppercase; }
+.step .goal-ic { transition: transform .2s linear; }
+.step.fresh .goal-row { animation: stepnew .45s var(--ease, ease-out); }
+@keyframes stepnew { from { opacity: 0; transform: translateY(6px); } }
 .goal-row { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .goal-ic { width: 15px; height: 15px; color: var(--brass); flex: none; }
 .goal-ic svg { width: 15px; height: 15px; display: block; fill: currentColor; }
@@ -742,6 +751,7 @@ body.mobile .toasts { right: 10px; width: 230px; top: calc(var(--goal-bottom, 10
 body.mobile .toasts .toast-body { font-size: 12px; }
 body.mobile .goal { width: min(330px, calc(100vw - 20px)); padding: 5px 10px 7px; }
 body.mobile .goal-name, body.mobile .goal-num { font-size: 12px; }
+body.mobile .step .goal-k { display: none; }
 body.mobile .goal-pop { width: min(360px, calc(100vw - 20px)); max-height: calc(100% - var(--goal-bottom, 100px) - 16px); overflow: auto; }
 /* menus fill the screen on a phone */
 body.mobile .panel { width: calc(100vw - 16px); height: calc(100% - 16px); --cut: 12px; }

@@ -341,7 +341,9 @@
     while (els.toasts.children.length > 6) els.toasts.lastChild.remove();
     setTimeout(() => t.classList.add('out'), opt.time || 3200);
     setTimeout(() => t.remove(), (opt.time || 3200) + 500);
+    return t;
   };
+  UI.untoast = (t) => { if (t && t.isConnected) { t.classList.add('out'); setTimeout(() => t.remove(), 500); } };
 
   // ---------------- reel ----------------
   // shows cycling aura names while the Spire decides
@@ -453,6 +455,9 @@
       c.fillStyle = n.d.col; c.strokeStyle = '#0d0f16'; c.lineWidth = 1.2;
       c.beginPath(); c.arc(tx(n.x), tx(n.y), 3.2, 0, A.TAU); c.fill(); c.stroke();
     }
+    // where a new player's next step is
+    const st = A.Steps && A.Steps.at();
+    if (st) { c.strokeStyle = '#ffe08a'; c.lineWidth = 1.8; c.beginPath(); c.arc(tx(st.x), tx(st.y), 6.5 + Math.sin(t * 4) * 1.5, 0, A.TAU); c.stroke(); }
     // an open rift, blinking
     const ro = A.Rifts.open;
     if (ro) {
@@ -843,15 +848,17 @@
       title: 'Tasks', kicker: () => 'Lyra Quill, Archivist',
       render(body) {
         const st = G.state;
-        const active = G.activeQuests();
+        // for a new player, or when one of these is finished, they come before today's; finished ones on top
+        const ready = (q) => G.questReady(q), active = G.activeQuests().sort((a, b) => ready(b) - ready(a));
+        const first = (A.Steps && A.Steps.on()) || (active.some(ready) && !A.Daily.anyReady());
         const done = A.QUESTS.filter((q) => st.quests[q.id]);
         const rw = UI.rewardHtml;
-        body.innerHTML = '<div class="single"><div class="scroll quest-list">' + UI.dailyHtml() +
+        body.innerHTML = '<div class="single"><div class="scroll quest-list">' + UI.dailyHtml(
           (active.length ? active.map((q, i) => {
             const p = Math.min(q.goal, G.questProgress(q)), ready = p >= q.goal;
             return '<div class="quest' + (ready ? ' ready' : '') + '" style="animation-delay:' + i * 0.06 + 's"><div class="q-num">' + String(A.QUESTS.indexOf(q) + 1).padStart(2, '0') + '</div><div class="q-main"><b>' + esc(q.n) + '</b><span>' + esc(q.d) + '</span><div class="q-bar"><i style="width:' + (p / q.goal * 100).toFixed(1) + '%"></i><em>' + (q.kind === 'tier' ? (ready ? 'Done' : 'Not yet') : A.fmt(p) + ' / ' + A.fmt(q.goal)) + '</em></div><div class="q-rw">' + rw(q.reward) + '</div></div><button class="btn ' + (ready ? 'primary' : '') + '" data-claim="' + q.id + '" ' + (ready ? '' : 'disabled') + '>' + (ready ? 'Claim' : 'In progress') + '</button></div>';
-          }).join('') : '<div class="empty">Every task is complete. Lyra is speechless, which has never happened before.</div>') +
-          (done.length ? '<div class="q-done-h">Completed · ' + done.length + '</div>' + done.map((q) => '<div class="quest done"><div class="q-num">✓</div><div class="q-main"><b>' + esc(q.n) + '</b><span>' + esc(q.d) + '</span></div></div>').join('') : '') +
+          }).join('') : '<div class="empty">Every task is complete. Lyra is speechless, which has never happened before.</div>'),
+          (done.length ? '<div class="q-done-h">Completed · ' + done.length + '</div>' + done.map((q) => '<div class="quest done"><div class="q-num">✓</div><div class="q-main"><b>' + esc(q.n) + '</b><span>' + esc(q.d) + '</span></div></div>').join('') : ''), first) +
           '</div></div>';
         UI.dailyBind(body);
         $$('[data-claim]', body).forEach((b) => b.addEventListener('click', () => { G.claimQuest(A.QUESTS.find((q) => q.id === b.dataset.claim)); UI.rerender(); }));
@@ -875,7 +882,7 @@
           '<div class="save-row"><button class="btn" data-a="export">Copy save code</button><button class="btn" data-a="import">Load save code</button><button class="btn danger" data-a="reset">Reset progress</button></div>' +
           '<textarea class="code" spellcheck="false" placeholder="Save code appears here, or paste one to load."></textarea><div class="save-msg"></div>' +
           '<h4>Troubleshooting</h4><div class="set tog-row"><span>Refresh game files<small>For missing buttons or an update that looks half loaded. Progress is kept.</small></span><button class="btn" data-a="refresh">Refresh</button></div><div class="save-msg fresh-msg" role="status"></div>' +
-          '<h4>Controls</h4><div class="keys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</span><span><kbd>Space</kbd> roll</span><span><kbd>Q</kbd> auto roll</span><span><kbd>F</kbd> quick roll</span><span><kbd>E</kbd> talk, fish, enter</span><span><kbd>1</kbd>–<kbd>5</kbd> menus</span><span><kbd>Esc</kbd> close / skip</span></div>' +
+          (A.mobile ? '' : '<h4>Controls</h4><div class="keys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</span><span><kbd>Space</kbd> roll</span><span><kbd>Q</kbd> auto roll</span><span><kbd>F</kbd> quick roll</span><span><kbd>E</kbd> talk, fish, enter</span><span><kbd>1</kbd>–<kbd>5</kbd> menus</span><span><kbd>Esc</kbd> close / skip</span></div>') +
           '</div></div>';
         // graphics: one slider, 1 to 10; moving it by hand takes over from automatic
         const gx = $('.gfx', body), gr = $('input', gx), ga = $('[data-gfx]', gx);
