@@ -82,13 +82,19 @@
   // ---------------- counting players by account (the community goal + hidden daily/weekly numbers) ----------------
   // Each account counts once ever, and once per day/week, however many devices or resets: the marks live
   // in the account's own document. Marked first, counted after, so a refused write never counts twice.
+  // A new account starts with the progress on the device, so the save remembers which account it was
+  // counted for (state.tally), and a copy of it in another account doesn't count again.
   let trackOff = false, tracking = false;
+  const own = () => !!(user && profile && !choice && ls.get(LS_LINK) === user.uid);
+  const copied = () => { const t = G().state.tally; return own() && !profile.counted && !!t && t !== user.uid; };
+  const tally = () => { if (own() && profile.counted && !G().state.tally) G().state.tally = user.uid; };
   const track = async () => {
     const C = A.Community;
     if (!user || !profile || profile.isNew || trackOff || tracking || !C) return;
+    tally();
     const k = C.periods(), patch = {};
     // an account joins the community count once it has really played, not just signed up
-    if (!profile.counted && (G().state.rolls | 0) >= C.MIN_ROLLS) patch.counted = true;
+    if (own() && !profile.counted && !copied() && (G().state.rolls | 0) >= C.MIN_ROLLS) { patch.counted = true; G().state.tally = user.uid; }
     if (profile.day !== k.day) patch.day = k.day;
     if (profile.week !== k.week) patch.week = k.week;
     if (!Object.keys(patch).length) return;
@@ -139,7 +145,7 @@
   const useCloud = (cloud, uid) => {
     G().importState(cloud);
     st.lastUp = JSON.stringify(G().state); st.lastAt = Date.now();
-    ls.set(LS_LINK, uid);
+    ls.set(LS_LINK, uid); tally();
     A.UI && A.UI.toast('<small>ACCOUNT</small><b>Welcome back, ' + esc(profile.name) + '</b><span>Your progress is loaded.</span>', { col: '#9fe0a8', icon: CLOUD, time: 4000 });
   };
 
@@ -176,7 +182,7 @@
   };
   const close = () => { if (wrap) wrap.classList.remove('show'); };
   // link: signed in, with this device's progress being the account's. reach: the database, signed in or not (js/ranks.js)
-  A.Account = { open, close, get user() { return user; }, get counted() { return !!(profile && profile.counted); }, get link() { return user && profile && !choice && ls.get(LS_LINK) === user.uid ? { FB, db, uid: user.uid } : null; }, save: () => upload(true), reach: () => load().then(() => ({ FB, db })) };
+  A.Account = { open, close, get user() { return user; }, get counted() { return !!(profile && profile.counted); }, get copied() { return copied(); }, get link() { return user && profile && !choice && ls.get(LS_LINK) === user.uid ? { FB, db, uid: user.uid } : null; }, save: () => upload(true), reach: () => load().then(() => ({ FB, db })) };
 
   let view = null; // null = default for the state; 'choose' = pick a save
   let choice = null;
@@ -261,7 +267,7 @@
       if (n.length < 3) return say('Names need 3 to 16 letters or numbers.');
       profile.name = n; upload(true); render(); paintChip();
     });
-    on('acct-out', () => { FB.signOut(auth); ls.del(LS_LINK); st.lastUp = ''; close(); });
+    on('acct-out', () => { tally(); G().save(); FB.signOut(auth); ls.del(LS_LINK); st.lastUp = ''; close(); });
     on('acct-del', async () => {
       if (!window.confirm('Delete your account and its cloud save? Progress on this device stays.')) return;
       try { if (A.Ranks) await A.Ranks.leave().catch(() => {}); await FB.deleteDoc(ref()); await FB.deleteUser(user); ls.del(LS_LINK); close(); } catch (e) { fail(e); }

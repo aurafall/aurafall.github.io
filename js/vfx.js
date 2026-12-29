@@ -51,6 +51,7 @@
 
   // ---------------- textures: drawn once per colour, white-hot where light is hottest ----------------
   const TS = 64, TEX = {};
+  A.onWipe(() => { for (const k in TEX) delete TEX[k]; for (const k in SIGIL) delete SIGIL[k]; });
   const cv = (w = TS, h = TS) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
   const rgba = (c, a) => 'rgba(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ',' + a + ')';
   const hot = (c, k) => mixRGB(c, [255, 255, 255], k);

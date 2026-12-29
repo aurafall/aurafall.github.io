@@ -184,6 +184,7 @@
   X.zoom = () => Math.max(fit(), Math.min(19, fit() * 1.4));
   X.cam = () => { const p = G.player, r = X.run, s = r && r.shake > 0 && G.state.settings.shake ? r.shake : 0; const z = X.zoom(), fx = 0.1 + Math.max(0, 12.5 - R.W / 2 / z) / RAD, fy = 0.08 + Math.max(0, 11.4 - (R.H - 54) / 2 / z) / (RAD * R.S); return [CX + (p.x - CX) * fx + (Math.random() - 0.5) * s, CY + (p.y - CY) * fy - (0.9 + 27 / z) / R.S + (Math.random() - 0.5) * s]; };
   let sky = null, disc = null;
+  A.onWipe(() => { sky = disc = null; });
   X.drawBack = (ctx, w, h, t) => {
     if (!sky || sky.w !== w || sky.h !== h) {
       sky = document.createElement('canvas'); sky.w = w; sky.h = h; sky.width = Math.ceil(w); sky.height = Math.ceil(h);

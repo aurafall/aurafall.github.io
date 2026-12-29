@@ -121,8 +121,17 @@ window.A = window.A || {};
   A.on = (ev, fn) => { (subs[ev] = subs[ev] || []).push(fn); };
   A.emit = (ev, ...args) => { (subs[ev] || []).forEach((f) => { try { f(...args); } catch (e) { console.error(e); } }); };
 
+  // When a browser's graphics process crashes it starts again on its own, but every picture the game had drawn
+  // in advance comes back empty. Each store of pictures says here how to forget what it holds, so they are
+  // drawn again the next time they're needed.
+  const wipes = [];
+  A.wiped = 0;
+  A.onWipe = (fn) => { wipes.push(fn); };
+  A.wipe = () => { A.wiped++; for (const f of wipes) { try { f(); } catch (e) { console.error(e); } } };
+
   // glow sprite cache (soft radial dots used everywhere)
   const spriteCache = new Map();
+  A.onWipe(() => spriteCache.clear());
   A.glowSprite = (color, hard = 0) => {
     const key = color + '|' + hard;
     let c = spriteCache.get(key);

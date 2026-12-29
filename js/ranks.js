@@ -28,6 +28,19 @@
   // a name from someone else that shouldn't be there is shown as a number instead
   const shown = (d) => { if (nameOk(d.n)) return d.n; let h = 0; for (const c of d.id) h = (h * 31 + c.charCodeAt(0)) >>> 0; return 'Player ' + (1000 + (h % 9000)); };
 
+  // One save can be in several accounts, because a new account starts with the progress on the device. It gets one
+  // row: yours if it's yours, or else the one that was played the furthest.
+  const AUTO = new RegExp('^(' + W1.join('|') + ') (' + W2.join('|') + ') \\d\\d$');
+  const twin = (p, q) => {
+    const [a, b] = p.r <= q.r ? [p, q] : [q, p], name = a.n === b.n; // a: the copy that was left behind
+    if (a.b === b.b && a.ba === b.ba && a.b !== 'faint') return name || a.ba >= 5000;
+    return name && AUTO.test(a.n) && b.br > a.br && b.ba >= a.r; // same made-up name, and played on from there
+  };
+  const once = (rows, me) => {
+    const keep = me ? [me] : []; for (const d of rows.slice().sort((a, b) => b.r - a.r)) if (!keep.some((x) => twin(x, d))) keep.push(d);
+    return rows.filter((d) => keep.includes(d));
+  };
+
   // ---------------- where you stand ----------------
   const lb = () => { const s = S(); if (!s.lb || typeof s.lb !== 'object') s.lb = {}; if (!nameOk(s.lb.n || '')) s.lb.n = made(); return s.lb; };
   // A roll finds one aura, so no two were found on the same one. Three or more that were came out of the test code, and don't count.
@@ -76,7 +89,7 @@
     const T = TABS[id], k = await AC.reach(), { FB, db } = k, col = FB.collection(db, 'board'), only = id === 'week' ? [FB.where('w', '>=', week() * WK)] : [];
     const snap = await FB.getDocs(FB.query(col, ...only, FB.orderBy(T.f, 'desc'), FB.limit(TOP)));
     const rows = snap.docs.map((x) => { const { n, b, br, ba, r, c, w, wb, hidden } = x.data(); return { id: x.id, n, b, br, ba, r, c, w, wb, hidden }; }), me = AC.link, out = rows.find((d) => me && d.id === me.uid && d.hidden); if (out) st.out = true;
-    const o = { at: Date.now(), rows: rows.filter((d) => !d.hidden), above: null, uid: me ? me.uid : '' };
+    const o = { at: Date.now(), rows: rows.filter((d) => !d.hidden), full: rows.length >= TOP, above: null, uid: me ? me.uid : '' };
     // not among the first fifty: count who is ahead instead of reading them
     const m = mine(); if (me && !lb().off && rows.length >= TOP && !rows.some((d) => d.id === me.uid) && m[T.f] > 0) { const c = await FB.getCountFromServer(FB.query(col, FB.where(T.f, '>', m[T.f]), FB.limit(FAR))); o.above = c.data().count; }
     kept[stamp(id)] = o; keep(); return o;
@@ -93,8 +106,8 @@
     title: 'Leaderboard', kicker: () => 'All players',
     render(body, opt, again) {
       const T = TABS[tab], o = kept[stamp(tab)], k = AC.link, me = mine(), off = lb().off, on = !!(k && !off && !st.out && S().rolls >= MIN && me[T.f] > 0);
-      let rows = o ? o.rows.filter((d) => !k || d.id !== k.uid) : [], at = null;
-      if (on && o) { const m = Object.assign({ id: k.uid, me: 1 }, me), i = rows.findIndex((d) => d[T.f] <= m[T.f]); if (i >= 0 || rows.length < TOP) { at = i < 0 ? rows.length : i; rows.splice(at, 0, m); rows = rows.slice(0, TOP); } else at = o.above === null ? null : Math.max(TOP, o.above); }
+      let rows = o ? once(o.rows.filter((d) => !k || d.id !== k.uid), on ? me : null) : [], at = null; const full = !!o && (o.full || o.rows.length >= TOP);
+      if (on && o) { const m = Object.assign({ id: k.uid, me: 1 }, me), i = rows.findIndex((d) => d[T.f] <= m[T.f]); if (i >= 0 || !full) { at = i < 0 ? rows.length : i; rows.splice(at, 0, m); rows = rows.slice(0, TOP); } else at = o.above === null ? null : Math.max(TOP, o.above); }
       const typed = body.querySelector('.rk-in'), val = typed ? typed.value : lb().n, hot = typed && document.activeElement === typed;
       const list = rows.length ? '<div class="scroll rk-list">' + rows.map((d, i) => row(T, d, i, d.me)).join('') + '</div>'
         : '<div class="scroll"><div class="empty">' + (err || (!o ? 'Loading…' : tab === 'week' ? 'Nobody has rolled this week yet. The next aura you roll takes first place.' : 'Nobody is here yet.')) + '</div></div>';

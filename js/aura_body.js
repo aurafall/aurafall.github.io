@@ -18,6 +18,8 @@
   // Fields (see character.js): dz, lean, roll, spin, bob, look, headYaw,
   // legL/legR, legLside/legRside, legLturn/legRturn, armL/armR, armLside/armRside
   // =====================================================================
+  const up = (x) => Math.max(0, x);
+  const LIMBS = ['legL', 'legR', 'armL', 'armR'], STEP = { legL: 'stepLL', legR: 'stepLR', armL: 'stepAL', armR: 'stepAR' };
   const sym = (p, k, v) => { p[k + 'L'] = v; p[k + 'R'] = -v; return p; };
   const POSES = {
     // grounded: you still walk, you just carry yourself differently
@@ -454,9 +456,9 @@
       { dz: 0.18, bob: 0, lean: 0.08, look: 0.14, headYaw: 0, roll: 0, legL: 1.52, legR: 1.44, legLside: 0.12, legRside: -0.12, armL: 0.2 + 0.1 * sn(t * 3.1), armLside: 1.75 + 0.12 * sn(t * 2.6), armR: 0.2 + 0.1 * sn(t * 2.8), armRside: -1.75 - 0.12 * sn(t * 2.9) },
     ],
     // Verdant: sat in the bottom of a nest, holding on to the edge
-    nesting: (t) => [
+    nesting: (t, w) => [
       { dz: 0.32, bob: 0, lean: -0.06, look: 0.14, headYaw: 0.35 * sn(t * 0.5), roll: 0.03 * sn(t * 0.8), legL: 1.4, legR: 1.5, legLside: 0.2, legRside: -0.2, armL: 0.35, armLside: 0.75, armR: 0.35, armRside: -0.75 },
-      { dz: 0.32, bob: 0, lean: 0.02, look: 0.12, headYaw: 0, roll: 0.04 * sn(t * 5), legL: 1.4, legR: 1.5, legLside: 0.2, legRside: -0.2, armL: 0.35, armLside: 0.75, armR: 0.35, armRside: -0.75 },
+      { dz: 0.32, bob: 0, lean: 0.02, look: 0.12, headYaw: 0, roll: 0.04 * sn(t * 5), legL: 1.4, legR: 1.5, legLside: 0.2, legRside: -0.2, armL: 0.35, armLside: 1.15 + 0.5 * cs(w * 3), armR: 0.35, armRside: -1.15 - 0.5 * cs(w * 3) },
     ],
     // Snowglobe: both hands on the glass
     bottled: (t) => [
@@ -529,9 +531,9 @@
       { dz: 0.02, bob: 0.9, lean: -0.1, look: 0.1, headYaw: -0.25, roll: -0.06 + 0.04 * sn(t * 7), legLside: 0.05, legRside: -0.05, armL: 1.2, armLside: -0.5, armR: 1.35, armRside: 0.05 },
     ],
     // Static: cross-legged on the set
-    telly: (t) => [
+    telly: (t, w) => [
       { dz: 0.94, bob: 0, lean: 0.06, look: 0.12, headYaw: 0, roll: 0, legL: 1.5, legR: 1.5, legLside: -0.42, legRside: 0.42, armL: 0.62, armLside: 0.42, armR: 0.62, armRside: -0.42 },
-      { dz: 0.94, bob: 0, lean: 0.12, look: 0.06, headYaw: 0, roll: 0.05 * sn(t * 7), legL: 1.5, legR: 1.5, legLside: -0.42, legRside: 0.42, armL: 0.4, armLside: 0.6, armR: 0.4, armRside: -0.6 },
+      { dz: 0.94, bob: 0, lean: 0.12, look: 0.06, headYaw: 0, roll: 0.05 * sn(t * 7), legL: 1.5, legR: 1.5, legLside: -0.42, legRside: 0.42, armL: 0.4, armLside: 0.75 + 0.55 * sn(w), armR: 0.4, armRside: -0.75 - 0.55 * sn(w) },
     ],
     // Tide: arms up out of the water
     waterline: (t) => [
@@ -559,9 +561,9 @@
       { dz: 0.02, bob: 1.1, lean: 0.03, look: 0.06, headYaw: 0, roll: 0, legLside: 0.02, legRside: -0.02, armLside: 0.12, armRside: -0.12 },
     ],
     // Moss: sunk into the armchair, and not getting up
-    sunken: () => [
+    sunken: (t, w) => [
       { dz: 0.06, bob: 0, lean: -0.1, look: 0.06, headYaw: 0, roll: 0, legL: 1.48, legR: 1.48, legLside: 0.08, legRside: -0.08, armL: 1.12, armLside: 0.42, armR: 1.12, armRside: -0.42 },
-      { dz: 0.06, bob: 0, lean: -0.02, look: 0, headYaw: 0, roll: 0, legL: 1.48, legR: 1.48, legLside: 0.08, legRside: -0.08, armL: 1.12, armLside: 0.42, armR: 1.12, armRside: -0.42 },
+      { dz: 0.06, bob: 0, lean: -0.02, look: 0.06, headYaw: 0.16 * sn(w), roll: 0.17 * sn(w), legL: 1.48 + 0.16 * up(sn(w)), legR: 1.48 + 0.16 * up(-sn(w)), legLside: 0.08, legRside: -0.08, armL: 1.12, armLside: 0.42, armR: 1.12, armRside: -0.42 },
     ],
     // Dewdrop: one foot, both arms, no plan
     dropbalance: () => [
@@ -569,9 +571,9 @@
       { dz: 1.28, bob: 0.4, lean: 0.06, look: 0.16, headYaw: 0, roll: 0, legLside: 0.02, legRside: -0.02, armL: 0.1, armLside: 1.35, armR: 0.1, armRside: -1.35 },
     ],
     // Ember: turning it slowly
-    toasting: () => [
+    toasting: (t, w) => [
       { dz: 0.08, bob: 0, lean: 0.14, look: 0.12, headYaw: 0, roll: 0, legL: 1.42, legR: 1.42, legLside: 0.1, legRside: -0.1, armL: 1.05, armLside: 0, armR: 1.05, armRside: 0 },
-      { dz: 0.08, bob: 0, lean: 0.14, look: 0.1, headYaw: 0, roll: 0, legL: 1.42, legR: 1.42, legLside: 0.1, legRside: -0.1, armL: 1.05, armLside: 0, armR: 1.05, armRside: 0 },
+      { dz: 0.08, bob: 0, lean: 0.14 + 0.08 * cs(w * 2), look: 0.1, headYaw: 0, roll: 0, legL: 1.32 + 0.34 * sn(w), legR: 1.32 - 0.34 * sn(w), legLside: 0.1, legRside: -0.1, armL: 1.05 + 0.1 * cs(w * 2), armLside: 0, armR: 1.05 + 0.1 * cs(w * 2), armRside: 0 },
     ],
     // Spark: at arm's length
     matchstaff: () => [
@@ -635,6 +637,16 @@
     paradox: ['inverted', 'glitch', { lift: 0 }], paradoxmatrix: ['ascend', 'glitch', { lift: 0, k: 0.14 }], silentnight: ['ascend', 'holy', { lift: 0, k: 0.16, c: ['#fff0c8', '#ffffff', '#a8ccff'] }], fairylights: ['ascend', 'shine', { lift: 0, k: 0.3 }], lastlight: ['ascend', 'holy', { mantle: 1, lift: 0, k: 0.26, c: ['#ffe0a8', '#fff8e8', '#ffc060'] }],
   };
   FX.WEAR = WEAR;
+  // Sat on something: it can't walk, so it gets along in its own way, and you with it. How far it leaves the
+  // ground (w: your step, 0 to 2π for a left and a right)
+  const RIDE = {
+    ember: (w) => 0.55 * Math.abs(sn(w)), // the log skips along
+    moss: (w) => 0.4 * Math.abs(sn(w)), // the armchair waddles, foot to foot
+    static: (w) => 0.85 * Math.pow(up(sn(w)), 0.7), // the set takes one good hop a stride
+    verdant: (w) => 0.5 * Math.abs(sn(w * 1.5)), // quick little bird hops
+    dune: (w) => 0.3 * Math.pow(Math.abs(cs(w)), 3), // whoever is carrying it is in step
+  };
+  FX.Inst.prototype.ride = function (walk, amt) { const f = RIDE[this.aura.id]; return f && amt > 0.01 ? f(walk) * amt : 0; };
   // auras whose floor piece took over the picture: how much smaller to draw it
   const GS = {
     astralthrone: 0.74,
@@ -662,6 +674,7 @@
 
   // ---------- sprites: one tongue of light per colour pair, cached ----------
   const sprCache = new Map();
+  A.onWipe(() => sprCache.clear());
   function tongueSprite(kind, c0, c1) {
     const key = kind + c0 + c1;
     let cv = sprCache.get(key);
@@ -749,6 +762,8 @@
       const [idle, move] = m.pose(this.t, host.walk || 0, mv);
       const tgt = {};
       for (const k in idle) tgt[k] = move[k] === undefined ? idle[k] : lerp(idle[k], move[k], K3(mv));
+      // a leg or arm the moving half says nothing about lets go of its idle angle, and walks (character.js adds the step)
+      for (const k of LIMBS) if (idle[k] !== undefined && move[k] === undefined) { tgt[k] = idle[k] * (1 - K3(mv)); tgt[STEP[k]] = 1; }
       if (!m.cur) m.cur = tgt;
       else { const e = Math.min(1, dt * 7); for (const k in tgt) m.cur[k] = m.cur[k] === undefined ? tgt[k] : lerp(m.cur[k], tgt[k], e); }
       const sr = SPINS.get(m.pose);
@@ -1095,7 +1110,8 @@
   // =====================================================================
   const BWID = 288, BHEI = 352;
   const [BB, BBX] = mk(BWID, BHEI), [BA, BAX] = mk(BWID, BHEI), [BS, BSX] = mk(BWID, BHEI), [BW, BWX] = mk(BWID, BHEI), [BV, BVX] = mk(BWID >> 2, BHEI >> 2);
-  for (const g of [BBX, BAX, BSX, BWX, BVX]) { g.imageSmoothingEnabled = true; try { g.imageSmoothingQuality = 'high'; } catch (e) {} }
+  const smooth = () => { for (const g of [BBX, BAX, BSX, BWX, BVX]) { g.imageSmoothingEnabled = true; try { g.imageSmoothingQuality = 'high'; } catch (e) {} } };
+  smooth(); A.onWipe(smooth);
   let BL = null; // this frame's region: device px box, small size, owner
   function bloomK(I) {
     const o = I.mant.o;

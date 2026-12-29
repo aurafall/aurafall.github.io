@@ -48,6 +48,7 @@
     this.key = null;
     this.frame = 0;
     this.keep = opt.keep || 90; // frames an off-screen tile is kept
+    A.onWipe(() => { this.map.clear(); this.pool = []; this.key = null; });
   };
   R.Tiles.prototype.reset = function () {
     for (const t of this.map.values()) if (t.c) this.recycle(t.c);
