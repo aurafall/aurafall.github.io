@@ -24,6 +24,8 @@
   const MIN_ROLLS = 100;
   // The counter (abacus.jasoncameron.dev: free, no account). Changing NS/KEY starts a new count.
   const API = 'https://abacus.jasoncameron.dev', NS = 'aurafall', KEY = 'accounts';
+  // Accounts in that count that aren't players: 10 copies of one save, made on 28 December 2026.
+  const COPIES = 10;
   // ---------------------------------------------
 
   const LS_COUNTED = 'aurafall.counted', LS_LAST = 'aurafall.accounts';
@@ -46,7 +48,7 @@
       .then((d) => { if (typeof d.value !== 'number') throw new Error('counter reply'); return d.value; })
       .finally(() => clearTimeout(to));
   };
-  const got = (v) => { count = v; ls.set(LS_LAST, String(v)); render(); };
+  const got = (v) => { count = Math.max(0, v - COPIES); ls.set(LS_LAST, String(count)); render(); };
   const refresh = () => req('get').then(got).catch(() => { /* blocked or offline: keep the last number we saw */ });
   // hidden: browsers that pressed Begin (once per browser)
   const join = () => {
