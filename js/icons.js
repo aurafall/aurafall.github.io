@@ -770,6 +770,7 @@
 
   // ================= caching & live canvases =================
   const cache = new Map();
+  A.onWipe(() => cache.clear());
   const drawer = { glove: (c, s, id, t) => I.glove(c, s, A.GLOVE[id], t), potion: (c, s, id, t) => I.potion(c, s, A.POTION[id], t), mat: (c, s, id, t) => I.mat(c, s, A.MAT[id], t), charm: (c, s, id, t) => I.charm(c, s, A.CHARM[id], t) };
   I.url = (kind, id, size = 64) => {
     const key = kind + ':' + id + ':' + size;

@@ -42,6 +42,7 @@
     return c;
   };
   const pillarCache = new Map();
+  A.onWipe(() => { curtainCache.clear(); pillarCache.clear(); });
   const pillarSprite = (col) => {
     let c = pillarCache.get(col);
     if (c) return c;

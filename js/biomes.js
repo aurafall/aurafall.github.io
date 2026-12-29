@@ -763,6 +763,10 @@
   // the whole frame first, so each strip's rows are copied into a scratch canvas of the same size, at the
   // same place, and the strip is drawn from there with exactly the same numbers.
   let gsc = null, gsx = null;
+  A.onWipe(() => {
+    hz = nebC = nebRef = lc = lctx = rc = rctx = uni = gsc = gsx = null; hzKey = uniD = '';
+    for (const k in layers) { layers[k].c = null; layers[k].key = ''; }
+  });
   B.glitch = (ctx, canvas, amt, t) => {
     if (amt <= 0.01) {
       if (gsc) { gsc.width = gsc.height = 0; gsc = gsx = null; }

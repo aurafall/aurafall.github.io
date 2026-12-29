@@ -47,7 +47,7 @@
   UI.withView = withView;
   class Preview {
     constructor(cv, opt = {}) {
-      this.cv = cv; this.ctx = cv.getContext('2d'); this.inst = null; this.id = null; this.t = 0; this.opt = opt;
+      this.cv = cv; this.ctx = cv.getContext('2d'); this.inst = null; this.id = null; this.t = 0; this.opt = opt; this.wiped = A.wiped;
     }
     set(id) {
       if (id === this.id) return;
@@ -58,6 +58,7 @@
     draw(dt) {
       const cv = this.cv;
       if (!cv.isConnected || cv.offsetParent === null) return;
+      if (this.wiped !== A.wiped) { this.wiped = A.wiped; const id = this.id; this.id = null; this.set(id); }
       const d = Math.min(2, window.devicePixelRatio || 1);
       const w = cv.clientWidth, hh = cv.clientHeight;
       if (!w || !hh) return;
@@ -242,6 +243,7 @@
     // prompt
     UI.updatePrompt();
     mmT -= dt;
+    if (mmJob && --mmWait < 0) mmJob();
     if (mmT <= 0) { mmT = 0.1; UI.drawMinimap(t); }
     if (UI.dlg) UI.updateDialog(dt);
     if (UI.panelUpdate) UI.panelUpdate(dt, t);
@@ -392,25 +394,39 @@
   };
 
   // ---------------- minimap ----------------
-  let mmBase = null;
+  let mmBase = null, mmJob = null, mmWait = 24; // the opening frames are the busiest, so it lets those pass first
+  // The whole world is about 75,000 shapes. Asked for in one go as the game opens, that is more than some
+  // graphics cards can take, so it's painted a slice a frame, on a canvas kept in ordinary memory.
   UI.buildMinimap = () => {
-    const W = A.World, S = 180, sc = S / (W.BOUND * 2 + 8), q = S * 2;
-    mmBase = document.createElement('canvas');
-    mmBase.width = mmBase.height = q;
-    const c = mmBase.getContext('2d'), B = A.Biomes;
+    const W = A.World, S = 180, sc = S / (W.BOUND * 2 + 8), q = S * 2, B = A.Biomes, all = { x0: -1e9, x1: 1e9, y0: -1e9, y1: 1e9 }, day = { cosmic: 0, groundAlpha: 1 };
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = q; cv._sc = sc; cv._S = S;
+    const c = cv.getContext('2d', { willReadFrequently: true });
     // painted from the map itself, in daylight colours whatever the weather is now
     W.setPalette(B.defs.day.pal, 0, -1);
+    const tab = Object.assign({}, W.tab), stab = Object.assign({}, W.stab);
     c.fillStyle = A.rgb(A.mul(W.pal.ground, 0.92)); c.fillRect(0, 0, q, q);
+    B.repaint();
     c.setTransform(sc * 2, 0, 0, (sc * 2) / R.S, q / 2, q / 2);
     c.lineWidth = 0.12; c.lineJoin = 'round';
-    W.drawGroundFlat(c, { x0: -1e9, x1: 1e9, y0: -1e9, y1: 1e9 }, { cosmic: 0, groundAlpha: 1 });
-    for (const o of W.floorStatics) W.drawStatic(c, o, 1);
-    for (const o of W.statics) W.drawStatic(c, o, 1);
-    c.setTransform(1, 0, 0, 1, 0, 0);
-    c.fillStyle = 'rgba(10,14,30,0.1)'; c.fillRect(0, 0, q, q);
-    B.repaint();
-    mmBase._sc = sc; mmBase._S = S;
+    const solid = W.floorStatics.concat(W.statics), nd = W.decals.length;
+    let i = 0;
+    if (!mmBase) mmBase = cv;
+    mmJob = () => {
+      const t0 = W.tab, s0 = W.stab, n0 = W.snowTab;
+      W.tab = tab; W.stab = stab; W.snowTab = null;
+      for (let n = 0; n < 2500 && i < nd + solid.length;) {
+        if (i < nd) { const k = Math.min(nd, i + 2500 - n); W.drawGroundFlat(c, all, day, W.decals.slice(i, k)); n += k - i; i = k; }
+        else { const o = solid[i++ - nd]; W.drawStatic(c, o, 1); n += o.faces.length * 2; }
+      }
+      W.tab = t0; W.stab = s0; W.snowTab = n0;
+      if (i < nd + solid.length) return;
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.fillStyle = 'rgba(10,14,30,0.1)'; c.fillRect(0, 0, q, q);
+      mmBase = cv; mmJob = null;
+    };
   };
+  A.onWipe(() => { if (mmBase) UI.buildMinimap(); });
   UI.drawMinimap = (t) => {
     const cv = els.minimap, W = A.World;
     if (!mmBase) return;

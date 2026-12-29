@@ -168,9 +168,9 @@
 
   // ---------- drawing ----------
   // the still part of the ground: grass, roads, water, paving and shadows (cached in tiles)
-  W.drawGroundFlat = (ctx, v, fx) => {
+  W.drawGroundFlat = (ctx, v, fx, list = W.decals) => {
     const tab = W.tab;
-    for (const d of W.decals) {
+    for (const d of list) {
       const bb = d.bb;
       if (bb[2] < v.x0 || bb[0] > v.x1 || bb[3] < v.y0 || bb[1] > v.y1) continue;
       if (d.fixed) {
@@ -293,6 +293,7 @@
   // building sprites: each static object rendered once into its own canvas at the current zoom
   const sprites = new Map();
   let sprFrame = 0, sprPx = 0;
+  A.onWipe(() => { sprites.clear(); sprPx = 0; });
   const sprBudget = () => Math.max(4e6, R.W * R.H * R.dpr * R.dpr * 2.5);
   const dropSprite = (o, sp) => { sprPx -= sp.c.width * sp.c.height; sp.c.width = sp.c.height = 0; sprites.delete(o); };
   W.drawStaticCached = (ctx, o, alpha, lw) => {

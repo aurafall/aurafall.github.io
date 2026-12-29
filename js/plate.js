@@ -433,6 +433,7 @@
 
   // ---------- draw ----------
   let scratch = null;
+  A.onWipe(() => { cache.clear(); scratch = null; });
   const scr = (w, h) => {
     if (!scratch) scratch = mkCanvas(w, h);
     if (scratch.width < w || scratch.height < h) { scratch.width = Math.max(scratch.width, w); scratch.height = Math.max(scratch.height, h); }

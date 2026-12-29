@@ -16,6 +16,7 @@
   const Char = (A.Char = { GREY, box });
 
   // opts: x,y,z,yaw,walk,walkAmt,t,scale,col,tint,glove,acc,pose,headYaw,alpha,bias
+  // stepLL/stepLR/stepAL/stepAR: how much of the walking swing is added to a leg or arm that has an angle of its own
   // pose: dz, fwd, side, lean, roll, spin, bob, look (head up), headYaw, legL/legR (+ forward), legLside/legRside
   // legLturn/legRturn (turn a raised leg outward: + for the left, - for the right),
   // (+ outward for the left leg, - for the right), armL/armR (+ forward/up), armLside/armRside,
@@ -53,8 +54,8 @@
       return s;
     };
     // legs
-    const legL = put('legL', M.chain(base, M.t(-0.5, 0, 2), M.rz(pose.legLturn || 0), M.ry(pose.legLside || 0), M.rx(pose.legL !== undefined ? pose.legL : swing), M.t(0, 0, -1)));
-    const legR = put('legR', M.chain(base, M.t(0.5, 0, 2), M.rz(pose.legRturn || 0), M.ry(pose.legRside || 0), M.rx(pose.legR !== undefined ? pose.legR : -swing), M.t(0, 0, -1)));
+    const legL = put('legL', M.chain(base, M.t(-0.5, 0, 2), M.rz(pose.legLturn || 0), M.ry(pose.legLside || 0), M.rx(pose.legL !== undefined ? pose.legL + (pose.stepLL || 0) * swing : swing), M.t(0, 0, -1)));
+    const legR = put('legR', M.chain(base, M.t(0.5, 0, 2), M.rz(pose.legRturn || 0), M.ry(pose.legRside || 0), M.rx(pose.legR !== undefined ? pose.legR - (pose.stepLR || 0) * swing : -swing), M.t(0, 0, -1)));
     R.emit(list, box.limb, legL, st('legL', 0));
     R.emit(list, box.limb, legR, st('legR', 1));
     // torso
@@ -62,8 +63,8 @@
     R.emit(list, box.torso, torso, st('torso', 2));
     // arms
     const idleSway = Math.sin(t * 1.6) * 0.05 * (1 - amt);
-    const aL = pose.armL !== undefined ? pose.armL : -swing * 0.9 + idleSway;
-    const aR = pose.armR !== undefined ? pose.armR : swing * 0.9 - idleSway;
+    const aL = pose.armL !== undefined ? pose.armL - (pose.stepAL || 0) * swing * 0.9 : -swing * 0.9 + idleSway;
+    const aR = pose.armR !== undefined ? pose.armR + (pose.stepAR || 0) * swing * 0.9 : swing * 0.9 - idleSway;
     const sideL = pose.armLside || 0.04, sideR = pose.armRside || -0.04;
     const armLp = put('armL', M.chain(base, M.t(-1.5, 0, 3.75), M.ry(sideL), M.rx(aL)));
     const armRp = put('armR', M.chain(base, M.t(1.5, 0, 3.75), M.ry(sideR), M.rx(aR)));

@@ -661,7 +661,8 @@
     B.update(dt);
     updatePlayer(dt);
     if (G.started) { F.update(dt); X.update(dt); }
-    host.x = player.x; host.y = player.y; host.z = player.z; host.yaw = player.yaw; host.moving = player.walkAmt; host.walk = player.walk;
+    player.hop = G.inst.ride(player.walk, player.walkAmt);
+    host.x = player.x; host.y = player.y; host.z = player.z + player.hop; host.yaw = player.yaw; host.moving = player.walkAmt; host.walk = player.walk;
     if (!(CS.film && CS.film.covers())) G.inst.update(dt, host);
     const npc = NPC.update(dt, player);
     G.near = !G.started || X.inside || F.busy() ? null : X.near(player) || npc || F.near(player);
@@ -725,10 +726,14 @@
   }
 
   const camS = { x: 0, y: 8, zoom: 20 };
-  let snap = false;
+  let snap = true; // the title opens with the camera already in place, so its ground can come from the tiles at once
   // after a jump to somewhere else: put the camera there at once, and start the aura fresh so nothing trails behind
   G.snapCam = () => { snap = true; };
   G.freshAura = () => { G.inst = new A.FX.Inst(G.aura, { q: auraQ() }); };
+  // the browser's graphics came back after a crash: everything drawn in advance is empty, so it's all drawn again
+  A.onWipe(() => { if (G.aura) G.freshAura(); });
+  let wipeT = 0;
+  document.addEventListener('contextrestored', () => { clearTimeout(wipeT); wipeT = setTimeout(A.wipe, 60); }, true);
   function updateCamera(rdt, t) {
     let tx = player.x + player.vx * 0.12, ty = player.y + player.vy * 0.12 - 1.2;
     const base = A.clamp(Math.min(R.H / 40, R.W / 52), 12, 34);
@@ -814,7 +819,7 @@
     if (solo) return;
     const list = [];
     const gl = G.glove.rainbow ? Object.assign({}, G.glove.r, { gem: A.toHex(A.hslRgb(t * 90, 80, 70)) }) : G.glove.r;
-    host.rig = A.Char.emit(list, { x: player.x, y: player.y, z: player.z, yaw: player.yaw, walk: player.walk, walkAmt: player.walkAmt, t, tint: G.inst.tint(), glove: gl, pose: F.busy() ? F.pose(G.inst.pose(host), t) : G.inst.pose(host) || undefined });
+    host.rig = A.Char.emit(list, { x: player.x, y: player.y, z: player.z + (player.hop || 0), yaw: player.yaw, walk: player.walk, walkAmt: player.walkAmt, t, tint: G.inst.tint(), glove: gl, pose: F.busy() ? F.pose(G.inst.pose(host), t) : G.inst.pose(host) || undefined });
     if (F.busy()) F.emitRod(list, host.rig);
     host.faces = list; host.lw = lw;
     G.inst.draw(ctx, host, 'back');

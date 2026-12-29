@@ -106,6 +106,7 @@
 
   // ---- a picture painted once: f(u, v) → [r, g, b, a] (0..255, a 0..1)
   const TEX = {};
+  A.onWipe(() => { for (const k in TEX) delete TEX[k]; });
   F.tex = (key, w, h, f) => {
     if (TEX[key]) return TEX[key];
     const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
