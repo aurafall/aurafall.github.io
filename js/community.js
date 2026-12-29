@@ -1,7 +1,7 @@
 'use strict';
 /* Aurafall — community goal.
    Counts players by account: each account counts once, on any device, however often the device
-   forgets things (school Chromebooks do). js/account.js reports a new account here. Shows how close
+   forgets things (school Chromebooks do), and one save counts once however many accounts it's in. js/account.js reports a new account here. Shows how close
    the game is to its next milestone: a bar under the biome banner, a panel with every goal and an
    invite link, and a line on the title screen.
    Hidden, never shown in the game: aurafall/players counts browsers that pressed Begin (inflated by
@@ -165,6 +165,7 @@
     if (!Acc) return '';
     if (!Acc.user) return '<button type="button" class="gp-join">Sign in to count toward the goal</button>';
     if (Acc.counted) return '<div class="gp-you done">You count toward the goal. Thank you!</div>';
+    if (Acc.copied) return '<div class="gp-you">This progress already counts from another account.</div>';
     const r = Math.min(MIN_ROLLS, (A.Game && A.Game.state.rolls) | 0);
     return '<div class="gp-you">You count after ' + MIN_ROLLS + ' rolls: <b>' + r + ' / ' + MIN_ROLLS + '</b></div>';
   };
