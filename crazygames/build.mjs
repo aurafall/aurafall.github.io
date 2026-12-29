@@ -16,7 +16,12 @@ const EDIT = {
   main: [["const k = e.key.toLowerCase();\n    keys[k] = true;", "const k = keyOf(e);\n    keys[k] = true;"], ["window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });", "window.addEventListener('keyup', (e) => { keys[keyOf(e)] = false; });\n  function keyOf(e) { const m = /^Key([WASD])$/.exec(e.code || ''); return m ? m[1].toLowerCase() : /^[wasd]$/i.test(e.key) ? 'x' + e.key.toLowerCase() : e.key.toLowerCase(); }"],
     ["const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;", "const isTouch = window.PORTAL.mobile !== undefined ? window.PORTAL.mobile : 'ontouchstart' in window || navigator.maxTouchPoints > 0;"]],
   ui: [["setText('h-coins', A.fmt(Math.floor(st.coins)));", "{ const c = Math.floor(st.coins), u = c >= 1e9 ? 1e9 : c >= 1e6 ? 1e6 : 1e3, v = c / u, d = v < 10 ? 100 : v < 100 ? 10 : 1; setText('h-coins', A.mobile && c >= 1e5 ? Math.floor(v * d) / d + (u === 1e9 ? 'B' : u === 1e6 ? 'M' : 'K') : A.fmt(c)); }"], // six digits or more don't fit the small box on phones
-    ["Progress saves to this browser automatically'", "Progress saves automatically, and to your CrazyGames account when you\\'re signed in'"], [/\n\s*'<h4>Troubleshooting<\/h4>[^\n]*/, ''], ['<span><kbd>Esc</kbd> close / skip</span>', '']],
+    ["Progress saves to this browser automatically'", "Progress saves automatically, and to your CrazyGames account when you\\'re signed in'"], [/\n\s*'<h4>Troubleshooting<\/h4>[^\n]*/, ''], ['<span><kbd>Esc</kbd> close / skip</span>', ''],
+    // no save codes here: progress goes with the player's CrazyGames account
+    ['. Copy a save code to move it elsewhere.</p>', '.</p>'], ['(this browser is blocking storage, so use a save code)', '(this browser is blocking storage)'],
+    ['<button class="btn" data-a="export">Copy save code</button><button class="btn" data-a="import">Load save code</button>', ''],
+    ['<textarea class="code" spellcheck="false" placeholder="Save code appears here, or paste one to load."></textarea>', ''],
+    ["const ta = $('.code', body), msg = ", 'const msg = '], [/ else if \(a === 'export'\) \{[\s\S]*?\} else if \(a === 'import'\) \{[\s\S]*?\} else if \(a === 'reset'\)/, " else if (a === 'reset')"]],
 };
 fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
 let html = rd('index.html'); const files = [...html.matchAll(/<script src="js\/([\w.-]+)\.js"><\/script>/g)].map((m) => m[1]).filter((f) => !OUTS.includes(f));
