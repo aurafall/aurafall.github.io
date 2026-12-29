@@ -153,11 +153,19 @@
     return A.AURA.faint;
   }
   G.pickAura = pickAura;
+  // nobody waits past their 40th roll for a first Rare. It happens once: from then on their best aura is one
+  const RARE_BY = 40, RARE_R = 1000;
+  const firstRare = () => {
+    const l = A.AURAS.filter((a) => a.tier === 2 && !a.b && !a.s && !a.of);
+    let x = Math.random() * l.reduce((s, a) => s + 1 / a.r, 0);
+    return l.find((a) => (x -= 1 / a.r) <= 0) || l[0];
+  };
   G.roll = (forced) => {
     if (!G.started || G.rolling || CS.active() || G.talking || G.replaying || replay.wait) return false;
     const L = G.luck();
-    const aura = forced ? A.AURA[forced] : pickAura(L.total);
+    let aura = forced ? A.AURA[forced] : pickAura(L.total);
     state.rolls++;
+    if (!forced && aura.r < RARE_R && state.rolls >= RARE_BY && state.stats.bestR < RARE_R) aura = firstRare();
     if (B.isNight()) state.nightRolls++;
     if (L.next > 1) { if (L.next === state.riftNext) state.riftNext = 1; else state.nextMult = 1; }
     G.rolling = true; G.rollT = 0; G.rollDur = G.rollTime();
@@ -165,7 +173,7 @@
     UI.reelStart(aura, G.rollDur, G.quickOn());
     spirePulse = 1;
     if (L.fate > 1) sfx('shimmer');
-    if (state.rolls === 100) { UI.toast('<small>UNLOCKED</small><b>Quick Roll</b><span>Press F to shorten the reel.</span>', { col: '#ffd86b', icon: UI.svg('speed') }); UI.updateToggles(); }
+    if (state.rolls === 100) { UI.toast('<small>UNLOCKED</small><b>Quick Roll</b><span>' + (A.mobile ? 'Tap QUICK' : 'Press F') + ' to shorten the reel.</span>', { col: '#ffd86b', icon: UI.svg('speed') }); UI.updateToggles(); }
     return true;
   };
   function finishRoll() {
@@ -383,7 +391,7 @@
     for (const q of G.activeQuests()) {
       if (!notified[q.id] && G.questProgress(q) >= q.goal) {
         notified[q.id] = 1;
-        UI.toast('<small>TASK READY</small><b>' + A.esc(q.n) + '</b><span>Claim it from Lyra or the Tasks menu (4).</span>', { col: '#e8c76a', icon: UI.svg('quests') });
+        UI.toast('<small>TASK READY</small><b>' + A.esc(q.n) + '</b><span>Claim it from Lyra or the Tasks menu' + (A.mobile ? '' : ' (4)') + '.</span>', { col: '#e8c76a', icon: UI.svg('quests') });
         sfx('quest');
       }
     }
@@ -415,7 +423,7 @@
     UI.buildFate();
   }
   G.importState = (st) => { adopt(st); G.save(); UI.rerender(); };
-  G.reset = () => { A.Save.wipe(); adopt(A.Save.fresh()); player.x = 0; player.y = 8; G.pickups = []; G.save(); UI.rerender(); };
+  G.reset = () => { A.Save.wipe(); adopt(A.Save.fresh()); player.x = A.Save.START.x; player.y = A.Save.START.y; G.pickups = []; G.save(); UI.rerender(); };
 
   // ---------------- codes ----------------
   // Codes are kept as salted hashes, so the plain text never appears in the source.
@@ -1127,19 +1135,26 @@
     const xm = 'xmas' + new Date(Date.now() - 20 * 864e5).getFullYear();
     if (A.inSeason('xmas') && !state.seen[xm] && state.rolls > 0) { state.seen[xm] = 1; setTimeout(() => UI.toast('<small>CHRISTMAS</small><b>Two auras you can only roll until 6 January</b><span>They come up 3 times as often in Snowfall, and it snows more than usual.</span>', { col: '#ffd98a', time: 9000 }), 4200); }
     if (state.rolls === 0) {
-      const m = A.mobile;
-      setTimeout(() => UI.toast('<small>WELCOME</small><b>The Fate Spire is listening</b><span>' + (m ? 'Tap the ROLL button to roll an aura.' : 'Press <kbd>Space</kbd> or the ROLL button to roll an aura.') + '</span>', { col: '#bcd2ff', icon: UI.svg('fate'), time: 7000 }), 600);
-      setTimeout(() => UI.toast(m ? '<b>Walk with your left thumb</b><span>Drag on the left side of the screen. Tap TALK near villagers. Pick up glowing materials.</span>' : '<b>Walk with WASD</b><span>Talk to villagers with <kbd>E</kbd>. Pick up glowing materials.</span>', { icon: UI.svg('bag'), time: 7000 }), 2200);
-    }
+      const m = A.mobile, x0 = player.x, y0 = player.y, walked = () => Math.hypot(player.x - x0, player.y - y0) > 5;
+      let tr = null, tw = null;
+      setTimeout(() => { if (!state.rolls) tr = UI.toast('<small>WELCOME</small><b>The Fate Spire is listening</b><span>' + (m ? 'Tap the ROLL button to roll an aura.' : 'Press <kbd>Space</kbd> or the ROLL button to roll an aura.') + '</span>', { col: '#bcd2ff', icon: UI.svg('fate'), time: 7000 }); }, 600);
+      setTimeout(() => { if (!walked()) tw = UI.toast(m ? '<b>Walk with your left thumb</b><span>Drag on the left side of the screen. Tap TALK near villagers. Pick up glowing materials.</span>' : '<b>Walk with WASD</b><span>Talk to villagers with <kbd>E</kbd>. Pick up glowing materials.</span>', { icon: UI.svg('bag'), time: 7000 }); }, 2200);
+      // each goes as soon as you've done what it says
+      const t0 = Date.now(), iv = setInterval(() => {
+        if (state.rolls) UI.untoast(tr);
+        if (walked()) UI.untoast(tw);
+        if (Date.now() - t0 > 10000) clearInterval(iv);
+      }, 250);
+    }    A.Steps && A.Steps.tick();
   };
 
   function boot() {
     W.build();
     B.update(0);
     state = G.state = A.Save.load();
-    player.x = state.x || 0; player.y = state.y || 8;
+    player.x = state.x || 0; player.y = state.y || A.Save.START.y;
     // the map can change under an old save: never start inside a wall or in the lake
-    if (!W.free(player.x, player.y, 0.7)) { player.x = 0; player.y = 8; }
+    if (!W.free(player.x, player.y, 0.7)) { player.x = A.Save.START.x; player.y = A.Save.START.y; }
     G.glove = A.GLOVE[state.glove] || A.GLOVE.worn;
     G.aura = A.AURA[state.equipped];
     // automatic starts where this device ended up last time; with no GPU, no higher than 6

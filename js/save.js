@@ -5,6 +5,8 @@
   const KEY = 'aurafall.save.v1';
   const S = (A.Save = {});
 
+  // a few steps below the Spire, so your aura's name isn't drawn over it
+  S.START = { x: 0, y: 13 };
   S.fresh = () => ({
     v: 1, coins: 50, rolls: 0, nightRolls: 0,
     auras: { faint: 1 }, found: { faint: 1 }, equipped: 'faint',
@@ -15,7 +17,7 @@
     // fish: rods owned, log {id: [caught, best cm]}, basket {id: [how many, worth]}, log rewards taken
     fish: { rod: 'drift', rods: { drift: 1 }, log: {}, bag: {}, mile: {}, n: 0, perfect: 0 },
     rift: { n: 0, bronze: 0, silver: 0, gold: 0, best: 0 }, riftNext: 1, daily: {}, seen: {},
-    time: 0, x: 0, y: 8, created: Date.now(), shop: null,
+    time: 0, x: S.START.x, y: S.START.y, created: Date.now(), shop: null,
   });
 
   const merge = (base, o) => {
