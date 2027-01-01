@@ -122,6 +122,7 @@
     supernova: ['bun', ['#ffffff', '#ffd08a', '#ff8a2a'], '#ffb84a', 'rays', 'nova', { sub: 'The Brightest Death' }],
     fragmented: ['pix', '#19e3a0', '#19e3a0', 'load', 'glitch', { sub: 'still loading', sz: 0.8 }],
     cosmogenesis: ['syn', ['#ff8ad8', '#b48cff', '#5ad8ff'], '#b48cff', 'star', 'shimmer', { sub: 'Birth of Everything' }],
+    galactic: ['aud', ['#ffffff', '#cfe0ff', '#ffd9a0'], '#5a86ff', 'ring', 'breathe', { st: '#070b26', sub: 'Handle With Care' }],
     empyrean: ['cind', 'metal:#ffe6a0', '#fff2c8', 'halo', 'shimmer', { sub: 'The Highest Heaven' }],
     eternity: ['cind', ['#ffffff', '#c8fcff', '#ffd0f8'], '#7af8ff', 'inf', 'breathe', { sub: 'Always Yours' }],
     whitehole: ['syn', ['#ffffff', '#ffd4e6', '#a8f0ea'], '#ffc8e0', 'ring', 'push', { st: '#241a4c', sub: 'It Is Giving It Back' }],

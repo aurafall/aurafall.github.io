@@ -873,7 +873,7 @@
         body.innerHTML = '<div class="single"><div class="scroll settings">' +
           '<h4>Sound</h4>' + sl('master', 'Master volume') + sl('sfx', 'Effects') + sl('music', 'Music') +
           '<h4>Rolling</h4>' + tg('autoEquip', 'Auto-equip rarer auras', 'Equip a new roll if it is rarer than what you wear') +
-          '<label class="set"><span>Play cutscenes for<small>Lower tiers just show a quick reveal</small></span><div class="seg" data-seg="skipBelow">' + [2, 3, 4, 5].map((v) => '<button data-v="' + v + '" class="' + (s.skipBelow === v ? 'on' : '') + '" style="--tc:' + A.TIERS[v].col + '">' + A.TIERS[v].name + '+</button>').join('') + '</div></label>' +
+          '<label class="set"><span>Play cutscenes for<small>Lower tiers just show a quick reveal</small></span><div class="seg" data-seg="skipBelow">' + [2, 3, 4, 5].map((v) => '<button data-v="' + v + '" class="' + (s.skipBelow === v ? 'on' : '') + '" style="--tc:' + A.TIERS[v].col + '">' + A.TIERS[v].name + '+</button>').join('') + '<button data-v="99" class="' + (s.skipBelow === 99 ? 'on' : '') + '">None</button>' + '</div></label>' +
           '<h4>Display</h4><div class="gfx"><label class="set"><span>Graphics quality<small></small></span><span class="gfx-sl"><input type="range" min="1" max="10" step="1" aria-label="Graphics quality"><i>Smoother</i><i>Prettier</i></span><b></b></label>' +
           '<label class="set tog-row"><span>Automatic<small>Picks the best level this device can run smoothly</small></span><button class="switch" data-gfx="auto"><i></i></button></label></div>' +
           tg('shake', 'Screen shake') + tg('titles', 'Aura titles', 'Show the aura name floating above you') +

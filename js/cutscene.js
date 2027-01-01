@@ -1212,13 +1212,16 @@
   };
   CS.active = () => !!CS.cur;
   CS.stop = () => { if (!CS.cur) return; CS.cur = CS.film = null; A.Audio && A.Audio.stopDrone && A.Audio.stopDrone(); };
-  CS.skip = () => {
+  // one press and it's over. A press in the first moment is most likely meant for the roll button: it only brings up the hint
+  CS.skip = (now) => {
     const cs = CS.cur;
-    if (!cs || cs.t < 0.6) return;
-    if (!cs.applied) { cs.applied = true; cs.onApply && cs.onApply(); }
-    if (cs.t < cs.climax + 0.5) cs.t = Math.max(cs.t, cs.climax + 0.5);
-    else cs.t = cs.dur;
+    if (!cs) return;
+    if (cs.t < 0.6 && !now) { cs.nudge = true; return; }
+    if (!cs.applied) { cs.applied = true; cs.onApply && cs.onApply(); if (cs.kind !== 'spark' && A.Audio) A.Audio.reveal(cs.aura.tier); }
+    A.Audio && A.Audio.stopDrone && A.Audio.stopDrone();
+    cs.t = cs.dur;
   };
+  CS.hint = (cs) => (matchMedia('(pointer: coarse)').matches ? (cs.nudge ? 'tap again to skip' : 'tap to skip') : cs.nudge ? 'press again to skip' : 'click or space to skip');
   CS.camZoom = () => {
     const cs = CS.cur;
     if (!cs) return 1;
@@ -1359,10 +1362,10 @@
     }
     letterbox(ctx, W, H, Math.min(t / 0.5, 1) * out);
     // skip hint
-    if (t > 0.8 && t < cs.dur - 0.5) {
+    if ((t > 0.8 || cs.nudge) && t < cs.dur - 0.5) {
       ctx.font = '500 12px "Chakra Petch", sans-serif';
-      ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(236,228,208,0.5)';
-      ctx.fillText('click or space to skip', W - 18, H - 14);
+      ctx.textAlign = 'right'; ctx.fillStyle = `rgba(236,228,208,${cs.nudge && t < 2.5 ? 0.95 : 0.5})`;
+      ctx.fillText(CS.hint(cs), W - 18, H - 14);
     }
   }
 

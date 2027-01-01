@@ -193,15 +193,16 @@
       UI.reelFinish(a, true);
       CS.play(a, {
         onApply: () => applyResult(a, isNew, coins),
-        onDone: () => { if (a.tier >= 3) UI.toast('<small>' + A.TIERS[a.tier].name.toUpperCase() + ' · 1 in ' + A.fmt(a.r) + '</small><b style="color:' + a.tcol + '">' + A.esc(a.n) + '</b><span>+' + A.fmt(coins) + ' coins</span>', { col: a.tcol, icon: '<span class="toast-sw" style="background:' + UI.auraSwatch(a) + '"></span>' }); },
+        onDone: () => { if (a.tier >= 3) gotToast(a, coins); },
       });
     } else {
       UI.reelFinish(a, false);
       applyResult(a, isNew, coins);
       if (A.Audio && A.Audio.ready) { if (a.tier >= 1) A.Audio.reveal(a.tier); else sfx('tick', 8); }
-      if (a.tier >= 2) { CS.play(a, { quick: true }); }
+      if (a.tier >= 2) { CS.play(a, { quick: true }); if (a.tier >= 3) gotToast(a, coins); }
     }
   }
+  const gotToast = (a, coins) => UI.toast('<small>' + A.TIERS[a.tier].name.toUpperCase() + ' · 1 in ' + A.fmt(a.r) + '</small><b style="color:' + a.tcol + '">' + A.esc(a.n) + '</b><span>+' + A.fmt(coins) + ' coins</span>', { col: a.tcol, icon: '<span class="toast-sw" style="background:' + UI.auraSwatch(a) + '"></span>' });
   function applyResult(a, isNew) {
     if (state.settings.autoEquip && a.r > G.aura.r) G.equipAura(a.id, true);
     if (isNew) UI.discovery(a);
@@ -515,7 +516,7 @@
   G.stopReplay = () => { if (!G.replaying) return; CS.stop(); replayEnd(); };
   G.replaySkip = () => {
     if (!G.replaying) return;
-    if (CS.active()) CS.skip();
+    if (CS.active()) CS.skip(true);
     else if (replay.hold > 0) { replay.hold = 0; replayNext(); }
   };
 

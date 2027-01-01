@@ -97,7 +97,7 @@
       ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, b); ctx.fillRect(0, H - b, W, b + 1);
 const slim = W < 760 && H > W, fs = A.clamp(W * 0.02, 14, 26), cy = H - b * (slim ? 0.64 : 0.5);
       if (this.sub) { ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `italic 500 ${fs}px Cinzel, serif`; ctx.fillStyle = `rgba(240,232,214,${0.95 * this.sub[1]})`; ctx.letterSpacing = fs * 0.16 + 'px'; ctx.fillText(this.sub[0], W / 2, cy); ctx.letterSpacing = '0px'; this.sub = null; }
-      if (t > 0.8 && t < cs.dur - 1.3) { ctx.font = '500 12px "Chakra Petch", sans-serif'; ctx.textBaseline = 'middle'; ctx.textAlign = slim ? 'center' : 'right'; ctx.fillStyle = 'rgba(236,228,208,0.5)'; ctx.fillText(matchMedia('(pointer: coarse)').matches ? 'tap to skip' : 'click or space to skip', slim ? W / 2 : W - 18, slim ? H - Math.max(10, b * 0.22) : H - Math.max(12, b / 2)); ctx.textBaseline = 'alphabetic'; }
+      if ((t > 0.8 || cs.nudge) && t < cs.dur - 1.3) { ctx.font = '500 12px "Chakra Petch", sans-serif'; ctx.textBaseline = 'middle'; ctx.textAlign = slim ? 'center' : 'right'; ctx.fillStyle = `rgba(236,228,208,${cs.nudge && t < 2.5 ? 0.95 : 0.5})`; ctx.fillText(CS.hint(cs), slim ? W / 2 : W - 18, slim ? H - Math.max(10, b * 0.22) : H - Math.max(12, b / 2)); ctx.textBaseline = 'alphabetic'; }
     }
     // hand you over to the game, still wearing it if it's what you have on
     end() { const G = A.Game; if (this.over) return; this.over = true; if (this.inst && this.worn && G.aura === this.aura) G.inst = this.inst; this.pl = {}; }

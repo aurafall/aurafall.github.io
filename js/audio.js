@@ -179,14 +179,15 @@
     oscs.forEach((o) => o.stop(t + top + 0.4));
     // whoosh before the climax
     const wt = Math.max(0, cs.climax - 1.0);
-    if (!hush) noise(t + wt, 1.0, 0.25, 'bandpass', 200, 4000, 2, { a: 0.9 });
+    const later = (d, fn) => setTimeout(() => { if (A.Cutscene.cur === cs && !cs.applied) fn(now()); }, d * 1000); // nothing more of it once it's been skipped
+    if (!hush) later(wt, (n) => noise(n, 1.0, 0.25, 'bandpass', 200, 4000, 2, { a: 0.9 }));
     const sn = cs.sound || cs.sceneName;
-    if (sn === 'storm') { [0.6, 1.8, 3.0].forEach((d) => d < cs.climax && noise(t + d, 1.8, 0.25, 'lowpass', 600, 60, 0.6, { rev: 0.6 })); }
-    if (sn === 'glitch' || sn === 'null' || sn === 'paradox') { for (let d = 0.4; d < cs.climax; d += 0.7) setTimeout(() => AU.sfx('glitch'), d * 1000); }
+    if (sn === 'storm') { [0.6, 1.8, 3.0].forEach((d) => d < cs.climax && later(d, (n) => noise(n, 1.8, 0.25, 'lowpass', 600, 60, 0.6, { rev: 0.6 }))); }
+    if (sn === 'glitch' || sn === 'null' || sn === 'paradox') { for (let d = 0.4; d < cs.climax; d += 0.7) later(d, () => AU.sfx('glitch')); }
     if (sn === 'heaven' || sn === 'requiem' || sn === 'lastlight' || sn === 'legend') {
       [0, 4, 7, 12].forEach((s, i) => tone(N(60 + s), t + cs.sus + i * 0.3, cs.climax - cs.sus, 'sine', 0.05, { a: 1.2, rev: 1 }));
     }
-    if (sn === 'clock') { for (let d = cs.sus; d < cs.climax - 0.3; d += Math.max(0.08, 0.5 - (d - cs.sus) * 0.08)) tone(2000, t + d, 0.03, 'square', 0.03, { lp: 3000 }); }
+    if (sn === 'clock') { for (let d = cs.sus; d < cs.climax - 0.3; d += Math.max(0.08, 0.5 - (d - cs.sus) * 0.08)) later(d, (n) => tone(2000, n, 0.03, 'square', 0.03, { lp: 3000 })); }
   };
   AU.stopDrone = () => {
     if (!drone || !ac) return;
