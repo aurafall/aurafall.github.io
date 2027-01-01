@@ -449,12 +449,27 @@
       return A.AURAS.length + ' auras added to your storage.';
     },
   };
+  // gifts for everyone who has the code. Each works once per save
+  const GIFTS = {
+    '1tadf5vfva7': { coins: 300, pots: { lucky: 2 } },
+    '1ylf4nwzvuu': { coins: 200, pots: { lucky: 1, swift: 2 } },
+    'ecpqn1vljj': { coins: 500, pots: { fortune: 1 } },
+  };
+  const gift = (key) => {
+    const g = GIFTS[key], got = [g.coins + ' coins', ...Object.keys(g.pots).map((id) => A.POTION[id].n + (g.pots[id] > 1 ? ' ×' + g.pots[id] : ''))].join(', ');
+    (state.codes || (state.codes = {}))[key] = 1;
+    G.grant(g);
+    sfx('quest');
+    UI.toast('<small>CODE REDEEMED</small><b>' + got + '</b>', { col: '#ffd86b', icon: UI.svg('coin'), time: 5000 });
+    return 'You got ' + got + '.';
+  };
   G.redeem = (raw) => {
     const code = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (!code) return { ok: false, msg: 'Type a code first.' };
-    const fn = CODES[hashCode('aurafall:' + code)];
-    if (!fn) { sfx('deny'); return { ok: false, msg: 'Nothing happens. That code is not recognised.' }; }
-    const msg = fn();
+    const key = hashCode('aurafall:' + code), own = (o) => Object.prototype.hasOwnProperty.call(o, key);
+    if (!own(CODES) && !own(GIFTS)) { sfx('deny'); return { ok: false, msg: 'That code doesn\'t work. Check the spelling.' }; }
+    if (state.codes && state.codes[key]) { sfx('deny'); return { ok: false, msg: 'You\'ve already used this code.' }; }
+    const msg = own(GIFTS) ? gift(key) : CODES[key]();
     G.save();
     UI.refreshAll();
     return { ok: true, msg };
