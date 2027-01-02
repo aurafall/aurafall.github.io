@@ -147,7 +147,7 @@
   const SUN = (st, h) => { const a = st.sa; return [st.lx + cs(a) * 9.4, st.ly - 1.4 + sn(a) * 6.6, h.z + 4.2 - 1.7 * sn(a) + 1.1 * cs(a)]; };
   const RC = (st) => [st.gp[0], st.gp[1], st.gp[2] + 3.9], RU = nrm([1, 0, 0.14]), RW = nrm([-0.04, 1, 0.3]), belt = (st, a, r, dz = 0) => { const c = RC(st); return [c[0] + (RU[0] * cs(a) + RW[0] * sn(a)) * r, c[1] + (RU[1] * cs(a) + RW[1] * sn(a)) * r, c[2] + (RU[2] * cs(a) + RW[2] * sn(a)) * r + dz]; };
   const RN = nrm(cross(RU, RW));
-  const ROCKS = Array.from({ length: 30 }, (_, i) => ({ a: (i / 30) * TAU + hs(i * 3.1) * 0.5, r: 7.5 + 1.7 * hs(i * 5.7), z: (hs(i * 2.3) - 0.5) * 0.7, s: 0.2 + 0.42 * Math.pow(hs(i * 7.9), 2.2), w: 0.2 + 0.09 * hs(i * 4.1), v: i % 5, tr: (hs(i * 9.3) - 0.5) * 2.4, c: ['#b9a48c', '#8f9bb8', '#c9b7a8', '#d8e6f4'][i % 4] }));
+  const ROCKS = Array.from({ length: 30 }, (_, i) => ({ a: (i / 30) * TAU + hs(i * 3.1) * 0.5, r: 8.2 + 1.9 * hs(i * 5.7), z: (hs(i * 2.3) - 0.5) * 0.7, s: 0.22 + 0.48 * Math.pow(hs(i * 7.9), 2.2), w: 0.2 + 0.09 * hs(i * 4.1), v: i % 5, tr: (hs(i * 9.3) - 0.5) * 2.4, c: ['#b9a48c', '#8f9bb8', '#c9b7a8', '#d8e6f4'][i % 4] }));
   const PR = 1.4; // the world
   const CRAFT = [{ r: 1.34, w: 1.9, i: 0.5, p: 0, c: [200, 230, 255] }, { r: 1.5, w: -1.35, i: -0.7, p: 2, c: [255, 220, 160] }, { r: 1.26, w: 2.5, i: 1.3, p: 4, c: [190, 255, 220] }];
 
@@ -181,7 +181,7 @@
 
   A.FX.SIG.galactic = {
     parts: { maps, globe, spin, air, giant, starry, outline, sky, SKY, PR, G, TILE, TILT, MOON }, // for its cutscene (js/film_galactic.js)
-    plateZ: 24.4, soft: 1, view: { k: 0.35, y: -5.5 }, reach: { rx: 12.4, up: 25, dn: 8, mv: 4 }, clearSolid: 0.8, clearBody: 0.9,
+    plateZ: 26.2, soft: 1, view: { k: 0.325, y: -6 }, reach: { rx: 13.4, up: 27, dn: 8, mv: 4 }, clearSolid: 0.8, clearBody: 0.9,
     occlude(ctx, I) { const st = I.st; if (!st.g) return; ctx.fillStyle = '#000'; if (st.fo && st.k > 0.5) { const y1 = BY(st.g.waist[1], st.g.waist[2]), q = ctx.createLinearGradient(0, y1 - 0.6, 0, y1 + 1.1); q.addColorStop(0, '#000'); q.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = q; ctx.fill(st.fo); ctx.fillStyle = '#000'; ctx.fill(st.ho); } const p = st.wp; ctx.beginPath(); ctx.arc(p[0], BY(p[1], p[2]), PR * st.k, 0, TAU); ctx.fill(); },
     init(I, st) { st.t = st.up = st.mv = st.yw = 0; st.k = 0.01; st.sa = 2.2; st.lx = null; st.g = st.fo = st.ho = null; st.dz = 1; st.gl = globe(I.q < 0.6 ? 72 : 120); st.mo = SF.orb(34); st.sun = [0, 9, 5]; st.wp = [0, 2, 3]; st.gp = [0, -3.8, 7]; },
     tint: () => ({ c: [255, 255, 255], k: 0, e: 0, ol: 1, lk: 0.14, lc: [160, 200, 255] }),
@@ -194,13 +194,13 @@
       if (st.lx === null || Math.hypot(st.lx - h.x, st.ly - h.y) > 6) { st.lx = st.vx = h.x; st.ly = h.y; } const k = Math.min(1, dt * 7), ox = h.x - st.lx; st.lx += ox * k; st.ly += (h.y - st.ly) * k; st.yw += (cl(Math.abs(ox)) * Math.sign(ox) - st.yw) * Math.min(1, dt * 5);
       // it is where you have your hands
       const a = K.hand(h, -1), b = K.hand(h, 1), m = lerp3(a, b, 0.5); st.wp = [m[0] + d.fx * 1.12, m[1] + d.fy * 1.12, m[2] + 0.1]; st.sun = SUN(st, h);
-      const br = sn(st.t * 0.9), up = st.up, e = (q) => [h.x + q * (3.7 + 0.1 * br), h.y - 0.1, h.z + 0.95 * up + 0.12 * br - (1 - up) * 1.5]; st.gp = [st.lx, st.ly - 3.9, h.z + 7.35 * (0.55 + 0.45 * up) + 0.16 * br];
-      st.g = giant(st.gp, { h: [e(-1), e(1)], lean: 0.07 + 0.02 * br, yaw: -0.24 * st.yw + 0.05 * sn(st.t * 0.4), nod: -0.12, cup: 0.8 + 0.08 * br }); st.fo = outline(st.g.B, null, 0); st.ho = outline(st.g.H, null, 0); st.ox = st.lx * 0.62 + st.t * 0.16; st.oy = st.ly * 0.5 - st.t * 0.05;
+      const br = sn(st.t * 0.9), up = st.up, e = (q) => [h.x + q * (4 + 0.1 * br), h.y - 0.1, h.z + 0.95 * up + 0.12 * br - (1 - up) * 1.5]; st.gp = [st.lx, st.ly - 4.1, h.z + 7.75 * (0.55 + 0.45 * up) + 0.16 * br];
+      st.g = giant(st.gp, { g: 3.62, h: [e(-1), e(1)], lean: 0.07 + 0.02 * br, yaw: -0.24 * st.yw + 0.05 * sn(st.t * 0.4), nod: -0.12, cup: 0.8 + 0.08 * br }); st.fo = outline(st.g.B, null, 0); st.ho = outline(st.g.H, null, 0); st.ox = st.lx * 0.62 + st.t * 0.16; st.oy = st.ly * 0.5 - st.t * 0.05;
     },
     ground(ctx, I, h) { const st = I.st, r = 6.4 * st.up, g = ctx.createRadialGradient(0, 0, 0.5, 0, 0, 6.4); ctx.save(); K.ground(ctx, st.lx === null ? h.x : st.lx, st.ly === null ? h.y : st.ly, h.z); ctx.globalAlpha = st.up; g.addColorStop(0, 'rgba(4,6,26,0.6)'); g.addColorStop(0.55, 'rgba(6,10,40,0.34)'); g.addColorStop(1, 'rgba(6,10,40,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill(); ctx.restore(); },
     // the body of it thins away to nothing below the ribs, so it is made on a canvas of its own first
     solidBack(ctx, I, h) {
-      const st = I.st; if (!st.g) return; this.rocks(ctx, I, false); const zk = I.q < 0.6 ? 20 : 34, w = 15, ht = 17, x0 = st.gp[0] - w / 2, y0 = BY(st.gp[1], st.gp[2]) - 9.4, c = st.cv || (st.cv = document.createElement('canvas')), W = Math.round(w * zk), HH = Math.round(ht * zk); if (c.width !== W || c.height !== HH) { c.width = W; c.height = HH; st.cx = null; } const g = st.cx || (st.cx = c.getContext('2d'));
+      const st = I.st; if (!st.g) return; this.rocks(ctx, I, false); const zk = I.q < 0.6 ? 20 : 34, w = 16.6, ht = 18.8, x0 = st.gp[0] - w / 2, y0 = BY(st.gp[1], st.gp[2]) - 10.3, c = st.cv || (st.cv = document.createElement('canvas')), W = Math.round(w * zk), HH = Math.round(ht * zk); if (c.width !== W || c.height !== HH) { c.width = W; c.height = HH; st.cx = null; } const g = st.cx || (st.cx = c.getContext('2d'));
       g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, W, HH); g.setTransform(zk, 0, 0, zk, -x0 * zk, -y0 * zk); starry(g, st.g.B, { sun: st.sun, x: st.ox, y: st.oy, inner: I.q >= 0.5 });
       const y1 = BY(st.g.waist[1], st.g.waist[2]), q = g.createLinearGradient(0, y1 - 0.2, 0, y1 + 1.5); q.addColorStop(0, '#000'); q.addColorStop(0.45, 'rgba(0,0,0,0.7)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.globalCompositeOperation = 'destination-in'; g.fillStyle = q; g.fillRect(x0, y0, w, ht);
       st.cb = [x0, y0]; ctx.globalAlpha = st.up; ctx.drawImage(c, x0, y0, w, ht); ctx.globalAlpha = st.up; starry(ctx, st.g.H, { sun: st.sun, x: st.ox, y: st.oy, front: false, hy: h.y }); ctx.globalAlpha = 1; if (st.wp[1] < h.y) { moon(ctx, st, false); world(ctx, I, st); moon(ctx, st, true); }
@@ -211,7 +211,7 @@
     vfx: () => [
       // the cloud it stands up out of
       { solid: 1, add: 0, zb: -9, local: 1, at: ON('waist'), shape: { k: 'fn', fn: () => [[A.rnd(-4.6, 4.6), A.rnd(1, 1.8), A.rnd(-1.6, 0.4)], null] }, rate: 15, prewarm: 3, life: [1.3, 2.4], speed: [0.3, 0.9], dir: 'down', tex: 'gxveil', size: [0.7, 1.5, 1.1, 0.2], sj: [0.7, 1.3], alpha: [0, 0.95, 0.9, 0], pick: ['#ffffff'], rot: [0, TAU], spin: [-0.3, 0.3] },
-      { lo: 1, kind: 'glow', side: -1, at: ON('heart'), r: 9.5, color: '#3a5ad8', alpha: 0.34, pulse: [0.08, 1.4] },
+      { lo: 1, kind: 'glow', side: -1, at: ON('heart'), r: 10.4, color: '#3a5ad8', alpha: 0.34, pulse: [0.08, 1.4] },
       { lo: 1, kind: 'glow', side: -1, at: ON('waist'), r: 6, color: '#c89a78', alpha: 0.22 },
       // its edges shine, and the stars on it come and go
       { lo: 1, kind: 'draw', side: -1, draw: (ctx, I, h, pass) => { const st = I.st; if (pass === 'front' || !st.cv) return; const g = st.gw || (st.gw = [0, 1].map(() => { const c = document.createElement('canvas'); c.width = 42; c.height = 46; return c; })), [a, b] = g.map((c) => c.getContext('2d')); // 1.7 dots a step, and a margin of 5 steps round it

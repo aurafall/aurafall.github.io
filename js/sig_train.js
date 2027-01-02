@@ -14,7 +14,7 @@
   const bx = (L, m, t0, t1, r0, r1, u0, u1, col, o = {}) => { const q = [t0, t1].map((t) => [r0, r1].map((r) => [u0, u1].map((u) => m(t, r, u)))), mid = m((t0 + t1) / 2, (r0 + r1) / 2, (u0 + u1) / 2), F = []; for (const s of [0, 1]) { if (o.ends !== 0) face(F, [q[s][0][0], q[s][1][0], q[s][1][1], q[s][0][1]], mid, col); face(F, [q[0][s][0], q[1][s][0], q[1][s][1], q[0][s][1]], mid, col); face(F, [q[0][0][s], q[1][0][s], q[1][1][s], q[0][1][s]], mid, col); } L.push({ d: dep(mid) + (o.d || 0), y: mid[1], F }); };
   const tube = (L, m, ax, P, n, col, o = {}) => { const G = P.map(([t, r, u, w]) => Array.from({ length: n }, (_, i) => { const a = ((i + 0.5) / n) * TAU, x = cs(a) * w, y = sn(a) * w; return ax === 't' ? m(t, r + x, u + y) : ax === 'u' ? m(t + x, r + y, u) : m(t + x, r, u + y); })); for (let k = 0; k < P.length - 1; k++) { const M = lerp3(m(P[k][0], P[k][1], P[k][2]), m(P[k + 1][0], P[k + 1][1], P[k + 1][2]), 0.5), F = []; for (let i = 0; i < n; i++) { const j = (i + 1) % n; face(F, [G[k][i], G[k][j], G[k + 1][j], G[k + 1][i]], M, col); } L.push({ d: dep(M) + (o.d || 0), y: M[1], F }); } const e = P.length - 1, a = m(P[0][0], P[0][1], P[0][2]), b = m(P[e][0], P[e][1], P[e][2]), F = []; if (P[0][3] > 0.02) face(F, G[0], b, o.cap || col); if (P[e][3] > 0.02) face(F, G[e], a, o.cap || col); L.push({ d: Math.max(dep(a), dep(b)) + (o.d || 0), y: (a[1] + b[1]) / 2, F }); };
   const IRON = ramp([20, 15, 40], [104, 90, 158], [214, 196, 255], 0.5, 0.25), DARK = ramp([12, 9, 26], [60, 50, 98], [170, 150, 230], 0.45, 0.1), BRASS = ramp([104, 58, 26], [255, 204, 116], [255, 246, 214], 0.5, 0.5), WINE = ramp([46, 12, 52], [168, 62, 122], [255, 196, 232], 0.4, 0.2), ROOF = ramp([26, 18, 46], [126, 110, 180], [226, 212, 255], 0.5, 0.25), BONE = ramp([86, 80, 122], [226, 218, 250], [255, 255, 255], 0.35, 0.2), GLASS = (k) => () => A.rgb(A.mix([120, 52, 40], [255, 216, 128], k)), LENS = () => '#fff8dc', CASE = ramp([72, 34, 22], [196, 118, 70], [255, 220, 176], 0.35, 0.2), STRAP = ramp([44, 22, 18], [120, 70, 44], [230, 180, 130], 0.3);
-  const LN = [3.5, 2.75, 2.75, 2.75], GAP = 0.34, BIG = 1.2; // how long each one is, and the coupling between
+  const LN = [3.5, 2.75, 2.75, 2.75], GAP = 0.34, BIG = 1.46; // how long each one is, and the coupling between
 
   // the engine, its middle at t = 0, facing +t
   function engine(L, m, o) {
@@ -37,14 +37,14 @@
 
   // ---------------- the line round you ----------------
   // low in front of you and high behind, with a dip and a climb of its own. Measured out so that it runs at one speed
-  const LOOP = (() => { const n = 120, P = [], f = (a) => [7.7 * cs(a), 5.9 * sn(a), 3.6 - 2.8 * sn(a) + 0.75 * sn(2 * a + 0.9)]; let l = 0; for (let i = 0; i <= n; i++) { const p = f((i / n) * TAU); if (i) l += Math.hypot(...sub(p, P[i - 1].p)); P.push({ p, l }); } return { P, len: l }; })();
+  const LOOP = (() => { const n = 120, P = [], f = (a) => [8.3 * cs(a), 6.5 * sn(a), 3.8 - 3 * sn(a) + 0.8 * sn(2 * a + 0.9)]; let l = 0; for (let i = 0; i <= n; i++) { const p = f((i / n) * TAU); if (i) l += Math.hypot(...sub(p, P[i - 1].p)); P.push({ p, l }); } return { P, len: l }; })();
   const N0 = Math.round(LOOP.len / 1.06), DS = LOOP.len / N0;
   function onLoop(s) { const l = ((s % LOOP.len) + LOOP.len) % LOOP.len, P = LOOP.P; let a = 0, b = P.length - 1; while (b - a > 1) { const m = (a + b) >> 1; if (P[m].l <= l) a = m; else b = m; } const u = (l - P[a].l) / (P[b].l - P[a].l || 1); return lerp3(P[a].p, P[b].p, u); }
   function frame(st, h, s) {
     const k = st.rk, W = (p) => [st.lx + p[0] * k, st.ly + p[1] * k, h.z + 0.3 + p[2] * (0.35 + 0.65 * k)], p = W(onLoop(s)), T = nrm(sub(W(onLoop(s + 0.35)), W(onLoop(s - 0.35)))), iw = nrm([st.lx - p[0], st.ly - p[1], 0]); let U = nrm(add([0, 0, 1], iw, 0.34)); U = nrm(add(U, T, -dot(U, T))); return { p, T, U, R: cross(T, U) };
   }
   const put = (f, z) => (t, r, u) => [0, 1, 2].map((i) => f.p[i] + (f.T[i] * t + f.R[i] * r + f.U[i] * u) * z);
-  const AHEAD = 8, BEHIND = 5.4, LONG = LN.reduce((a, b) => a + b + GAP, 0) * BIG;
+  const AHEAD = 8.5, BEHIND = 5.8, LONG = LN.reduce((a, b) => a + b + GAP, 0) * BIG;
   function build(I, h) {
     const st = I.st, L = [], z = BIG * (0.3 + 0.7 * st.up), q = I.q; let s = st.s; st.rk = 0.12 + 0.88 * st.up; st.car = [];
     LN.forEach((l0, i) => { const l = l0 * BIG, GP = GAP * BIG; s -= l / 2; const a = frame(st, h, s), m = put(a, z), G = [], o = { q, g: st.g, t: st.t, i, w: -st.s / 0.44, last: i === 3 }; if (i) coach(G, m, o); else engine(G, m, o); G.sort((x, y) => x.d - y.d); L.push({ d: dep(a.p), y: a.p[1], G, m, i }); if (!i) { st.lamp = m(1.85, 0, 1.86); st.ch = m(1.2, 0, 2.6); st.dir = a.T; st.cyl = [m(0.9, -0.8, 0.4), m(0.9, 0.8, 0.4)]; st.eng = a.p; } st.car.push(m); if (i < 3) { const c = frame(st, h, s - l / 2 - GP / 2), cm = put(c, z), E = []; bx(E, cm, -GAP * 0.8, GAP * 0.8, -0.08, 0.08, 0.44, 0.54, DARK); L.push({ d: dep(c.p) - 0.6, y: c.p[1], G: E, i: -1 }); } s -= l / 2 + GP; });
@@ -82,7 +82,7 @@ function beam(ctx, st, al) { const a = PJ(st.lamp), e = add(st.lamp, st.dir, 5.6
 
   A.FX.SIG.ghosttrain = {
     parts: { engine, coach, bx, tube, LN, GAP, BONE, IRON, BRASS, DARK, CASE, STRAP, AMB, PALE, VIO }, // for its cutscene (js/film_train.js)
-    plateZ: 19, soft: 1, view: { k: 0.43, y: -6.6 }, reach: { rx: 11.6, up: 19, dn: 8.4, mv: 4 }, clearSolid: 1, clearBody: 0.8,
+    plateZ: 20.4, soft: 1, view: { k: 0.39, y: -6.9 }, reach: { rx: 12.8, up: 20.6, dn: 9.4, mv: 4 }, clearSolid: 1, clearBody: 0.8,
     occlude(ctx, I) { const st = I.st; ctx.fillStyle = '#000'; if (st.cut) ctx.fill(st.cut); if (st.cutF) ctx.fill(st.cutF); },
     init(I, st) { st.t = st.up = st.mv = st.hy = st.sw = 0; st.sit = 1; st.s = Math.random() * LOOP.len; st.g = 1; st.rk = 0.1; st.lx = st.ly = null; st.L = st.T = st.rail = st.cut = st.cutF = st.lamp = st.ch = st.dir = st.cyl = st.eng = st.case = st.lan = st.lp = st.hook = null; st.car = []; },
     tint: () => ({ c: [182, 174, 226], k: 0.75, e: 0, ol: 1, lk: 0.3, lc: [255, 206, 130] }),

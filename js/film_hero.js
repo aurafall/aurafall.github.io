@@ -57,7 +57,7 @@
   const NOTES = ['MEANWHILE, UP THERE', 'UH OH', 'LUCKY SHIRT DAY', 'UP, UP...'];
 
   CS.FILMS.superhero = {
-    dur: CX + 4.9, climax: CX, warm: 2.75, feet: 0.84, grow: 1.16,
+    dur: CX + 4.9, climax: CX, warm: 2.75, feet: 0.785, grow: 1.05,
     cues: [[SHADOW, 'thunder'], [SHADOW + 0.2, 'swell'], ...P.map((t) => [t, 'slam']), [P[0] + 0.05, 'whoosh', 0.6], [P[1] + 0.42, 'bless'], [OPEN, 'rip'], [OPEN + 0.08, 'perfect'], [P[3] + 0.05, 'whoosh', 1.2], [HIT - 0.5, 'whoosh', 1.5], [HIT, 'boom'], [HIT, 'slam'], [HIT + 0.02, 'thunder'], ...Array.from({ length: 8 }, (_, i) => [HIT + 0.14 + i * 0.045, 'tick', i]), [HIT + 0.5, 'shard'], [HIT + 0.55, 'boom'], [RIP, 'rip'], [RIP + 0.25, 'whoosh', 1.4], [CX, 'boom'], [CX, 'slam'], [CX + 0.06, 'shard'], [CX + 0.75, 'whoosh', 0.9], [CX + 1.35, 'jackpot']],
     start(f) {
       const s = f.st, p = f.p, slim = f.H > f.W; if (document.fonts && document.fonts.load) document.fonts.load('400 40px Bungee'); s.cam = on(p.x, p.y, p.z + 3, f.base * 0.95); f.grab('map', f.wide); s.lay = slim ? TALL : LAY; s.slim = slim;
