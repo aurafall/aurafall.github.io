@@ -1188,12 +1188,12 @@
   CS.play = (aura, opt = {}) => {
     const tier = aura.tier;
     let kind = 'spark', dur = 2.4;
-    if (opt.quick) { /* below the player's cutscene setting: quick reveal only */ }
+    if (opt.quick) dur = 1.8; // skipped by the player's setting: a short reveal the game doesn't wait for
     else if (tier >= 5) { kind = 'mythic'; dur = [0, 0, 0, 0, 0, 9, 10.5, 12, 13.5][tier]; }
     else if (tier === 4) { kind = 'ascend'; dur = 6; }
     else if (tier === 3) { kind = 'burst'; dur = 3.8; }
     const cs = {
-      aura, kind, dur, t: 0, st: {}, applied: false, onApply: opt.onApply, onDone: opt.onDone, extra: opt.extra,
+      aura, kind, dur, free: !!opt.quick, t: 0, st: {}, applied: false, onApply: opt.onApply, onDone: opt.onDone, extra: opt.extra,
       sceneName: kind === 'mythic' ? (SC['x_' + aura.id] ? 'x_' + aura.id : aura.cs || 'genesis') : kind === 'ascend' ? 'legend' : null,
       sound: kind === 'mythic' ? aura.cs : null,
       beats: 0, shake: 0, sounds: {},
@@ -1210,7 +1210,7 @@
     A.Audio && A.Audio.cutscene(cs);
     return cs;
   };
-  CS.active = () => !!CS.cur;
+  CS.active = () => !!CS.cur && !CS.cur.free; // is something playing that the game waits for
   CS.stop = () => { if (!CS.cur) return; CS.cur = CS.film = null; A.Audio && A.Audio.stopDrone && A.Audio.stopDrone(); };
   // one press and it's over. A press in the first moment is most likely meant for the roll button: it only brings up the hint
   CS.skip = (now) => {
@@ -1293,7 +1293,7 @@
       ring(ctx, px, py, E.outCubic(Math.min(1, t / 0.8)) * Math.min(W, H) * 0.35, 6 * (1 - Math.min(1, t / 0.8)) + 0.5, c[0], 1 - Math.min(1, t / 0.8));
       rays(ctx, px, py, 14, 220 * Math.min(1, t * 3), t * 0.5, c[0], 0.35 * (1 - k), 0.05);
       ctx.globalCompositeOperation = 'source-over';
-      drawTitle(ctx, W, H, k, a, false, cs.extra);
+      if (!cs.free) drawTitle(ctx, W, H, k, a, false, cs.extra); // the roll bar names a skipped one already
       return;
     }
     // darken + letterbox

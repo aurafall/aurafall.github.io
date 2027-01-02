@@ -72,7 +72,7 @@
   function perfTick(now) {
     const raw = (now - pf.prev) / 1000;
     pf.prev = now;
-    if (!isAuto() || !G.started || CS.active() || G.replaying || raw > 1) { pf.t = 0; pf.n = 0; return; }
+    if (!isAuto() || !G.started || CS.cur || G.replaying || raw > 1) { pf.t = 0; pf.n = 0; return; }
     // a new biome or nightfall changes the cost of a frame: notches that ran slow may be fine again
     const cond = B.active();
     if (cond !== pf.cond) { pf.cond = cond; pf.max = TOP; }
@@ -1066,7 +1066,7 @@
     X.drawVeil(ctx, Wd, Hd);
     // overlay canvas: cutscenes. When nothing plays it stays cleared and hidden, so the browser
     // doesn't have to repaint and blend an empty full-screen layer every frame
-    const fxOn = CS.active() || !!CS.biomeCard;
+    const fxOn = !!CS.cur || !!CS.biomeCard;
     if (fxOn || fxDirty) {
       fctx.setTransform(1, 0, 0, 1, 0, 0);
       fctx.clearRect(0, 0, fcv.width, fcv.height);
