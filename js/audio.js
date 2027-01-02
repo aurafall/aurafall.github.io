@@ -113,6 +113,8 @@
       case 'snuff': { const k = Math.max(0.25, 1 - (arg || 0) / 40); noise(t, 0.16, 0.14 * k, 'bandpass', 2400, 500, 1.2, { rev: 0.3 }); tone(210, t, 0.2, 'sine', 0.12 * k, { to: 70, rev: 0.3 }); break; }
       case 'rip': noise(t, 0.9, 0.3, 'lowpass', 900, 120, 0.8, { rev: 0.3 }); for (let i = 0; i < 5; i++) noise(t + i * 0.09 + Math.random() * 0.05, 0.08, 0.2, 'bandpass', 700 + Math.random() * 900, 200, 1.5); tone(64, t, 0.8, 'sine', 0.3, { to: 34 }); break;
       case 'slam': tone(92, t, 1.1, 'sine', 0.55, { to: 28 }); noise(t, 0.7, 0.35, 'lowpass', 1400, 80, 0.7, { rev: 0.5 }); noise(t + 0.02, 0.09, 0.2, 'highpass', 2400, 900, 1); break;
+      case 'whistle': for (const [m, g] of [[73, 0.07], [76, 0.06], [80, 0.055], [85, 0.03]]) { tone(N(m) * 0.94, t, 0.16, 'triangle', g, { to: N(m), rev: 0.5 }); tone(N(m), t + 0.13, 1.15, 'triangle', g, { to: N(m) * 0.965, a: 0.04, lp: 4200, rev: 0.6 }); } noise(t, 1.2, 0.05, 'bandpass', 2600, 2100, 2.5, { a: 0.1, rev: 0.4 }); break;
+      case 'chuff': noise(t, 0.17, 0.2 * (arg === undefined ? 1 : arg), 'lowpass', 1100, 190, 0.8, { rev: 0.2 }); tone(62, t, 0.12, 'sine', 0.16 * (arg === undefined ? 1 : arg), { to: 40 }); break;
       case 'swell': noise(t, 1.3, 0.24, 'bandpass', 160, 5200, 1.4, { a: 1.15 }); tone(70, t, 1.3, 'sawtooth', 0.09, { to: 420, lp: 1800, a: 1 }); break;
       case 'thunder': noise(t, 2.2, 0.35, 'lowpass', 600, 60, 0.6, { rev: 0.6 }); tone(55, t, 1.5, 'sine', 0.25, { to: 30 }); break;
       case 'blip': tone(arg || 600, t, 0.035, 'triangle', 0.035); break;
